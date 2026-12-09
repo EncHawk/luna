@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAIA_RATINGS } from "./constants";
 
 export const healthSchema = z.object({
   ok: z.boolean(),
@@ -12,7 +13,7 @@ export const healthSchema = z.object({
     mode: z.enum(["model", "hybrid", "template"]), modelFile: z.string(),
     state: z.enum(["not_implemented", "idle", "loading_model", "ready", "template"]), error: z.string().optional(),
   }),
-  maia: z.object({ available: z.boolean(), ratings: z.array(z.number().int()) }),
+  maia: z.object({ available: z.boolean(), ratings: z.array(z.number().int()), error: z.string().optional() }),
   db: z.object({ ok: z.boolean() }),
 });
 
@@ -78,7 +79,9 @@ export const moveFactsSchema = z.object({
   discoversAttack: z.array(factSchema), parriesThreat: z.boolean(), createsThreat: probeResultSchema.nullable(),
   refutation: z.object({ move: moveSchema, pvSan: z.array(z.string()), pvUci: z.array(uciMoveSchema) }).nullable(), materialAlongPv: z.array(z.number()),
 });
-export const humanLikeSchema = z.object({ rating: z.number().int(), moves: z.array(z.object({ uci: uciMoveSchema, san: z.string(), prob: z.number().min(0).max(100) })), flags: z.array(z.enum(["hard_to_find", "popular_mistake"])) });
+export const maiaRatingSchema = z.union(MAIA_RATINGS.map(rating => z.literal(rating)));
+export const humanLikeRequestSchema = z.object({ fen: z.string(), rating: maiaRatingSchema }).strict();
+export const humanLikeSchema = z.object({ rating: maiaRatingSchema, moves: z.array(z.object({ uci: uciMoveSchema, san: z.string(), prob: z.number().min(0).max(100) })).max(5), flags: z.array(z.enum(["hard_to_find", "popular_mistake"])) }).refine(value => value.moves.reduce((sum, move) => sum + move.prob, 0) <= 100, "Top-five probabilities must sum to at most 100");
 export const evidencePacketSchema = z.object({
   position: z.object({ fen: z.string(), turn: colorSchema, moveNumber: z.number().int(), phase: z.enum(["opening", "middlegame", "endgame"]), pieces: z.object({ w: z.array(z.string()), b: z.array(z.string()) }) }),
   eval: scoreSchema.nullable(),
@@ -138,7 +141,7 @@ export const explainRequestSchema = evidenceRequestSchema.extend({
   type: z.enum(["why_best", "why_mistake", "why_good", "threat", "compare", "human_vs_engine", "follow_up"]),
   level: z.enum(["beginner", "intermediate", "advanced"]),
   moves: z.tuple([uciMoveSchema, uciMoveSchema]).optional(), question: z.string().max(300).optional(),
-  rating: z.number().int().min(1100).max(1900).optional(),
+  rating: maiaRatingSchema.optional(),
 }).strict().superRefine((v, ctx) => {
   if (v.type === "compare" && !v.moves) ctx.addIssue({ code: "custom", path: ["moves"], message: "compare requires two moves" });
   if (v.moves && v.moves[0] === v.moves[1]) ctx.addIssue({ code: "custom", path: ["moves"], message: "comparison moves must differ" });
