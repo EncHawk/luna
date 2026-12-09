@@ -1,0 +1,26 @@
+[
+  {
+    "line": "info depth 18 seldepth 25 multipv 2 score cp 34 wdl 411 520 69 nodes 1200000 nps 900000 time 1300 pv e2e4 e7e5",
+    "expected": { "depth": 18, "seldepth": 25, "multipv": 2, "score": { "cp": 34 }, "wdl": [411, 520, 69], "nodes": 1200000, "nps": 900000, "timeMs": 1300, "pv": ["e2e4", "e7e5"] }
+  },
+  { "line": "info depth 12 score mate -3 upperbound pv e7e8q", "expected": { "depth": 12, "multipv": 1, "score": { "mate": -3 }, "bound": "upperbound", "pv": ["e7e8q"] } },
+  { "line": "info depth 2 score cp -10 lowerbound hashfull 12 tbhits 0 pv a7a8n", "expected": { "depth": 2, "multipv": 1, "score": { "cp": -10 }, "bound": "lowerbound", "pv": ["a7a8n"] } },
+  { "line": "info depth 0 score cp 0 time 0 nodes 0 nps 0 pv e2e4", "expected": { "depth": 0, "multipv": 1, "score": { "cp": 0 }, "timeMs": 0, "nodes": 0, "nps": 0, "pv": ["e2e4"] } },
+  { "line": "info string NNUE evaluation using nn-123.nnue enabled", "expected": null },
+  { "line": "info depth 12 currmove e2e4 currmovenumber 1", "expected": null },
+  { "line": "info depth x score cp 4 pv e2e4", "expected": null },
+  { "line": "info depth 12 score cp nope pv e2e4", "expected": null },
+  { "line": "info depth -1 score cp 4 pv e2e4", "expected": null },
+  { "line": "info depth 12 score cp 1.5 pv e2e4", "expected": null },
+  { "line": "info depth 12 multipv 0 score cp 4 pv e2e4", "expected": null },
+  { "line": "info depth 12 score cp 4 wdl 1 2 3 pv e2e4", "expected": null },
+  { "line": "info depth 12 score cp 4 wdl 411 520 pv e2e4", "expected": null },
+  { "line": "info depth 12 score cp 4 nodes 9007199254740992 pv e2e4", "expected": null },
+  { "line": "info depth 12 score cp 4 pv e2e9", "expected": null },
+  { "line": "info depth 12 score mate 3 pv", "expected": null },
+  { "line": "info depth 12 score mate 3", "expected": null },
+  { "line": "info depth 12 score mate 3 lowerbound upperbound pv e2e4", "expected": null },
+  { "line": "info depth 12 depth 13 score cp 4 pv e2e4", "expected": null },
+  { "line": "bestmove e2e4", "expected": null },
+  { "line": "", "expected": null }
+]

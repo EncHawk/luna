@@ -1,0 +1,1 @@
+-- Layout stub; the application schema is added with its consuming milestones.
