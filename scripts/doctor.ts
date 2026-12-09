@@ -1,6 +1,6 @@
+import { checkModelFile, llamaBuild, readManifest } from "../server/narrator/models";
 import { readdir } from "node:fs/promises";
-import { resolve, basename } from "node:path";
-import { z } from "zod";
+import { basename } from "node:path";
 import { loadConfig, type Config } from "../server/config";
 import { UciProcess } from "../server/engine/uci-process";
 import { openDatabase } from "../server/db";
@@ -9,7 +9,7 @@ const startFen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
 async function binaryVersion(path: string): Promise<string> {
   const child = Bun.spawn([path, "--version"], { stdout: "pipe", stderr: "pipe" });
-  const timer = setTimeout(() => child.kill("SIGKILL"), 5000);
+  const timer = setTimeout(() => child.kill("SIGKILL"), 15000);
   try {
     const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
     if (code !== 0) throw new Error(`${path} --version exited ${code}`);
@@ -19,26 +19,18 @@ async function binaryVersion(path: string): Promise<string> {
   } finally { clearTimeout(timer); }
 }
 
-const manifestSchema = z.array(z.object({
-  name: z.string(), file: z.string(), sha256: z.string().regex(/^[a-fA-F0-9]{64}$/),
-  sizeBytes: z.number().int().positive(), quantization: z.string(), license: z.string(),
-  minLlamaCpp: z.string(), promptVersion: z.string(),
-}));
 async function checkModel(config: Config): Promise<string> {
-  const file = Bun.file(config.NARRATOR_MODEL_PATH);
-  if (!await file.exists()) throw new Error(`Missing model: ${config.NARRATOR_MODEL_PATH} (select/install a GGUF in M4)`);
-  const manifest = manifestSchema.parse(await Bun.file(new URL("../models/manifest.json", import.meta.url)).json());
-  const entry = manifest.find(e => resolve("models", e.file) === resolve(config.NARRATOR_MODEL_PATH));
-  if (!entry) throw new Error(`No manifest entry for ${config.NARRATOR_MODEL_PATH}; cannot verify hash`);
-  if (file.size !== entry.sizeBytes) throw new Error(`Model size mismatch for ${entry.file}`);
-  const hasher = new Bun.CryptoHasher("sha256");
-  for await (const chunk of file.stream()) hasher.update(chunk);
-  if (hasher.digest("hex") !== entry.sha256.toLowerCase()) throw new Error(`Model SHA-256 mismatch for ${entry.file}`);
-  return `${basename(entry.file)}: size and SHA-256 match`;
+  const manifest = await readManifest();
+  const entry = manifest.find(e => e.file === basename(config.NARRATOR_MODEL_PATH));
+  if (!entry) throw new Error(`No manifest entry for ${config.NARRATOR_MODEL_PATH}; select a pinned candidate`);
+  await checkModelFile(entry, config.NARRATOR_MODEL_PATH);
+  const version = await binaryVersion(config.LLAMA_SERVER_PATH);
+  if (llamaBuild(version) < Number(entry.minLlamaCpp.slice(1))) throw new Error(`Model requires ${entry.minLlamaCpp} or newer`);
+  return `${basename(entry.file)}: size and SHA-256 match; minimum ${entry.minLlamaCpp}`;
 }
 
 export async function doctor(): Promise<number> {
-  console.log("Talking Stockfish doctor (M0)");
+  console.log("Talking Stockfish doctor (M4)");
   let failures = 0;
   const check = async (name: string, action: () => string | Promise<string>) => {
     try { console.log(`[OK] ${name}: ${await action()}`); }
@@ -66,7 +58,7 @@ export async function doctor(): Promise<number> {
   if (config.NARRATOR_MODE === "template") {
     console.log("[SKIP] Narrator: template mode; llama-server and model file are not required");
   } else {
-    await check("llama-server", async () => `${await binaryVersion(config.LLAMA_SERVER_PATH)} (minimum supported build will be pinned in M4)`);
+    await check("llama-server", async () => `${await binaryVersion(config.LLAMA_SERVER_PATH)} (transport baseline b8110; see candidate compatibility notes)`);
     await check("Narrator model", () => checkModel(config));
   }
   if (!config.LC0_PATH && !config.MAIA_WEIGHTS_DIR) {

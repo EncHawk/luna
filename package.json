@@ -11,7 +11,9 @@
     "start": "bun run server/index.ts",
     "test": "bun run scripts/check-imports.ts && bun test",
     "typecheck": "tsc --noEmit",
-    "doctor": "bun run scripts/doctor.ts"
+    "doctor": "bun run scripts/doctor.ts",
+    "eval:narrator": "bun run scripts/eval-narrator.ts",
+    "models:fetch": "bun run scripts/fetch-models.ts"
   },
   "dependencies": {
     "chessops": "0.15.0",

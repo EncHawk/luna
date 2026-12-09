@@ -1,4 +1,4 @@
-node_modules/
+node_modules
 .env
 .env.*
 !.env.example
@@ -6,3 +6,5 @@ data/
 dist/
 models/*.gguf
 .DS_Store
+
+models/*.part

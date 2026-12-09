@@ -1,1 +1,68 @@
-[]
+[
+  {
+    "name": "LFM2.5-350M-GGUF",
+    "file": "LFM2.5-350M-Q4_K_M.gguf",
+    "sha256": "7e6f72643caafc9a68256686638c4d7916f2cec76d1df478d4c3ddcd95a6aed4",
+    "sizeBytes": 229312224,
+    "quantization": "Q4_K_M",
+    "license": "LFM Open License v1.0",
+    "minLlamaCpp": "b8110",
+    "promptVersion": "narrator.v1",
+    "url": "https://huggingface.co/LiquidAI/LFM2.5-350M-GGUF/resolve/657e078c94084481950a2d555a941481f715536b/LFM2.5-350M-Q4_K_M.gguf"
+  },
+  {
+    "name": "LFM2-1.2B-GGUF",
+    "file": "LFM2-1.2B-Q4_K_M.gguf",
+    "sha256": "55175400e3f509a9616227afeffd58d87e80b9f628a5d3d54ada884d85221fed",
+    "sizeBytes": 730893248,
+    "quantization": "Q4_K_M",
+    "license": "LFM Open License v1.0",
+    "minLlamaCpp": "b8110",
+    "promptVersion": "narrator.v1",
+    "url": "https://huggingface.co/LiquidAI/LFM2-1.2B-GGUF/resolve/5399e76c648f4eb8c053feb1ab747277dea5bf8b/LFM2-1.2B-Q4_K_M.gguf"
+  },
+  {
+    "name": "LFM2.5-2.6B-GGUF",
+    "file": "LFM2.5-2.6B-Q4_K_M.gguf",
+    "sha256": "f37a196f6f01e9ade4743d022864816cf1eb2a44304936734f971aeb42cbabd1",
+    "sizeBytes": 1674454368,
+    "quantization": "Q4_K_M",
+    "license": "LFM Open License v1.0",
+    "minLlamaCpp": "b8110",
+    "promptVersion": "narrator.v1",
+    "url": "https://huggingface.co/lmstudio-community/LFM2.5-2.6B-GGUF/resolve/32706da824510cace8c8a267b8134073a0c30fec/LFM2.5-2.6B-Q4_K_M.gguf"
+  },
+  {
+    "name": "gemma-4-E2B-GGUF",
+    "file": "gemma-4-E2B-Q8_0.gguf",
+    "sha256": "5c86feae3587e7a35a8fef9be9f7b28305deca4f9dbe74dc913b099bcb6c0426",
+    "sizeBytes": 4967473184,
+    "quantization": "Q8_0",
+    "license": "Apache-2.0 (model card; upstream terms must also be reviewed)",
+    "minLlamaCpp": "b8110",
+    "promptVersion": "narrator.v1",
+    "url": "https://huggingface.co/ggml-org/gemma-4-E2B-GGUF/resolve/8b2ca3bfa01c40f7efc3b7af02f5e616b7dbd9b5/gemma-4-E2B-Q8_0.gguf"
+  },
+  {
+    "name": "gemma-4-E4B-GGUF",
+    "file": "gemma-4-E4B-Q8_0.gguf",
+    "sha256": "c217f77ae4a68e6cedc3ca7c28524b644491f9ae4bec06952f653a56371bcb85",
+    "sizeBytes": 8031218528,
+    "quantization": "Q8_0",
+    "license": "Apache-2.0 (model card; upstream terms must also be reviewed)",
+    "minLlamaCpp": "b8110",
+    "promptVersion": "narrator.v1",
+    "url": "https://huggingface.co/ggml-org/gemma-4-E4B-GGUF/resolve/97c26af6b85cd7d6d86bc3e0f9f4dcc00ed64d6b/gemma-4-E4B-Q8_0.gguf"
+  },
+  {
+    "name": "gemma-4-12B-GGUF",
+    "file": "gemma-4-12B-Q8_0.gguf",
+    "sha256": "36286d9a33f7c6f47fb85a9bbf6930a61f67a024eed67a5e81cce7077e028962",
+    "sizeBytes": 12669623008,
+    "quantization": "Q8_0",
+    "license": "Apache-2.0 (model card; upstream terms must also be reviewed)",
+    "minLlamaCpp": "b8110",
+    "promptVersion": "narrator.v1",
+    "url": "https://huggingface.co/ggml-org/gemma-4-12B-GGUF/resolve/15c5280e1271f1c33c6d9176bf9f6b49f6498f06/gemma-4-12B-Q8_0.gguf"
+  }
+]

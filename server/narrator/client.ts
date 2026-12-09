@@ -1,2 +1,48 @@
-// Layout stub; implemented in a later milestone (see SPEC.md).
-export {};
+export interface ChatMessage { role: "system" | "user" | "assistant"; content: string }
+export interface GenerationOptions { maxTokens: number; temperature: number; onUsage?: (tokens: number) => void }
+export interface ModelRuntime {
+  state: string; modelHash: string; loadMs: number; peakMemoryBytes: number | null;
+  error?: string | undefined;
+  ensureReady(signal: AbortSignal): Promise<void>;
+  generate(messages: ChatMessage[], options: GenerationOptions, signal: AbortSignal): AsyncGenerator<string>;
+  stop(): Promise<void>;
+}
+export class LocalChatClient {
+  constructor(readonly baseUrl: string) {
+    const url = new URL(baseUrl);
+    if (url.protocol !== "http:" || url.hostname !== "127.0.0.1" || url.username || url.password || url.pathname !== "/" || url.search || url.hash) throw new Error("Narrator endpoint must be an HTTP 127.0.0.1 origin");
+  }
+  async *generate(messages: ChatMessage[], options: GenerationOptions, signal: AbortSignal): AsyncGenerator<string> {
+    const response = await fetch(new URL("/v1/chat/completions", this.baseUrl), {
+      method: "POST", redirect: "error", signal, headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages, stream: true, stream_options: { include_usage: true }, max_tokens: options.maxTokens, temperature: options.temperature, cache_prompt: true }),
+    });
+    if (!response.ok || !response.body) throw new Error(`Narrator HTTP ${response.status}`);
+    const reader = response.body.getReader(), decoder = new TextDecoder();
+    let buffer = "", total = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        buffer += decoder.decode(value, { stream: !done });
+        let end: number;
+        while ((end = buffer.indexOf("\n")) >= 0) {
+          const line = buffer.slice(0, end).replace(/\r$/, ""); buffer = buffer.slice(end + 1);
+          if (!line.startsWith("data:")) continue;
+          const data = line.slice(5).trim();
+          if (data === "[DONE]") return;
+          const event = JSON.parse(data);
+          if (event.error) throw new Error("Narrator stream error");
+          if (Number.isInteger(event.usage?.completion_tokens)) options.onUsage?.(event.usage.completion_tokens);
+          const text = event.choices?.[0]?.delta?.content;
+          if (typeof text === "string") {
+            total += text.length;
+            if (total > 64000) throw new Error("Narrator output too large");
+            yield text;
+          }
+        }
+        if (buffer.length > 64000) throw new Error("Narrator stream record too large");
+        if (done) throw new Error("Narrator stream ended without DONE");
+      }
+    } finally { await reader.cancel().catch(() => {}); reader.releaseLock(); }
+  }
+}

@@ -10,7 +10,7 @@ export const healthSchema = z.object({
   }),
   narrator: z.object({
     mode: z.enum(["model", "hybrid", "template"]), modelFile: z.string(),
-    state: z.literal("not_implemented"),
+    state: z.enum(["not_implemented", "idle", "loading_model", "ready", "template"]), error: z.string().optional(),
   }),
   maia: z.object({ available: z.boolean(), ratings: z.array(z.number().int()) }),
   db: z.object({ ok: z.boolean() }),
@@ -102,3 +102,13 @@ export const analyzeRequestSchema = z.object({
   movetime: z.number().int().positive().max(30000).optional(), fresh: z.boolean().optional(),
   facts: z.boolean().optional(), probes: z.boolean().optional(),
 }).strict();
+
+export const explainRequestSchema = evidenceRequestSchema.extend({
+  type: z.enum(["why_best", "why_mistake", "why_good", "threat", "compare", "human_vs_engine", "follow_up"]),
+  level: z.enum(["beginner", "intermediate", "advanced"]),
+  moves: z.tuple([uciMoveSchema, uciMoveSchema]).optional(), question: z.string().max(300).optional(),
+  rating: z.number().int().min(1100).max(1900).optional(),
+}).strict().superRefine((v, ctx) => {
+  if (v.type === "compare" && !v.moves) ctx.addIssue({ code: "custom", path: ["moves"], message: "compare requires two moves" });
+  if ((v.type === "why_mistake" || v.type === "why_good") && !v.move) ctx.addIssue({ code: "custom", path: ["move"], message: "played-move explanation requires move" });
+});

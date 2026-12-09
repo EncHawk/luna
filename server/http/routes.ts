@@ -1,3 +1,5 @@
+import { explain } from "./handlers/explain";
+import type { Narrator } from "../narrator/explain";
 import { evidence } from "./handlers/evidence";
 import type { Config } from "../config";
 import type { EnginePool } from "../engine/pool";
@@ -9,12 +11,13 @@ import { withRequestLog } from "./middleware";
 import type { createLogger } from "../log";
 import { position, importFen } from "./handlers/position";
 
-export function createRoutes(config: Config, engine: EnginePool, db: Database | null, log: ReturnType<typeof createLogger>, analyzer: Analyzer, startupError?: string) {
+export function createRoutes(config: Config, engine: EnginePool, db: Database | null, log: ReturnType<typeof createLogger>, analyzer: Analyzer, startupError?: string, narrator?: Narrator) {
   // Keep method errors inside the API's JSON and request-log contract.
   const route = (method: string, handler: (req: Request) => Response | Promise<Response>) => withRequestLog(req =>
     req.method === method ? handler(req) : Response.json({ error: { code: "bad_request", message: "Method not allowed", details: {} } }, { status: 405, headers: { Allow: method } }), log);
   return {
-    "/api/health": route("GET", () => health(config, engine, db, startupError)),
+    "/api/explain": route("POST", req => { if (!narrator) throw new Error("Narrator unavailable"); return explain(req, analyzer, narrator); }),
+    "/api/health": route("GET", () => health(config, engine, db, startupError, narrator?.runtime)),
     "/api/evidence": route("POST", req => evidence(req, analyzer)),
     "/api/analyze": route("POST", req => analyze(req, analyzer)),
     "/api/analyze/stream": route("GET", req => analysisStream(req, analyzer)),

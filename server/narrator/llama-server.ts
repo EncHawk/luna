@@ -1,2 +1,133 @@
-// Layout stub; implemented in a later milestone (see SPEC.md).
-export {};
+import { freemem } from "node:os";
+import { createServer } from "node:net";
+import { basename } from "node:path";
+import { LocalChatClient, type ChatMessage, type GenerationOptions, type ModelRuntime } from "./client";
+import { checkModelFile, llamaBuild, readManifest, type ModelEntry } from "./models";
+
+interface RuntimeConfig {
+  LLAMA_SERVER_PATH: string; NARRATOR_MODEL_PATH: string; NARRATOR_CTX: number; NARRATOR_THREADS: number;
+  NARRATOR_GPU_LAYERS: number; NARRATOR_PORT: number; NARRATOR_IDLE_MINUTES: number;
+}
+async function freePort(): Promise<number> {
+  const server = createServer();
+  return new Promise((ok, fail) => { server.once("error", fail); server.listen(0, "127.0.0.1", () => {
+    const address = server.address();
+    server.close(error => error ? fail(error) : ok(typeof address === "object" && address ? address.port : 0));
+  }); });
+}
+const delay = (ms: number, signal: AbortSignal) => new Promise<void>((ok, fail) => {
+  signal.throwIfAborted();
+  const abort = () => { clearTimeout(timer); fail(signal.reason); };
+  const timer = setTimeout(() => { signal.removeEventListener("abort", abort); ok(); }, ms);
+  signal.addEventListener("abort", abort, { once: true });
+});
+export class LlamaServer implements ModelRuntime {
+  state = "idle"; modelHash = "unavailable"; loadMs = 0; peakMemoryBytes: number | null = null;
+  error: string | undefined;
+  private child: ReturnType<typeof Bun.spawn> | undefined;
+  private client: LocalChatClient | undefined;
+  private starting: Promise<void> | undefined;
+  private lifecycle = new AbortController();
+  private idle: ReturnType<typeof setTimeout> | undefined;
+  private memory: ReturnType<typeof setInterval> | undefined;
+  private crashes = 0;
+  private active = 0;
+  private closed = false;
+  constructor(readonly config: RuntimeConfig, private readonly dependencies: { manifest?: () => Promise<ModelEntry[]>; freeMemory?: () => number; loadTimeoutMs?: number } = {}) {}
+  private touch() {
+    clearTimeout(this.idle);
+    if (!this.active && this.child) {
+      this.idle = setTimeout(() => { void this.stop(); }, this.config.NARRATOR_IDLE_MINUTES * 60000);
+      this.idle.unref();
+    }
+  }
+  private async sampleMemory() {
+    const child = this.child; if (!child) return;
+    // ps reports resident KiB on both supported Unix platforms; sampling is best effort.
+    try {
+      const sample = Bun.spawn(["ps", "-o", "rss=", "-p", String(child.pid)], { stdout: "pipe", stderr: "ignore" });
+      const rss = Number((await new Response(sample.stdout).text()).trim()) * 1024;
+      await sample.exited;
+      if (Number.isFinite(rss) && rss > 0) this.peakMemoryBytes = Math.max(this.peakMemoryBytes ?? 0, rss);
+    } catch { /* Memory telemetry is unavailable on this platform. */ }
+  }
+  async ensureReady(signal: AbortSignal): Promise<void> {
+    signal.throwIfAborted();
+    if (this.closed) throw new Error("Narrator runtime is closed");
+    if (this.state === "template") throw new Error(this.error ?? "Narrator disabled for this session");
+    if (this.child && this.state === "ready") { this.touch(); return; }
+    if (!this.starting) {
+      this.lifecycle = new AbortController();
+      this.starting = this.start(this.lifecycle.signal).finally(() => { this.starting = undefined; });
+    }
+    // One caller cancelling must not kill another caller's shared cold start.
+    await new Promise<void>((ok, fail) => {
+      const abort = () => fail(signal.reason);
+      signal.addEventListener("abort", abort, { once: true });
+      this.starting!.then(ok, fail).finally(() => signal.removeEventListener("abort", abort));
+    });
+    signal.throwIfAborted(); this.touch();
+  }
+  private async start(signal: AbortSignal) {
+    const start = performance.now(); this.state = "loading_model";
+    try {
+      const file = Bun.file(this.config.NARRATOR_MODEL_PATH);
+      if (!await file.exists()) throw new Error(`Missing model: ${this.config.NARRATOR_MODEL_PATH}. Using template mode.`);
+      const entry = (await (this.dependencies.manifest ?? readManifest)()).find(e => e.file === basename(this.config.NARRATOR_MODEL_PATH));
+      if (!entry) throw new Error("No pinned manifest entry for model; using template mode");
+      if ((this.dependencies.freeMemory ?? freemem)() < file.size * 1.3) throw new Error("Insufficient free RAM (need model size × 1.3); using template mode");
+      this.modelHash = await checkModelFile(entry, this.config.NARRATOR_MODEL_PATH);
+      signal.throwIfAborted();
+      const version = Bun.spawn([this.config.LLAMA_SERVER_PATH, "--version"], { stdout: "pipe", stderr: "pipe" });
+      const timer = setTimeout(() => version.kill("SIGKILL"), 15000);
+      const [out, err, code] = await Promise.all([new Response(version.stdout).text(), new Response(version.stderr).text(), version.exited]).finally(() => clearTimeout(timer));
+      if (code !== 0 || llamaBuild(out + err) < Number(entry.minLlamaCpp.slice(1))) throw new Error(`Model requires llama.cpp ${entry.minLlamaCpp} or newer`);
+      signal.throwIfAborted();
+      const port = this.config.NARRATOR_PORT || await freePort();
+      const args = [this.config.LLAMA_SERVER_PATH, "-m", this.config.NARRATOR_MODEL_PATH, "--offline", "--host", "127.0.0.1", "--port", String(port), "--ctx-size", String(this.config.NARRATOR_CTX), "--threads", String(this.config.NARRATOR_THREADS), "--parallel", "1", "--n-gpu-layers", String(this.config.NARRATOR_GPU_LAYERS)];
+      const child = Bun.spawn(args, { stdout: "ignore", stderr: "ignore" }); this.child = child;
+      void child.exited.then(() => {
+        if (this.child !== child) return;
+        this.child = undefined; this.client = undefined; clearInterval(this.memory); clearTimeout(this.idle);
+        this.crashes++; this.state = this.crashes >= 2 ? "template" : "idle";
+        this.error = "Model server exited; a second crash disables it for this session";
+      });
+      const url = `http://127.0.0.1:${port}`;
+      const deadline = AbortSignal.any([signal, AbortSignal.timeout(this.dependencies.loadTimeoutMs ?? 120000)]);
+      while (true) {
+        deadline.throwIfAborted();
+        if (this.child !== child) throw new Error("Model server exited during load");
+        try {
+          const response = await fetch(`${url}/health`, { signal: AbortSignal.any([deadline, AbortSignal.timeout(1000)]), redirect: "error" });
+          if (response.ok && (await response.json()).status === "ok") break;
+        } catch { deadline.throwIfAborted(); }
+        await delay(100, deadline);
+      }
+      this.client = new LocalChatClient(url); this.state = "ready"; this.error = undefined;
+      this.loadMs = performance.now() - start;
+      await this.sampleMemory(); this.memory = setInterval(() => { void this.sampleMemory(); }, 500); this.memory.unref();
+      this.touch();
+    } catch (error) {
+      const child = this.child; this.child = undefined; if (child) { child.kill(); await child.exited; }
+      this.state = "template"; this.error = error instanceof Error ? error.message : String(error); throw error;
+    }
+  }
+  async *generate(messages: ChatMessage[], options: GenerationOptions, signal: AbortSignal) {
+    this.active++; clearTimeout(this.idle);
+    try {
+      await this.ensureReady(signal);
+      for await (const text of this.client!.generate(messages, options, signal)) yield text;
+    } finally { this.active--; this.touch(); }
+  }
+  async stop() {
+    this.lifecycle.abort(); clearTimeout(this.idle); clearInterval(this.memory);
+    const child = this.child; this.child = undefined; this.client = undefined;
+    if (child) {
+      child.kill(); const kill = setTimeout(() => child.kill("SIGKILL"), 2000);
+      await child.exited.finally(() => clearTimeout(kill));
+    }
+    await this.starting?.catch(() => {});
+    if (this.state !== "template") this.state = "idle";
+  }
+  async close() { this.closed = true; await this.stop(); }
+}

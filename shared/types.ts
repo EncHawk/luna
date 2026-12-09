@@ -55,3 +55,28 @@ export type EvidenceRequest = z.infer<typeof evidenceRequestSchema>;
 export type Classification = z.infer<typeof classificationSchema>;
 export type Phase = EvidencePacket["position"]["phase"];
 export type HumanLike = z.infer<typeof humanLikeSchema>;
+
+// M4 narration contracts. position_fact covers structural facts absent from the tactic taxonomy.
+export type Level = "beginner" | "intermediate" | "advanced";
+export type QuestionType = "why_best" | "why_mistake" | "why_good" | "threat" | "compare" | "human_vs_engine" | "follow_up";
+export interface ExplainRequest { fen: string; type: QuestionType; level: Level; move?: string; moves?: [string, string]; question?: string; rating?: number; depth?: number; multipv?: number }
+type ClaimParams = {
+  best_move: { move: string }; hangs: { square: Square; color: Color };
+  attacks: { from: Square; to: Square }; defends: { from: Square; to: Square };
+  pins: { pinner: Square; pinned: Square; target: Square }; forks: { move: string; targets: Square[] };
+  trapped: { square: Square }; gives_check: { move: string }; is_mate: { line: number; plies: number };
+  wins_material: { line: number; ply: number; amount: number; side: Color };
+  threatens: { move: string }; refutes: { played: string; reply: string }; eval_swing: { before: number; after: number };
+  passed_pawn: { square: Square }; principle: { text: string }; position_fact: { fact: Fact };
+};
+export type ClaimType = keyof ClaimParams;
+export type Claim = { [K in ClaimType]: { id: string; type: K; params: ClaimParams[K]; at: string; factId?: string; status: "verified" | "dropped" | "principle"; reason?: string; text: string; squares: Square[]; arrows: { from: Square; to: Square }[] } }[ClaimType];
+export interface PostCheck { ok: boolean; flagged: string[] }
+export interface NarrationMetrics { selected: number; verified: number; attempts: number; rawFlagged: boolean; coverage: boolean; firstTokenMs: number | null; elapsedMs: number; completionTokens: number; tokensPerSecond: number | null; peakMemoryBytes: number | null; loadMs: number; healthy: boolean }
+export type NarrationEvent =
+  | { event: "status"; data: { state: string; message?: string } }
+  | { event: "evidence"; data: { lines: number; facts: number; threats: EvidencePacket["threats"] } }
+  | { event: "claims"; data: { claims: Claim[] } }
+  | { event: "token"; data: { text: string } }
+  | { event: "postcheck"; data: PostCheck }
+  | { event: "done"; data: { mode: NarratorMode; cached: boolean; text: string; metrics: NarrationMetrics } };
