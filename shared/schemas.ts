@@ -118,3 +118,18 @@ export const reviewProgressSchema = z.object({ done: z.number().int().nonnegativ
 export const reviewSchema = z.object({ id: z.string(), gameId: z.string(), status: z.enum(["queued", "running", "done", "failed", "cancelled"]), depth: z.number().int(), multipv: z.number().int(), side: colorSchema.optional(), progress: reviewProgressSchema, accuracy: z.object({ white: z.number().nullable(), black: z.number().nullable() }), counts: z.record(classificationSchema, z.number().int().nonnegative()), error: z.string().nullable(), plies: z.array(reviewPlySchema) });
 export const reviewStartedSchema = z.object({ reviewId: z.string() });
 export const okSchema = z.object({ ok: z.literal(true) });
+
+// M8: public cards deliberately contain no answer or original played move.
+export const themeTagSchema = z.enum(["ignored_threat", "hung_piece", "missed_tactic", "missed_mate", "allowed_tactic", "king_exposed", "endgame_technique", "positional"]);
+export const cardSchema = z.object({
+  id: z.string(), fen: z.string(), tags: z.array(themeTagSchema), phase: evidencePacketSchema.shape.position.shape.phase,
+  gameId: z.string().optional(), ply: z.number().int().positive().optional(), dueAt: z.number().int().nonnegative(),
+  state: z.enum(["new", "learning", "review"]),
+}).strict();
+export const deckFromReviewSchema = z.object({ reviewId: z.string().min(1), side: colorSchema.optional() }).strict();
+export const deckCreatedSchema = z.object({ created: z.number().int().nonnegative(), skipped: z.number().int().nonnegative() });
+export const deckDueQuerySchema = z.object({ limit: z.coerce.number().int().min(1).max(100).default(20) }).strict();
+export const cardGradeSchema = z.object({ move: uciMoveSchema, ms: z.number().int().nonnegative().safe(), hintsUsed: z.number().int().min(0).max(3) }).strict();
+export const cardScheduleSchema = z.object({ dueAt: z.number().int().nonnegative(), intervalDays: z.number().int().nonnegative(), ease: z.number().min(1.3), reps: z.number().int().nonnegative(), lapses: z.number().int().nonnegative(), lastQuality: z.number().int().min(0).max(5).nullable() });
+export const cardGradeResultSchema = z.object({ correct: z.boolean(), answer: z.object({ bestMove: moveSchema, accepted: z.array(moveSchema), playedMove: moveSchema }), schedule: cardScheduleSchema });
+export const deckStatsSchema = z.object({ total: z.number().int().nonnegative(), due: z.number().int().nonnegative(), newRemaining: z.number().int().min(0).max(20), byTag: z.record(themeTagSchema, z.number().int().nonnegative()), byPhase: z.record(evidencePacketSchema.shape.position.shape.phase, z.number().int().nonnegative()), recurringPattern: themeTagSchema.nullable() });

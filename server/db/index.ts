@@ -4,6 +4,7 @@ import { dirname } from "node:path";
 import migration from "./migrations/001_init.sql" with { type: "text" };
 
 import reviewMigration from "./migrations/005_review.sql" with { type: "text" };
+import deckMigration from "./migrations/007_deck.sql" with { type: "text" };
 
 export function openDatabase(path: string): Database {
   if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
@@ -22,10 +23,12 @@ export function openDatabase(path: string): Database {
       if (!meta) db.exec(migration);
       else {
         const version = db.query<{ value: string }, []>("SELECT value FROM meta WHERE key='schema_version'").get()?.value;
-        if (version !== "1" && version !== "2") throw new Error(`Unsupported database schema version: ${version}`);
+        if (version !== "1" && version !== "2" && version !== "3") throw new Error(`Unsupported database schema version: ${version}`);
       }
       const version = db.query<{ value: string }, []>("SELECT value FROM meta WHERE key='schema_version'").get()!.value;
       if (version === "1") db.exec(reviewMigration);
+      // M4's reserved 006 migration must be sequenced here when its branch merges.
+      if (db.query<{ value: string }, []>("SELECT value FROM meta WHERE key='schema_version'").get()!.value === "2") db.exec(deckMigration);
     })();
     return db;
   } catch (error) {
