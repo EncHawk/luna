@@ -1,0 +1,54 @@
+import { afterEach, expect, spyOn, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { DeckPanel } from "../../web/components/DeckPanel";
+import { useTrainStore } from "../../web/state/train";
+import { deckApi } from "../../web/api/deck";
+import { api } from "../../web/api/client";
+import { Position } from "../../server/chess/position";
+import { START_FEN } from "../../shared/constants";
+import { deckStatsSchema } from "../../shared/schemas";
+import type { Card, CardGradeResult, PositionView } from "../../shared/types";
+const view = Position.fromStrictFen(START_FEN).view();
+const card: Card = { id: "c", fen: START_FEN, tags: ["positional"], phase: "opening", dueAt: 0, state: "new" };
+const stats = deckStatsSchema.parse({ total: 1, due: 1, newRemaining: 20, byTag: Object.fromEntries(["ignored_threat", "hung_piece", "missed_tactic", "missed_mate", "allowed_tactic", "king_exposed", "endgame_technique", "positional"].map(tag => [tag, Number(tag === "positional")])), byPhase: { opening: 1, middlegame: 0, endgame: 0 }, recurringPattern: "positional" });
+const best = view.legalMoves.find(m => m.uci === "e2e4")!, played = view.legalMoves.find(m => m.uci === "a2a3")!;
+const result: CardGradeResult = { correct: true, answer: { bestMove: best, accepted: [best], playedMove: played }, schedule: { dueAt: 86400000, intervalDays: 1, ease: 2.6, reps: 1, lapses: 0, lastQuality: 5 } };
+const mocks: { mockRestore(): void }[] = [];
+afterEach(() => { useTrainStore.getState().stop(); useTrainStore.setState({ due: [], stats: null, error: null }); for (const mock of mocks.splice(0)) mock.mockRestore(); });
+test("DeckPanel withholds result until grade; reveal includes answer, schedule, tags and theme dashboard", () => {
+  const props = { card, view, guess: "e2e4", stats, loading: false, grading: false, error: null, choose() {}, grade() {}, next() {} };
+  const before = renderToStaticMarkup(<DeckPanel {...props} result={null} />);
+  expect(before).not.toContain("Best move:"); expect(before).not.toContain("In your game:"); expect(before).not.toContain("Next due:"); expect(before).toContain("Grade answer");
+  const after = renderToStaticMarkup(<DeckPanel {...props} result={result} />);
+  expect(after).toContain("Best move:"); expect(after).toContain("<strong>e4</strong>"); expect(after).toContain("Next due:"); expect(after).toContain("Next card"); expect(after).toContain("Mistakes by phase"); expect(after).toContain("Your recurring pattern");
+});
+test("Train store loads public card/board without analysis; grades once and refreshes stats", async () => {
+  mocks.push(spyOn(deckApi, "due").mockResolvedValue([card]), spyOn(deckApi, "stats").mockResolvedValue(stats), spyOn(api, "position").mockResolvedValue(view));
+  const grade = spyOn(deckApi, "grade").mockResolvedValue(result); mocks.push(grade);
+  await useTrainStore.getState().load(); expect(useTrainStore.getState()).toMatchObject({ current: card, view, result: null, loading: false });
+  useTrainStore.getState().choose("a1a8"); expect(useTrainStore.getState().guess).toBeNull();
+  useTrainStore.getState().choose("e2e4");
+  await Promise.all([useTrainStore.getState().grade(), useTrainStore.getState().grade()]);
+  expect(grade).toHaveBeenCalledTimes(1); expect(grade.mock.calls[0]![1]).toMatchObject({ move: "e2e4", hintsUsed: 0 });
+  expect(useTrainStore.getState().result).toEqual(result); expect(useTrainStore.getState().due).toEqual([]);
+  await useTrainStore.getState().grade(); expect(grade).toHaveBeenCalledTimes(1);
+});
+test("stale card loads and grades cannot reveal answers after navigation", async () => {
+  let finish!: (value: PositionView) => void;
+  mocks.push(spyOn(deckApi, "due").mockResolvedValue([card]), spyOn(deckApi, "stats").mockResolvedValue(stats), spyOn(api, "position").mockImplementationOnce(() => new Promise(resolve => { finish = resolve; })).mockResolvedValue(view));
+  const first = useTrainStore.getState().load();
+  await Bun.sleep(0); await useTrainStore.getState().load(); finish({ ...view, fen: "stale" }); await first;
+  expect(useTrainStore.getState().view?.fen).toBe(START_FEN);
+  let reveal!: (value: CardGradeResult) => void;
+  mocks.push(spyOn(deckApi, "grade").mockImplementation(() => new Promise(resolve => { reveal = resolve; })));
+  useTrainStore.getState().choose("e2e4"); const pending = useTrainStore.getState().grade(); useTrainStore.getState().stop(); reveal(result); await pending;
+  expect(useTrainStore.getState().result).toBeNull(); expect(useTrainStore.getState().current).toBeNull();
+});
+test("grade failure retains the card and guess for retry; empty due list has no position request", async () => {
+  const position = spyOn(api, "position").mockResolvedValue(view);
+  mocks.push(position, spyOn(deckApi, "due").mockResolvedValue([card]), spyOn(deckApi, "stats").mockResolvedValue(stats), spyOn(deckApi, "grade").mockRejectedValue(new Error("Disconnected")));
+  await useTrainStore.getState().load(); useTrainStore.getState().choose("e2e4"); await useTrainStore.getState().grade();
+  expect(useTrainStore.getState()).toMatchObject({ current: card, guess: "e2e4", result: null, grading: false, error: "Disconnected" });
+  mocks.push(spyOn(deckApi, "due").mockResolvedValue([])); await useTrainStore.getState().load();
+  expect(useTrainStore.getState()).toMatchObject({ current: null, view: null, loading: false }); expect(position).toHaveBeenCalledTimes(1);
+});

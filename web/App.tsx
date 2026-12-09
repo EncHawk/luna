@@ -37,7 +37,7 @@ function AnalyzeWorkspace() {
   const status = !view ? "Loading position…" : view.status.checkmate ? "Checkmate" : view.status.stalemate ? "Stalemate" : view.status.insufficientMaterial ? "Insufficient material" : `${view.turn === "w" ? "White" : "Black"} to move${view.status.check ? " · Check" : ""}`;
   const last = preview ? preview.view?.lastMove : state.history[state.cursor - 1];
   return <main>
-    <header className="app-header"><a className="brand" href="#/analyze"><span className="brand-mark">♞</span><span>Talking Stockfish<small>LOCAL CHESS WORKSPACE</small></span></a><button onClick={() => useReviewStore.getState().openImport()}>Import game</button></header>
+    <header className="app-header"><a className="brand" href="#/analyze"><span className="brand-mark">♞</span><span>Talking Stockfish<small>LOCAL CHESS WORKSPACE</small></span></a><a href="#/train">Train</a><button onClick={() => useReviewStore.getState().openImport()}>Import game</button></header>
     <div className="intro"><span className="eyebrow">The board is yours</span><h1>Explore a position.</h1><p>Play a move, import a position, and explore the engine’s ideas.</p></div>
     {state.health && !state.health.ok && <div className="offline" role="status"><span className="status-dot" />Stockfish offline. The board and FEN import are ready to use.<details><summary>Engine details</summary><p>{state.health.engine.error ?? "Run bun run doctor to check local services."}</p></details></div>}
     <div className="workspace">
@@ -99,5 +99,6 @@ export function App() {
   const [hash, setHash] = useState(() => window.location.hash);
   useEffect(() => { const update = () => setHash(window.location.hash); window.addEventListener("hashchange", update); return () => window.removeEventListener("hashchange", update); }, []);
   const review = /^#\/review\/([^/]+)$/.exec(hash);
-  return <>{review ? <ReviewPage id={decodeURIComponent(review[1]!)} /> : <AnalyzeWorkspace />}<ImportDialog /></>;
+  return <>{hash === "#/train" ? <TrainPage /> : review ? <ReviewPage id={decodeURIComponent(review[1]!)} /> : <AnalyzeWorkspace />}<ImportDialog /></>;
 }
+import { TrainPage } from "./pages/TrainPage";

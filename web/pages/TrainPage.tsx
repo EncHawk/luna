@@ -1,2 +1,18 @@
-// Layout stub; implemented in a later milestone (see SPEC.md).
-export {};
+import { useEffect, useState } from "react";
+import { Board } from "../components/board/Board";
+import { DeckPanel } from "../components/DeckPanel";
+import { useTrainStore } from "../state/train";
+export function TrainPage() {
+  const state = useTrainStore(), [flipped, setFlipped] = useState(false);
+  useEffect(() => { void useTrainStore.getState().load(); return () => useTrainStore.getState().stop(); }, []);
+  const view = state.view, turn = view?.turn ?? "w", orientation = flipped ? turn === "w" ? "b" : "w" : turn;
+  const guess = view?.legalMoves.find(m => m.uci === state.guess);
+  return <main><header className="app-header"><a className="brand" href="#/analyze">♞ Talking Stockfish</a><a href="#/analyze">Analyze</a></header>
+    <div className="intro"><span className="eyebrow">Practice your own positions</span><h1>Your blunder deck.</h1><p>Recall the move. Build the habit.</p></div>
+    <div className="workspace"><section className="board-column" aria-label="Training position">
+      {view ? <Board key={state.current?.id} board={view.board} turn={turn} orientation={orientation} legalMoves={view.legalMoves} interactive={!state.loading && !state.grading && !state.result} onMove={state.choose}
+        arrows={state.result ? [{ from: state.result.answer.bestMove.from, to: state.result.answer.bestMove.to }] : []} /> : <div className="board-loading">{state.loading ? "Loading position…" : "Your next position will appear here."}</div>}
+      <div className="board-toolbar"><button onClick={() => setFlipped(v => !v)}>Flip board</button>{!state.result && <span aria-live="polite">{guess ? `Your move: ${guess.san}` : "Choose your move"}</span>}</div>
+    </section><aside><DeckPanel card={state.current} view={view} guess={state.guess} result={state.result} stats={state.stats} loading={state.loading} grading={state.grading} error={state.error} choose={state.choose} grade={() => void state.grade()} next={() => void state.nextCard()} /></aside></div>
+  </main>;
+}

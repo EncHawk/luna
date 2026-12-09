@@ -3,8 +3,11 @@ import { useReviewStore } from "../state/review";
 import { Board } from "../components/board/Board";
 import { EvalGraph } from "../components/EvalGraph";
 import { MoveList } from "../components/MoveList";
+import { deckApi } from "../api/deck";
 export function ReviewPage({ id }: { id: string }) {
   const state = useReviewStore(), [flipped, setFlipped] = useState(false);
+  const [makingCards, setMakingCards] = useState(false), [cardMessage, setCardMessage] = useState("");
+  useEffect(() => { setCardMessage(""); }, [id]);
   useEffect(() => { void useReviewStore.getState().load(id); return () => useReviewStore.getState().stop(); }, [id]);
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
@@ -16,7 +19,7 @@ export function ReviewPage({ id }: { id: string }) {
   }, []);
   const { review, game, view } = state, selected = review?.plies.find(p => p.ply === state.selectedPly), last = game?.plies[state.selectedPly - 1];
   const running = review && ["queued", "running"].includes(review.status);
-  return <main><header className="app-header"><a className="brand" href="#/analyze">♞ Talking Stockfish</a><button onClick={state.openImport}>Import game</button></header>
+  return <main><header className="app-header"><a className="brand" href="#/analyze">♞ Talking Stockfish</a><a href="#/train">Train</a><button onClick={state.openImport}>Import game</button></header>
     <div className="intro"><span className="eyebrow">Game review</span><h1>{game ? `${game.white} · ${game.black}` : "Loading review…"}</h1><p>{game?.result} · {game?.plyCount ?? 0} plies</p></div>
     {state.error && <p role="alert" className="error">{state.error} <button onClick={() => void state.load(id)}>Retry review</button></p>}
     {review && <section className="panel" aria-label="Review progress"><p role="status">{review.status} · {review.progress.done} / {review.progress.total} plies</p><progress max={Math.max(1, review.progress.total)} value={review.progress.done} aria-label="Review progress" />{running && <button onClick={() => void state.cancel()}>Cancel review</button>}{review.error && <p className="error" role="alert">{review.error}</p>}</section>}
@@ -24,8 +27,13 @@ export function ReviewPage({ id }: { id: string }) {
       {view && <Board board={view.board} orientation={flipped ? "b" : "w"} turn={view.turn} legalMoves={[]} interactive={false} onMove={() => {}} {...(last ? { lastMove: last } : {})} />}
       <div className="button-row"><button onClick={() => void state.select(Math.max(0, state.selectedPly - 1))} disabled={!state.selectedPly}>Previous ply</button><button onClick={() => void state.select(state.selectedPly + 1)} disabled={state.selectedPly === game?.plies.length}>Next ply</button><button onClick={() => setFlipped(v => !v)}>Flip board</button></div>
       {selected && <p>{selected.classification.replace("_", " ")} · {selected.loss.toFixed(1)} points lost · Best: {selected.bestMove.san}{selected.flags.length ? " · Missed mate" : ""}</p>}
-      <div className="button-row"><button disabled title="Requires the M4 narrator integration">Explain this move</button><button disabled title="Available in M8">Make cards</button><button disabled title="Available in M6">Train on this game</button></div>
-      <p className="muted">Narration and training connect in their respective milestones.</p>
+      <div className="button-row"><button disabled title="Requires the M4 narrator integration">Explain this move</button><button disabled={review?.id !== id || review?.status !== "done" || makingCards} onClick={async () => {
+        setMakingCards(true); setCardMessage("");
+        try { const result = await deckApi.fromReview(id); setCardMessage(`${result.created} cards created · ${result.skipped} already in your deck`); }
+        catch (error) { setCardMessage(error instanceof Error ? error.message : String(error)); }
+        finally { setMakingCards(false); }
+      }}>{makingCards ? "Making cards…" : "Make cards"}</button><a href="#/train">Open blunder deck</a><button disabled title="Available in M6">Train on this game</button></div>
+      {cardMessage && <p role="status">{cardMessage}</p>}
     </section><aside>{review && <><section className="panel"><h2>Accuracy</h2><p>White {review.accuracy.white?.toFixed(1) ?? "—"}% · Black {review.accuracy.black?.toFixed(1) ?? "—"}%</p><dl className="classification-counts">{Object.entries(review.counts).map(([name, count]) => <div key={name}><dt>{name.replace("_", " ")}</dt><dd>{count}</dd></div>)}</dl></section>
       <EvalGraph plies={review.plies} total={review.progress.total} selectedPly={state.selectedPly} onSelect={ply => void state.select(ply)} />
       <section className="panel"><h2>Critical moments</h2><ol>{[...review.plies].filter(p => p.loss > 0).sort((a, b) => b.loss - a.loss || a.ply - b.ply).slice(0, 5).map(p => <li key={p.ply}><button onClick={() => void state.select(p.ply)}>Ply {p.ply}: {p.san} · −{p.loss.toFixed(1)}</button></li>)}</ol></section></>}
