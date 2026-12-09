@@ -1,3 +1,4 @@
+import { see } from "./see";
 import type { Chess } from "chessops/chess";
 import { makeSan } from "chessops/san";
 import { makeSquare, parseSquare, parseUci, roleToChar } from "chessops/util";
@@ -52,6 +53,12 @@ export class Position {
     next.play(parseUci(uci)!);
     if (!Number.isSafeInteger(next.halfmoves) || !Number.isSafeInteger(next.fullmoves)) throw new FenError("bad_counter", "Move would exceed the supported counter range");
     return new Position(next);
+  }
+
+  see(move: Move | string): number {
+    const legal = this.legalMoves().find(m => m.uci === (typeof move === "string" ? move : move.uci));
+    if (!legal) throw new AppError("illegal_move", "SEE requires a legal move");
+    return see(this.pieces(), legal);
   }
 
   status() {

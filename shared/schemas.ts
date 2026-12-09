@@ -48,10 +48,51 @@ export const lineSchema = z.object({
   rank: z.number().int().positive(), move: moveSchema, score: scoreSchema,
   depth: z.number().int().nonnegative(), pvUci: z.array(uciMoveSchema).min(1), pvSan: z.array(z.string()).min(1),
 });
+const squaresSchema = z.array(squareSchema);
+const factBase = z.object({ id: z.string(), side: colorSchema, squares: squaresSchema, pieces: z.array(z.string()), salience: z.number().min(0).max(100), text: z.string() });
+export const factSchema = z.discriminatedUnion("type", [
+  factBase.extend({ type: z.literal("hanging"), data: z.object({ square: squareSchema, piece: pieceTypeSchema, attackers: squaresSchema, defenders: squaresSchema, seeGain: z.number() }) }),
+  factBase.extend({ type: z.literal("pin"), data: z.object({ pinner: squareSchema, pinned: squareSchema, target: squareSchema, absolute: z.boolean() }) }),
+  factBase.extend({ type: z.literal("fork"), data: z.object({ move: moveSchema, forker: squareSchema, targets: squaresSchema }) }),
+  factBase.extend({ type: z.literal("skewer"), data: z.object({ attacker: squareSchema, front: squareSchema, back: squareSchema }) }),
+  factBase.extend({ type: z.literal("discovered"), data: z.object({ move: moveSchema, mover: squareSchema, slider: squareSchema, target: squareSchema, isCheck: z.boolean() }) }),
+  factBase.extend({ type: z.literal("trapped"), data: z.object({ square: squareSchema, piece: pieceTypeSchema, escapes: squaresSchema }) }),
+  factBase.extend({ type: z.literal("mate_threat"), data: z.object({ move: moveSchema, mateIn: z.literal(1), source: z.enum(["legal", "before", "after"]) }) }),
+  factBase.extend({ type: z.literal("only_move"), data: z.object({ best: moveSchema, secondBest: moveSchema, gap: z.number() }) }),
+  factBase.extend({ type: z.literal("material"), data: z.object({ balance: z.number(), imbalance: z.array(z.string()) }) }),
+  factBase.extend({ type: z.literal("king_safety"), data: z.object({ king: squareSchema, shield: squaresSchema, openFiles: z.array(z.object({ file: z.string(), kind: z.enum(["open", "half_open"]) })), attackers: squaresSchema, castled: z.boolean() }) }),
+  factBase.extend({ type: z.literal("pawn_structure"), data: z.object({ type: z.enum(["isolated", "doubled", "passed", "protected_passed", "islands"]), squares: squaresSchema, count: z.number().int().optional() }) }),
+  factBase.extend({ type: z.literal("activity"), data: z.object({ piece: pieceTypeSchema, square: squareSchema, kind: z.enum(["open_file", "semi_open_file", "seventh_rank", "outpost"]) }) }),
+  factBase.extend({ type: z.literal("development"), data: z.object({ undeveloped: squaresSchema, centre: squaresSchema }) }),
+  factBase.extend({ type: z.literal("passed_race"), data: z.object({ pawn: squareSchema, distance: z.number().int(), kingDistances: z.object({ w: z.number().int(), b: z.number().int() }) }) }),
+]);
+export const classificationSchema = z.enum(["best", "good", "inaccuracy", "mistake", "blunder", "only_move"]);
+export const probeResultSchema = z.object({
+  kind: z.enum(["before", "after"]), skipped: z.enum(["in_check", "move_gives_check", "illegal_flip", "no_move", "not_requested", "terminal"]).optional(),
+  fen: z.string().optional(), threatMove: moveSchema.optional(), pvUci: z.array(uciMoveSchema).optional(), pvSan: z.array(z.string()).optional(),
+  swingPct: z.number().optional(), real: z.boolean(),
+});
+export const probesSchema = z.object({ threatBefore: probeResultSchema, threatAfter: probeResultSchema });
+export const moveFactsSchema = z.object({
+  flags: moveSchema.shape.flags, captured: pieceTypeSchema.optional(), seeAtDestination: z.number(), leavesHanging: squaresSchema, defends: squaresSchema,
+  discoversAttack: z.array(factSchema), parriesThreat: z.boolean(), createsThreat: probeResultSchema.nullable(),
+  refutation: z.object({ move: moveSchema, pvSan: z.array(z.string()), pvUci: z.array(uciMoveSchema) }).nullable(), materialAlongPv: z.array(z.number()),
+});
+export const humanLikeSchema = z.object({ rating: z.number().int(), moves: z.array(z.object({ uci: uciMoveSchema, san: z.string(), prob: z.number().min(0).max(100) })), flags: z.array(z.enum(["hard_to_find", "popular_mistake"])) });
+export const evidencePacketSchema = z.object({
+  position: z.object({ fen: z.string(), turn: colorSchema, moveNumber: z.number().int(), phase: z.enum(["opening", "middlegame", "endgame"]), pieces: z.object({ w: z.array(z.string()), b: z.array(z.string()) }) }),
+  eval: scoreSchema.nullable(),
+  lines: z.array(z.object({ rank: z.number().int(), move: moveSchema, score: scoreSchema, pvSan: z.array(z.string()).max(8), pvUci: z.array(uciMoveSchema).max(8), materialAlongPv: z.array(z.number()).max(8) })).max(5),
+  playedMove: z.object({ move: moveSchema, rank: z.union([z.number().int(), z.string()]), winBefore: z.number(), winAfter: z.number(), loss: z.number(), classification: classificationSchema, refutationPv: z.array(z.string()), facts: moveFactsSchema }).optional(),
+  facts: z.object({ w: z.array(factSchema).max(12), b: z.array(factSchema).max(12) }), threats: probesSchema,
+  humanlike: humanLikeSchema.optional(),
+  meta: z.object({ evidenceVersion: z.literal("evidence.v1"), engine: z.string(), depth: z.number().int(), multipv: z.number().int(), generatedAt: z.null() }),
+});
+export const evidenceRequestSchema = z.object({ fen: z.string(), move: uciMoveSchema.optional(), depth: z.number().int().min(1).max(30).optional(), multipv: z.number().int().min(1).max(5).optional() }).strict();
 export const analysisResultSchema = z.object({
   fen: z.string(), depth: z.number().int().nonnegative(), multipv: z.number().int().min(1).max(5), engine: z.string(),
   terminal: z.enum(["checkmate", "stalemate"]).nullable(), winner: colorSchema.nullable(),
-  score: scoreSchema.nullable(), lines: z.array(lineSchema), evidence: z.null(),
+  score: scoreSchema.nullable(), lines: z.array(lineSchema), evidence: evidencePacketSchema.nullable(),
 });
 export const analysisProgressSchema = z.object({
   depth: z.number().int().nonnegative(), lines: z.array(lineSchema), nps: z.number().nonnegative(), elapsedMs: z.number().nonnegative(),
@@ -59,5 +100,5 @@ export const analysisProgressSchema = z.object({
 export const analyzeRequestSchema = z.object({
   fen: z.string(), depth: z.number().int().min(1).max(30).optional(), multipv: z.number().int().min(1).max(5).optional(),
   movetime: z.number().int().positive().max(30000).optional(), fresh: z.boolean().optional(),
-  facts: z.literal(false).optional(), probes: z.literal(false).optional(),
+  facts: z.boolean().optional(), probes: z.boolean().optional(),
 }).strict();

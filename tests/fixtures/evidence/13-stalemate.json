@@ -1,0 +1,170 @@
+{
+  "position": {
+    "fen": "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1",
+    "turn": "b",
+    "moveNumber": 1,
+    "phase": "endgame",
+    "pieces": {
+      "w": [
+        "Kg6",
+        "Qf7"
+      ],
+      "b": [
+        "Kh8"
+      ]
+    }
+  },
+  "eval": {
+    "cp": 0,
+    "mate": null,
+    "winPct": 50
+  },
+  "lines": [],
+  "facts": {
+    "w": [
+      {
+        "id": "f1",
+        "side": "w",
+        "squares": [
+          "g6",
+          "h8"
+        ],
+        "pieces": [
+          "Kg6"
+        ],
+        "salience": 30,
+        "text": "White king on g6 has 0 shield pawns and 1 enemy attackers in its zone.",
+        "type": "king_safety",
+        "data": {
+          "king": "g6",
+          "shield": [],
+          "openFiles": [
+            {
+              "file": "f",
+              "kind": "open"
+            },
+            {
+              "file": "g",
+              "kind": "open"
+            },
+            {
+              "file": "h",
+              "kind": "open"
+            }
+          ],
+          "attackers": [
+            "h8"
+          ],
+          "castled": false
+        }
+      },
+      {
+        "id": "f2",
+        "side": "w",
+        "squares": [],
+        "pieces": [],
+        "salience": 30,
+        "text": "White material balance is 9 pawns.",
+        "type": "material",
+        "data": {
+          "balance": 9,
+          "imbalance": []
+        }
+      },
+      {
+        "id": "f3",
+        "side": "w",
+        "squares": [],
+        "pieces": [],
+        "salience": 25,
+        "text": "White has 0 minor pieces on starting squares.",
+        "type": "development",
+        "data": {
+          "undeveloped": [],
+          "centre": []
+        }
+      }
+    ],
+    "b": [
+      {
+        "id": "f4",
+        "side": "b",
+        "squares": [
+          "h8",
+          "f7",
+          "g6"
+        ],
+        "pieces": [
+          "Kh8"
+        ],
+        "salience": 40,
+        "text": "Black king on h8 has 0 shield pawns and 2 enemy attackers in its zone.",
+        "type": "king_safety",
+        "data": {
+          "king": "h8",
+          "shield": [],
+          "openFiles": [
+            {
+              "file": "g",
+              "kind": "open"
+            },
+            {
+              "file": "h",
+              "kind": "open"
+            }
+          ],
+          "attackers": [
+            "f7",
+            "g6"
+          ],
+          "castled": false
+        }
+      },
+      {
+        "id": "f5",
+        "side": "b",
+        "squares": [],
+        "pieces": [],
+        "salience": 30,
+        "text": "Black material balance is -9 pawns.",
+        "type": "material",
+        "data": {
+          "balance": -9,
+          "imbalance": []
+        }
+      },
+      {
+        "id": "f6",
+        "side": "b",
+        "squares": [],
+        "pieces": [],
+        "salience": 25,
+        "text": "Black has 0 minor pieces on starting squares.",
+        "type": "development",
+        "data": {
+          "undeveloped": [],
+          "centre": []
+        }
+      }
+    ]
+  },
+  "threats": {
+    "threatBefore": {
+      "kind": "before",
+      "skipped": "terminal",
+      "real": false
+    },
+    "threatAfter": {
+      "kind": "after",
+      "skipped": "no_move",
+      "real": false
+    }
+  },
+  "meta": {
+    "evidenceVersion": "evidence.v1",
+    "engine": "Fake Stockfish 17.1",
+    "depth": 0,
+    "multipv": 3,
+    "generatedAt": null
+  }
+}

@@ -1,0 +1,392 @@
+{
+  "position": {
+    "fen": "4r1k1/8/8/8/8/8/8/4K3 w - - 0 1",
+    "turn": "w",
+    "moveNumber": 1,
+    "phase": "endgame",
+    "pieces": {
+      "w": [
+        "Ke1"
+      ],
+      "b": [
+        "Re8",
+        "Kg8"
+      ]
+    }
+  },
+  "eval": {
+    "cp": 30,
+    "mate": null,
+    "winPct": 65,
+    "wdl": [
+      400,
+      500,
+      100
+    ]
+  },
+  "lines": [
+    {
+      "rank": 1,
+      "move": {
+        "uci": "e1d1",
+        "san": "Kd1",
+        "from": "e1",
+        "to": "d1",
+        "flags": []
+      },
+      "score": {
+        "cp": 30,
+        "mate": null,
+        "winPct": 65,
+        "wdl": [
+          400,
+          500,
+          100
+        ]
+      },
+      "pvSan": [
+        "Kd1",
+        "Ra8",
+        "Kc1"
+      ],
+      "pvUci": [
+        "e1d1",
+        "e8a8",
+        "d1c1"
+      ],
+      "materialAlongPv": [
+        -5,
+        -5,
+        -5
+      ]
+    },
+    {
+      "rank": 2,
+      "move": {
+        "uci": "e1d2",
+        "san": "Kd2",
+        "from": "e1",
+        "to": "d2",
+        "flags": []
+      },
+      "score": {
+        "cp": 20,
+        "mate": null,
+        "winPct": 65,
+        "wdl": [
+          400,
+          500,
+          100
+        ]
+      },
+      "pvSan": [
+        "Kd2",
+        "Ra8",
+        "Kc1"
+      ],
+      "pvUci": [
+        "e1d2",
+        "e8a8",
+        "d2c1"
+      ],
+      "materialAlongPv": [
+        -5,
+        -5,
+        -5
+      ]
+    },
+    {
+      "rank": 3,
+      "move": {
+        "uci": "e1f1",
+        "san": "Kf1",
+        "from": "e1",
+        "to": "f1",
+        "flags": []
+      },
+      "score": {
+        "cp": 10,
+        "mate": null,
+        "winPct": 65,
+        "wdl": [
+          400,
+          500,
+          100
+        ]
+      },
+      "pvSan": [
+        "Kf1",
+        "Ra8",
+        "Ke1"
+      ],
+      "pvUci": [
+        "e1f1",
+        "e8a8",
+        "f1e1"
+      ],
+      "materialAlongPv": [
+        -5,
+        -5,
+        -5
+      ]
+    }
+  ],
+  "playedMove": {
+    "move": {
+      "uci": "e1d1",
+      "san": "Kd1",
+      "from": "e1",
+      "to": "d1",
+      "flags": []
+    },
+    "rank": 1,
+    "winBefore": 65,
+    "winAfter": 35,
+    "loss": 30,
+    "classification": "best",
+    "refutationPv": [
+      "Ra8",
+      "Kc1",
+      "Ra1+"
+    ],
+    "facts": {
+      "flags": [],
+      "seeAtDestination": 0,
+      "leavesHanging": [],
+      "defends": [
+        "d1"
+      ],
+      "discoversAttack": [],
+      "parriesThreat": false,
+      "createsThreat": {
+        "kind": "after",
+        "fen": "4r1k1/8/8/8/8/8/8/3K4 w - - 1 1",
+        "threatMove": {
+          "uci": "d1c1",
+          "san": "Kc1",
+          "from": "d1",
+          "to": "c1",
+          "flags": []
+        },
+        "pvUci": [
+          "d1c1",
+          "e8a8",
+          "c1b1"
+        ],
+        "pvSan": [
+          "Kc1",
+          "Ra8",
+          "Kb1"
+        ],
+        "swingPct": 30,
+        "real": true
+      },
+      "refutation": {
+        "move": {
+          "uci": "e8a8",
+          "san": "Ra8",
+          "from": "e8",
+          "to": "a8",
+          "flags": []
+        },
+        "pvSan": [
+          "Ra8",
+          "Kc1",
+          "Ra1+"
+        ],
+        "pvUci": [
+          "e8a8",
+          "d1c1",
+          "a8a1"
+        ]
+      },
+      "materialAlongPv": [
+        -5,
+        -5,
+        -5
+      ]
+    }
+  },
+  "facts": {
+    "w": [
+      {
+        "id": "f1",
+        "side": "w",
+        "squares": [
+          "e1",
+          "e8"
+        ],
+        "pieces": [
+          "Ke1"
+        ],
+        "salience": 30,
+        "text": "White king on e1 has 0 shield pawns and 1 enemy attackers in its zone.",
+        "type": "king_safety",
+        "data": {
+          "king": "e1",
+          "shield": [],
+          "openFiles": [
+            {
+              "file": "d",
+              "kind": "open"
+            },
+            {
+              "file": "e",
+              "kind": "open"
+            },
+            {
+              "file": "f",
+              "kind": "open"
+            }
+          ],
+          "attackers": [
+            "e8"
+          ],
+          "castled": false
+        }
+      },
+      {
+        "id": "f2",
+        "side": "w",
+        "squares": [],
+        "pieces": [],
+        "salience": 30,
+        "text": "White material balance is -5 pawns.",
+        "type": "material",
+        "data": {
+          "balance": -5,
+          "imbalance": []
+        }
+      },
+      {
+        "id": "f3",
+        "side": "w",
+        "squares": [],
+        "pieces": [],
+        "salience": 25,
+        "text": "White has 0 minor pieces on starting squares.",
+        "type": "development",
+        "data": {
+          "undeveloped": [],
+          "centre": []
+        }
+      }
+    ],
+    "b": [
+      {
+        "id": "f4",
+        "side": "b",
+        "squares": [],
+        "pieces": [],
+        "salience": 30,
+        "text": "Black material balance is 5 pawns.",
+        "type": "material",
+        "data": {
+          "balance": 5,
+          "imbalance": []
+        }
+      },
+      {
+        "id": "f5",
+        "side": "b",
+        "squares": [
+          "e8"
+        ],
+        "pieces": [
+          "Re8"
+        ],
+        "salience": 25,
+        "text": "Black R on e8: open file.",
+        "type": "activity",
+        "data": {
+          "piece": "r",
+          "square": "e8",
+          "kind": "open_file"
+        }
+      },
+      {
+        "id": "f6",
+        "side": "b",
+        "squares": [],
+        "pieces": [],
+        "salience": 25,
+        "text": "Black has 0 minor pieces on starting squares.",
+        "type": "development",
+        "data": {
+          "undeveloped": [],
+          "centre": []
+        }
+      },
+      {
+        "id": "f7",
+        "side": "b",
+        "squares": [
+          "g8"
+        ],
+        "pieces": [
+          "Kg8"
+        ],
+        "salience": 20,
+        "text": "Black king on g8 has 0 shield pawns and 0 enemy attackers in its zone.",
+        "type": "king_safety",
+        "data": {
+          "king": "g8",
+          "shield": [],
+          "openFiles": [
+            {
+              "file": "f",
+              "kind": "open"
+            },
+            {
+              "file": "g",
+              "kind": "open"
+            },
+            {
+              "file": "h",
+              "kind": "open"
+            }
+          ],
+          "attackers": [],
+          "castled": true
+        }
+      }
+    ]
+  },
+  "threats": {
+    "threatBefore": {
+      "kind": "before",
+      "skipped": "in_check",
+      "real": false
+    },
+    "threatAfter": {
+      "kind": "after",
+      "fen": "4r1k1/8/8/8/8/8/8/3K4 w - - 1 1",
+      "threatMove": {
+        "uci": "d1c1",
+        "san": "Kc1",
+        "from": "d1",
+        "to": "c1",
+        "flags": []
+      },
+      "pvUci": [
+        "d1c1",
+        "e8a8",
+        "c1b1"
+      ],
+      "pvSan": [
+        "Kc1",
+        "Ra8",
+        "Kb1"
+      ],
+      "swingPct": 30,
+      "real": true
+    }
+  },
+  "meta": {
+    "evidenceVersion": "evidence.v1",
+    "engine": "Fake Stockfish 17.1",
+    "depth": 18,
+    "multipv": 3,
+    "generatedAt": null
+  }
+}

@@ -1,3 +1,4 @@
+import { evidenceFor } from "./evidence";
 import { analyzeRequestSchema } from "../../../shared/schemas";
 import { AppError } from "../../../shared/errors";
 import { Position } from "../../chess/position";
@@ -6,8 +7,11 @@ import { readJson } from "../middleware";
 import { sse } from "../sse";
 
 export async function analyze(req: Request, analyzer: Analyzer) {
-  const { fen, facts: _facts, probes: _probes, ...opts } = await readJson(req, analyzeRequestSchema);
-  return Response.json(await analyzer.analyze(fen, { ...opts, signal: req.signal }));
+  const { fen, facts, probes, ...opts } = await readJson(req, analyzeRequestSchema);
+  if ((facts || probes) && opts.movetime !== undefined) throw new AppError("bad_request", "Evidence requires a deterministic depth search");
+  const result = await analyzer.analyze(fen, { ...opts, ...(facts || probes ? { exact: true } : {}), signal: req.signal });
+  if (facts || probes) result.evidence = await evidenceFor({ fen, ...(opts.depth === undefined ? {} : { depth: opts.depth }), ...(opts.multipv === undefined ? {} : { multipv: opts.multipv }) }, analyzer, req.signal, !!probes, result);
+  return Response.json(result);
 }
 export function analysisStream(req: Request, analyzer: Analyzer) {
   const params = new URL(req.url).searchParams;

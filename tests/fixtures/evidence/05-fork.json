@@ -1,0 +1,486 @@
+{
+  "position": {
+    "fen": "4k3/1q3r2/8/8/2N5/8/8/4K3 w - - 0 1",
+    "turn": "w",
+    "moveNumber": 1,
+    "phase": "endgame",
+    "pieces": {
+      "w": [
+        "Ke1",
+        "Nc4"
+      ],
+      "b": [
+        "Qb7",
+        "Rf7",
+        "Ke8"
+      ]
+    }
+  },
+  "eval": {
+    "cp": 30,
+    "mate": null,
+    "winPct": 65,
+    "wdl": [
+      400,
+      500,
+      100
+    ]
+  },
+  "lines": [
+    {
+      "rank": 1,
+      "move": {
+        "uci": "c4a3",
+        "san": "Na3",
+        "from": "c4",
+        "to": "a3",
+        "flags": []
+      },
+      "score": {
+        "cp": 30,
+        "mate": null,
+        "winPct": 65,
+        "wdl": [
+          400,
+          500,
+          100
+        ]
+      },
+      "pvSan": [
+        "Na3",
+        "Qa6",
+        "Nb1"
+      ],
+      "pvUci": [
+        "c4a3",
+        "b7a6",
+        "a3b1"
+      ],
+      "materialAlongPv": [
+        -11,
+        -11,
+        -11
+      ]
+    },
+    {
+      "rank": 2,
+      "move": {
+        "uci": "c4a5",
+        "san": "Na5",
+        "from": "c4",
+        "to": "a5",
+        "flags": []
+      },
+      "score": {
+        "cp": 20,
+        "mate": null,
+        "winPct": 65,
+        "wdl": [
+          400,
+          500,
+          100
+        ]
+      },
+      "pvSan": [
+        "Na5",
+        "Qa6",
+        "Nb3"
+      ],
+      "pvUci": [
+        "c4a5",
+        "b7a6",
+        "a5b3"
+      ],
+      "materialAlongPv": [
+        -11,
+        -11,
+        -11
+      ]
+    },
+    {
+      "rank": 3,
+      "move": {
+        "uci": "c4b2",
+        "san": "Nb2",
+        "from": "c4",
+        "to": "b2",
+        "flags": []
+      },
+      "score": {
+        "cp": 10,
+        "mate": null,
+        "winPct": 65,
+        "wdl": [
+          400,
+          500,
+          100
+        ]
+      },
+      "pvSan": [
+        "Nb2",
+        "Qxb2",
+        "Kd1"
+      ],
+      "pvUci": [
+        "c4b2",
+        "b7b2",
+        "e1d1"
+      ],
+      "materialAlongPv": [
+        -11,
+        -14,
+        -14
+      ]
+    }
+  ],
+  "playedMove": {
+    "move": {
+      "uci": "c4d6",
+      "san": "Nd6+",
+      "from": "c4",
+      "to": "d6",
+      "flags": [
+        "check"
+      ]
+    },
+    "rank": "outside top 3",
+    "winBefore": 65,
+    "winAfter": 35,
+    "loss": 30,
+    "classification": "blunder",
+    "refutationPv": [
+      "Kd7",
+      "Nxb7",
+      "Kc6"
+    ],
+    "facts": {
+      "flags": [
+        "check"
+      ],
+      "seeAtDestination": 0,
+      "leavesHanging": [],
+      "defends": [],
+      "discoversAttack": [],
+      "parriesThreat": true,
+      "createsThreat": null,
+      "refutation": {
+        "move": {
+          "uci": "e8d7",
+          "san": "Kd7",
+          "from": "e8",
+          "to": "d7",
+          "flags": []
+        },
+        "pvSan": [
+          "Kd7",
+          "Nxb7",
+          "Kc6"
+        ],
+        "pvUci": [
+          "e8d7",
+          "d6b7",
+          "d7c6"
+        ]
+      },
+      "materialAlongPv": [
+        -11,
+        -2,
+        -2
+      ]
+    }
+  },
+  "facts": {
+    "w": [
+      {
+        "id": "f1",
+        "side": "w",
+        "squares": [
+          "c4",
+          "d6",
+          "b7",
+          "f7",
+          "e8"
+        ],
+        "pieces": [
+          "Nd6",
+          "Qb7",
+          "Rf7",
+          "Ke8"
+        ],
+        "salience": 70,
+        "text": "Nd6+ forks b7 and f7 and e8.",
+        "type": "fork",
+        "data": {
+          "move": {
+            "uci": "c4d6",
+            "san": "Nd6+",
+            "from": "c4",
+            "to": "d6",
+            "flags": [
+              "check"
+            ]
+          },
+          "forker": "d6",
+          "targets": [
+            "b7",
+            "f7",
+            "e8"
+          ]
+        }
+      },
+      {
+        "id": "f2",
+        "side": "w",
+        "squares": [
+          "e1",
+          "b7",
+          "f7"
+        ],
+        "pieces": [
+          "Ke1"
+        ],
+        "salience": 40,
+        "text": "White king on e1 has 0 shield pawns and 2 enemy attackers in its zone.",
+        "type": "king_safety",
+        "data": {
+          "king": "e1",
+          "shield": [],
+          "openFiles": [
+            {
+              "file": "d",
+              "kind": "open"
+            },
+            {
+              "file": "e",
+              "kind": "open"
+            },
+            {
+              "file": "f",
+              "kind": "open"
+            }
+          ],
+          "attackers": [
+            "b7",
+            "f7"
+          ],
+          "castled": false
+        }
+      },
+      {
+        "id": "f3",
+        "side": "w",
+        "squares": [],
+        "pieces": [],
+        "salience": 30,
+        "text": "White material balance is -11 pawns.",
+        "type": "material",
+        "data": {
+          "balance": -11,
+          "imbalance": []
+        }
+      },
+      {
+        "id": "f4",
+        "side": "w",
+        "squares": [],
+        "pieces": [],
+        "salience": 25,
+        "text": "White has 0 minor pieces on starting squares.",
+        "type": "development",
+        "data": {
+          "undeveloped": [],
+          "centre": []
+        }
+      }
+    ],
+    "b": [
+      {
+        "id": "f5",
+        "side": "b",
+        "squares": [
+          "b7",
+          "b4",
+          "e1",
+          "c4"
+        ],
+        "pieces": [
+          "Qb4",
+          "Ke1",
+          "Nc4"
+        ],
+        "salience": 70,
+        "text": "Qb4+ forks e1 and c4.",
+        "type": "fork",
+        "data": {
+          "move": {
+            "uci": "b7b4",
+            "san": "Qb4+",
+            "from": "b7",
+            "to": "b4",
+            "flags": [
+              "check"
+            ]
+          },
+          "forker": "b4",
+          "targets": [
+            "e1",
+            "c4"
+          ]
+        }
+      },
+      {
+        "id": "f6",
+        "side": "b",
+        "squares": [
+          "b7",
+          "e4",
+          "e1",
+          "c4"
+        ],
+        "pieces": [
+          "Qe4",
+          "Ke1",
+          "Nc4"
+        ],
+        "salience": 70,
+        "text": "Qe4+ forks e1 and c4.",
+        "type": "fork",
+        "data": {
+          "move": {
+            "uci": "b7e4",
+            "san": "Qe4+",
+            "from": "b7",
+            "to": "e4",
+            "flags": [
+              "check"
+            ]
+          },
+          "forker": "e4",
+          "targets": [
+            "e1",
+            "c4"
+          ]
+        }
+      },
+      {
+        "id": "f7",
+        "side": "b",
+        "squares": [
+          "e8",
+          "c4"
+        ],
+        "pieces": [
+          "Ke8"
+        ],
+        "salience": 30,
+        "text": "Black king on e8 has 0 shield pawns and 1 enemy attackers in its zone.",
+        "type": "king_safety",
+        "data": {
+          "king": "e8",
+          "shield": [],
+          "openFiles": [
+            {
+              "file": "d",
+              "kind": "open"
+            },
+            {
+              "file": "e",
+              "kind": "open"
+            },
+            {
+              "file": "f",
+              "kind": "open"
+            }
+          ],
+          "attackers": [
+            "c4"
+          ],
+          "castled": false
+        }
+      },
+      {
+        "id": "f8",
+        "side": "b",
+        "squares": [],
+        "pieces": [],
+        "salience": 30,
+        "text": "Black material balance is 11 pawns (exchange up).",
+        "type": "material",
+        "data": {
+          "balance": 11,
+          "imbalance": [
+            "exchange up"
+          ]
+        }
+      },
+      {
+        "id": "f9",
+        "side": "b",
+        "squares": [
+          "f7"
+        ],
+        "pieces": [
+          "Rf7"
+        ],
+        "salience": 25,
+        "text": "Black R on f7: open file.",
+        "type": "activity",
+        "data": {
+          "piece": "r",
+          "square": "f7",
+          "kind": "open_file"
+        }
+      },
+      {
+        "id": "f10",
+        "side": "b",
+        "squares": [],
+        "pieces": [],
+        "salience": 25,
+        "text": "Black has 0 minor pieces on starting squares.",
+        "type": "development",
+        "data": {
+          "undeveloped": [],
+          "centre": []
+        }
+      }
+    ]
+  },
+  "threats": {
+    "threatBefore": {
+      "kind": "before",
+      "fen": "4k3/1q3r2/8/8/2N5/8/8/4K3 b - - 0 1",
+      "threatMove": {
+        "uci": "b7a6",
+        "san": "Qa6",
+        "from": "b7",
+        "to": "a6",
+        "flags": []
+      },
+      "pvUci": [
+        "b7a6",
+        "c4a3",
+        "a6a3"
+      ],
+      "pvSan": [
+        "Qa6",
+        "Na3",
+        "Qxa3"
+      ],
+      "swingPct": 30,
+      "real": true
+    },
+    "threatAfter": {
+      "kind": "after",
+      "skipped": "move_gives_check",
+      "real": false
+    }
+  },
+  "meta": {
+    "evidenceVersion": "evidence.v1",
+    "engine": "Fake Stockfish 17.1",
+    "depth": 18,
+    "multipv": 3,
+    "generatedAt": null
+  }
+}

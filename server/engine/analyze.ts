@@ -25,7 +25,7 @@ export class Analyzer {
         score: { cp: status.stalemate ? 0 : null, mate: status.checkmate ? 0 : null, winPct: winner === "w" ? 100 : winner === "b" ? 0 : 50 } };
     }
     // Include engine options and the result format in the cache namespace, not just its advertised name.
-    const identity = JSON.stringify([this.pool.name, this.pool.engines[0]!.options.threads, this.pool.engines[0]!.options.hashMb, "analysis-v1"]);
+    const identity = JSON.stringify([this.pool.name, this.pool.engines[0]!.options.threads, this.pool.engines[0]!.options.hashMb, "analysis-v1", ...(opts.exact ? ["exact", depth, multipv] : [])]);
     const cached = opts.movetime === undefined ? this.cache?.get(canonical, identity, depth, multipv) : null;
     if (cached) return cached;
     const expected = Math.min(multipv, pos.legalMoves().length);

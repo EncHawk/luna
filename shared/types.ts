@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type { colorSchema, pieceTypeSchema, squareSchema, moveSchema, positionViewSchema, positionRequestSchema, fenImportResultSchema, historyEntrySchema, healthSchema, scoreSchema, lineSchema, analysisResultSchema, analysisProgressSchema, analyzeRequestSchema } from "./schemas";
+import type { colorSchema, pieceTypeSchema, squareSchema, moveSchema, positionViewSchema, positionRequestSchema, fenImportResultSchema, historyEntrySchema, healthSchema, scoreSchema, lineSchema, analysisResultSchema, analysisProgressSchema, analyzeRequestSchema, factSchema, probeResultSchema, probesSchema, moveFactsSchema, evidencePacketSchema, evidenceRequestSchema, classificationSchema, humanLikeSchema } from "./schemas";
 
 export type Score = z.infer<typeof scoreSchema>;
 export type Line = z.infer<typeof lineSchema>;
@@ -7,7 +7,7 @@ export type AnalysisResult = z.infer<typeof analysisResultSchema>;
 export type AnalysisProgress = z.infer<typeof analysisProgressSchema>;
 export type AnalyzeRequest = z.infer<typeof analyzeRequestSchema>;
 export type EnginePriority = 0 | 1 | 2;
-export type AnalyzeOptions = Omit<AnalyzeRequest, "fen" | "facts" | "probes"> & { priority?: EnginePriority; signal?: AbortSignal };
+export type AnalyzeOptions = Omit<AnalyzeRequest, "fen" | "facts" | "probes"> & { priority?: EnginePriority; signal?: AbortSignal; exact?: boolean };
 
 export type Color = z.infer<typeof colorSchema>;
 export type PieceType = z.infer<typeof pieceTypeSchema>;
@@ -43,3 +43,15 @@ export interface BestMoveRecord {
   bestmove: UciMove | null;
   ponder?: UciMove;
 }
+
+export type Fact = z.infer<typeof factSchema>;
+export type FactType = Fact["type"];
+export type FactInput = Fact extends infer F ? F extends Fact ? Omit<F, "id"> : never : never;
+export type ProbeResult = z.infer<typeof probeResultSchema>;
+export type Probes = z.infer<typeof probesSchema>;
+export type MoveFacts = z.infer<typeof moveFactsSchema>;
+export type EvidencePacket = z.infer<typeof evidencePacketSchema>;
+export type EvidenceRequest = z.infer<typeof evidenceRequestSchema>;
+export type Classification = z.infer<typeof classificationSchema>;
+export type Phase = EvidencePacket["position"]["phase"];
+export type HumanLike = z.infer<typeof humanLikeSchema>;

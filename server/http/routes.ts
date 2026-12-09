@@ -1,3 +1,4 @@
+import { evidence } from "./handlers/evidence";
 import type { Config } from "../config";
 import type { EnginePool } from "../engine/pool";
 import type { Analyzer } from "../engine/analyze";
@@ -14,6 +15,7 @@ export function createRoutes(config: Config, engine: EnginePool, db: Database | 
     req.method === method ? handler(req) : Response.json({ error: { code: "bad_request", message: "Method not allowed", details: {} } }, { status: 405, headers: { Allow: method } }), log);
   return {
     "/api/health": route("GET", () => health(config, engine, db, startupError)),
+    "/api/evidence": route("POST", req => evidence(req, analyzer)),
     "/api/analyze": route("POST", req => analyze(req, analyzer)),
     "/api/analyze/stream": route("GET", req => analysisStream(req, analyzer)),
     "/api/position": route("POST", position),

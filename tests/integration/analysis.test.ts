@@ -116,7 +116,7 @@ test("actual HTTP analyze and SSE routes validate inputs and return 3 lines to d
   expect(analysisResultSchema.parse(JSON.parse(data))).toMatchObject({ depth: 18, multipv: 3, lines: expect.any(Array) });
   const post = (body: unknown) => fetch(url("/api/analyze"), { method: "POST", body: JSON.stringify(body) });
   expect(analysisResultSchema.parse(await (await post({ fen: START_FEN })).json()).lines).toHaveLength(3);
-  for (const body of [{ fen: START_FEN, depth: 31 }, { fen: START_FEN, multipv: 6 }, { fen: START_FEN, facts: true }]) expect((await post(body)).status).toBe(400);
+  for (const body of [{ fen: START_FEN, depth: 31 }, { fen: START_FEN, multipv: 6 }]) expect((await post(body)).status).toBe(400);
   expect((await post({ fen: "bad fen" })).status).toBe(422);
   expect((await fetch(url(`/api/analyze/stream?${query}&depth=NaN`))).status).toBe(400);
   expect((await fetch(url("/api/analyze/stream?fen=bad"))).status).toBe(422);

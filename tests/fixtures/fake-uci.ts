@@ -1,7 +1,10 @@
+import type { Position } from "../../server/chess/position";
 import { existsSync, writeFileSync, appendFileSync } from "node:fs";
 
 // A deliberately scripted test engine; proves application behavior, never real engine strength or performance.
 const [mode = "normal", logPath, markerPath] = process.argv.slice(2);
+const EvidencePosition = mode.startsWith("evidence") ? (await import("../../server/chess/position")).Position : undefined;
+let currentFen = "";
 let searches = 0, readyCount = 0, multipv = 3, black = false;
 const timers: ReturnType<typeof setTimeout>[] = [];
 let pending: ReturnType<typeof setTimeout> | undefined;
@@ -25,6 +28,19 @@ function command(line: string) {
     multipv = Number(line.split(" ").at(-1));
   } else if (line.startsWith("position fen ")) {
     black = line.split(" ")[3] === "b";
+    currentFen = line.slice("position fen ".length);
+  } else if (line.startsWith("go ") && mode.startsWith("evidence")) {
+    const position = EvidencePosition!.fromStrictFen(currentFen);
+    // Scripted constant scores; chess core supplies legal PVs for arbitrary fact fixtures.
+    const ordered = (p: Position) => p.legalMoves().sort((a, b) => Number(b.flags.includes("mate")) - Number(a.flags.includes("mate")) || Number(b.flags.includes("capture")) - Number(a.flags.includes("capture")) || a.uci.localeCompare(b.uci));
+    const moves = ordered(position).slice(0, multipv);
+    const depth = line.includes("depth") ? Number(line.split(" ").at(-1)) : 8;
+    for (const [i, move] of moves.entries()) {
+      let p = position.play(move.uci); const pv = [move.uci];
+      for (let ply = 1; ply < 3; ply++) { const next = ordered(p)[0]; if (!next) break; pv.push(next.uci); p = p.play(next.uci); }
+      output(`info depth ${depth} multipv ${i + 1} score cp ${30 - i * 10} wdl 400 500 100 pv ${pv.join(" ")}`);
+    }
+    if (mode !== "evidence-hang") pending = setTimeout(() => output(`bestmove ${moves[0]?.uci ?? "(none)"}`), 5);
   } else if (line.startsWith("go ") && mode.startsWith("analysis")) {
     const lines = black ? ["e7e5 g1f3 b8c6", "c7c5 g1f3 d7d6", "e7e6 d2d4 d7d5", "d7d5 e4d5 d8d5", "g8f6 e4e5 f6d5"]
       : ["e2e4 e7e5 g1f3", "d2d4 d7d5 c2c4", "g1f3 d7d5 d2d4", "c2c4 e7e5 b1c3", "b1c3 d7d5 d2d4"];
