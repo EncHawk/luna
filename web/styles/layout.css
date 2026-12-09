@@ -47,3 +47,24 @@ summary { cursor: pointer; }
 .notice { color: #e1e5b8; font-size: 12px; }
 @media (max-width: 899px) { main { max-width: 720px; padding: 0 22px 40px; } .workspace { display: flex; flex-direction: column; gap: 0; } .board-column, aside { width: 100%; } aside { padding-top: 24px; } .intro { margin-top: 26px; } }
 @media (max-width: 420px) { main { padding: 0 12px 30px; } .milestone { display: none; } .panel { padding: 18px; } .brand { font-size: 16px; } }
+.board-evaluation { display: flex; gap: 10px; align-items: stretch; }
+.board-evaluation .board-shell { flex: 1; min-width: 0; }
+.eval-bar { position: relative; width: 30px; flex-shrink: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 5px; background: #242724; }
+.eval-white { position: absolute; bottom: 0; width: 100%; background: #e7e9df; transition: height 200ms ease; }
+.eval-bar.flipped .eval-white { top: 0; bottom: auto; }
+.eval-label { position: absolute; bottom: 10px; width: 100%; font-size: 9px; font-weight: 700; text-align: center; color: #151b16; background: #e7e9df; padding: 4px 0; }
+.eval-bar.flipped .eval-label { top: 10px; bottom: auto; }
+.pv-lines { list-style: none; padding: 0; margin: 18px 0; }
+.pv-lines li { display: flex; gap: 8px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.pv-rank { color: var(--muted); font-size: 10px; }
+.eval-badge { border: 1px solid var(--line); border-radius: 4px; padding: 5px; font-size: 11px; min-width: 44px; text-align: center; }
+.pv-preview { text-align: left; flex: 1; min-width: 0; border: none; background: transparent; padding: 5px 0; font-size: 12px; line-height: 1.7; }
+.pv-preview strong { color: var(--accent); }
+.pv-preview small { display: block; color: var(--muted); font-size: 9px; }
+.pv-skeleton > div { margin-top: 12px; padding: 15px; border-radius: 5px; background: var(--bg); color: var(--muted); font-size: 11px; animation: pulse 1s ease infinite alternate; }
+.analysis-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 10px; color: var(--muted); }
+.preview-controls { border: 1px solid var(--accent); padding: 12px; border-radius: 7px; margin-top: 12px; font-size: 12px; }
+.preview-controls .button-row { margin-top: 10px; }
+.pulsing { animation: pulse 1s ease infinite alternate; }
+@keyframes pulse { to { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .eval-white { transition: none; } .pulsing, .pv-skeleton > div { animation: none; } }

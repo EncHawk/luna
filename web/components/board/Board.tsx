@@ -1,3 +1,4 @@
+import { Arrows, type Arrow } from "./Arrows";
 import { useRef } from "react";
 import type { Color, Move, Square } from "../../../shared/types";
 import { Piece, pieceNames } from "./Piece";
@@ -7,9 +8,10 @@ import { coordinatesToSquare, squareToCoordinates, useBoardInput } from "./useBo
 interface BoardProps {
   board: string[]; orientation: Color; legalMoves: Move[]; turn: Color;
   lastMove?: { uci: string; san: string };
+  arrows?: Arrow[];
   check?: Square; interactive: boolean; onMove: (uci: string) => void;
 }
-export function Board({ board, orientation, legalMoves, turn, lastMove, check, interactive, onMove }: BoardProps) {
+export function Board({ board, orientation, legalMoves, turn, lastMove, check, interactive, onMove, arrows = [] }: BoardProps) {
   const input = useBoardInput(legalMoves, onMove);
   const svg = useRef<SVGSVGElement>(null);
   const squares = board.flatMap((rank, row) => [...rank].map((letter, file) => ({ letter, square: `${String.fromCharCode(97 + file)}${8 - row}` as Square, row, file })));
@@ -66,6 +68,7 @@ export function Board({ board, orientation, legalMoves, turn, lastMove, check, i
           </g>;
         })}
       </g>
+      <Arrows arrows={arrows} orientation={orientation} />
     </svg>
     {input.promotion.length > 0 && <PromotionDialog moves={input.promotion} color={turn} onChoose={input.promote} />}
   </div>;

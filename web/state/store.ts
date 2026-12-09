@@ -1,9 +1,24 @@
 import { create } from "zustand";
 import { START_FEN } from "../../shared/constants";
-import type { Color, FenWarning, Health, HistoryEntry, PositionView } from "../../shared/types";
+import type { AnalysisProgress, AnalysisResult, Color, FenWarning, Health, HistoryEntry, Line, PositionView, Score } from "../../shared/types";
+import { streams } from "../api/stream";
 import { api, ApiFailure } from "../api/client";
 
+export interface AnalysisState {
+  status: "idle" | "loading" | "done" | "error"; lines: Line[]; depth: number; nps: number;
+  score: Score | null; terminal: AnalysisResult["terminal"]; error: string | null;
+}
+interface Preview { line: Line; ply: number; view: PositionView | null; loading: boolean; error: string | null }
 interface PositionState {
+  analysis: AnalysisState;
+  preview: Preview | null;
+  hover: Line | null;
+  startAnalysis: () => void;
+  stopAnalysis: () => void;
+  enterPreview: (line: Line, ply?: number) => Promise<void>;
+  stepPreview: (delta: number) => Promise<void>;
+  exitPreview: () => void;
+  setHover: (line: Line | null) => void;
   view: PositionView | null;
   initialFen: string;
   history: HistoryEntry[];
@@ -25,9 +40,13 @@ const describe = (error: unknown) => error instanceof ApiFailure
   ? `${error.code}${error.details.reason ? ` · ${error.details.reason}` : ""}: ${error.message}`
   : error instanceof Error ? error.message : "Request failed";
 let pending: AbortController | null = null;
+let analysisPending: AbortController | null = null, previewPending: AbortController | null = null;
+let debounce: ReturnType<typeof setTimeout> | undefined;
+const emptyAnalysis = (): AnalysisState => ({ status: "idle", lines: [], depth: 0, nps: 0, score: null, terminal: null, error: null });
 
 export const useStore = create<PositionState>((set, get) => {
   const load = async (task: (signal: AbortSignal) => Promise<Partial<PositionState>>, importing = false) => {
+    get().stopAnalysis(); get().exitPreview();
     pending?.abort();
     const controller = new AbortController();
     pending = controller;
@@ -42,6 +61,56 @@ export const useStore = create<PositionState>((set, get) => {
     }
   };
   return {
+    analysis: emptyAnalysis(), preview: null, hover: null,
+    stopAnalysis: () => {
+      clearTimeout(debounce); analysisPending?.abort(); analysisPending = null;
+      set({ analysis: { ...get().analysis, status: "idle" } });
+    },
+    startAnalysis: () => {
+      get().stopAnalysis();
+      const fen = get().view?.fen;
+      if (!fen) return;
+      const controller = new AbortController(); analysisPending = controller;
+      set({ analysis: { ...emptyAnalysis(), status: "loading" } });
+      debounce = setTimeout(() => { void (async () => {
+        let frame: number | undefined, latest: AnalysisProgress | undefined;
+        const apply = (update: AnalysisProgress | AnalysisResult) => {
+          if (controller.signal.aborted || analysisPending !== controller) return;
+          const final = "fen" in update;
+          set({ analysis: { status: final ? "done" : "loading", lines: update.lines, depth: update.depth,
+            nps: final ? get().analysis.nps : update.nps, score: final ? update.score : update.lines[0]?.score ?? null,
+            terminal: final ? update.terminal : null, error: null } });
+        };
+        try {
+          for await (const update of streams.analysis(fen, controller.signal)) {
+            if ("fen" in update) { if (frame !== undefined) cancelAnimationFrame(frame); frame = undefined; latest = undefined; apply(update); }
+            else if (typeof requestAnimationFrame === "undefined") apply(update);
+            else {
+              latest = update;
+              if (frame === undefined) frame = requestAnimationFrame(() => { frame = undefined; if (latest) apply(latest); });
+            }
+          }
+        } catch (error) {
+          if (!controller.signal.aborted && analysisPending === controller) set({ analysis: { ...get().analysis, status: "error", error: describe(error) } });
+        } finally { if (frame !== undefined) cancelAnimationFrame(frame); }
+      })(); }, 250);
+    },
+    setHover: hover => set({ hover }),
+    enterPreview: async (line, ply = 1) => {
+      const fen = get().view?.fen; if (!fen) return;
+      previewPending?.abort();
+      const controller = new AbortController(); previewPending = controller;
+      const target = Math.max(0, Math.min(ply, line.pvUci.length));
+      set({ preview: { line, ply: target, view: null, loading: true, error: null }, hover: null });
+      try {
+        const view = await api.position({ fen, moves: line.pvUci.slice(0, target) }, controller.signal);
+        if (previewPending === controller) set({ preview: { line, ply: target, view, loading: false, error: null } });
+      } catch (error) {
+        if (!controller.signal.aborted) set({ preview: { line, ply: target, view: null, loading: false, error: describe(error) } });
+      }
+    },
+    stepPreview: async delta => { const preview = get().preview; if (preview) await get().enterPreview(preview.line, preview.ply + delta); },
+    exitPreview: () => { previewPending?.abort(); previewPending = null; set({ preview: null, hover: null }); },
     view: null, initialFen: START_FEN, history: [], cursor: 0, orientation: "w", loading: false,
     error: null, importError: null, warnings: [], health: null,
     reset: () => load(async signal => {
