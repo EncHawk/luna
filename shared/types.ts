@@ -1,5 +1,13 @@
 import type { z } from "zod";
-import type { colorSchema, pieceTypeSchema, squareSchema, moveSchema, positionViewSchema, positionRequestSchema, fenImportResultSchema, historyEntrySchema, healthSchema } from "./schemas";
+import type { colorSchema, pieceTypeSchema, squareSchema, moveSchema, positionViewSchema, positionRequestSchema, fenImportResultSchema, historyEntrySchema, healthSchema, scoreSchema, lineSchema, analysisResultSchema, analysisProgressSchema, analyzeRequestSchema } from "./schemas";
+
+export type Score = z.infer<typeof scoreSchema>;
+export type Line = z.infer<typeof lineSchema>;
+export type AnalysisResult = z.infer<typeof analysisResultSchema>;
+export type AnalysisProgress = z.infer<typeof analysisProgressSchema>;
+export type AnalyzeRequest = z.infer<typeof analyzeRequestSchema>;
+export type EnginePriority = 0 | 1 | 2;
+export type AnalyzeOptions = Omit<AnalyzeRequest, "fen" | "facts" | "probes"> & { priority?: EnginePriority; signal?: AbortSignal };
 
 export type Color = z.infer<typeof colorSchema>;
 export type PieceType = z.infer<typeof pieceTypeSchema>;

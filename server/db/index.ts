@@ -1,6 +1,7 @@
 import { Database } from "bun:sqlite";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
+import migration from "./migrations/001_init.sql" with { type: "text" };
 
 export function openDatabase(path: string): Database {
   if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
@@ -14,6 +15,14 @@ export function openDatabase(path: string): Database {
     } finally {
       db.exec("ROLLBACK");
     }
+    db.transaction(() => {
+      const meta = db.query("SELECT name FROM sqlite_master WHERE type='table' AND name='meta'").get();
+      if (!meta) db.exec(migration);
+      else {
+        const version = db.query<{ value: string }, []>("SELECT value FROM meta WHERE key='schema_version'").get()?.value;
+        if (version !== "1") throw new Error(`Unsupported database schema version: ${version}`);
+      }
+    })();
     return db;
   } catch (error) {
     db.close();

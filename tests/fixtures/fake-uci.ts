@@ -1,8 +1,9 @@
 import { existsSync, writeFileSync, appendFileSync } from "node:fs";
 
-// A deliberately scripted test engine; never used as a doctor/acceptance substitute.
+// A deliberately scripted test engine; proves application behavior, never real engine strength or performance.
 const [mode = "normal", logPath, markerPath] = process.argv.slice(2);
-let searches = 0, readyCount = 0;
+let searches = 0, readyCount = 0, multipv = 3, black = false;
+const timers: ReturnType<typeof setTimeout>[] = [];
 let pending: ReturnType<typeof setTimeout> | undefined;
 const output = (line: string) => process.stdout.write(`${line}\r\n`);
 function command(line: string) {
@@ -20,6 +21,24 @@ function command(line: string) {
   } else if (line === "isready") {
     readyCount++;
     if (mode !== "readyhang" && !(mode === "freshhang" && readyCount > 1)) setTimeout(() => output("readyok"), 5);
+  } else if (line.startsWith("setoption name MultiPV value ")) {
+    multipv = Number(line.split(" ").at(-1));
+  } else if (line.startsWith("position fen ")) {
+    black = line.split(" ")[3] === "b";
+  } else if (line.startsWith("go ") && mode.startsWith("analysis")) {
+    const lines = black ? ["e7e5 g1f3 b8c6", "c7c5 g1f3 d7d6", "e7e6 d2d4 d7d5", "d7d5 e4d5 d8d5", "g8f6 e4e5 f6d5"]
+      : ["e2e4 e7e5 g1f3", "d2d4 d7d5 c2c4", "g1f3 d7d5 d2d4", "c2c4 e7e5 b1c3", "b1c3 d7d5 d2d4"];
+    const target = line.includes("depth") ? Number(line.split(" ").at(-1)) : 8;
+    const depths = target < 6 ? [target] : Array.from({ length: target - 5 }, (_, i) => i + 6);
+    for (const [index, depth] of depths.entries()) timers.push(setTimeout(() => {
+      for (let rank = 1; rank <= multipv; rank++) {
+        const pv = mode === "analysis-illegal" ? "e2e5" : lines[rank - 1];
+        const score = mode === "analysis-mate" ? "mate -3" : `cp ${40 - rank * 10}`;
+        output(`info depth ${depth} multipv ${rank} score ${score} wdl 400 500 100 nodes ${depth * 100} nps 12345 time ${index * 110} pv ${pv}`);
+      }
+      if (mode === "analysis-bounds") output(`info depth ${depth + 1} multipv 1 score cp 999 lowerbound pv ${lines[0]}`);
+    }, index * (mode === "analysis-demo" ? 110 : 2)));
+    if (mode !== "analysis-hang") timers.push(setTimeout(() => output(`bestmove ${black ? "e7e5" : "e2e4"}`), depths.length * (mode === "analysis-demo" ? 110 : 2) + 5));
   } else if (line.startsWith("go ")) {
     searches++;
     if (mode === "crash" || ((mode === "crash-once" || mode === "restart-fail") && markerPath && !existsSync(markerPath))) {
@@ -32,6 +51,7 @@ function command(line: string) {
     }
   } else if (line === "stop" && mode !== "timeout") {
     clearTimeout(pending);
+    for (const timer of timers.splice(0)) clearTimeout(timer);
     pending = setTimeout(() => output(`bestmove ${searches === 1 ? "e2e4" : "d2d4"}`), 30);
   } else if (line === "quit") process.exit(0);
 }

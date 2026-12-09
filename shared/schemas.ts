@@ -38,3 +38,26 @@ export const positionViewSchema = z.object({
   lastMove: z.object({ uci: uciMoveSchema, san: z.string() }).optional(), history: z.array(historyEntrySchema).optional(),
 });
 export const fenImportResultSchema = positionViewSchema.extend({ warnings: z.array(z.object({ code: z.string(), message: z.string() })) });
+
+export const scoreSchema = z.object({
+  cp: z.number().int().nullable(), mate: z.number().int().nullable(),
+  winPct: z.number().min(0).max(100),
+  wdl: z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative(), z.number().int().nonnegative()]).optional(),
+});
+export const lineSchema = z.object({
+  rank: z.number().int().positive(), move: moveSchema, score: scoreSchema,
+  depth: z.number().int().nonnegative(), pvUci: z.array(uciMoveSchema).min(1), pvSan: z.array(z.string()).min(1),
+});
+export const analysisResultSchema = z.object({
+  fen: z.string(), depth: z.number().int().nonnegative(), multipv: z.number().int().min(1).max(5), engine: z.string(),
+  terminal: z.enum(["checkmate", "stalemate"]).nullable(), winner: colorSchema.nullable(),
+  score: scoreSchema.nullable(), lines: z.array(lineSchema), evidence: z.null(),
+});
+export const analysisProgressSchema = z.object({
+  depth: z.number().int().nonnegative(), lines: z.array(lineSchema), nps: z.number().nonnegative(), elapsedMs: z.number().nonnegative(),
+});
+export const analyzeRequestSchema = z.object({
+  fen: z.string(), depth: z.number().int().min(1).max(30).optional(), multipv: z.number().int().min(1).max(5).optional(),
+  movetime: z.number().int().positive().max(30000).optional(), fresh: z.boolean().optional(),
+  facts: z.literal(false).optional(), probes: z.literal(false).optional(),
+}).strict();

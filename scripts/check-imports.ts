@@ -50,7 +50,7 @@ export async function checkImports(root: string): Promise<string[]> {
       if (specifier) {
         const resolved = ts.resolveModuleName(specifier, file, { moduleResolution: ts.ModuleResolutionKind.Bundler, allowImportingTsExtensions: true }, ts.sys).resolvedModule?.resolvedFileName;
         // Bun's HTML bundler resolves these assets, while TypeScript only knows their declarations.
-        const asset = specifier.startsWith(".") && /\.(html|css|svg)$/.test(specifier) ? resolve(dirname(file), specifier) : undefined;
+        const asset = specifier.startsWith(".") && /\.(html|css|svg|sql)$/.test(specifier) ? resolve(dirname(file), specifier) : undefined;
         const existingAsset = asset && statSync(asset, { throwIfNoEntry: false })?.isFile();
         if (!resolved && specifier.startsWith(".") && !existingAsset) errors.push(`${from}: unresolved import ${specifier}`);
         if (resolved && !resolved.includes("/node_modules/")) {

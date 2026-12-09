@@ -2,16 +2,16 @@ import type { Database } from "bun:sqlite";
 import type { Health } from "../../../shared/types";
 import type { Config } from "../../config";
 import { databaseHealthy } from "../../db";
-import type { UciProcess } from "../../engine/uci-process";
+import type { EnginePool } from "../../engine/pool";
 
-export function health(config: Config, engine: UciProcess, db: Database | null, startupError?: string): Response {
+export function health(config: Config, engine: EnginePool, db: Database | null, startupError?: string): Response {
   const engineReady = engine.state === "idle" || engine.state === "searching" || engine.state === "stopping";
   const dbOk = databaseHealthy(db);
   const body: Health = {
     ok: engineReady && dbOk,
     engine: {
       name: engine.name, version: engine.version,
-      poolSize: engineReady ? 1 : 0, busy: engine.state === "searching" || engine.state === "stopping" ? 1 : 0,
+      poolSize: engine.size, busy: engine.busy,
       state: engine.state,
       ...(!engineReady ? { error: startupError ?? "Stockfish is unavailable; run bun run doctor" } : {}),
     },

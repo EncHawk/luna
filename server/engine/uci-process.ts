@@ -60,6 +60,7 @@ export class UciProcess {
   }
 
   get state() { return this.currentState; }
+  get recovering() { return this.recovery !== undefined; }
   get name() { return this.engineName; }
   get version() { return this.engineName ? stockfishVersion(this.engineName) : null; }
   get optionNames(): ReadonlySet<string> { return this.supportedOptions; }
