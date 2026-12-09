@@ -1,2 +1,60 @@
-// Layout stub; implemented in a later milestone (see SPEC.md).
-export {};
+import { useEffect, useRef, useState } from "react";
+import type { Claim, Level, NarrationEvent, NarratorMode, QuestionType } from "../../shared/types";
+import { readSse } from "../api/stream";
+import { LevelSelect } from "./LevelSelect";
+export function NarrationPanel({ fen, disabled, onHighlight, played }: { fen: string | undefined; disabled: boolean; onHighlight: (claim: Claim | null) => void; played?: { fen: string; move: string } | undefined }) {
+  const [level, setLevel] = useState<Level>("beginner"), [text, setText] = useState(""), [claims, setClaims] = useState<Claim[]>([]);
+  const [status, setStatus] = useState(""), [mode, setMode] = useState<NarratorMode | null>(null), [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const pending = useRef<AbortController | null>(null);
+  const clientId = useRef(crypto.randomUUID());
+  const lastRequest = useRef<QuestionType>("why_best");
+  const stop = () => { pending.current?.abort(); pending.current = null; setStatus(""); onHighlight(null); };
+  useEffect(() => { stop(); setText(""); setClaims([]); setMode(null); setError(""); setNotice(""); return stop; }, [fen, level, disabled]);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") stop(); };
+    window.addEventListener("keydown", key); return () => window.removeEventListener("keydown", key);
+  }, []);
+  const start = async (type: QuestionType = "why_best") => {
+    if (!fen) return; stop();
+    lastRequest.current = type;
+    const controller = new AbortController(); pending.current = controller;
+    setText(""); setClaims([]); setMode(null); setError(""); setNotice(""); setStatus("Building evidence…");
+    try {
+      const response = await fetch("/api/explain", { method: "POST", headers: { "Content-Type": "application/json", "x-narration-client": clientId.current }, signal: controller.signal,
+        body: JSON.stringify({ fen: type === "why_mistake" && played ? played.fen : fen, level, type, ...(type === "why_mistake" && played ? { move: played.move } : {}) }) });
+      if (!response.ok) { const body = await response.json(); throw new Error(body.error?.message ?? "Explanation failed"); }
+      let done = false;
+      for await (const item of readSse(response)) {
+        if (pending.current !== controller) return;
+        const data = JSON.parse(item.data);
+        if (item.event === "error") throw new Error(data.error?.message ?? "Explanation failed");
+        const event = { event: item.event, data } as NarrationEvent;
+        if (event.event === "status") {
+          setStatus(event.data.message ?? (event.data.state === "loading_model" ? "Loading local model…" : event.data.state));
+          if (event.data.message) setNotice(event.data.message);
+        }
+        if (event.event === "claims") { setClaims(event.data.claims); setStatus("Checking explanation…"); }
+        if (event.event === "token") setText(previous => previous + event.data.text);
+        if (event.event === "done") { setMode(event.data.mode); setText(event.data.text); setStatus(""); done = true; }
+      }
+      if (!done) throw new Error("Explanation stream ended before its result");
+    } catch (e) { if (!controller.signal.aborted && pending.current === controller) setError(e instanceof Error ? e.message : "Explanation failed"); }
+    finally { if (pending.current === controller) { pending.current = null; setStatus(""); } }
+  };
+  return <section className="panel" aria-label="Position explanation">
+    <div className="panel-heading"><h2>Explanation</h2>{mode && <span className="count">{mode}</span>}</div>
+    <LevelSelect value={level} onChange={setLevel} />
+    <div className="button-row">
+      <button disabled={!fen || disabled} onClick={() => void start()}>Explain this position</button>
+      <button disabled={!fen || disabled} onClick={() => void start("threat")}>What is threatened?</button>
+      {played && <button disabled={disabled} onClick={() => void start("why_mistake")}>Why was my move bad?</button>}
+      {status && <button onClick={stop}>Stop explanation</button>}
+    </div>
+    {status && <p role="status">{status}</p>}
+    {notice && <p className="notice">{notice}</p>}
+    {text && <p className="narration-text">{text}{status && <span aria-hidden="true">▍</span>}</p>}
+    <div className="claim-chips" aria-label="Verified claims">{claims.filter(c => c.status !== "dropped").map(claim => <button className="small" key={claim.id} onMouseEnter={() => onHighlight(claim)} onMouseLeave={event => onHighlight(document.activeElement === event.currentTarget ? claim : null)} onFocus={() => onHighlight(claim)} onBlur={() => onHighlight(null)}>{claim.status === "principle" ? "Principle" : "Verified"}: {claim.text}</button>)}</div>
+    {error && <p className="error" role="alert">{error} <button onClick={() => void start(lastRequest.current)}>Retry explanation</button></p>}
+  </section>;
+}

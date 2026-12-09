@@ -10,7 +10,7 @@ export const healthSchema = z.object({
   }),
   narrator: z.object({
     mode: z.enum(["model", "hybrid", "template"]), modelFile: z.string(),
-    state: z.literal("not_implemented"),
+    state: z.enum(["not_implemented", "idle", "loading_model", "ready", "template"]), error: z.string().optional(),
   }),
   maia: z.object({ available: z.boolean(), ratings: z.array(z.number().int()) }),
   db: z.object({ ok: z.boolean() }),
@@ -133,3 +133,14 @@ export const cardGradeSchema = z.object({ move: uciMoveSchema, ms: z.number().in
 export const cardScheduleSchema = z.object({ dueAt: z.number().int().nonnegative(), intervalDays: z.number().int().nonnegative(), ease: z.number().min(1.3), reps: z.number().int().nonnegative(), lapses: z.number().int().nonnegative(), lastQuality: z.number().int().min(0).max(5).nullable() });
 export const cardGradeResultSchema = z.object({ correct: z.boolean(), answer: z.object({ bestMove: moveSchema, accepted: z.array(moveSchema), playedMove: moveSchema }), schedule: cardScheduleSchema });
 export const deckStatsSchema = z.object({ total: z.number().int().nonnegative(), due: z.number().int().nonnegative(), newRemaining: z.number().int().min(0).max(20), byTag: z.record(themeTagSchema, z.number().int().nonnegative()), byPhase: z.record(evidencePacketSchema.shape.position.shape.phase, z.number().int().nonnegative()), recurringPattern: themeTagSchema.nullable() });
+
+export const explainRequestSchema = evidenceRequestSchema.extend({
+  type: z.enum(["why_best", "why_mistake", "why_good", "threat", "compare", "human_vs_engine", "follow_up"]),
+  level: z.enum(["beginner", "intermediate", "advanced"]),
+  moves: z.tuple([uciMoveSchema, uciMoveSchema]).optional(), question: z.string().max(300).optional(),
+  rating: z.number().int().min(1100).max(1900).optional(),
+}).strict().superRefine((v, ctx) => {
+  if (v.type === "compare" && !v.moves) ctx.addIssue({ code: "custom", path: ["moves"], message: "compare requires two moves" });
+  if (v.moves && v.moves[0] === v.moves[1]) ctx.addIssue({ code: "custom", path: ["moves"], message: "comparison moves must differ" });
+  if ((v.type === "why_mistake" || v.type === "why_good") && !v.move) ctx.addIssue({ code: "custom", path: ["move"], message: "played-move explanation requires move" });
+});

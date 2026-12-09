@@ -6,3 +6,5 @@ data/
 dist/
 models/*.gguf
 .DS_Store
+
+models/*.part

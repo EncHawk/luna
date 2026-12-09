@@ -105,3 +105,7 @@ progress { width: 100%; accent-color: #26845d; }
 .deck-stats meter { width: 100%; accent-color: var(--accent); }
 #deck-move { display: block; width: 100%; margin: .5rem 0 1rem; padding: .7rem; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: .5rem; }
 .deck-result { margin-top: 1rem; }
+
+.narration-text { line-height: 1.65; white-space: pre-wrap; }
+.claim-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .8rem; }
+.claim-chips button { text-align: left; white-space: normal; }

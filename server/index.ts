@@ -1,5 +1,8 @@
 import { ReviewJobs } from "./review/job";
 import { reviewsRepository } from "./db/repos/reviews";
+import { verificationContext } from "./facts/narration";
+import { LlamaServer } from "./narrator/llama-server";
+import { Narrator } from "./narrator/explain";
 import type { Database } from "bun:sqlite";
 import { loadConfig } from "./config";
 import { createLogger } from "./log";
@@ -31,7 +34,10 @@ export async function startServer(config = loadConfig()) {
   }
   const analyzer = new Analyzer(engine, db ? new AnalysisCache(cacheRepository(db)) : undefined, { depth: config.DEFAULT_DEPTH, multipv: config.DEFAULT_MULTIPV });
   const reviewJobs = db ? new ReviewJobs(analyzer, reviewsRepository(db)) : null;
-  const routes = createRoutes(config, engine, db, log, analyzer, engineError, reviewJobs);
+  const runtime = new LlamaServer(config);
+  const narrator = new Narrator(config, runtime, verificationContext);
+  if (config.NARRATOR_PRELOAD && config.NARRATOR_MODE !== "template") void runtime.ensureReady(new AbortController().signal).catch(error => log.warn("Narrator unavailable", { error: String(error) }));
+  const routes = createRoutes(config, engine, db, log, analyzer, engineError, reviewJobs, narrator);
   const handler = withRequestLog((req: Request) => {
     return Response.json({ error: { code: "not_found", message: "Route not found", details: {} } }, { status: 404 });
   }, log);
@@ -43,12 +49,12 @@ export async function startServer(config = loadConfig()) {
       development: process.env.NODE_ENV === "development" ? { hmr: true, console: true } : false,
     });
   } catch (error) {
-    await reviewJobs?.close(); await engine.kill(); db?.close(); throw error;
+    await reviewJobs?.close(); await runtime.close(); await engine.kill(); db?.close(); throw error;
   }
   log.info("Server listening", { host: server.hostname, port: server.port, engine: engine.name });
   return {
     server, engine,
-    async close() { await server.stop(true); await reviewJobs?.close(); await engine.kill(); db?.close(); },
+    async close() { await server.stop(true); await reviewJobs?.close(); await runtime.close(); await engine.kill(); db?.close(); },
   };
 }
 
