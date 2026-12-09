@@ -42,8 +42,8 @@ export const fenImportResultSchema = positionViewSchema.extend({ warnings: z.arr
 export const scoreSchema = z.object({
   cp: z.number().int().nullable(), mate: z.number().int().nullable(),
   winPct: z.number().min(0).max(100),
-  wdl: z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative(), z.number().int().nonnegative()]).optional(),
-});
+  wdl: z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative(), z.number().int().nonnegative()]).refine(wdl => wdl.reduce((sum, n) => sum + n, 0) === 1000, "WDL must sum to 1000").optional(),
+}).refine(score => (score.cp === null) !== (score.mate === null), "Score needs exactly one of cp or mate");
 export const lineSchema = z.object({
   rank: z.number().int().positive(), move: moveSchema, score: scoreSchema,
   depth: z.number().int().nonnegative(), pvUci: z.array(uciMoveSchema).min(1), pvSan: z.array(z.string()).min(1),

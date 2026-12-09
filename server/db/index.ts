@@ -8,7 +8,7 @@ export function openDatabase(path: string): Database {
   const db = new Database(path, { create: true, strict: true });
   try {
     db.exec("PRAGMA foreign_keys = ON");
-    // Test a real write without installing the M2+ application schema.
+    // Probe write access without leaving a temporary table behind.
     db.exec("BEGIN IMMEDIATE");
     try {
       db.exec(`CREATE TABLE "_doctor_${crypto.randomUUID()}" (value INTEGER)`);

@@ -1,13 +1,13 @@
 # Talking Stockfish
 
-Local Bun app in strict TypeScript. Stockfish supplies chess facts; a local narrator will explain them in later milestones. `SPEC.md` is the full plan. This checkout implements **M0 and M1**.
+Local Bun app in strict TypeScript. Stockfish supplies chess facts; a local narrator will explain them in later milestones. `SPEC.md` is the full plan. This checkout implements **M0, M1 and M2**.
 
 ## Run
 
 1. Install Bun **1.3.3 or newer, 1.x**. M1 board/FEN features need no Stockfish or model. For engine health/doctor, install Stockfish **16 or newer**; no binary is bundled or automatically installed.
 2. Run `bun install`.
 3. Copy `.env.example` to `.env`; set `STOCKFISH_PATH` if Stockfish is not on `PATH`. Paths with spaces work without shell quoting inside the value.
-4. For M0/M1, set `NARRATOR_MODE=template`. The narrator runtime arrives in M4; no model is selected in the empty `models/manifest.json` yet.
+4. For M0–M2, set `NARRATOR_MODE=template`. The narrator runtime arrives in M4; no model is selected in the empty `models/manifest.json` yet.
 5. Run `bun run doctor` when checking engine/model readiness. Failures are real failures and give a nonzero exit code; missing Stockfish does not block the M1 board or APIs.
 6. Run `bun run dev`, then open `http://127.0.0.1:3000/#/analyze`. `bun run start` serves a normal bundled build; `dev` enables Bun frontend HMR and watches backend code. `GET /api/health` remains available for diagnostics.
 
@@ -29,16 +29,16 @@ Doctor checks Bun, configuration, a real Stockfish UCI handshake/version/WDL sea
 
 ## Boundaries and layout
 
-- `shared/`: UCI/health/error and M1 position contracts, with request/response schemas. Position and health types derive from those schemas. Future analysis/narration types and win probability are deferred.
+- `shared/`: UCI/health/error and M1 position contracts, with request/response schemas. Position and health types derive from those schemas. Analysis/score/line contracts and win probability are implemented in M2; narration types remain deferred.
 - `server/config.ts`, `log.ts`, `index.ts`, `http/`: environment validation, JSON logging with request IDs, startup/shutdown and health.
 - `server/engine/uci-{parser,process}.ts`: UCI records and one subprocess, bounded handshake, search serialization, stop draining, 30-second watchdog, crash recovery with 1/2/4-second backoff. Output scores remain relative to the side to move. `search` accepts either depth or movetime and returns a bestmove record (null for terminal engine output); `stop` waits for the matching bestmove. Aborted searches reject after draining.
 - `server/chess/{fen,position}.ts`: strict validation, tolerant import, canonical serialization and the immutable Position wrapper. The engine uses the same strict FEN guard.
-- `server/db/`: opens SQLite and tests a rolled-back write. No application tables or migrations are installed in M0.
-- `web/`: React 18, Zustand and the M1 SVG board. Remaining server/web modules are explicit future-milestone stubs. Engine pool, analysis, facts, narrator and training remain deferred.
+- `server/db/`: opens SQLite and tests a rolled-back write. M2 installs the versioned analysis cache schema; later application tables remain deferred.
+- `web/`: React 18, Zustand and the M1 SVG board. Remaining server/web modules are explicit future-milestone stubs. M2 adds the engine pool, analysis API/stream and PV UI; facts, narrator and training remain deferred.
 - `scripts/`: doctor, server watch launcher, and import checks. Narrator eval/model download/dataset scripts are deferred until their milestones and are not advertised as working commands.
 - `tests/{unit,integration,fixtures}/`: deterministic M0 tests and UCI fixtures.
 
-M0 starts one engine rather than the M2 pool, so health reports capacity 1 when ready. `ENGINE_POOL_SIZE` is validated now and reserved for M2. Other future settings are validated but do not activate unimplemented features. `dev` now also uses Bun’s HTML bundler for TSX, CSS and local SVG assets. Ctrl-C/SIGTERM closes HTTP, kills the engine (including during recovery), and closes SQLite.
+M0 originally started one engine. M2 now starts `ENGINE_POOL_SIZE` processes and health reports their actual available capacity and leased count. Other future settings are validated but do not activate unimplemented features. `dev` now also uses Bun’s HTML bundler for TSX, CSS and local SVG assets. Ctrl-C/SIGTERM closes HTTP, kills the engine (including during recovery), and closes SQLite.
 
 ## Spec decisions
 
@@ -82,3 +82,30 @@ Original geometric SVG pieces in `web/assets/pieces/` were drawn for this projec
 Browser acceptance check: rendered the start board and original SVG pieces, rejected an illegal e2–e5 click, played e2–e4/e7–e5 through the API, used keyboard selection and SAN entry, dragged g1–f3, and promoted a7–a8 to a knight with the resulting insufficient-material status. Verified FEN repair warnings, inline invalid-FEN errors, reset/flip and inspected the layout screenshot. Captured browser errors were the expected unavailable-engine 503 and deliberately invalid import 422. Desktop checks were performed in Orchestrator’s Browser panel; physical touch devices were not tested.
 
 Final validation: `bun run test` — 163 passed, 0 failed; `bun run typecheck` and import/cycle checks passed. Development-mode position HTTP tests — 7 passed. `bun build web/main.tsx --target browser` succeeded with no chessops in the bundle. Oversized uploads are drained without buffering beyond 1 MiB before the JSON 413 response, preserving Bun 1.3.3 keep-alive framing; tests cover both declared-length and chunked uploads followed by another request.
+
+## M2: engine analysis and PV exploration
+
+`POST /api/analyze` accepts `{fen, depth?, multipv?, movetime?, fresh?}`. Depth is 1–30 (default `DEFAULT_DEPTH=18`), MultiPV 1–5 (default `DEFAULT_MULTIPV=3`), and optional movetime is 1–30,000 ms and replaces the depth limit. All input FENs use strict M1 validation. `GET /api/analyze/stream?fen=…&depth=18&multipv=3` emits complete MultiPV depths from 6 onward as `progress`, spaced at least 100 ms apart, then one `done` AnalysisResult. Fast searches queue their completed depths rather than silently dropping them. Cache hits emit only `done`. Streams send 15-second comment heartbeats; a failure after headers is an `error` event using the usual API error envelope. Disconnects, explicit Stop, superseded positions and early generator return cancel the search and drain its `bestmove` before reusing the slot.
+
+The priority/FIFO pool serves interactive work before reviews before probes/prefetch. With multiple engines, reviews cannot occupy the final slot. Startup can retain a healthy subset of engines; health reports actual capacity. A crashed slot's existing M0 recovery runs while queued tasks can use other idle slots. No real engine is substituted when Stockfish is missing.
+
+The SQLite cache migrates transactionally to schema version 1, stores successful depth results, supports deeper/more-MultiPV hits and slices extra lines, and prunes oldest rows above 200,000. Aborted, timed, invalid-PV and incomplete-depth results are not cached. Every PV is replayed through Position on the server to produce legal SAN. Scores and WDL become White-relative exactly once; WDL supplies expected score when available, otherwise the specified cp curve is used. Mate/stalemate positions bypass the engine entirely.
+
+The board opens analysis after a 250 ms debounce, coalesces updates per animation frame, and displays three PV rows with depth, White evals, bold first moves and up to eight SAN plies. Hover/focus draws the first-move arrow. Click a row to preview; Left/Right or the preview controls step through backend-generated positions, and Escape exits. Preview never changes the main FEN/history, and board/SAN input is disabled there. Play applies a line's first move to the main position. The vertical eval bar flips with the board and respects reduced-motion preferences. Analysis has loading, stop, error/retry and terminal states; board/import still work with no engine.
+
+### M2 spec decisions and limits
+
+- The core model's `Line {rank, move: Move, score: Score, depth, pvUci, pvSan}` wins over the flattened HTTP example. AnalysisResult also includes `score` (best line or terminal score) and `winner` (colour or null), so terminals have an explicit result despite having no lines. `evidence` remains null. `facts: true` and `probes: true` return 400 until M3; false is accepted.
+- Rule 5 takes precedence over warming a depth search with a previous position's hash: all uncached depth searches send `ucinewgame` plus `isready`, even with `fresh: false`. Optional movetime searches honor fresh (default true), are time-dependent and never read/write the depth cache. Final results exclude runtime counters; progress carries nps/time. This avoids pool-history dependence with the default one thread per engine. Protocol reference: [official Stockfish UCI documentation](https://github.com/official-stockfish/Stockfish/wiki/UCI-Protocol-and-Stockfish-Commands). Bit-for-bit reproducibility with `ENGINE_THREADS>1`, differing engine builds/hardware, and real Stockfish behavior is not proven by a scripted fixture; multithread scheduling can change searches.
+- The SHA-1 key uses canonical first-four-field FEN, MultiPV and an engine namespace containing advertised engine name/version, Threads, Hash and result format. Cache eligibility additionally requires the full canonical FEN, including both clocks, to match. Clocks can affect rule-50 evaluation and engine WDL; ignoring them risks false hits. Different clocks replace the same normalized key's row rather than reuse it. Per the spec, a deeper or wider cached result can satisfy a shallower/narrower request, so the returned depth may exceed the request.
+- Progressive updates require all `min(multipv, legal move count)` exact, non-bound lines at that depth. The final result keeps the deepest exact record for each rank. Illegal engine PVs fail without polluting the cache. A terminal mate is score `mate: 0` with an explicit winner and winPct 0/100; stalemate is cp 0 and winPct 50.
+
+### M2 verification
+
+The unchanged M1 baseline at `61928c6` passed all **163 tests** before implementation. M2 uses only the existing local Bun dependencies and the scripted fake UCI fixture; no software, Stockfish, models or copied engine source were installed/added.
+
+Automated checks exercise priority/FIFO scheduling, review reservation, queued abort, release/drain on task failure, persistent cache/migration/pruning, cp/mate/WDL orientation, terminal bypass, bound rejection, legal SAN PVs, complete depths 6–18 at <=10 Hz, request validation, SSE parsing, stale client streams/previews, timeout recovery, and cancellation via direct analysis, HTTP disconnect, early generator return and a move through the actual client store plus HTTP server. The cancellation acceptance tests assert pool busy=0 and state=idle in **less than 500 ms** with the cooperative fake engine. Actual HTTP/SSE tests assert three lines through depth 18. Browser checks verified pasted-FEN analysis, three rendered SAN rows, eval bar, PV keyboard stepping, Escape restoration, flip and Play; screenshots were inspected and no browser errors were captured.
+
+**Still required after Stockfish installation:** repeat pasted-FEN three-line/depth-18 and move/abort-to-idle timing acceptance against real Stockfish, confirm genuine score/WDL/PV behavior and cold-search reproducibility, and measure laptop responsiveness. The fake engine proves application plumbing and cancellation mechanics, not chess strength, real search duration or real-engine stop latency. A process that ignores `stop` is handled by the existing search watchdog, not guaranteed idle within 500 ms.
+
+Final M2 validation: `bun run test` — **187 passed, 0 failed**; `bun run typecheck`, import/cycle checks, `git diff --check`, and a browser-target bundle succeeded. No chessops appeared in the frontend bundle.

@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, expect, test } from "bun:test";
 import { EnginePool } from "../../server/engine/pool";
 import { UciProcess } from "../../server/engine/uci-process";
@@ -59,7 +62,7 @@ test("win probability curve, WDL, mate and side conversion", () => {
   const s = { cp: 40, mate: null, winPct: 60, wdl: [200, 800, 0] as [number, number, number] };
   expect(forSide(forSide(s, "b"), "b")).toEqual(s);
 });
-test("cache keys omit clocks, include settings/MultiPV; persistent rows prune oldest and reject wrong schema versions", async () => {
+test("cache keys omit clocks, include settings/MultiPV; persistent rows prune oldest", async () => {
   expect(cacheKey(START_FEN, "engine", 3)).toBe(cacheKey(START_FEN.replace("0 1", "99 2"), "engine", 3));
   expect(cacheKey(START_FEN, "engine", 3)).not.toBe(cacheKey(START_FEN, "other engine", 3));
   expect(cacheKey(START_FEN, "engine", 3)).not.toBe(cacheKey(START_FEN, "engine", 1));
@@ -75,4 +78,17 @@ test("cache keys omit clocks, include settings/MultiPV; persistent rows prune ol
     expect(cache.get(START_FEN, "wrong", 6, 3)).toBeNull();
     expect(cache.get(START_FEN, "engine", 6, 1)?.lines).toHaveLength(1);
   } finally { db.close(); }
+});
+
+test("cache persists across database reopen and migrations reject unknown schema versions", () => {
+  const dir = mkdtempSync(join(tmpdir(), "luna-cache-migration-")), path = join(dir, "app.db");
+  try {
+    const db = openDatabase(path);
+    expect(db.query("SELECT value FROM meta WHERE key='schema_version'").get()).toEqual({ value: "1" });
+    db.query("INSERT INTO analysis_cache VALUES ('key','fen','engine',18,3,'{}',0)").run(); db.close();
+    const reopened = openDatabase(path);
+    expect(reopened.query("SELECT key FROM analysis_cache").get()).toEqual({ key: "key" });
+    reopened.query("UPDATE meta SET value='999' WHERE key='schema_version'").run(); reopened.close();
+    expect(() => openDatabase(path)).toThrow("Unsupported database schema version");
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

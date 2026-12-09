@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, spyOn, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync, chmodSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -10,6 +10,7 @@ import { openDatabase } from "../../server/db";
 import { cacheRepository } from "../../server/db/repos/cache";
 import { startServer } from "../../server";
 import { loadConfig } from "../../server/config";
+import { useStore } from "../../web/state/store";
 import { START_FEN } from "../../shared/constants";
 import { Position } from "../../server/chess/position";
 import { analysisResultSchema } from "../../shared/schemas";
@@ -131,4 +132,48 @@ test("disconnecting an actual HTTP stream drains pool within 500ms; next positio
   expect(readFileSync(log, "utf8")).toContain("stop\n");
   const next = await fetch(new URL("/api/position", server.url), { method: "POST", body: JSON.stringify({ fen: START_FEN, moves: ["e2e4"] }) });
   expect(next.status).toBe(200);
+});
+
+test("making a move through the client store aborts its HTTP search and pool is idle within 500ms", async () => {
+  const { server, engine, log } = await http("analysis-hang");
+  const realFetch = globalThis.fetch;
+  const clientFetch = Object.assign((input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) =>
+    realFetch(typeof input === "string" && input.startsWith("/") ? new URL(input, server.url) : input, init), { preconnect: realFetch.preconnect });
+  const mock = spyOn(globalThis, "fetch").mockImplementation(clientFetch);
+  cleanup.push(() => mock.mockRestore());
+  cleanup.push(() => useStore.getState().stopAnalysis());
+  await useStore.getState().reset(); useStore.getState().startAnalysis();
+  await until(() => engine.busy === 1 && readFileSync(log, "utf8").includes("go depth"));
+  const start = performance.now();
+  await useStore.getState().playMove("e2e4");
+  await until(() => engine.busy === 0 && engine.state === "idle");
+  expect(performance.now() - start).toBeLessThan(500);
+  expect(useStore.getState().view?.turn).toBe("b");
+  expect(readFileSync(log, "utf8")).toContain("stop\n");
+});
+test("returning early from the generator aborts the underlying search", async () => {
+  const { analyzer, pool, log } = await setup("analysis-hang");
+  const start = performance.now();
+  for await (const _ of analyzer.analyzeStream(START_FEN)) break;
+  expect(pool.busy).toBe(0); expect(pool.state).toBe("idle");
+  expect(performance.now() - start).toBeLessThan(500);
+  expect(readFileSync(log, "utf8")).toContain("stop\n");
+});
+test("timeout fails analysis without cache writes; pool recovers and can be shut down", async () => {
+  const engine = new UciProcess(process.execPath, { args: [fixture, "timeout"], timeoutMs: 60 });
+  const pool = new EnginePool([engine]); cleanup.push(() => pool.kill()); await pool.start();
+  await expect(new Analyzer(pool).analyze(START_FEN, { multipv: 1 })).rejects.toMatchObject({ code: "engine_timeout" });
+  expect(pool.busy).toBe(0);
+  await until(() => engine.state === "idle");
+  expect(pool.size).toBe(1);
+});
+
+test("same FEN/settings are independent of pool slot and prior work, with cold depth searches", async () => {
+  const { pool, log } = await setup("analysis", 2);
+  const analyzer = new Analyzer(pool);
+  const [a, b] = await Promise.all([analyzer.analyze(START_FEN, { depth: 8, fresh: false }), analyzer.analyze(START_FEN, { depth: 8, fresh: false })]);
+  await analyzer.analyze(Position.fromFen(START_FEN).play("e2e4").fen(), { depth: 8 });
+  expect(await analyzer.analyze(START_FEN, { depth: 8, fresh: false })).toEqual(a);
+  expect(a).toEqual(b);
+  expect(readFileSync(log, "utf8").split("ucinewgame\n").length - 1).toBe(4);
 });
