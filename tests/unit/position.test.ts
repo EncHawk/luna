@@ -16,7 +16,7 @@ for (const row of corpus) test(`FEN corpus: ${row.name}`, () => {
     const { position, warnings } = Position.importFen(row.input);
     expect(position.fen()).toBe(row.fen!);
     expect(warnings.map(w => w.code)).toEqual(row.warnings!);
-    if ("status" in row) expect(position.status()).toMatchObject(row.status!);
+    if ("status" in row) expect(position.view().status).toMatchObject(row.status!);
     expect(positionViewSchema.safeParse(position.view()).success).toBe(true);
     expect(Position.fromStrictFen(position.fen()).fen()).toBe(position.fen());
   }
@@ -94,4 +94,13 @@ test("known perft counts for start and castling-rich Kiwipete", () => {
 
 test("strict FEN rejects field gaps and soft repairs; loose import repairs", () => {
   for (const fen of ["startpos", START_FEN.split(" ")[0]!, "4k3/8/8/8/8/8/8/4K3 w K - 0 1", "4k3/8/8/8/8/8/8/4K3 w - z9 0 1", "4k3/8/8/8/8/8/8/4K3 w - - 0 0"]) expect(() => Position.fromStrictFen(fen)).toThrow(FenError);
+});
+
+test("moves preserve supported counters and reject overflow without changing the source", () => {
+  const pos = Position.fromFen("4k3/8/8/8/8/8/8/4K3 b - - 0 9007199254740991");
+  expect(() => pos.play("e8d8")).toThrow("counter range");
+  expect(pos.fen()).toEndWith("0 9007199254740991");
+  const clock = Position.fromFen("4k3/8/8/8/8/8/4P3/4K3 w - - 9007199254740991 1");
+  expect(() => clock.play("e1d1")).toThrow("counter range");
+  expect(clock.play("e2e4").fen()).toEndWith("0 1");
 });

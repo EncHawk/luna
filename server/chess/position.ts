@@ -2,7 +2,7 @@ import type { Chess } from "chessops/chess";
 import { makeSan } from "chessops/san";
 import { makeSquare, parseSquare, parseUci, roleToChar } from "chessops/util";
 import type { NormalMove, Role } from "chessops/types";
-import { AppError } from "../../shared/errors";
+import { AppError, FenError } from "../../shared/errors";
 import { PIECE_VALUES } from "../../shared/constants";
 import type { Color, Material, Move, Piece, PieceType, PositionView, Square } from "../../shared/types";
 import { readFen, serializeFen } from "./fen";
@@ -50,11 +50,12 @@ export class Position {
     if (!this.legalMoves().some(move => move.uci === uci)) throw new AppError("illegal_move", `Move ${uci} is not legal in this position`, { move: uci });
     const next = this.chess.clone();
     next.play(parseUci(uci)!);
+    if (!Number.isSafeInteger(next.halfmoves) || !Number.isSafeInteger(next.fullmoves)) throw new FenError("bad_counter", "Move would exceed the supported counter range");
     return new Position(next);
   }
 
   status() {
-    return { check: this.chess.isCheck(), checkmate: this.chess.isCheckmate(), stalemate: this.chess.isStalemate(), insufficientMaterial: this.chess.isInsufficientMaterial(), fiftyMove: this.chess.halfmoves >= 100 };
+    return { check: this.chess.isCheck(), checkmate: this.chess.isCheckmate(), stalemate: this.chess.isStalemate(), insufficientMaterial: this.chess.isInsufficientMaterial(), fiftyMoveRule: this.chess.halfmoves >= 100 };
   }
   board(): (Piece | null)[] {
     return Array.from({ length: 64 }, (_, index) => {
@@ -84,11 +85,12 @@ export class Position {
   view(): PositionView {
     const cells = this.board();
     const { white, black, balance } = this.material();
+    const { fiftyMoveRule, ...status } = this.status();
     return {
       fen: this.fen(), turn: this.turn, moveNumber: this.chess.fullmoves,
       board: Array.from({ length: 8 }, (_, rank) => cells.slice(rank * 8, rank * 8 + 8).map(piece => !piece ? "." : piece.color === "w" ? piece.type.toUpperCase() : piece.type).join("")),
       pieces: this.pieces().map(({ square, ...piece }) => ({ sq: square, ...piece })),
-      legalMoves: this.legalMoves(), status: this.status(), material: { white, black, balance },
+      legalMoves: this.legalMoves(), status: { ...status, fiftyMove: fiftyMoveRule }, material: { white, black, balance },
     };
   }
 }

@@ -75,6 +75,7 @@ test("malformed JSON, schema errors, oversized bodies and methods use API errors
   }
   const bad = await fetch(new URL("/api/position", app.server.url), { method: "POST", body: "{" });
   expect(bad.status).toBe(400);
+  expect((await bad.json()).error.code).toBe("bad_request");
   const large = await post("/api/import/fen", { input: "x".repeat(1024 * 1024) });
   expect(large.status).toBe(413);
   expect((await large.json()).error.code).toBe("payload_too_large");
@@ -82,10 +83,23 @@ test("malformed JSON, schema errors, oversized bodies and methods use API errors
     const res = await fetch(new URL(path, app.server.url));
     expect(res.status).toBe(405);
     expect(res.headers.get("allow")).toBe("POST");
+    expect((await res.json()).error.code).toBe("bad_request");
   }
 });
 
 test("chunked body without content-length still enforces the 1 MB boundary", async () => {
   const request = new Request("http://localhost/api/position", { method: "POST", body: new ReadableStream({ start(c) { c.enqueue(new Uint8Array(700000)); c.enqueue(new Uint8Array(700000)); c.close(); } }) });
   await expect(readJson(request, positionRequestSchema)).rejects.toMatchObject({ code: "payload_too_large" });
+});
+
+test("oversized HTTP stream is rejected and the next request completes", async () => {
+  const response = await fetch(new URL("/api/import/fen", app.server.url), {
+    method: "POST", signal: AbortSignal.timeout(2000),
+    body: new ReadableStream({ start(c) { c.enqueue(new Uint8Array(700000)); c.enqueue(new Uint8Array(700000)); c.close(); } }),
+  });
+  expect(response.status).toBe(413);
+  expect((await response.json()).error.code).toBe("payload_too_large");
+  const next = await post("/api/position", { fen: START_FEN });
+  expect(next.status).toBe(200);
+  expect((await next.json()).fen).toBe(START_FEN);
 });

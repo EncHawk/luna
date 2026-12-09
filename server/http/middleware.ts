@@ -4,9 +4,9 @@ import type { z } from "zod";
 
 const BODY_LIMIT = 1024 * 1024;
 export async function readJson<T>(req: Request, schema: z.ZodType<T>): Promise<T> {
-  if (Number(req.headers.get("content-length")) > BODY_LIMIT) throw new AppError("payload_too_large", "Request body exceeds 1 MB");
   const reader = req.body?.getReader();
   let size = 0;
+  let oversized = Number(req.headers.get("content-length")) > BODY_LIMIT;
   const chunks: Uint8Array[] = [];
   if (reader) {
     try {
@@ -14,11 +14,16 @@ export async function readJson<T>(req: Request, schema: z.ZodType<T>): Promise<T
         const { value, done } = await reader.read();
         if (done) break;
         size += value.byteLength;
-        if (size > BODY_LIMIT) { await reader.cancel(); throw new AppError("payload_too_large", "Request body exceeds 1 MB"); }
-        chunks.push(value);
+        // Drain without buffering: cancelling mid-upload can corrupt keep-alive framing on Bun 1.3.3.
+        if (size > BODY_LIMIT) oversized = true;
+        if (oversized) chunks.length = 0; else chunks.push(value);
       }
+    } catch (error) {
+      if (oversized) throw new AppError("payload_too_large", "Request body exceeds 1 MB");
+      throw error;
     } finally { reader.releaseLock(); }
   }
+  if (oversized) throw new AppError("payload_too_large", "Request body exceeds 1 MB");
   const bytes = new Uint8Array(size);
   let offset = 0;
   for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
