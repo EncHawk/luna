@@ -55,3 +55,13 @@ export type EvidenceRequest = z.infer<typeof evidenceRequestSchema>;
 export type Classification = z.infer<typeof classificationSchema>;
 export type Phase = EvidencePacket["position"]["phase"];
 export type HumanLike = z.infer<typeof humanLikeSchema>;
+
+import type * as reviewContracts from "./schemas";
+export type GameSummary = z.infer<typeof reviewContracts.gameSummarySchema>;
+export type Game = z.infer<typeof reviewContracts.gameSchema>;
+export type GamePly = z.infer<typeof reviewContracts.gamePlySchema>;
+export type Review = z.infer<typeof reviewContracts.reviewSchema>;
+export type ReviewSummary = Omit<Review, "plies">;
+export type ReviewPly = z.infer<typeof reviewContracts.reviewPlySchema>;
+export type ReviewRequest = z.infer<typeof reviewContracts.reviewRequestSchema>;
+export type ParsedGame = Pick<Game, "white" | "black" | "result" | "headers" | "plies" | "initialFen" | "warnings"> & { pgn: string };

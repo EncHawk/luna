@@ -48,7 +48,7 @@ export function withRequestLog(handler: (req: Request) => Response | Promise<Res
         message: error instanceof AppError ? error.message : "Internal server error",
         details: error instanceof AppError ? error.details : {},
       } };
-      const status = error instanceof AppError ? ({ bad_request: 400, payload_too_large: 413, invalid_fen: 422, illegal_move: 422, not_found: 404, engine_unavailable: 503, engine_crashed: 502, engine_timeout: 504, aborted: 499, internal: 500 } as const)[error.code] : 500;
+      const status = error instanceof AppError ? ({ bad_request: 400, payload_too_large: 413, invalid_pgn: 422, upstream_error: 502, invalid_fen: 422, illegal_move: 422, not_found: 404, engine_unavailable: 503, engine_crashed: 502, engine_timeout: 504, aborted: 499, internal: 500 } as const)[error.code] : 500;
       response = Response.json(body, { status });
     }
     response.headers.set("X-Request-Id", requestId);

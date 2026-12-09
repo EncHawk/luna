@@ -1,4 +1,4 @@
-export type ErrorCode = "engine_unavailable" | "engine_crashed" | "engine_timeout" | "invalid_fen" | "illegal_move" | "payload_too_large" | "aborted" | "bad_request" | "not_found" | "internal";
+export type ErrorCode = "engine_unavailable" | "engine_crashed" | "engine_timeout" | "invalid_pgn" | "upstream_error" | "invalid_fen" | "illegal_move" | "payload_too_large" | "aborted" | "bad_request" | "not_found" | "internal";
 export interface ApiError {
   error: { code: ErrorCode; message: string; details: Record<string, unknown> };
 }

@@ -102,3 +102,19 @@ export const analyzeRequestSchema = z.object({
   movetime: z.number().int().positive().max(30000).optional(), fresh: z.boolean().optional(),
   facts: z.boolean().optional(), probes: z.boolean().optional(),
 }).strict();
+
+
+// M5 import and review contracts.
+export const pgnImportRequestSchema = z.object({ pgn: z.string().min(1), side: colorSchema.optional() }).strict();
+export const usernameSchema = z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/);
+export const lichessImportRequestSchema = z.object({ username: usernameSchema.optional(), game: z.string().optional(), max: z.number().int().min(1).max(50).optional(), since: z.number().int().nonnegative().safe().optional(), side: colorSchema.optional() }).strict().refine(v => Boolean(v.username) !== Boolean(v.game), "Supply username or game");
+export const chesscomImportRequestSchema = z.object({ username: usernameSchema, year: z.number().int().min(2000).max(9999), month: z.number().int().min(1).max(12), side: colorSchema.optional() }).strict();
+export const gamePlySchema = z.object({ ply: z.number().int().positive(), uci: uciMoveSchema, san: z.string(), fenBefore: z.string(), fenAfter: z.string() });
+export const gameSummarySchema = z.object({ id: z.string(), source: z.enum(["pgn", "lichess", "chesscom"]), white: z.string(), black: z.string(), result: z.string(), whiteElo: z.number().int().optional(), blackElo: z.number().int().optional(), playedAt: z.string().optional(), plyCount: z.number().int().nonnegative(), side: colorSchema.optional(), warnings: z.array(z.string()) });
+export const gameSchema = gameSummarySchema.extend({ headers: z.record(z.string(), z.string()), initialFen: z.string(), plies: z.array(gamePlySchema) });
+export const reviewRequestSchema = z.object({ gameId: z.string().min(1).optional(), pgn: z.string().min(1).optional(), depth: z.number().int().min(10).max(24).default(16), multipv: z.number().int().min(1).max(5).default(3), side: colorSchema.optional() }).strict().refine(v => Boolean(v.gameId) !== Boolean(v.pgn), "Supply gameId or pgn");
+export const reviewPlySchema = gamePlySchema.extend({ color: colorSchema, move: moveSchema, winBefore: z.number().min(0).max(100), winAfter: z.number().min(0).max(100), loss: z.number().min(0).max(100), accuracy: z.number().min(0).max(100), classification: classificationSchema, flags: z.array(z.literal("missed_mate")), bestMove: moveSchema, tags: z.array(z.string()), analysis: analysisResultSchema, afterAnalysis: analysisResultSchema });
+export const reviewProgressSchema = z.object({ done: z.number().int().nonnegative(), total: z.number().int().nonnegative() });
+export const reviewSchema = z.object({ id: z.string(), gameId: z.string(), status: z.enum(["queued", "running", "done", "failed", "cancelled"]), depth: z.number().int(), multipv: z.number().int(), side: colorSchema.optional(), progress: reviewProgressSchema, accuracy: z.object({ white: z.number().nullable(), black: z.number().nullable() }), counts: z.record(classificationSchema, z.number().int().nonnegative()), error: z.string().nullable(), plies: z.array(reviewPlySchema) });
+export const reviewStartedSchema = z.object({ reviewId: z.string() });
+export const okSchema = z.object({ ok: z.literal(true) });
