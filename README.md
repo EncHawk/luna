@@ -1,13 +1,13 @@
 # Talking Stockfish
 
-Local Bun app in strict TypeScript. Deterministic chess code and Stockfish supply chess facts; a local narrator will explain them in later milestones. `SPEC.md` is the full plan. This checkout implements **M0 through M3**.
+Local Bun app in strict TypeScript. Deterministic chess code and Stockfish supply chess facts; a local narrator explains their verified evidence. `SPEC.md` is the full plan. This checkout implements **M0 through M4**, with real-model M4 acceptance pending.
 
 ## Run
 
 1. Install Bun **1.3.3 or newer, 1.x**. M1 board/FEN features need no Stockfish or model. For engine health/doctor, install Stockfish **16 or newer**; no binary is bundled or automatically installed.
 2. Run `bun install`.
 3. Copy `.env.example` to `.env`; set `STOCKFISH_PATH` if Stockfish is not on `PATH`. Paths with spaces work without shell quoting inside the value.
-4. For M0–M3, set `NARRATOR_MODE=template`. The narrator runtime arrives in M4; no model is selected in the empty `models/manifest.json` yet.
+4. Set `NARRATOR_MODE=template` for no-download narration, or configure an approved pinned model after evaluation. Missing weights fall back to template mode; no model is chosen by default.
 5. Run `bun run doctor` when checking engine/model readiness. Failures are real failures and give a nonzero exit code; missing Stockfish does not block the M1 board or APIs.
 6. Run `bun run dev`, then open `http://127.0.0.1:3000/#/analyze`. `bun run start` serves a normal bundled build; `dev` enables Bun frontend HMR and watches backend code. `GET /api/health` remains available for diagnostics.
 
@@ -144,3 +144,36 @@ Fifteen checked-in packets in `tests/fixtures/evidence/` cover the start positio
 Browser verification with the fake engine: opened the drawer, inspected both sides' facts, expanded raw JSON by keyboard, changed FEN and observed the drawer close, then reopened it on a checked king and observed `Skipped (in check)`. No browser errors were captured.
 
 **Still required with real Stockfish:** run doctor and real-engine mate smoke tests; inspect depth-14 threat probes and their WDL/evaluation swings on representative tactical positions; verify repeated cold evidence requests are identical for the same engine/build/options; measure end-to-end evidence latency and cancellation responsiveness. Fake UCI tests establish application behavior, not real search quality, timing or engine reproducibility. Stockfish was unavailable for this milestone.
+
+## M4: verified local narration
+
+M4 implements typed claim selection, independent position/PV verification, the local llama-server manager/client, model and hybrid generation with retries, deterministic template fallback, `POST /api/explain` SSE, level selection, claim highlights, a resumable hash-checked fetcher and the narration harness. Historical M0–M3 notes above describe those milestones at delivery; this section supersedes their deferred-narrator status. No database migration or migration-runner change was needed.
+
+Set `NARRATOR_MODE=template` for a no-download setup. In model/hybrid mode an absent model, unsupported build, insufficient RAM, load failure or repeated server crash falls back to template narration with a reason. Stockfish is still needed for nonterminal engine evidence; missing Stockfish continues to leave board/FEN features available, and terminal positions can be explained without a search. The runtime is lazy, bound to an ephemeral **127.0.0.1** port, passed `--offline`, hash-checked against the manifest, stopped on idle/shutdown and restarted after one crash. Health reports narrator idle/loading/ready/template state and a failure reason. No position or imported text is sent off-machine. Only the explicit model-fetch script accesses model hosting.
+
+The panel offers Explain this position, What is threatened, and Why was my move bad when a move exists. A level or position change cancels and clears stale narration. Claim hover/focus highlights squares/arrows. One stream per client is enforced with an optional `x-narration-client` identifier (the panel supplies a random ID; API callers without a header share the local default). Explain accepts the SPEC.md request fields and returns ordered `status` (when needed), `evidence`, `claims`, `token`, `postcheck`, `done` events; failures after headers are `error` events. The final mode is `model`, `hybrid` or `template`.
+
+**Trust and spec decisions:**
+
+- Verification lives in `server/facts/narration.ts`, exposed as a context to the narrator. Facts are recomputed from root/after-played/replayed-PV positions, never trusted because they appeared in a packet. Existing import boundaries remain intact. Engine rankings, probes and expected scores remain authoritative engine evidence rather than being judged by a model.
+- Added typed `position_fact`, `played_move`, and `compare_moves` claims because the taxonomy lacks structural facts and summary/comparison assessments. These use recomputed facts, code classification and supplied engine scores. Principles are separately marked and never verified.
+- Drafts are buffered until post-check, so rejected tokens never appear as a verified explanation. Upstream TTFT is measured separately from the later UI token emission. This chooses the trust rule over displaying unchecked prose live. Post-check validates surface SAN/squares/piece locations and some unsupported tactical terms; it is not a proof of arbitrary natural-language semantics. Only code-verified chips receive the verified label. Real-model quality remains gated by the harness.
+- Question-specific selection covers best, played move, threat and comparison. Compare currently requires both requested legal moves among the top five engine lines; missing evidence returns a typed error instead of an invented comparison. Human-versus-engine HTTP requests require Maia (M7). Follow-up currently gives an explicitly evidence-limited summary; arbitrary user text is never sent to the model. Optional grammar-assisted classification/claim selection and extra follow-up searches are not enabled.
+- Narration cache is bounded in memory, keyed by canonical packet JSON, level/type/comparison/question, model SHA, requested mode, prompt version and generation settings. A transient healthy-model template fallback is not cached. The hybrid wrapper is limited to 40 words, with factual sentences supplied by code; every final output respects 90/150/220-word level caps.
+
+### M4 verification and remaining acceptance
+
+```sh
+bun run typecheck
+bun run test
+NARRATOR_MODE=template bun run eval:narrator --fixture-packets
+bun run models:fetch  # list only; no network or weights downloaded
+```
+
+The harness's real path uses **200 unique checked-in legal FEN/played-move cases** and real Stockfish, excluding engine time from narration metrics. The offline smoke path uses 15 synthetic M3 golden packets × three levels and cannot claim real acceptance. Its current result is **45/45 template outputs, claim precision 1.00, post-check flags 0%, top-fact coverage 100%, length compliance 100%**. The smoke command gates those four applicable metrics. Real runs additionally gate healthy-server template fallback = 0, warm upstream TTFT p95 <2 s, narration p95 <10 s, cold load <30 s, complete uncached evidence and telemetry. Coverage conservatively requires a rendered top-fact sentence, and the timing gate applies to all explanations rather than only 120-token ones.
+
+Tests run the real pipeline against a scripted OpenAI-compatible loopback server and a fake llama-server subprocess: fragmented SSE, false claims, regeneration, lower retry temperature, crash/timeout fallback, hybrid wrappers, abort/supersession, lazy startup, size/hash/build/RAM checks, idle stop, shutdown and crash limits. Template HTTP tests use fake Stockfish with no weights. These prove application behavior, not model intelligence or Stockfish quality.
+
+**Real-model M4 acceptance is pending.** No file has been chosen and no model performance or real Stockfish claim is certified. [Candidate files, exact byte counts, licences, compatibility caveats and approval/run commands](models/README.md) list all six planned files (28.303 GB total). No weights/software were downloaded or installed. Before acceptance, obtain approval for the candidate weights and any needed llama.cpp update, run real Stockfish smoke/determinism checks, load each candidate and retain a passing 200-case report. The installed b8110 supports the tested transport but lacks Gemma4 architecture; actual per-file minimum builds, RAM calibration, real generation latency and semantic quality are unmeasured.
+
+Final M4 checks: **342 tests passed, 0 failed** across 22 files; typecheck, import/cycle checks, frontend bundle and `git diff --check` passed. A final focus/hover correction was additionally checked with the two narration UI tests and typecheck. Browser checks with fake Stockfish and no weights exercised first-request missing-model fallback and reason, advanced three-line narration, threat narration, clearing stale text on a move, played-move narration, level selection and claim hover/focus. Browser error capture was empty. Real doctor found llama-server b8110 and failed exactly for absent Stockfish and GGUF; the real harness exited nonzero with no acceptance result.
