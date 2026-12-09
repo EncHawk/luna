@@ -6,11 +6,14 @@ export function selectClaims(packet: EvidencePacket, request: ExplainRequest): C
   const add = (claim: Pick<Claim, "type" | "params">, at = "root", factId?: string) => result.push({ ...claim, id: `c${result.length + 1}`, at, ...(factId ? { factId } : {}), status: "dropped", text: "", squares: [], arrows: [] } as Claim);
   if (request.type === "why_mistake" || request.type === "why_good") {
     const p = packet.playedMove;
+    if (p) add({ type: "played_move", params: { move: p.move.uci } });
     if (p?.facts.refutation) add({ type: "refutes", params: { played: p.move.uci, reply: p.facts.refutation.move.uci } });
     if (p && request.level === "advanced") add({ type: "eval_swing", params: { before: p.winBefore, after: p.winAfter } });
+    if (request.type === "why_good" && p?.facts.createsThreat?.threatMove) add({ type: "threatens", params: { move: p.facts.createsThreat.threatMove.uci } }, "after_played");
   }
-  if (request.type === "threat") for (const t of [packet.threats.threatBefore, packet.threats.threatAfter]) if (t.real && t.threatMove) add({ type: "threatens", params: { move: t.threatMove.uci } });
-  if (packet.lines[0]) add({ type: "best_move", params: { move: packet.lines[0].move.uci } });
+  if (request.type === "threat" && packet.threats.threatBefore.real && packet.threats.threatBefore.threatMove) add({ type: "threatens", params: { move: packet.threats.threatBefore.threatMove.uci } });
+  if (request.type === "compare" && request.moves) add({ type: "compare_moves", params: { moves: request.moves } });
+  else if (packet.lines[0]) add({ type: "best_move", params: { move: packet.lines[0].move.uci } });
   const fromFact = (f: Fact) => {
     switch (f.type) {
       case "hanging": add({ type: "hangs", params: { square: f.data.square, color: f.side } }, "root", f.id); break;

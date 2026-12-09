@@ -8,10 +8,10 @@ import { coordinatesToSquare, squareToCoordinates, useBoardInput } from "./useBo
 interface BoardProps {
   board: string[]; orientation: Color; legalMoves: Move[]; turn: Color;
   lastMove?: { uci: string; san: string };
-  arrows?: Arrow[];
+  arrows?: Arrow[]; highlights?: Square[];
   check?: Square; interactive: boolean; onMove: (uci: string) => void;
 }
-export function Board({ board, orientation, legalMoves, turn, lastMove, check, interactive, onMove, arrows = [] }: BoardProps) {
+export function Board({ board, orientation, legalMoves, turn, lastMove, check, interactive, onMove, arrows = [], highlights = [] }: BoardProps) {
   const input = useBoardInput(legalMoves, onMove);
   const svg = useRef<SVGSVGElement>(null);
   const squares = board.flatMap((rank, row) => [...rank].map((letter, file) => ({ letter, square: `${String.fromCharCode(97 + file)}${8 - row}` as Square, row, file })));
@@ -52,6 +52,7 @@ export function Board({ board, orientation, legalMoves, turn, lastMove, check, i
           }}>
           <rect x={x} y={y} width="100" height="100" className={(row + file) % 2 === 0 ? "square-light" : "square-dark"} />
           {last && <rect x={x} y={y} width="100" height="100" className="last-move" />}
+          {highlights.includes(square) && <rect x={x} y={y} width="100" height="100" className="selected-square" />}
           {selected && <rect x={x} y={y} width="100" height="100" className="selected-square" />}
           {check === square && <rect x={x} y={y} width="100" height="100" className="check-square" />}
           <rect x={x + 3} y={y + 3} width="94" height="94" className="square-focus" />

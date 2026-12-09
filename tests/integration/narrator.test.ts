@@ -185,3 +185,37 @@ test("hybrid HTTP SSE uses real pipeline with fake engine and fake local model",
   const events = []; for await (const e of readSse(response)) events.push({ event: e.event, data: JSON.parse(e.data) });
   expect(events.at(-1)).toMatchObject({ event: "done", data: { mode: "hybrid" } }); expect(events.find(e => e.event === "claims")!.data.claims.every((c: { status: string }) => c.status === "verified")).toBe(true);
 });
+
+test("warm request metrics do not subtract a historical cold load", async () => {
+  const s = stub([safe]); s.runtime.loadMs = 10000;
+  const result = await collect(narratorFor(s.runtime));
+  expect(result.metrics.loadMs).toBe(0); expect(result.metrics.firstTokenMs).toBeGreaterThan(0);
+});
+test("cancelled last cold-start waiter stops startup without disabling runtime", async () => {
+  const { runtime, log } = await managed("load-stall");
+  const controller = new AbortController(), pending = runtime.ensureReady(controller.signal);
+  for (let i = 0; i < 200 && !await Bun.file(log).exists(); i++) await Bun.sleep(5);
+  expect(await Bun.file(log).exists()).toBe(true);
+  controller.abort(); await expect(pending).rejects.toBeDefined();
+  for (let i = 0; i < 100 && runtime.state !== "idle"; i++) await Bun.sleep(5);
+  expect(runtime.state).toBe("idle"); expect(runtime.error).toBeUndefined();
+});
+test("one cancelled waiter leaves another caller's shared startup running", async () => {
+  const { runtime } = await managed(); const c = new AbortController();
+  const first = runtime.ensureReady(c.signal), second = runtime.ensureReady(signal()); c.abort();
+  await expect(first).rejects.toBeDefined(); await second; expect(runtime.state).toBe("ready");
+});
+test("HTTP supersedes only the same client's explanation stream", async () => {
+  const pool = new EnginePool([new UciProcess(process.execPath, { args: [new URL("../fixtures/fake-uci.ts", import.meta.url).pathname, "evidence"] })]);
+  await pool.start(); cleanups.push(() => pool.kill());
+  const s = stub(["stall", safe]), narrator = narratorFor(s.runtime), analyzer = new Analyzer(pool);
+  const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: withRequestLog(r => explain(r, analyzer, narrator), createLogger("error")) }); cleanups.push(() => server.stop(true));
+  const post = () => fetch(server.url, { method: "POST", headers: { "x-narration-client": "test-client" }, body: JSON.stringify(req) });
+  const first = await post();
+  const oldEvents = (async () => { const result = []; for await (const e of readSse(first)) result.push({ event: e.event, data: JSON.parse(e.data) }); return result; })();
+  for (let i = 0; i < 200 && !s.calls; i++) await Bun.sleep(2);
+  expect(s.calls).toBe(1);
+  const next = await post(), newEvents = []; for await (const e of readSse(next)) newEvents.push({ event: e.event, data: JSON.parse(e.data) });
+  expect(newEvents.at(-1)).toMatchObject({ event: "done", data: { mode: "model" } });
+  expect((await oldEvents).at(-1)).toMatchObject({ event: "error", data: { error: { code: "aborted" } } });
+});

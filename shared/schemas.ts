@@ -110,5 +110,6 @@ export const explainRequestSchema = evidenceRequestSchema.extend({
   rating: z.number().int().min(1100).max(1900).optional(),
 }).strict().superRefine((v, ctx) => {
   if (v.type === "compare" && !v.moves) ctx.addIssue({ code: "custom", path: ["moves"], message: "compare requires two moves" });
+  if (v.moves && v.moves[0] === v.moves[1]) ctx.addIssue({ code: "custom", path: ["moves"], message: "comparison moves must differ" });
   if ((v.type === "why_mistake" || v.type === "why_good") && !v.move) ctx.addIssue({ code: "custom", path: ["move"], message: "played-move explanation requires move" });
 });

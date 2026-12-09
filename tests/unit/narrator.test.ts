@@ -143,3 +143,24 @@ test("harness gates fail for missing telemetry, fallback, cache, bad flags and s
   expect(summarize(Array(200).fill(record), false, "model").acceptance).toBe(false);
   for (const r of [{ ...record, cached: true }, { ...record, mode: "template" as const }, { ...record, metrics: { ...metrics, completionTokens: 0 } }, { ...record, metrics: { ...metrics, rawFlagged: true } }, { ...record, metrics: { ...metrics, coverage: false } }]) expect(summarize(Array(200).fill(r), true, "model").acceptance).toBe(false);
 });
+
+test("played_move recomputes classification and compare_moves follows engine scores", () => {
+  const played = root.playedMove!;
+  good(root, claim("played_move", { move: played.move.uci })); bad(root, claim("played_move", { move: "a2a3" }));
+  const [a, b] = root.lines;
+  const compared = good(root, claim("compare_moves", { moves: [a!.move.uci, b!.move.uci] }));
+  expect(compared.text).toContain(a!.move.san); expect(compared.text).toContain(b!.move.san);
+  bad(root, claim("compare_moves", { moves: [a!.move.uci, a!.move.uci] }));
+  bad(root, claim("compare_moves", { moves: [a!.move.uci, "e2e5"] }));
+  const forged = { ...root, playedMove: { ...played, classification: "good" as const } };
+  expect(good(forged, claim("played_move", { move: played.move.uci })).text).toContain("blunder");
+});
+test("threat templates explain skip reasons and comparisons show requested lines only", () => {
+  const packet = packets.find(p => p.threats.threatBefore.skipped === "in_check")!;
+  const threat = { ...request, type: "threat" as const, fen: packet.position.fen };
+  const claims = verifyClaims(selectClaims(packet, threat), verificationContext(packet));
+  expect(renderTemplateNarration(packet, "beginner", claims, threat)).toContain("skipped (in check)");
+  const comparison = { ...request, type: "compare" as const, level: "advanced" as const, moves: [root.lines[1]!.move.uci, root.lines[2]!.move.uci] as [string, string] };
+  const text = renderTemplateNarration(root, "advanced", verifyClaims(selectClaims(root, comparison), verificationContext(root)), comparison);
+  expect(text).toContain("Line 2:"); expect(text).toContain("Line 3:"); expect(text).not.toContain("Line 1:");
+});

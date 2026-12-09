@@ -13,7 +13,8 @@ async function binaryVersion(path: string): Promise<string> {
   try {
     const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
     if (code !== 0) throw new Error(`${path} --version exited ${code}`);
-    const version = (stdout || stderr).trim().split("\n")[0];
+    const lines = (stdout + "\n" + stderr).trim().split("\n");
+    const version = lines.find(line => /^version:/i.test(line.trim())) ?? lines[0];
     if (!version) throw new Error(`${path} did not report a version`);
     return version;
   } finally { clearTimeout(timer); }

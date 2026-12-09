@@ -1,4 +1,4 @@
-import type { Claim, EvidencePacket, Level } from "../../shared/types";
+import type { Claim, EvidencePacket, ExplainRequest, Level } from "../../shared/types";
 export const levels = {
   beginner: { words: 90, lines: 1, plies: 4, style: "Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use." },
   intermediate: { words: 150, lines: 2, plies: 8, style: "Use tactical and positional terms without definitions." },
@@ -21,9 +21,17 @@ export function claimSentence(claim: Claim, level: Level) {
 export function renderHybridNarration(claims: Claim[], level: Level): string {
   return withinLimit(claims.filter(c => c.status === "verified").map(c => claimSentence(c, level)).join(" "), level, levels[level].words - 40);
 }
-export function renderTemplateNarration(packet: EvidencePacket, level: Level, claims: Claim[]): string {
+export function renderTemplateNarration(packet: EvidencePacket, level: Level, claims: Claim[], request?: ExplainRequest): string {
   const style = levels[level];
-  const facts = claims.filter(c => c.status === "verified").map(c => claimSentence(c, level));
-  const lineText = packet.lines.slice(0, style.lines).map((l, i) => `Line ${i + 1}: ${l.pvSan.slice(0, style.plies).join(" ")}.`).join(" ");
-  return withinLimit([...facts.slice(0, 3), lineText, "Takeaway: compare the verified ideas before you choose your move."].filter(Boolean).join(" "), level) || "There is no verified continuation here. Takeaway: check the position's legal moves and status.";
+  const verified = claims.filter(c => c.status === "verified");
+  const answers = verified.filter(c => !c.factId), observations = verified.filter(c => c.factId);
+  const facts = [...answers.slice(0, 1), ...observations.slice(0, 1), ...answers.slice(1, 3), ...observations.slice(1, 2)].map(c => claimSentence(c, level));
+  const lines = packet.lines.filter(l => request?.type !== "compare" || request.moves?.includes(l.move.uci));
+  const lineText = lines.slice(0, style.lines).map(l => `Line ${l.rank}: ${l.pvSan.slice(0, style.plies).join(" ")}.`).join(" ");
+  const threat = request?.type === "threat" && !claims.some(c => c.type === "threatens" && c.status === "verified")
+    ? packet.threats.threatBefore.skipped ? `The threat probe was skipped (${packet.threats.threatBefore.skipped.replaceAll("_", " ")}).` : "No real threat was found by the supplied probe." : "";
+  const scope = request?.type === "follow_up" ? "This answer covers only the supplied facts and engine lines." : "";
+  const takeaway = "Takeaway: compare the verified ideas before you choose your move.";
+  const body = withinLimit([threat, scope, ...facts, lineText].filter(Boolean).join(" "), level, style.words - wordCount(takeaway));
+  return `${body || "There is no verified continuation here."} ${takeaway}`;
 }

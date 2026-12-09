@@ -61,6 +61,8 @@ export type Level = "beginner" | "intermediate" | "advanced";
 export type QuestionType = "why_best" | "why_mistake" | "why_good" | "threat" | "compare" | "human_vs_engine" | "follow_up";
 export interface ExplainRequest { fen: string; type: QuestionType; level: Level; move?: string; moves?: [string, string]; question?: string; rating?: number; depth?: number; multipv?: number }
 type ClaimParams = {
+  played_move: { move: string };
+  compare_moves: { moves: [string, string] };
   best_move: { move: string }; hangs: { square: Square; color: Color };
   attacks: { from: Square; to: Square }; defends: { from: Square; to: Square };
   pins: { pinner: Square; pinned: Square; target: Square }; forks: { move: string; targets: Square[] };

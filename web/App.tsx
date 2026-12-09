@@ -1,3 +1,5 @@
+import type { Claim } from "../shared/types";
+import { NarrationPanel } from "./components/NarrationPanel";
 import { EvidenceDrawer } from "./components/EvidenceDrawer";
 import { useEffect, useState } from "react";
 import { EvalBar } from "./components/EvalBar";
@@ -8,6 +10,7 @@ import { useStore } from "./state/store";
 
 export function App() {
   const state = useStore();
+  const [highlight, setHighlight] = useState<Claim | null>(null);
   const [moveText, setMoveText] = useState("");
   const [moveError, setMoveError] = useState("");
   const view = state.preview?.view ?? state.view;
@@ -34,7 +37,7 @@ export function App() {
   const status = !view ? "Loading position…" : view.status.checkmate ? "Checkmate" : view.status.stalemate ? "Stalemate" : view.status.insufficientMaterial ? "Insufficient material" : `${view.turn === "w" ? "White" : "Black"} to move${view.status.check ? " · Check" : ""}`;
   const last = preview ? preview.view?.lastMove : state.history[state.cursor - 1];
   return <main>
-    <header className="app-header"><a className="brand" href="#/analyze"><span className="brand-mark">♞</span><span>Talking Stockfish<small>LOCAL CHESS WORKSPACE</small></span></a><span className="milestone">Chess evidence · M3</span></header>
+    <header className="app-header"><a className="brand" href="#/analyze"><span className="brand-mark">♞</span><span>Talking Stockfish<small>LOCAL CHESS WORKSPACE</small></span></a><span className="milestone">Verified narration · M4</span></header>
     <div className="intro"><span className="eyebrow">The board is yours</span><h1>Explore a position.</h1><p>Play a move, import a position, and explore the engine’s ideas.</p></div>
     {state.health && !state.health.ok && <div className="offline" role="status"><span className="status-dot" />Stockfish offline. The board and FEN import are ready to use.<details><summary>Engine details</summary><p>{state.health.engine.error ?? "Run bun run doctor to check local services."}</p></details></div>}
     <div className="workspace">
@@ -45,7 +48,8 @@ export function App() {
         {view ? <Board board={view.board} orientation={state.orientation} legalMoves={view.legalMoves} turn={view.turn}
           {...(last ? { lastMove: last } : {})}
           {...(view.status.check ? { check: view.pieces.find(p => p.type === "k" && p.color === view.turn)!.sq } : {})}
-          arrows={!preview && state.hover ? [{ from: state.hover.move.from, to: state.hover.move.to }] : []}
+          highlights={!preview ? highlight?.squares ?? [] : []}
+          arrows={!preview && highlight ? highlight.arrows : !preview && state.hover ? [{ from: state.hover.move.from, to: state.hover.move.to }] : []}
           interactive={!state.loading && !preview} onMove={uci => { setMoveError(""); void state.playMove(uci); }} /> : <div className="board-loading">Loading board…</div>}
         </div>
         {preview && <div className="preview-controls" role="region" aria-label="PV preview">
@@ -71,6 +75,8 @@ export function App() {
           {state.analysis.error && <p className="error" role="alert">{state.analysis.error} <button onClick={state.startAnalysis}>Retry analysis</button></p>}
           <div className="analysis-footer"><span>{state.analysis.nps ? `${state.analysis.nps.toLocaleString()} nodes/s` : "Evaluations for White"}</span><button className="small" onClick={state.analysis.status === "loading" ? state.stopAnalysis : state.startAnalysis}>{state.analysis.status === "loading" ? "Stop analysis" : "Analyze"}</button></div>
         </section>
+        <NarrationPanel played={state.cursor > 0 ? { fen: state.cursor === 1 ? state.initialFen : state.history[state.cursor - 2]!.fen, move: state.history[state.cursor - 1]!.uci } : undefined}
+          fen={state.view?.fen} disabled={state.loading || !!preview} onHighlight={setHighlight} />
         <EvidenceDrawer state={state.evidence} disabled={!state.view || state.loading || !!preview} onOpen={() => void state.showEvidence()} onClose={state.closeEvidence} />
         <section className="panel">
           <div className="panel-heading"><div><span className="eyebrow">On the board</span><h2>Moves</h2></div><span className="count">{state.view?.legalMoves.length ?? 0} legal</span></div>

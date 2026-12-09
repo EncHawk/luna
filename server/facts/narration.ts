@@ -5,6 +5,8 @@ import { computeFacts } from "./index";
 import { hangingFacts, trappedFacts } from "./hanging";
 import { lineFacts, moveTactics } from "./tactics";
 import { structureFacts } from "./structure";
+import { classifyMove } from "./classify";
+import { forSide } from "../../shared/winprob";
 
 export interface VerificationContext { verify(claim: Claim): { text: string; squares: Square[]; arrows: Claim["arrows"] } | null }
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -42,6 +44,28 @@ export function verificationContext(packet: EvidencePacket): VerificationContext
       let valid = false, text = "", squares: Square[] = [], arrows: Claim["arrows"] = [];
       const moveText = (uci: string) => p.legalMoves().find(m => m.uci === uci);
       switch (claim.type) {
+        case "played_move": {
+          const played = packet.playedMove, move = moveText(claim.params.move);
+          const rank = packet.lines.find(l => l.move.uci === move?.uci)?.rank;
+          const [first, second] = packet.lines;
+          const only = !!first && !!second && forSide(first.score, p.turn).winPct - forSide(second.score, p.turn).winPct >= 15;
+          valid = claim.at === "root" && !!move && played?.move.uci === move.uci;
+          const classification = played ? classifyMove(Math.max(0, played.winBefore - played.winAfter), rank === 1, only) : "good";
+          text = `Your move ${move?.san} is classified as ${classification.replaceAll("_", " ")}.`;
+          if (move) { squares = [move.from, move.to]; arrows = [{ from: move.from, to: move.to }]; } break;
+        }
+        case "compare_moves": {
+          const lines = claim.params.moves.map(uci => packet.lines.find(l => l.move.uci === uci));
+          const [a, b] = lines;
+          valid = claim.at === "root" && !!a && !!b && a.move.uci !== b.move.uci && !!moveText(a.move.uci) && !!moveText(b.move.uci);
+          if (a && b) {
+            const difference = forSide(a.score, p.turn).winPct - forSide(b.score, p.turn).winPct;
+            text = Math.abs(difference) < .01 ? `The engine gives ${a.move.san} and ${b.move.san} the same expected score.`
+              : `The engine prefers ${difference > 0 ? a.move.san : b.move.san} to ${difference > 0 ? b.move.san : a.move.san} by expected score.`;
+            squares = [a.move.from, a.move.to, b.move.from, b.move.to];
+            arrows = [a, b].map(l => ({ from: l.move.from, to: l.move.to }));
+          } break;
+        }
         case "best_move": {
           const move = moveText(claim.params.move);
           valid = claim.at === "root" && !!move && packet.lines.find(l => l.rank === 1)?.move.uci === move.uci;
@@ -85,10 +109,10 @@ export function verificationContext(packet: EvidencePacket): VerificationContext
           text = `${side === "w" ? "White" : "Black"} gains at least ${amount} pawns of material along line ${line}.`; break;
         }
         case "threatens": {
-          const t = [packet.threats.threatBefore, packet.threats.threatAfter].find(t => t.real && t.threatMove?.uci === claim.params.move);
+          const t = [claim.at === "after_played" ? packet.threats.threatAfter : packet.threats.threatBefore].find(t => t.real && t.threatMove?.uci === claim.params.move);
           // Probe identity is engine evidence; replay independently validates the move and SAN.
           const m = t?.fen ? Position.fromStrictFen(t.fen).legalMoves().find(m => m.uci === claim.params.move) : undefined;
-          valid = !!m; text = `The opponent threatens ${m?.san}.`; if (m) { squares = [m.from, m.to]; arrows = [{ from: m.from, to: m.to }]; } break;
+          valid = !!m; text = `${t?.kind === "after" ? "Your move creates the threat" : "The opponent threatens"} ${m?.san}.`; if (m) { squares = [m.from, m.to]; arrows = [{ from: m.from, to: m.to }]; } break;
         }
         case "refutes": {
           const played = packet.playedMove, r = played?.facts.refutation;

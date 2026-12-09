@@ -20,6 +20,7 @@ export class Narrator {
   async *explain(packet: EvidencePacket, request: ExplainRequest, signal: AbortSignal): AsyncGenerator<NarrationEvent> {
     signal.throwIfAborted();
     const started = performance.now();
+    const cold = this.config.NARRATOR_MODE !== "template" && this.runtime.state !== "ready" && this.runtime.state !== "template";
     const claims = verifyClaims(selectClaims(packet, request), this.context(packet));
     const verified = claims.filter(c => c.status === "verified");
     for (const c of claims.filter(c => c.status === "dropped")) console.warn(JSON.stringify({ message: "Narration claim dropped", id: c.id, type: c.type, reason: c.reason }));
@@ -34,10 +35,10 @@ export class Narrator {
     yield { event: "claims", data: { claims: cached?.claims ?? claims } };
     if (cached) {
       yield { event: "token", data: { text: cached.text } }; yield { event: "postcheck", data: { ok: true, flagged: [] } };
-      yield { event: "done", data: { ...cached, cached: true } }; return;
+      yield { event: "done", data: { mode: cached.mode, text: cached.text, metrics: cached.metrics, cached: true } }; return;
     }
     let mode: NarratorMode = "template", text = "", firstToken: number | null = null;
-    const metrics: NarrationMetrics = { selected: claims.length, verified: verified.length, attempts: 0, rawFlagged: false, coverage: false, firstTokenMs: null, elapsedMs: 0, completionTokens: 0, tokensPerSecond: null, peakMemoryBytes: null, loadMs: this.runtime.loadMs, healthy: this.runtime.state === "ready" };
+    const metrics: NarrationMetrics = { selected: claims.length, verified: verified.length, attempts: 0, rawFlagged: false, coverage: false, firstTokenMs: null, elapsedMs: 0, completionTokens: 0, tokensPerSecond: null, peakMemoryBytes: null, loadMs: cold ? this.runtime.loadMs : 0, healthy: this.runtime.state === "ready" };
     const generate = async (hybrid: boolean): Promise<string | null> => {
       let flagged: string[] = [], errors = 0;
       for (let attempt = 0; attempt < 3; attempt++) {
@@ -59,7 +60,7 @@ export class Narrator {
           const limit = hybrid ? 40 : levels[request.level].words;
           const forbiddenHybrid = hybrid && /\b(?:[a-h][1-8]|pawn|knight|bishop|rook|queen|king|mate|pin|fork|wins?|loses?|winning|losing|advantage|equal|better|best)\b|\d+\s*[%+]/i.test(draft);
           flagged = [...check.flagged, ...(wordCount(draft) > limit ? ["Word limit exceeded"] : []), ...(forbiddenHybrid ? ["Hybrid wrapper must not contain chess assertions"] : []), ...(!draft.trim() ? ["Empty model response"] : [])];
-          metrics.rawFlagged = flagged.length > 0;
+          if (!hybrid || this.config.NARRATOR_MODE === "hybrid") metrics.rawFlagged = flagged.length > 0;
           if (!flagged.length) return draft.trim();
         } catch (error) {
           signal.throwIfAborted(); errors++;
@@ -75,7 +76,7 @@ export class Narrator {
         if (wrapper) { text = withinLimit(`${renderHybridNarration(verified, request.level)} ${wrapper}`, request.level); mode = "hybrid"; }
       }
     }
-    if (!text) text = renderTemplateNarration(packet, request.level, verified);
+    if (!text) text = renderTemplateNarration(packet, request.level, verified, request);
     // A final check covers template assembly too. Nothing unverified is streamed.
     const finalCheck = postCheck(text, packet, verified);
     if (!finalCheck.ok) {

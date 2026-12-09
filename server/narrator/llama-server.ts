@@ -23,6 +23,7 @@ const delay = (ms: number, signal: AbortSignal) => new Promise<void>((ok, fail) 
 });
 export class LlamaServer implements ModelRuntime {
   state = "idle"; modelHash = "unavailable"; loadMs = 0; peakMemoryBytes: number | null = null;
+  version: string | null = null;
   error: string | undefined;
   private child: ReturnType<typeof Bun.spawn> | undefined;
   private client: LocalChatClient | undefined;
@@ -32,6 +33,7 @@ export class LlamaServer implements ModelRuntime {
   private memory: ReturnType<typeof setInterval> | undefined;
   private crashes = 0;
   private active = 0;
+  private waiters = 0;
   private closed = false;
   constructor(readonly config: RuntimeConfig, private readonly dependencies: { manifest?: () => Promise<ModelEntry[]>; freeMemory?: () => number; loadTimeoutMs?: number } = {}) {}
   private touch() {
@@ -61,11 +63,18 @@ export class LlamaServer implements ModelRuntime {
       this.starting = this.start(this.lifecycle.signal).finally(() => { this.starting = undefined; });
     }
     // One caller cancelling must not kill another caller's shared cold start.
-    await new Promise<void>((ok, fail) => {
-      const abort = () => fail(signal.reason);
-      signal.addEventListener("abort", abort, { once: true });
-      this.starting!.then(ok, fail).finally(() => signal.removeEventListener("abort", abort));
-    });
+    this.waiters++;
+    try {
+      await new Promise<void>((ok, fail) => {
+        const abort = () => fail(signal.reason);
+        signal.addEventListener("abort", abort, { once: true });
+        this.starting!.then(ok, fail).finally(() => signal.removeEventListener("abort", abort));
+        if (signal.aborted) abort();
+      });
+    } finally {
+      this.waiters--;
+      if (!this.waiters && signal.aborted && this.state === "loading_model") this.lifecycle.abort();
+    }
     signal.throwIfAborted(); this.touch();
   }
   private async start(signal: AbortSignal) {
@@ -81,6 +90,7 @@ export class LlamaServer implements ModelRuntime {
       const version = Bun.spawn([this.config.LLAMA_SERVER_PATH, "--version"], { stdout: "pipe", stderr: "pipe" });
       const timer = setTimeout(() => version.kill("SIGKILL"), 15000);
       const [out, err, code] = await Promise.all([new Response(version.stdout).text(), new Response(version.stderr).text(), version.exited]).finally(() => clearTimeout(timer));
+      this.version = (out + "\n" + err).split("\n").find(line => /^version:/i.test(line.trim()))?.trim() ?? null;
       if (code !== 0 || llamaBuild(out + err) < Number(entry.minLlamaCpp.slice(1))) throw new Error(`Model requires llama.cpp ${entry.minLlamaCpp} or newer`);
       signal.throwIfAborted();
       const port = this.config.NARRATOR_PORT || await freePort();
@@ -109,7 +119,8 @@ export class LlamaServer implements ModelRuntime {
       this.touch();
     } catch (error) {
       const child = this.child; this.child = undefined; if (child) { child.kill(); await child.exited; }
-      this.state = "template"; this.error = error instanceof Error ? error.message : String(error); throw error;
+      this.state = signal.aborted ? "idle" : "template";
+      this.error = signal.aborted ? undefined : error instanceof Error ? error.message : String(error); throw error;
     }
   }
   async *generate(messages: ChatMessage[], options: GenerationOptions, signal: AbortSignal) {

@@ -75,3 +75,7 @@ summary { cursor: pointer; }
 .fact-kind { font-size: .7rem; text-transform: uppercase; font-weight: 700; }
 .evidence-panel details { margin-top: 1rem; }
 .evidence-panel pre { max-height: 28rem; overflow: auto; font-size: .72rem; background: var(--bg); padding: .8rem; }
+
+.narration-text { line-height: 1.65; white-space: pre-wrap; }
+.claim-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .8rem; }
+.claim-chips button { text-align: left; white-space: normal; }

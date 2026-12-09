@@ -41,7 +41,7 @@ export function summarize(records: EvalRecord[], realRun: boolean, mode: Narrato
   return { count, requestedMode: mode, acceptance: mode !== "template" && Object.values(checks).every(Boolean), checks,
     claimPrecision: precision, postcheckFlagRate: flags, coverage, lengthCompliance: length, healthyTemplateFallbackRate: fallbacks,
     healthyCount: healthy.length, modeCounts: Object.fromEntries(["model", "hybrid", "template"].map(mode => [mode, records.filter(r => r.mode === mode).length])),
-    firstTokenMs: ttft, doneMs: done, tokensPerSecond: distribution(healthy.flatMap(r => r.metrics.tokensPerSecond === null ? [] : [r.metrics.tokensPerSecond])), coldLoadMs,
+    firstTokenMs: ttft, approvedFirstTokenMs: done, doneMs: done, tokensPerSecond: distribution(healthy.flatMap(r => r.metrics.tokensPerSecond === null ? [] : [r.metrics.tokensPerSecond])), coldLoadMs,
     meanPeakMemoryBytes: mean(healthy.flatMap(r => r.metrics.peakMemoryBytes === null ? [] : [r.metrics.peakMemoryBytes])), meanTokensPerExplanation: mean(healthy.map(r => r.metrics.completionTokens)),
     note: "Engine time excluded. TTFT is upstream; checked prose is buffered before UI tokens. Coverage conservatively requires a rendered top-fact sentence. Time gate uses all explanations (stricter than the 120-token target). Fixture packets never satisfy real acceptance.",
   };
@@ -86,9 +86,13 @@ export async function runEvaluation() {
       records.push({ ...done.data, level: item.request.level, postcheckOk });
     }
     const summary = summarize(records, !fixtureMode && !!entry, config.NARRATOR_MODE);
-    const report = { machine: { platform: platform(), cpu: cpus()[0]?.model, cores: cpus().length, memoryBytes: totalmem(), bun: Bun.version }, model: entry ?? null, modelHash: runtime.modelHash, evidence: fixtureMode ? "15 synthetic golden packets × 3 levels" : "200 real-engine cases", ...summary };
+    const report = { machine: { platform: platform(), cpu: cpus()[0]?.model, cores: cpus().length, memoryBytes: totalmem(), bun: Bun.version },
+      model: entry ?? null, modelHash: runtime.modelHash, llamaVersion: runtime.version,
+      settings: { depth: config.DEFAULT_DEPTH, multipv: config.DEFAULT_MULTIPV, ctx: config.NARRATOR_CTX, threads: config.NARRATOR_THREADS, gpuLayers: config.NARRATOR_GPU_LAYERS, maxTokens: config.NARRATOR_MAX_TOKENS, temperature: config.NARRATOR_TEMPERATURE },
+      evidence: fixtureMode ? "15 synthetic golden packets × 3 levels" : "200 real-engine cases", ...summary };
     console.log(JSON.stringify(report, null, 2));
-    return fixtureMode && config.NARRATOR_MODE === "template" ? records.every(r => r.postcheckOk && wordCount(r.text) <= levels[r.level].words) ? 0 : 1 : summary.acceptance ? 0 : 1;
+    const templatePass = summary.checks.claimPrecision && summary.checks.postcheckFlagRate && summary.checks.coverage && summary.checks.lengthCompliance;
+    return fixtureMode && config.NARRATOR_MODE === "template" ? templatePass ? 0 : 1 : summary.acceptance ? 0 : 1;
   } finally { await runtime.close(); await pool.kill(); }
 }
 if (import.meta.main) {
