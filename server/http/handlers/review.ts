@@ -1,6 +1,10 @@
+import type { Narrator } from "../../narrator/explain";
+import { buildEvidencePacket } from "../../facts";
+import { Position } from "../../chess/position";
+import { narrate } from "./explain";
 import type { Database } from "bun:sqlite";
 import { AppError } from "../../../shared/errors";
-import { reviewRequestSchema } from "../../../shared/schemas";
+import { reviewExplainRequestSchema, reviewRequestSchema } from "../../../shared/schemas";
 import { parsePgnText, dedupeKey } from "../../chess/pgn";
 import { gamesRepository } from "../../db/repos/games";
 import type { ReviewJobs } from "../../review/job";
@@ -23,4 +27,20 @@ export async function startReview(req: Request, db: Database | null, jobs?: Revi
 export function reviewEvents(req: Request, id: string, jobs?: ReviewJobs | null) {
   const runner = requireJobs(jobs); runner.storage.get(id);
   return sse(req, async (signal, send) => { for await (const item of runner.events(id, signal)) send(item.event, item.data); });
+}
+
+export async function explainReview(req: Request, id: string, jobs?: ReviewJobs | null, narrator?: Narrator) {
+  const review = requireJobs(jobs).storage.get(id);
+  const input = await readJson(req, reviewExplainRequestSchema);
+  const ply = review.plies.find(p => p.ply === input.ply);
+  if (!ply) throw new AppError("not_found", "This ply has no stored review analysis");
+  if (!narrator) throw new AppError("internal", "Narrator unavailable");
+  const type = ["best", "only_move", "good"].includes(ply.classification) ? "why_good" : "why_mistake";
+  return narrate(req, narrator, { fen: ply.fenBefore, move: ply.uci, type, level: input.level }, async signal => {
+    signal.throwIfAborted();
+    // Reuse authoritative review scores; imported headers and text never enter the packet.
+    const evidence = ply.analysis.evidence;
+    const probes = evidence?.playedMove?.move.uci === ply.uci ? evidence.threats : undefined;
+    return buildEvidencePacket(Position.fromStrictFen(ply.fenBefore), ply.analysis, ply.uci, probes, undefined, ply.afterAnalysis);
+  });
 }

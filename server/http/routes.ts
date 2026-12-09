@@ -19,7 +19,7 @@ export function createRoutes(config: Config, engine: EnginePool, db: Database | 
   const route = (method: string, handler: (req: Request) => Response | Promise<Response>) => withRequestLog(req =>
     method.split(", ").includes(req.method) ? handler(req) : Response.json({ error: { code: "bad_request", message: "Method not allowed", details: {} } }, { status: 405, headers: { Allow: method } }), log);
   return {
-    ...gameRoutes(db, reviewJobs, route),
+    ...gameRoutes(db, reviewJobs, route, narrator),
     ...deckRoutes(db, reviewJobs, analyzer, route),
     "/api/explain": route("POST", req => { if (!narrator) throw new Error("Narrator unavailable"); return explain(req, analyzer, narrator); }),
     "/api/health": route("GET", () => health(config, engine, db, startupError, narrator?.runtime)),

@@ -99,3 +99,5 @@ export type NarrationEvent =
   | { event: "token"; data: { text: string } }
   | { event: "postcheck"; data: PostCheck }
   | { event: "done"; data: { mode: NarratorMode; cached: boolean; text: string; metrics: NarrationMetrics } };
+
+export type ReviewExplainRequest = z.infer<typeof reviewContracts.reviewExplainRequestSchema>;

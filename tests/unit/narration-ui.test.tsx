@@ -19,3 +19,10 @@ test("claim squares and arrows render on the server-described board", () => {
   const html = renderToStaticMarkup(<Board board={p.board} legalMoves={p.legalMoves} turn={p.turn} orientation="w" interactive highlights={["e2", "e4"]} arrows={[{ from: "e2", to: "e4" }]} onMove={() => {}} />);
   expect(html.match(/class="selected-square"/g)?.length).toBe(2); expect(html).toContain('marker-end="url(#');
 });
+
+test("review narration reuses the level and verified-claim panel with a move-specific action", () => {
+  const html = renderToStaticMarkup(<NarrationPanel fen={START_FEN} disabled={false} review={{ id: "review", ply: 1 }} onHighlight={() => {}} />);
+  expect(html).toContain("Explain this move"); expect(html).not.toContain("Explain this position"); expect(html).not.toContain("What is threatened?");
+  expect(html).toContain('aria-label="Explanation level"'); expect(html).toContain('aria-label="Verified claims"');
+  expect(renderToStaticMarkup(<NarrationPanel fen={undefined} disabled review={{ id: "review", ply: 0 }} onHighlight={() => {}} />)).toContain('disabled=""');
+});

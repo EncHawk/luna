@@ -1,3 +1,4 @@
+import { appendFileSync } from "node:fs";
 // Scripted transport fixture: no weights are loaded and no chess is evaluated.
 if (process.argv.includes("--version")) { console.log("version: 8110 (fake-llama)"); process.exit(0); }
 const value = (key: string) => process.argv[process.argv.indexOf(key) + 1];
@@ -8,9 +9,12 @@ const server = Bun.serve({ hostname: "127.0.0.1", port: Number(value("--port")),
   if (new URL(req.url).pathname === "/health") return scenario === "load-stall" ? Response.json({ status: "loading" }, { status: 503 }) : Response.json({ status: "ok" });
   if (scenario === "crash") { setTimeout(() => process.exit(1), 5); return new Response(new ReadableStream({ start() {} })); }
   const body = await req.json();
+  const requests = process.argv.includes("--requests") ? value("--requests") : undefined;
+  if (requests) appendFileSync(requests, JSON.stringify(body) + "\n");
+  if (scenario === "generation-stall") return new Response(new ReadableStream({ start() {} }));
   const brief = body.messages.at(-1).content as string;
   const hybrid = brief.includes("40 words total");
-  const text = hybrid ? "Focus on the verified ideas. Takeaway: compare the options before choosing your move." : brief.split("Verified claims:\n")[1]?.split("SAN lines:")[0]?.split("\n").slice(0, 3).map(line => line.replace(/^c\d+: /, "")).join(" ").trim() || "Compare the verified ideas.";
+  const text = hybrid ? "Focus on the verified ideas. Takeaway: compare the options before choosing your move." : scenario === "unsupported" ? "Your knight on h6 wins with Qh5#." : brief.split("Verified claims:\n")[1]?.split("SAN lines:")[0]?.split("\n").slice(0, 3).map(line => line.replace(/^c\d+: /, "")).join(" ").trim() || "Compare the verified ideas.";
   const encoder = new TextEncoder();
   return new Response(new ReadableStream({ start(out) {
     for (const chunk of text.match(/.{1,12}/gs) ?? []) out.enqueue(encoder.encode(`data: ${JSON.stringify({ choices: [{ delta: { content: chunk } }] })}\r\n\r\n`));

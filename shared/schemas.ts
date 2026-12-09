@@ -144,3 +144,5 @@ export const explainRequestSchema = evidenceRequestSchema.extend({
   if (v.moves && v.moves[0] === v.moves[1]) ctx.addIssue({ code: "custom", path: ["moves"], message: "comparison moves must differ" });
   if ((v.type === "why_mistake" || v.type === "why_good") && !v.move) ctx.addIssue({ code: "custom", path: ["move"], message: "played-move explanation requires move" });
 });
+
+export const reviewExplainRequestSchema = z.object({ ply: z.number().int().positive(), level: z.enum(["beginner", "intermediate", "advanced"]) }).strict();

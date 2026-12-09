@@ -1,3 +1,5 @@
+import type { Claim } from "../../shared/types";
+import { NarrationPanel } from "../components/NarrationPanel";
 import { useEffect, useState } from "react";
 import { useReviewStore } from "../state/review";
 import { Board } from "../components/board/Board";
@@ -6,6 +8,7 @@ import { MoveList } from "../components/MoveList";
 import { deckApi } from "../api/deck";
 export function ReviewPage({ id }: { id: string }) {
   const state = useReviewStore(), [flipped, setFlipped] = useState(false);
+  const [highlight, setHighlight] = useState<Claim | null>(null);
   const [makingCards, setMakingCards] = useState(false), [cardMessage, setCardMessage] = useState("");
   useEffect(() => { setCardMessage(""); }, [id]);
   useEffect(() => { void useReviewStore.getState().load(id); return () => useReviewStore.getState().stop(); }, [id]);
@@ -24,15 +27,16 @@ export function ReviewPage({ id }: { id: string }) {
     {state.error && <p role="alert" className="error">{state.error} <button onClick={() => void state.load(id)}>Retry review</button></p>}
     {review && <section className="panel" aria-label="Review progress"><p role="status">{review.status} · {review.progress.done} / {review.progress.total} plies</p><progress max={Math.max(1, review.progress.total)} value={review.progress.done} aria-label="Review progress" />{running && <button onClick={() => void state.cancel()}>Cancel review</button>}{review.error && <p className="error" role="alert">{review.error}</p>}</section>}
     <div className="workspace"><section className="board-column"><h2>Ply {state.selectedPly}{last ? ` · ${last.san}` : " · Starting position"}</h2>
-      {view && <Board board={view.board} orientation={flipped ? "b" : "w"} turn={view.turn} legalMoves={[]} interactive={false} onMove={() => {}} {...(last ? { lastMove: last } : {})} />}
+      {view && <Board board={view.board} orientation={flipped ? "b" : "w"} turn={view.turn} legalMoves={[]} highlights={highlight?.squares ?? []} arrows={highlight?.arrows ?? []} interactive={false} onMove={() => {}} {...(last ? { lastMove: last } : {})} />}
       <div className="button-row"><button onClick={() => void state.select(Math.max(0, state.selectedPly - 1))} disabled={!state.selectedPly}>Previous ply</button><button onClick={() => void state.select(state.selectedPly + 1)} disabled={state.selectedPly === game?.plies.length}>Next ply</button><button onClick={() => setFlipped(v => !v)}>Flip board</button></div>
       {selected && <p>{selected.classification.replace("_", " ")} · {selected.loss.toFixed(1)} points lost · Best: {selected.bestMove.san}{selected.flags.length ? " · Missed mate" : ""}</p>}
-      <div className="button-row"><button disabled title="Requires the M4 narrator integration">Explain this move</button><button disabled={review?.id !== id || review?.status !== "done" || makingCards} onClick={async () => {
+      <div className="button-row"><button disabled={review?.id !== id || review?.status !== "done" || makingCards} onClick={async () => {
         setMakingCards(true); setCardMessage("");
         try { const result = await deckApi.fromReview(id); setCardMessage(`${result.created} cards created · ${result.skipped} already in your deck`); }
         catch (error) { setCardMessage(error instanceof Error ? error.message : String(error)); }
         finally { setMakingCards(false); }
       }}>{makingCards ? "Making cards…" : "Make cards"}</button><a href="#/train">Open blunder deck</a><button disabled title="Available in M6">Train on this game</button></div>
+      <NarrationPanel fen={selected?.fenBefore} disabled={!selected || review?.id !== id} review={{ id, ply: state.selectedPly }} onHighlight={setHighlight} />
       {cardMessage && <p role="status">{cardMessage}</p>}
     </section><aside>{review && <><section className="panel"><h2>Accuracy</h2><p>White {review.accuracy.white?.toFixed(1) ?? "—"}% · Black {review.accuracy.black?.toFixed(1) ?? "—"}%</p><dl className="classification-counts">{Object.entries(review.counts).map(([name, count]) => <div key={name}><dt>{name.replace("_", " ")}</dt><dd>{count}</dd></div>)}</dl></section>
       <EvalGraph plies={review.plies} total={review.progress.total} selectedPly={state.selectedPly} onSelect={ply => void state.select(ply)} />

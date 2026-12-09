@@ -1,12 +1,12 @@
 import type { Database } from "bun:sqlite";
 import type { ReviewJobs } from "../review/job";
-import { AppError } from "../../shared/errors";
+import type { Narrator } from "../narrator/explain";
 import { gamesRepository } from "../db/repos/games";
 import { importGames, requireDatabase } from "./handlers/imports";
 import { listGames, oneGame } from "./handlers/games";
-import { requireJobs, reviewEvents, startReview } from "./handlers/review";
+import { explainReview, requireJobs, reviewEvents, startReview } from "./handlers/review";
 
-export function gameRoutes(db: Database | null, jobs: ReviewJobs | null | undefined, route: (methods: string, handler: (req: Request) => Response | Promise<Response>) => (req: Request) => Promise<Response>) {
+export function gameRoutes(db: Database | null, jobs: ReviewJobs | null | undefined, route: (methods: string, handler: (req: Request) => Response | Promise<Response>) => (req: Request) => Promise<Response>, narrator?: Narrator) {
   const id = (req: Request) => decodeURIComponent(new URL(req.url).pathname.split("/")[3]!);
   return {
     "/api/import/pgn": route("POST", req => importGames(req, db, "pgn")),
@@ -25,7 +25,6 @@ export function gameRoutes(db: Database | null, jobs: ReviewJobs | null | undefi
     "/api/reviews/:id": route("GET", req => Response.json(requireJobs(jobs).storage.get(id(req)))),
     "/api/reviews/:id/events": route("GET", req => reviewEvents(req, id(req), jobs)),
     "/api/reviews/:id/cancel": route("POST", async req => { await requireJobs(jobs).cancel(id(req)); return Response.json({ ok: true }); }),
-    // Narration attaches here in M4 integration; M5 does not fabricate an explanation.
-    "/api/reviews/:id/explain": route("POST", req => { requireJobs(jobs).storage.get(id(req)); throw new AppError("bad_request", "Review narration requires the M4 narrator integration"); }),
+    "/api/reviews/:id/explain": route("POST", req => explainReview(req, id(req), jobs, narrator)),
   };
 }
