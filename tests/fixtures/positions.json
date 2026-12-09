@@ -1,1 +1,426 @@
-[]
+[
+  {
+    "name": "start",
+    "input": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "warnings": []
+  },
+  {
+    "name": "bare start",
+    "input": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w - - 0 1",
+    "warnings": [
+      "assumed_defaults"
+    ]
+  },
+  {
+    "name": "four fields",
+    "input": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "warnings": [
+      "missing_fields"
+    ]
+  },
+  {
+    "name": "five fields",
+    "input": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "warnings": [
+      "missing_fields"
+    ]
+  },
+  {
+    "name": "two fields",
+    "input": "4k3/8/8/8/8/8/8/4K3 b",
+    "fen": "4k3/8/8/8/8/8/8/4K3 b - - 0 1",
+    "warnings": [
+      "missing_fields"
+    ]
+  },
+  {
+    "name": "three fields",
+    "input": "4k3/8/8/8/8/8/8/4K3 w -",
+    "fen": "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+    "warnings": [
+      "missing_fields"
+    ]
+  },
+  {
+    "name": "startpos",
+    "input": "startpos",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "warnings": []
+  },
+  {
+    "name": "label and quotes",
+    "input": "FEN: \"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1\"",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "warnings": []
+  },
+  {
+    "name": "outer quotes",
+    "input": "'FEN: rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "warnings": []
+  },
+  {
+    "name": "newlines",
+    "input": " \nrnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR\n\tw\n\tKQkq\n\t-\n\t0\n\t1\n",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "warnings": []
+  },
+  {
+    "name": "lichess URL",
+    "input": "https://lichess.org/analysis/rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR_w_KQkq_-_0_1",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "warnings": []
+  },
+  {
+    "name": "encoded lichess URL",
+    "input": "https://lichess.org/analysis/standard/rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR%20w%20KQkq%20-%200%201",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "warnings": []
+  },
+  {
+    "name": "after castling",
+    "input": "r3k2r/8/8/8/8/8/8/R4RK1 b kq - 1 1",
+    "fen": "r3k2r/8/8/8/8/8/8/R4RK1 b kq - 1 1",
+    "warnings": []
+  },
+  {
+    "name": "after en passant",
+    "input": "4k3/8/3P4/8/8/8/8/4K3 b - - 0 1",
+    "fen": "4k3/8/3P4/8/8/8/8/4K3 b - - 0 1",
+    "warnings": []
+  },
+  {
+    "name": "legal en passant",
+    "input": "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1",
+    "fen": "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1",
+    "warnings": []
+  },
+  {
+    "name": "uncapturable ep",
+    "input": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1",
+    "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+    "warnings": []
+  },
+  {
+    "name": "pinned ep",
+    "input": "k3r3/8/8/3pP3/8/8/8/4K3 w - d6 0 1",
+    "fen": "k3r3/8/8/3pP3/8/8/8/4K3 w - - 0 1",
+    "warnings": []
+  },
+  {
+    "name": "checkmate",
+    "input": "7k/6Q1/5K2/8/8/8/8/8 b - - 0 1",
+    "fen": "7k/6Q1/5K2/8/8/8/8/8 b - - 0 1",
+    "warnings": [],
+    "status": {
+      "check": true,
+      "checkmate": true,
+      "stalemate": false
+    }
+  },
+  {
+    "name": "stalemate",
+    "input": "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1",
+    "fen": "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1",
+    "warnings": [],
+    "status": {
+      "check": false,
+      "checkmate": false,
+      "stalemate": true
+    }
+  },
+  {
+    "name": "kings only",
+    "input": "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+    "fen": "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+    "warnings": [],
+    "status": {
+      "insufficientMaterial": true
+    }
+  },
+  {
+    "name": "bishop only",
+    "input": "4k3/8/8/8/8/8/8/2B1K3 w - - 0 1",
+    "fen": "4k3/8/8/8/8/8/8/2B1K3 w - - 0 1",
+    "warnings": [],
+    "status": {
+      "insufficientMaterial": true
+    }
+  },
+  {
+    "name": "knight only",
+    "input": "4k3/8/8/8/8/8/8/2N1K3 w - - 0 1",
+    "fen": "4k3/8/8/8/8/8/8/2N1K3 w - - 0 1",
+    "warnings": [],
+    "status": {
+      "insufficientMaterial": true
+    }
+  },
+  {
+    "name": "promotion budget one",
+    "input": "7k/8/8/8/8/QQ6/PPPPPPP1/4K3 w - - 0 1",
+    "fen": "7k/8/8/8/8/QQ6/PPPPPPP1/4K3 w - - 0 1",
+    "warnings": []
+  },
+  {
+    "name": "promotion budget two",
+    "input": "4k3/8/8/8/8/QQQ5/PPPPPP2/4K3 w - - 0 1",
+    "fen": "4k3/8/8/8/8/QQQ5/PPPPPP2/4K3 w - - 0 1",
+    "warnings": []
+  },
+  {
+    "name": "promotion ready",
+    "input": "4k3/P7/8/8/8/8/8/4K3 w - - 0 1",
+    "fen": "4k3/P7/8/8/8/8/8/4K3 w - - 0 1",
+    "warnings": []
+  },
+  {
+    "name": "black promotion ready",
+    "input": "4k3/8/8/8/8/8/p7/4K3 b - - 0 1",
+    "fen": "4k3/8/8/8/8/8/p7/4K3 b - - 0 1",
+    "warnings": []
+  },
+  {
+    "name": "all castling rights absent pieces",
+    "input": "4k3/8/8/8/8/8/8/4K3 w KQkq - 0 1",
+    "fen": "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+    "warnings": [
+      "removed_castling",
+      "removed_castling",
+      "removed_castling",
+      "removed_castling"
+    ]
+  },
+  {
+    "name": "king off home square",
+    "input": "4k3/8/8/8/8/8/4K3/R6R w KQ - 0 1",
+    "fen": "4k3/8/8/8/8/8/4K3/R6R w - - 0 1",
+    "warnings": [
+      "removed_castling",
+      "removed_castling"
+    ]
+  },
+  {
+    "name": "wrong color rook",
+    "input": "4k3/8/8/8/8/8/8/r3K3 w Q - 0 1",
+    "fen": "4k3/8/8/8/8/8/8/r3K3 w - - 0 1",
+    "warnings": [
+      "removed_castling"
+    ],
+    "status": {
+      "check": true
+    }
+  },
+  {
+    "name": "impossible ep no pawn",
+    "input": "4k3/8/8/8/8/8/8/4K3 w - d6 0 1",
+    "fen": "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+    "warnings": [
+      "removed_en_passant"
+    ]
+  },
+  {
+    "name": "ep wrong rank",
+    "input": "4k3/8/8/8/8/8/8/4K3 w - d3 0 1",
+    "fen": "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+    "warnings": [
+      "removed_en_passant"
+    ]
+  },
+  {
+    "name": "ep malformed",
+    "input": "4k3/8/8/8/8/8/8/4K3 w - z9 0 1",
+    "fen": "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+    "warnings": [
+      "removed_en_passant"
+    ]
+  },
+  {
+    "name": "ep occupied target",
+    "input": "k7/8/3N4/3pP3/8/8/8/4K3 w - d6 0 1",
+    "fen": "k7/8/3N4/3pP3/8/8/8/4K3 w - - 0 1",
+    "warnings": [
+      "removed_en_passant"
+    ]
+  },
+  {
+    "name": "ep occupied source",
+    "input": "4k3/3n4/8/3pP3/8/8/8/4K3 w - d6 0 1",
+    "fen": "4k3/3n4/8/3pP3/8/8/8/4K3 w - - 0 1",
+    "warnings": [
+      "removed_en_passant"
+    ]
+  },
+  {
+    "name": "fifty boundary",
+    "input": "4k3/8/8/8/8/8/8/4K3 w - - 100 1",
+    "fen": "4k3/8/8/8/8/8/8/4K3 w - - 100 1",
+    "warnings": [],
+    "status": {
+      "fiftyMove": true
+    }
+  },
+  {
+    "name": "halfmove over 100",
+    "input": "4k3/8/8/8/8/8/8/4K3 w - - 101 1",
+    "fen": "4k3/8/8/8/8/8/8/4K3 w - - 101 1",
+    "warnings": [
+      "fifty_move"
+    ],
+    "status": {
+      "fiftyMove": true
+    }
+  },
+  {
+    "name": "large counters",
+    "input": "4k3/8/8/8/8/8/8/4K3 w - - 10000 10000",
+    "fen": "4k3/8/8/8/8/8/8/4K3 w - - 10000 10000",
+    "warnings": [
+      "fifty_move"
+    ]
+  },
+  {
+    "name": "fullmove zero",
+    "input": "4k3/8/8/8/8/8/8/4K3 w - - 0 0",
+    "fen": "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+    "warnings": [
+      "fullmove_zero"
+    ]
+  },
+  {
+    "name": "empty",
+    "input": "",
+    "reason": "field_count"
+  },
+  {
+    "name": "too many fields",
+    "input": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1 x",
+    "reason": "field_count"
+  },
+  {
+    "name": "seven ranks",
+    "input": "8/8/8/8/8/8/4K2k w - - 0 1",
+    "reason": "rank_count"
+  },
+  {
+    "name": "nine ranks",
+    "input": "8/8/8/8/8/8/8/8/4K2k w - - 0 1",
+    "reason": "rank_count"
+  },
+  {
+    "name": "short rank",
+    "input": "4k3/8/8/8/7/8/8/4K3 w - - 0 1",
+    "reason": "rank_width",
+    "rank": 4
+  },
+  {
+    "name": "wide rank",
+    "input": "4k3/8/8/8/81/8/8/4K3 w - - 0 1",
+    "reason": "rank_width",
+    "rank": 4
+  },
+  {
+    "name": "unknown piece",
+    "input": "4k3/8/8/8/8/8/8/3XK3 w - - 0 1",
+    "reason": "bad_piece"
+  },
+  {
+    "name": "bad digit",
+    "input": "4k3/8/8/8/9/8/8/4K3 w - - 0 1",
+    "reason": "bad_piece"
+  },
+  {
+    "name": "variant marker",
+    "input": "4k3/8/8/8/8/8/8/3Q~K3 w - - 0 1",
+    "reason": "bad_piece"
+  },
+  {
+    "name": "no kings",
+    "input": "8/8/8/8/8/8/8/8 w - - 0 1",
+    "reason": "kings"
+  },
+  {
+    "name": "duplicate king",
+    "input": "4k3/8/8/8/8/8/8/3KK3 w - - 0 1",
+    "reason": "kings"
+  },
+  {
+    "name": "pawn backrank",
+    "input": "P3k3/8/8/8/8/8/8/4K3 w - - 0 1",
+    "reason": "pawns_on_backrank"
+  },
+  {
+    "name": "black pawn backrank",
+    "input": "4k3/8/8/8/8/8/8/p3K3 b - - 0 1",
+    "reason": "pawns_on_backrank"
+  },
+  {
+    "name": "nine pawns",
+    "input": "4k3/8/8/8/8/P7/PPPPPPPP/4K3 w - - 0 1",
+    "reason": "too_many_pawns"
+  },
+  {
+    "name": "seventeen pieces",
+    "input": "4k3/8/8/8/8/Q7/PPPPPPPP/RNBQKBNR w - - 0 1",
+    "reason": "too_many_pieces"
+  },
+  {
+    "name": "promotion budget exceeded",
+    "input": "7k/8/8/8/8/QQ6/PPPPPPPP/4K3 w - - 0 1",
+    "reason": "impossible_material"
+  },
+  {
+    "name": "opponent in check",
+    "input": "4k3/8/8/8/8/8/4R3/4K3 w - - 0 1",
+    "reason": "opposite_check"
+  },
+  {
+    "name": "adjacent kings",
+    "input": "8/8/8/8/8/8/4k3/4K3 w - - 0 1",
+    "reason": "opposite_check"
+  },
+  {
+    "name": "double knight check",
+    "input": "k7/8/8/8/8/3n1n2/8/4K3 w - - 0 1",
+    "reason": "impossible_check"
+  },
+  {
+    "name": "aligned double sliders",
+    "input": "k3r3/8/8/8/4K3/8/8/4r3 w - - 0 1",
+    "reason": "impossible_check"
+  },
+  {
+    "name": "bad side",
+    "input": "4k3/8/8/8/8/8/8/4K3 x - - 0 1",
+    "reason": "bad_turn"
+  },
+  {
+    "name": "negative halfmove",
+    "input": "4k3/8/8/8/8/8/8/4K3 w - - -1 1",
+    "reason": "bad_counter"
+  },
+  {
+    "name": "fraction fullmove",
+    "input": "4k3/8/8/8/8/8/8/4K3 w - - 0 1.5",
+    "reason": "bad_counter"
+  },
+  {
+    "name": "unsafe counter",
+    "input": "4k3/8/8/8/8/8/8/4K3 w - - 9007199254740992 1",
+    "reason": "bad_counter"
+  },
+  {
+    "name": "malformed castling",
+    "input": "4k3/8/8/8/8/8/8/4K3 w Z - 0 1",
+    "reason": "bad_castling"
+  },
+  {
+    "name": "duplicate castling",
+    "input": "4k3/8/8/8/8/8/8/4K3 w KK - 0 1",
+    "reason": "bad_castling"
+  }
+]

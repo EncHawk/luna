@@ -25,8 +25,9 @@ export async function startServer(config = loadConfig()) {
   const routes = createRoutes(config, engine, db, log, engineError);
   const handler = withRequestLog((req: Request) => {
     const path = new URL(req.url).pathname;
-    if (path === "/api/health") {
-      return Response.json({ error: { code: "bad_request", message: "Method not allowed", details: {} } }, { status: 405, headers: { Allow: "GET" } });
+    const method = path === "/api/health" ? "GET" : ["/api/position", "/api/import/fen"].includes(path) ? "POST" : null;
+    if (method) {
+      return Response.json({ error: { code: "bad_request", message: "Method not allowed", details: {} } }, { status: 405, headers: { Allow: method } });
     }
     return Response.json({ error: { code: "not_found", message: "Route not found", details: {} } }, { status: 404 });
   }, log);
