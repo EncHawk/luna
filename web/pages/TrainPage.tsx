@@ -13,6 +13,6 @@ export function TrainPage() {
       {view ? <Board key={state.current?.id} board={view.board} turn={turn} orientation={orientation} legalMoves={view.legalMoves} interactive={!state.loading && !state.grading && !state.result} onMove={state.choose}
         arrows={state.result ? [{ from: state.result.answer.bestMove.from, to: state.result.answer.bestMove.to }] : []} /> : <div className="board-loading">{state.loading ? "Loading position…" : "Your next position will appear here."}</div>}
       <div className="board-toolbar"><button onClick={() => setFlipped(v => !v)}>Flip board</button>{!state.result && <span aria-live="polite">{guess ? `Your move: ${guess.san}` : "Choose your move"}</span>}</div>
-    </section><aside><DeckPanel card={state.current} view={view} guess={state.guess} result={state.result} stats={state.stats} loading={state.loading} grading={state.grading} error={state.error} choose={state.choose} grade={() => void state.grade()} next={() => void state.nextCard()} /></aside></div>
+    </section><aside>{state.current && <a href={`#/socratic?cardId=${encodeURIComponent(state.current.id)}`}>Practise this card with hints</a>}<DeckPanel card={state.current} view={view} guess={state.guess} result={state.result} stats={state.stats} loading={state.loading} grading={state.grading} error={state.error} choose={state.choose} grade={() => void state.grade()} next={() => void state.nextCard()} /></aside></div>
   </main>;
 }

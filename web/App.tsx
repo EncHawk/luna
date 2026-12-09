@@ -1,3 +1,4 @@
+import { SocraticPage } from "./pages/SocraticPage";
 import { TrainPage } from "./pages/TrainPage";
 import { ImportDialog } from "./components/ImportDialog";
 import { ReviewPage } from "./pages/ReviewPage";
@@ -71,6 +72,7 @@ function AnalyzeWorkspace() {
         {state.error && <div className="error" role="alert">{state.error} <button onClick={() => void state.goTo(state.cursor)}>Retry position</button></div>}
       </section>
       <aside>
+        <a className="button" href={`#/socratic?fen=${encodeURIComponent(state.view?.fen ?? state.initialFen)}`}>Guess from this position</a>
         <FenInput />
         <section className="panel" aria-label="Engine analysis">
           <div className="panel-heading"><h2>Engine lines</h2><span className="count" aria-live="polite">Depth {state.analysis.depth}{state.analysis.status === "loading" ? " · searching" : ""}</span></div>
@@ -107,5 +109,5 @@ export function App() {
   const [hash, setHash] = useState(() => window.location.hash);
   useEffect(() => { const update = () => setHash(window.location.hash); window.addEventListener("hashchange", update); return () => window.removeEventListener("hashchange", update); }, []);
   const review = /^#\/review\/([^/]+)$/.exec(hash);
-  return <>{hash === "#/train" ? <TrainPage /> : review ? <ReviewPage key={review[1]} id={decodeURIComponent(review[1]!)} /> : <AnalyzeWorkspace />}<ImportDialog /></>;
+  return <>{hash.startsWith("#/socratic") ? <SocraticPage key={hash} query={hash.split("?")[1] ?? ""} /> : hash === "#/train" ? <TrainPage /> : review ? <ReviewPage key={review[1]} id={decodeURIComponent(review[1]!)} /> : <AnalyzeWorkspace />}<ImportDialog /></>;
 }

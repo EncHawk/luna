@@ -29,6 +29,7 @@ export function ReviewPage({ id }: { id: string }) {
     <div className="workspace"><section className="board-column"><h2>Ply {state.selectedPly}{last ? ` · ${last.san}` : " · Starting position"}</h2>
       {view && <Board board={view.board} orientation={flipped ? "b" : "w"} turn={view.turn} legalMoves={[]} highlights={highlight?.squares ?? []} arrows={highlight?.arrows ?? []} interactive={false} onMove={() => {}} {...(last ? { lastMove: last } : {})} />}
       <div className="button-row"><button onClick={() => void state.select(Math.max(0, state.selectedPly - 1))} disabled={!state.selectedPly}>Previous ply</button><button onClick={() => void state.select(state.selectedPly + 1)} disabled={state.selectedPly === game?.plies.length}>Next ply</button><button onClick={() => setFlipped(v => !v)}>Flip board</button></div>
+      {selected && ["mistake", "blunder"].includes(selected.classification) && <a href={`#/socratic?reviewId=${encodeURIComponent(id)}&ply=${selected.ply}`}>Guess from this mistake</a>}
       {selected && <p>{selected.classification.replace("_", " ")} · {selected.loss.toFixed(1)} points lost · Best: {selected.bestMove.san}{selected.flags.length ? " · Missed mate" : ""}</p>}
       <div className="button-row"><button disabled={review?.id !== id || review?.status !== "done" || makingCards} onClick={async () => {
         setMakingCards(true); setCardMessage("");

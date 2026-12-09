@@ -51,3 +51,10 @@ test("start withholds the answer, needs no engine, rejects terminal positions an
   expect(() => rounds.startSocratic("7k/5Q2/6K1/8/8/8/8/8 b - - 0 1")).toThrow("legal move");
   expect(rounds.startSocratic(START_FEN).handleId).not.toBe(first.handleId);
 });
+
+test("hint origin/destination come from legal replay rather than packet move metadata", async () => {
+  const packet = evidencePacketSchema.parse(await Bun.file(new URL("../fixtures/evidence/01-start.json", import.meta.url)).json());
+  const actual = packet.lines[0]!.move.from;
+  packet.lines[0]!.move.from = "h8"; packet.lines[0]!.move.to = "h1";
+  expect(nextHint(packet, 2).highlight).toEqual([actual]);
+});
