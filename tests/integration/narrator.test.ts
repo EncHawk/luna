@@ -236,3 +236,21 @@ test("forged selected fact is dropped before the local model sees the brief", as
   expect(JSON.stringify(s.prompts)).not.toContain("999"); expect(JSON.stringify(s.prompts)).not.toContain("INJECTED FALSE CLAIM");
   expect(events.at(-1)).toMatchObject({ event: "done", data: { mode: "model" } });
 });
+
+test("ambient proxy configuration cannot receive model requests", async () => {
+  const m = await managed(), s = stub([safe]);
+  const names = ["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy"];
+  const original = Object.fromEntries(names.map(name => [name, process.env[name]]));
+  try {
+    for (const name of names) {
+      process.env[name] = "http://127.0.0.1:9";
+      expect((await collect(narratorFor(s.runtime))).mode).toBe("template");
+      expect(s.calls).toBe(0); delete process.env[name];
+    }
+    process.env.HTTP_PROXY = "http://127.0.0.1:9";
+    await expect(m.runtime.ensureReady(signal())).rejects.toThrow("proxy variables");
+    expect(await Bun.file(m.log).exists()).toBe(false);
+  } finally {
+    for (const name of names) { if (original[name] === undefined) delete process.env[name]; else process.env[name] = original[name]; }
+  }
+});

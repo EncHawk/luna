@@ -7,12 +7,19 @@ export interface ModelRuntime {
   generate(messages: ChatMessage[], options: GenerationOptions, signal: AbortSignal): AsyncGenerator<string>;
   stop(): Promise<void>;
 }
+export function assertDirectLocalRequests() {
+  // Bun 1.3.3 has no reliable per-request proxy bypass; fail closed before any fetch.
+  if (["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy"].some(name => process.env[name])) {
+    throw new Error("Model transport requires proxy variables to be unset on Bun 1.3.3; using local templates instead");
+  }
+}
 export class LocalChatClient {
   constructor(readonly baseUrl: string) {
     const url = new URL(baseUrl);
     if (url.protocol !== "http:" || url.hostname !== "127.0.0.1" || url.username || url.password || url.pathname !== "/" || url.search || url.hash) throw new Error("Narrator endpoint must be an HTTP 127.0.0.1 origin");
   }
   async *generate(messages: ChatMessage[], options: GenerationOptions, signal: AbortSignal): AsyncGenerator<string> {
+    assertDirectLocalRequests();
     const response = await fetch(new URL("/v1/chat/completions", this.baseUrl), {
       method: "POST", redirect: "error", signal, headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ messages, stream: true, stream_options: { include_usage: true }, max_tokens: options.maxTokens, temperature: options.temperature, cache_prompt: true }),

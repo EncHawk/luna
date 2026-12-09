@@ -1,7 +1,7 @@
 import { freemem } from "node:os";
 import { createServer } from "node:net";
 import { basename } from "node:path";
-import { LocalChatClient, type ChatMessage, type GenerationOptions, type ModelRuntime } from "./client";
+import { assertDirectLocalRequests, LocalChatClient, type ChatMessage, type GenerationOptions, type ModelRuntime } from "./client";
 import { checkModelFile, llamaBuild, readManifest, type ModelEntry } from "./models";
 
 interface RuntimeConfig {
@@ -87,6 +87,7 @@ export class LlamaServer implements ModelRuntime {
   private async start(signal: AbortSignal) {
     const start = performance.now(); this.state = "loading_model";
     try {
+      assertDirectLocalRequests();
       const file = Bun.file(this.config.NARRATOR_MODEL_PATH);
       if (!await file.exists()) throw new Error(`Missing model: ${this.config.NARRATOR_MODEL_PATH}. Using template mode.`);
       const entry = (await (this.dependencies.manifest ?? readManifest)()).find(e => e.file === basename(this.config.NARRATOR_MODEL_PATH));
