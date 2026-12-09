@@ -60,7 +60,7 @@ export class LlamaServer implements ModelRuntime {
     if (this.child && this.state === "ready") { this.touch(); return; }
     if (!this.starting) {
       this.lifecycle = new AbortController();
-      this.starting = this.start(this.lifecycle.signal).finally(() => { this.starting = undefined; });
+      this.starting = this.startWithRecovery(this.lifecycle.signal).finally(() => { this.starting = undefined; });
     }
     // One caller cancelling must not kill another caller's shared cold start.
     this.waiters++;
@@ -76,6 +76,13 @@ export class LlamaServer implements ModelRuntime {
       if (!this.waiters && signal.aborted && this.state === "loading_model") this.lifecycle.abort();
     }
     signal.throwIfAborted(); this.touch();
+  }
+  private async startWithRecovery(signal: AbortSignal) {
+    try { await this.start(signal); }
+    catch (error) {
+      if (signal.aborted || this.crashes !== 1 || !(error instanceof Error) || error.message !== "Model server exited during load") throw error;
+      await this.start(signal);
+    }
   }
   private async start(signal: AbortSignal) {
     const start = performance.now(); this.state = "loading_model";
@@ -110,6 +117,7 @@ export class LlamaServer implements ModelRuntime {
         try {
           const response = await fetch(`${url}/health`, { signal: AbortSignal.any([deadline, AbortSignal.timeout(1000)]), redirect: "error" });
           if (response.ok && (await response.json()).status === "ok") break;
+          await response.body?.cancel();
         } catch { deadline.throwIfAborted(); }
         await delay(100, deadline);
       }

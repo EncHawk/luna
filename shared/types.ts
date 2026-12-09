@@ -56,7 +56,7 @@ export type Classification = z.infer<typeof classificationSchema>;
 export type Phase = EvidencePacket["position"]["phase"];
 export type HumanLike = z.infer<typeof humanLikeSchema>;
 
-// M4 narration contracts. position_fact covers structural facts absent from the tactic taxonomy.
+// M4 narration contracts; extra claim variants cover structure, played-move assessment and comparison.
 export type Level = "beginner" | "intermediate" | "advanced";
 export type QuestionType = "why_best" | "why_mistake" | "why_good" | "threat" | "compare" | "human_vs_engine" | "follow_up";
 export interface ExplainRequest { fen: string; type: QuestionType; level: Level; move?: string; moves?: [string, string]; question?: string; rating?: number; depth?: number; multipv?: number }

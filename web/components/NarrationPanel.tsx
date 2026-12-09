@@ -54,7 +54,7 @@ export function NarrationPanel({ fen, disabled, onHighlight, played }: { fen: st
     {status && <p role="status">{status}</p>}
     {notice && <p className="notice">{notice}</p>}
     {text && <p className="narration-text">{text}{status && <span aria-hidden="true">▍</span>}</p>}
-    <div className="claim-chips" aria-label="Verified claims">{claims.filter(c => c.status !== "dropped").map(claim => <button className="small" key={claim.id} onMouseEnter={() => onHighlight(claim)} onMouseLeave={() => onHighlight(null)} onFocus={() => onHighlight(claim)} onBlur={() => onHighlight(null)}>{claim.status === "principle" ? "Principle" : "Verified"}: {claim.text}</button>)}</div>
+    <div className="claim-chips" aria-label="Verified claims">{claims.filter(c => c.status !== "dropped").map(claim => <button className="small" key={claim.id} onMouseEnter={() => onHighlight(claim)} onMouseLeave={event => onHighlight(document.activeElement === event.currentTarget ? claim : null)} onFocus={() => onHighlight(claim)} onBlur={() => onHighlight(null)}>{claim.status === "principle" ? "Principle" : "Verified"}: {claim.text}</button>)}</div>
     {error && <p className="error" role="alert">{error} <button onClick={() => void start(lastRequest.current)}>Retry explanation</button></p>}
   </section>;
 }

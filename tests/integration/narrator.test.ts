@@ -219,3 +219,20 @@ test("HTTP supersedes only the same client's explanation stream", async () => {
   expect(newEvents.at(-1)).toMatchObject({ event: "done", data: { mode: "model" } });
   expect((await oldEvents).at(-1)).toMatchObject({ event: "error", data: { error: { code: "aborted" } } });
 });
+
+test("cold-load crashes get one respawn before template fallback", async () => {
+  const { runtime } = await managed("load-crash");
+  await expect(runtime.ensureReady(signal())).rejects.toThrow("exited during load");
+  expect(runtime.state).toBe("template"); await expect(runtime.ensureReady(signal())).rejects.toThrow();
+});
+test("forged selected fact is dropped before the local model sees the brief", async () => {
+  const altered = structuredClone(packet), material = altered.facts.w.find(f => f.type === "material")!;
+  if (material.type !== "material") throw new Error("Fixture needs material fact");
+  material.data.balance = 999; material.text = "INJECTED FALSE CLAIM";
+  const s = stub(["Takeaway: compare the verified ideas before choosing your move."]), narrator = narratorFor(s.runtime);
+  const events = []; for await (const event of narrator.explain(altered, req, signal())) events.push(event);
+  const claims = events.find(e => e.event === "claims")!;
+  expect(claims.event === "claims" && claims.data.claims.some(c => c.status === "dropped")).toBe(true);
+  expect(JSON.stringify(s.prompts)).not.toContain("999"); expect(JSON.stringify(s.prompts)).not.toContain("INJECTED FALSE CLAIM");
+  expect(events.at(-1)).toMatchObject({ event: "done", data: { mode: "model" } });
+});
