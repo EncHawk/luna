@@ -147,14 +147,14 @@ Browser verification with the fake engine: opened the drawer, inspected both sid
 
 ## M5: imports and game review
 
-This branch adds M5 to the M0–M3 base; the parallel M4 narrator is not included. Open **Import game** on the analyze/review page, paste or drop a PGN, select an imported game, then press **Review selected game**. Pasting PGN headers or a move list into the FEN field also opens the dialog. Lichess and chess.com tabs fetch public games on the server; the browser only calls this app. Existing imports are available when reopening the dialog.
+M5 adds game import and review to the M0–M3 base. The integrated checkout also includes the M4 narrator and M8 deck described below. Open **Import game** on the analyze/review page, paste or drop a PGN, select an imported game, then press **Review selected game**. Pasting PGN headers or a move list into the FEN field also opens the dialog. Lichess and chess.com tabs fetch public games on the server; the browser only calls this app. Existing imports are available when reopening the dialog.
 
 Reviews use exact, cold-hash depth **16**, MultiPV **3** analysis at pool priority 1 by default. Adjacent plies share their boundary position's result: an N-ply game makes N+1 analyzer calls, with cache hits and terminal positions needing no new engine search. Every completed ply is committed before its SSE event. The page shows live progress, a White-relative win-percentage graph, classified moves, per-side accuracy/counts and five largest losses. Graph points and move buttons select backend-rendered positions; Left/Right step plies, Up/Down go to the start/end. Completed and partial reviews survive reloads.
 
 ### M5 API and storage
 
 - `POST /api/import/pgn` accepts `{pgn, side?}`; Lichess accepts `{username, max?, since?, side?}` or `{game: "https://lichess.org/abcdefgh"}` (also an 8-character id). chess.com accepts `{username, year, month, side?}`. Each returns `GameSummary[]`, including import warnings. Online usernames match case-insensitively to detect side; explicit side wins. Without a side, pasted PGN represents both sides. Side is learner metadata: reviews still classify both players.
-- `GET /api/games?limit=50&offset=0`, `GET /api/games/:id`, and `DELETE /api/games/:id` list, retrieve and remove imports. Deletion drains active jobs before cascading their review rows. Games include canonical `initialFen`, headers and a FEN before/after every ply. Imported headers are untrusted text rendered through React; import/review code never invokes a narrator or passes these fields into a prompt.
+- `GET /api/games?limit=50&offset=0`, `GET /api/games/:id`, and `DELETE /api/games/:id` list, retrieve and remove imports. Deletion drains active jobs before cascading their review rows. Games include canonical `initialFen`, headers and a FEN before/after every ply. Imported headers are untrusted text rendered through React; these fields never enter narration packets or model prompts.
 - `POST /api/reviews` accepts exactly one of `{gameId}` or `{pgn}`, plus optional `depth` (10–24), `multipv` (1–5), and learner `side`; it returns 202 `{reviewId}`. Inline PGN must contain one game. `GET /api/reviews/:id` returns state, scores, stored before/after analyses, classifications and results. `POST /api/reviews/:id/cancel` waits for search draining.
 - `GET /api/reviews/:id/events` first replays persisted progress/plies, then streams `progress {done,total}`, `move ReviewPly` and `done Review`. `done` means the job ended; inspect status for `done`, `failed` or `cancelled`. Disconnecting the final subscriber cancels its running job; a job can run before its first subscriber connects. Cancelled work keeps its completed plies. A server restart marks interrupted queued/running jobs failed instead of leaving them stuck.
 - `005_review.sql` adds `games`, `reviews` and `review_plies`, with foreign-key cascades and atomic progress writes. It upgrades schema **1 to 2** without discarding analysis cache rows. M5 accepted versions 1/2; M8 adds the version-3 deck schema described below. M4 adds no database migrations. Additional JSON columns preserve the validated replay/analysis contracts alongside the spec's queryable fields. Review state lives in `web/state/review.ts`, leaving the main analysis store unchanged.
@@ -165,7 +165,7 @@ Reviews use exact, cold-hash depth **16**, MultiPV **3** analysis at pool priori
 - PGN deduplication hashes canonical mainline moves, starting position, players and date, ignoring annotations. Lichess uses its game id when present in Site; chess.com uses the recorded game URL. Reimport returns the existing row, including its original learner side. It does not silently edit that row.
 - Upstream downloads also have a 1 MiB response bound, a 30-second timeout and no redirects. A monthly archive over 50 games is rejected with an actionable message to download/split its PGN rather than silently truncate it. HTTP/network/response failures become `upstream_error`; HTTP 429 includes `details.retryAfter=60`. Lichess requests are serialized. Both services receive `TalkingStockfish/0.1 (+https://github.com/EncHawk/luna)` as User-Agent.
 - Loss is nonnegative mover-relative percentage points, with best/only-move precedence as specified. `missed_mate` recognizes signed White-relative mates and terminal winners. Accuracy follows the published formula; loss zero is exactly 100 to remove the rounded coefficients' 0.0001-point artifact. A side with no reviewed moves has null accuracy. Review theme tags currently identify `missed_mate`, with other losses of at least 5 points tagged `positional`; detailed theme extraction is deferred.
-- Review narration needs the parallel M4 integration: `/api/reviews/:id/explain` currently returns an explicit error and **Explain this move** is disabled. **Make cards** and **Train on this game** remain disabled until M8/M6. Stored before/after analyses are available for those integrations; this branch does not fabricate their outputs.
+- Review narration is integrated: **Explain this move** uses `/api/reviews/:id/explain` with stored before/after analyses and M4 verification/template fallback. **Make cards** connects to M8. **Train on this game** remains disabled until M6; the blunder deck is available now.
 
 Endpoint spike: on 2026-12-09, recorded two public games from **DrNykterstein** using Lichess's PGN `max=2` export, and selected two unchanged game objects from **Hikaru**'s public chess.com January 2026 monthly response. No machine-user account was queried. Fixture provenance is in `tests/fixtures/imports/README.md`; all automated importer tests use those files without network access. References checked: [official Lichess export parameters](https://github.com/lichess-org/api/blob/master/doc/specs/tags/games/api-games-user-username.yaml), [chess.com PubAPI guidance](https://support.chess.com/en/articles/9650547-what-is-the-pubapi-and-how-do-i-use-it). This app is not affiliated with chess.com.
 
@@ -181,7 +181,7 @@ Browser checks with fake UCI: imported the 80-ply PGN through the dialog, observ
 
 ## M8: blunder deck and spaced repetition
 
-M8 builds on M0–M3 plus M5, without the parallel M4 narrator. On a **completed** review, press **Make cards**, then **Open blunder deck**, or open `#/train` from the header. Choose a move on the board or in the SAN/UCI list and press **Grade answer**. Only after grading does the UI reveal the best/accepted moves, the original game move, themes and next due date. Saved reviews can create and grade cards without an installed engine or narrator. When an engine is available, creation enriches missing threat evidence with depth-14 null-move probes; grading never searches. M6 hints and Socratic game training remain separate.
+M8 builds on M0–M3 plus M5; this integrated checkout also includes M4 narration. On a **completed** review, press **Make cards**, then **Open blunder deck**, or open `#/train` from the header. Choose a move on the board or in the SAN/UCI list and press **Grade answer**. Only after grading does the UI reveal the best/accepted moves, the original game move, themes and next due date. Saved reviews can create and grade cards without an installed engine or narrator. When an engine is available, creation enriches missing threat evidence with depth-14 null-move probes; grading never searches. M6 hints and Socratic game training remain separate.
 
 ### M8 API and scheduling
 
@@ -242,3 +242,34 @@ Tests run the real pipeline against a scripted OpenAI-compatible loopback server
 Final M4 checks: **343 tests passed, 0 failed** across 22 files; typecheck, import/cycle checks, frontend bundle and `git diff --check` passed. The final full run includes the focus/hover correction and proxy isolation regression. Browser checks with fake Stockfish and no weights exercised first-request missing-model fallback and reason, advanced three-line narration, threat narration, clearing stale text on a move, played-move narration, level selection and claim hover/focus. Browser error capture was empty. Real doctor found llama-server b8110 and failed exactly for absent Stockfish and GGUF; the real harness exited nonzero with no acceptance result.
 
 Model transport also fails closed when proxy environment variables are present on Bun 1.3.3; see the model notes. The proxy regression test proves both generation and lazy startup avoid any HTTP request in that case.
+
+
+## Integrated M4, M5 and M8
+
+The local integration branch starts at M8 `ff12743` (the documentation follow-up to `07a54a0`) and merges M4 `2bc89af` with real merge commit **`04e2fc0`**. It retains both parents without rebasing. Seven conflict files were resolved as follows:
+
+| File | Resolution |
+| --- | --- |
+| `shared/types.ts`, `shared/schemas.ts` | Keep narration, game/review and deck contracts together; keep M4's runtime health states. |
+| `server/http/routes.ts` | Register Analyze/explain, import/review, and deck APIs; share one narrator instance with review routes. |
+| `server/index.ts` | Construct review jobs and the local narrator; close reviews, model runtime, engine pool and database on shutdown/startup failure. |
+| `web/App.tsx` | Keep Analyze narration and claim highlights, plus Import/Review/Train navigation and routing. |
+| `web/styles/layout.css` | Keep import/review, deck and narration styles. |
+| `README.md` | Retain all milestone decisions/results and update the integrated feature status. |
+
+No database migration changed: **005 upgrades v1→v2, then 007_deck upgrades v2→v3**. M4 has no migration. No dependencies, software, models or weights were installed/downloaded; local dependency directories remain ignored.
+
+### Explain a stored review move
+
+`POST /api/reviews/:id/explain` accepts exactly `{ply, level}` with a positive, one-based ply and `beginner`, `intermediate` or `advanced`. The ply must already have saved review analysis (404 otherwise); it can be explained while later plies are still reviewing. Requests cannot override the FEN, move or scores. The handler builds a fresh computed evidence packet from the saved before/after analyses and replayed position, then runs M4's claim selection, independent verification, post-check and narrator. It makes **no new engine search or probe**, so saved reviews remain explainable after Stockfish becomes unavailable. Existing matching stored probes can be reused; absent probes stay explicitly unrequested.
+
+Best/good/only-move classifications select `why_good`; other classifications select `why_mistake`. Imported headers, comments and player names never enter the packet or prompt. Output uses the same SSE events, cache, level limits and model/hybrid/template fallback as `/api/explain`. Missing weights produce a reason and verified template output. Both routes share per-client supersession via `x-narration-client`, and disconnects abort generation. The existing panel now renders **Explain this move**, levels and verified chips in Review; changing ply/id/level aborts and clears stale narration. M8 card creation/grading is preserved; M6 Socratic game training remains deferred.
+
+### Integration validation
+
+- M8 baseline: **307 tests passed**. After merging M4: **409 tests passed**. Final with review-narration integration: **416 passed, 0 failed** across 32 files.
+- `bun run typecheck`, import/cycle checks, the frontend browser build and `git diff --check` pass. The original M5 40-move/81-analysis acceptance and M8 withholding/deduplication/SM-2 tests remain green.
+- Added six review HTTP tests using M4's fake-llama subprocess: stored-score/verified-claim use with the engine shut down, exclusion of imported prompt-injection text, missing-model template fallback, `why_good` selection, rejected model drafts, validation and shared cross-route cancellation. A UI test checks review-specific narration controls. Fixture additions only record test prompts and emit scripted invalid/stalled responses; they load no real model.
+- Browser smoke with fake UCI and template narration: Analyze displayed a checked explanation and verified chips; Review imported the recorded 40-move PGN, showed live **8/80** progress through **80/80**, and explained the selected move; Make cards created **65** cards; Train withheld answers, graded `a3` as correct, revealed accepted moves and a **one-day** schedule, reduced the new-card allowance to **19**, and cleared the answer on Next card. The rendered training screenshot was inspected. No browser errors were captured.
+
+These checks establish application integration. Real Stockfish quality/determinism/performance, real GGUF narration quality and M4's 200-case model acceptance still require the separately authorized real-runtime run.
