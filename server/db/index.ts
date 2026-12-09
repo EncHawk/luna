@@ -27,7 +27,6 @@ export function openDatabase(path: string): Database {
       }
       const version = db.query<{ value: string }, []>("SELECT value FROM meta WHERE key='schema_version'").get()!.value;
       if (version === "1") db.exec(reviewMigration);
-      // M4's reserved 006 migration must be sequenced here when its branch merges.
       if (db.query<{ value: string }, []>("SELECT value FROM meta WHERE key='schema_version'").get()!.value === "2") db.exec(deckMigration);
     })();
     return db;
