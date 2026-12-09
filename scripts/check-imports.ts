@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
-import { relative, resolve } from "node:path";
+import { readFileSync, statSync } from "node:fs";
+import { dirname, relative, resolve } from "node:path";
 import ts from "typescript";
 
 // Same-layer imports and third-party packages are allowed; this table limits cross-layer edges.
@@ -49,7 +49,10 @@ export async function checkImports(root: string): Promise<string[]> {
       }
       if (specifier) {
         const resolved = ts.resolveModuleName(specifier, file, { moduleResolution: ts.ModuleResolutionKind.Bundler, allowImportingTsExtensions: true }, ts.sys).resolvedModule?.resolvedFileName;
-        if (!resolved && specifier.startsWith(".")) errors.push(`${from}: unresolved import ${specifier}`);
+        // Bun's HTML bundler resolves these assets, while TypeScript only knows their declarations.
+        const asset = specifier.startsWith(".") && /\.(html|css|svg)$/.test(specifier) ? resolve(dirname(file), specifier) : undefined;
+        const existingAsset = asset && statSync(asset, { throwIfNoEntry: false })?.isFile();
+        if (!resolved && specifier.startsWith(".") && !existingAsset) errors.push(`${from}: unresolved import ${specifier}`);
         if (resolved && !resolved.includes("/node_modules/")) {
           const to = relative(root, resolved);
           const fromLayer = layer(from), toLayer = layer(to);

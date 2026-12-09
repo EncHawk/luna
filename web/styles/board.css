@@ -1,1 +1,21 @@
-/* Layout stub; frontend starts in M1. */
+.board-shell { border-radius: 8px; overflow: hidden; box-shadow: 0 12px 35px #0003; }
+.chessboard { display: block; width: 100%; aspect-ratio: 1; touch-action: none; user-select: none; }
+.chessboard [role="button"] { cursor: pointer; outline: none; }
+.chessboard [aria-disabled="true"] { cursor: default; }
+.square-light { fill: var(--light-square); }
+.square-dark { fill: var(--dark-square); }
+.last-move { fill: #e5cf44; opacity: .32; }
+.selected-square { fill: #e9d34d; opacity: .65; }
+.check-square { fill: #d44c47; opacity: .65; }
+.square-focus { fill: none; stroke: #142422; stroke-width: 5; opacity: 0; pointer-events: none; }
+.chessboard g:focus-visible .square-focus { opacity: 1; }
+.coordinate { fill: #21372d; font-size: 15px; font-weight: 700; opacity: .8; }
+.legal-dot { fill: #162c27; opacity: .35; }
+.legal-capture { fill: none; stroke: #162c27; stroke-width: 7; opacity: .45; }
+.board-loading { aspect-ratio: 1; display: grid; place-items: center; background: var(--panel); border-radius: 8px; }
+dialog { color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 26px; max-width: min(480px, 94vw); }
+dialog::backdrop { background: #0b1714b8; }
+dialog p { color: var(--muted); font-size: 13px; }
+.promotion-choices { display: flex; gap: 8px; margin: 20px 0; }
+.promotion-choices button { width: 80px; padding: 6px; font-size: 11px; text-transform: capitalize; }
+.promotion-choices svg { display: block; width: 100%; }

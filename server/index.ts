@@ -5,6 +5,7 @@ import { openDatabase } from "./db";
 import { UciProcess } from "./engine/uci-process";
 import { createRoutes } from "./http/routes";
 import { withRequestLog } from "./http/middleware";
+import frontend from "../web/index.html";
 
 export async function startServer(config = loadConfig()) {
   // Keep the binding invariant even for callers supplying their own config object.
@@ -24,16 +25,15 @@ export async function startServer(config = loadConfig()) {
   }
   const routes = createRoutes(config, engine, db, log, engineError);
   const handler = withRequestLog((req: Request) => {
-    const path = new URL(req.url).pathname;
-    const method = path === "/api/health" ? "GET" : ["/api/position", "/api/import/fen"].includes(path) ? "POST" : null;
-    if (method) {
-      return Response.json({ error: { code: "bad_request", message: "Method not allowed", details: {} } }, { status: 405, headers: { Allow: method } });
-    }
     return Response.json({ error: { code: "not_found", message: "Route not found", details: {} } }, { status: 404 });
   }, log);
   let server: ReturnType<typeof Bun.serve>;
   try {
-    server = Bun.serve({ hostname: "127.0.0.1", port: config.PORT, routes, fetch: handler });
+    server = Bun.serve({
+      hostname: "127.0.0.1", port: config.PORT,
+      routes: { ...routes, "/": frontend }, fetch: handler,
+      development: process.env.NODE_ENV === "development" ? { hmr: true, console: true } : false,
+    });
   } catch (error) {
     await engine.kill(); db?.close(); throw error;
   }

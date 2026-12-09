@@ -1,27 +1,20 @@
-export type Color = "w" | "b";
-export type PieceType = "p" | "n" | "b" | "r" | "q" | "k";
-export type Square = `${"a" | "b" | "c" | "d" | "e" | "f" | "g" | "h"}${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8}`;
+import type { z } from "zod";
+import type { colorSchema, pieceTypeSchema, squareSchema, moveSchema, positionViewSchema, positionRequestSchema, fenImportResultSchema, historyEntrySchema, healthSchema } from "./schemas";
+
+export type Color = z.infer<typeof colorSchema>;
+export type PieceType = z.infer<typeof pieceTypeSchema>;
+export type Square = z.infer<typeof squareSchema>;
 export interface Piece { type: PieceType; color: Color }
-export type MoveFlag = "capture" | "check" | "mate" | "castle" | "enPassant" | "promotion";
-export interface Move {
-  uci: UciMove; san: string; from: Square; to: Square;
-  promotion?: PieceType; captured?: PieceType; flags: MoveFlag[];
-}
-export interface PositionStatus {
-  check: boolean; checkmate: boolean; stalemate: boolean;
-  insufficientMaterial: boolean; fiftyMove: boolean;
-}
-export interface Material { white: number; black: number; balance: number }
-export interface HistoryEntry { uci: UciMove; san: string; fen: string }
-export interface PositionView {
-  fen: string; turn: Color; moveNumber: number; board: string[];
-  pieces: (Piece & { sq: Square })[]; legalMoves: Move[];
-  status: PositionStatus; material: Material;
-  lastMove?: { uci: UciMove; san: string }; history?: HistoryEntry[];
-}
-export interface FenWarning { code: string; message: string }
-export interface FenImportResult extends PositionView { warnings: FenWarning[] }
-export interface PositionRequest { fen: string; moves?: UciMove[] }
+export type Move = z.infer<typeof moveSchema>;
+export type MoveFlag = Move["flags"][number];
+export type PositionView = z.infer<typeof positionViewSchema>;
+export type PositionStatus = PositionView["status"];
+export type Material = PositionView["material"];
+export type HistoryEntry = z.infer<typeof historyEntrySchema>;
+export type FenImportResult = z.infer<typeof fenImportResultSchema>;
+export type FenWarning = FenImportResult["warnings"][number];
+export type PositionRequest = z.infer<typeof positionRequestSchema>;
+export type Health = z.infer<typeof healthSchema>;
 export type NarratorMode = "model" | "hybrid" | "template";
 export type UciMove = string;
 export type UciState = "starting" | "idle" | "searching" | "stopping" | "dead";
@@ -41,18 +34,4 @@ export interface InfoRecord {
 export interface BestMoveRecord {
   bestmove: UciMove | null;
   ponder?: UciMove;
-}
-export interface Health {
-  ok: boolean;
-  engine: {
-    name: string | null;
-    version: string | null;
-    poolSize: number;
-    busy: number;
-    state: UciState;
-    error?: string;
-  };
-  narrator: { mode: NarratorMode; modelFile: string; state: "not_implemented" };
-  maia: { available: boolean; ratings: number[] };
-  db: { ok: boolean };
 }
