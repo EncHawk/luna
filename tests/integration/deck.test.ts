@@ -11,12 +11,12 @@ import { cardsFromReview } from "../../server/training/deck";
 import { reviewFixture } from "../fixtures/deck";
 const cleanup: (() => void | Promise<unknown>)[] = [];
 afterEach(async () => { for (const fn of cleanup.splice(0).reverse()) await fn(); });
-async function launch() {
+async function launch(engineAvailable = true) {
   const dir = mkdtempSync(join(tmpdir(), "luna-deck-")), path = join(dir, "db"), executable = join(dir, "stockfish");
   cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
   writeFileSync(executable, `#!${process.execPath}\nprocess.argv.splice(2,0,"evidence");await import(${JSON.stringify(new URL("../fixtures/fake-uci.ts", import.meta.url).pathname)});\n`); chmodSync(executable, 0o755);
   const db = openDatabase(path), review = reviewFixture(db); db.close();
-  const app = await startServer({ ...loadConfig({ STOCKFISH_PATH: executable, ENGINE_POOL_SIZE: "1", NARRATOR_MODE: "template", DB_PATH: path, LOG_LEVEL: "error" }), PORT: 0 }); cleanup.push(() => app.close());
+  const app = await startServer({ ...loadConfig({ STOCKFISH_PATH: engineAvailable ? executable : join(dir, "missing-engine"), ENGINE_POOL_SIZE: "1", NARRATOR_MODE: "template", DB_PATH: path, LOG_LEVEL: "error" }), PORT: 0 }); cleanup.push(() => app.close());
   const request = (route: string, body?: unknown, method?: string) => fetch(new URL(route, app.server.url), { ...(body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }), ...(method ? { method } : {}) });
   return { ...app, path, review, request };
 }
@@ -56,4 +56,53 @@ test("HTTP validation, side override, unfinished/missing reviews, illegal answer
   expect((await app.request(`/api/deck/${card.id}/grade`, { move: "a1a8", ms: 1, hintsUsed: 0 })).status).toBe(422);
   expect((await app.request("/api/deck/missing/grade", { move: "a2a3", ms: 1, hintsUsed: 0 })).status).toBe(404);
   expect((await (await app.request("/api/deck/due")).json())).toHaveLength(4);
+});
+test("fresh fake-UCI review yields cards through the API without a narrator", async () => {
+  const app = await launch();
+  const { reviewId } = await (await app.request("/api/reviews", { pgn: "1.e4 e5 2.Nf3 Nc6 *", side: "b" })).json();
+  const { readSse } = await import("../../web/api/stream");
+  let finished = false;
+  for await (const event of readSse(await app.request(`/api/reviews/${reviewId}/events`))) if (event.event === "done") { expect(JSON.parse(event.data).status).toBe("done"); finished = true; }
+  expect(finished).toBe(true);
+  const made = await (await app.request("/api/deck/from-review", { reviewId })).json(); expect(made.created).toBeGreaterThan(0);
+  const due = await (await app.request("/api/deck/due")).json(); expect(due.every((c: { fen: string }) => c.fen.split(" ")[1] === "b")).toBe(true);
+});
+test("007 upgrades a populated version-2 database and reopens without losing reviews, cache, cards or logs", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "luna-deck-upgrade-")), path = join(dir, "db"); cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
+  const old = new Database(path);
+  old.exec(await Bun.file(new URL("../../server/db/migrations/001_init.sql", import.meta.url)).text());
+  old.exec(await Bun.file(new URL("../../server/db/migrations/005_review.sql", import.meta.url)).text());
+  old.query("INSERT INTO analysis_cache VALUES ('key','fen','engine',16,3,'{}',0)").run();
+  const review = reviewFixture(old); old.close();
+  const { cardsRepository } = await import("../../server/db/repos/cards");
+  const { gradeCard } = await import("../../server/training/deck");
+  let db = openDatabase(path);
+  expect(db.query("SELECT value FROM meta WHERE key='schema_version'").get()).toEqual({ value: "3" });
+  const repo = cardsRepository(db), source = cardsFromReview(review); repo.add(source);
+  const card = repo.due(20)[0]!, answer = source.find(c => c.fen === card.fen)!;
+  repo.grade(card.id, { move: answer.bestUci, ms: 5000, hintsUsed: 0 }, gradeCard); db.close();
+  db = openDatabase(path);
+  try {
+    expect(db.query("SELECT key FROM analysis_cache").get()).toEqual({ key: "key" });
+    expect(db.query("SELECT COUNT(*) AS n FROM review_plies").get()).toEqual({ n: 4 });
+    expect(cardsRepository(db).stats().total).toBe(4);
+    expect(db.query("SELECT reps,last_quality FROM cards WHERE id=?").get(card.id)).toEqual({ reps: 1, last_quality: 4 });
+    expect(db.query("SELECT COUNT(*) AS n FROM card_log").get()).toEqual({ n: 1 });
+  } finally { db.close(); }
+});
+test("M5 review without evidence gains ignored_threat from a real fake-UCI null-move probe", async () => {
+  const app = await launch();
+  const pgn = '[SetUp "1"]\n[FEN "3r3k/8/8/3Q4/8/8/8/4K3 w - - 0 1"]\n\n1. Kf1 *';
+  const { reviewId } = await (await app.request("/api/reviews", { pgn, side: "w" })).json();
+  const { readSse } = await import("../../web/api/stream");
+  for await (const _ of readSse(await app.request(`/api/reviews/${reviewId}/events`))) {}
+  expect(await (await app.request("/api/deck/from-review", { reviewId })).json()).toEqual({ created: 1, skipped: 0 });
+  const cards = await (await app.request("/api/deck/due")).json(); expect(cards[0].tags).toContain("ignored_threat");
+});
+test("saved-review deck creation and grading work with no Stockfish or narrator installed", async () => {
+  const app = await launch(false);
+  expect(await (await app.request("/api/deck/from-review", { reviewId: app.review.id })).json()).toEqual({ created: 4, skipped: 0 });
+  const card = (await (await app.request("/api/deck/due")).json())[0], source = cardsFromReview(app.review).find(c => c.fen === card.fen)!;
+  const response = await app.request(`/api/deck/${card.id}/grade`, { move: source.bestUci, ms: 5100, hintsUsed: 0 });
+  expect(response.status).toBe(200); expect(cardGradeResultSchema.parse(await response.json()).correct).toBe(true);
 });

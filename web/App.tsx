@@ -1,3 +1,4 @@
+import { TrainPage } from "./pages/TrainPage";
 import { ImportDialog } from "./components/ImportDialog";
 import { ReviewPage } from "./pages/ReviewPage";
 import { useReviewStore } from "./state/review";
@@ -99,6 +100,5 @@ export function App() {
   const [hash, setHash] = useState(() => window.location.hash);
   useEffect(() => { const update = () => setHash(window.location.hash); window.addEventListener("hashchange", update); return () => window.removeEventListener("hashchange", update); }, []);
   const review = /^#\/review\/([^/]+)$/.exec(hash);
-  return <>{hash === "#/train" ? <TrainPage /> : review ? <ReviewPage id={decodeURIComponent(review[1]!)} /> : <AnalyzeWorkspace />}<ImportDialog /></>;
+  return <>{hash === "#/train" ? <TrainPage /> : review ? <ReviewPage key={review[1]} id={decodeURIComponent(review[1]!)} /> : <AnalyzeWorkspace />}<ImportDialog /></>;
 }
-import { TrainPage } from "./pages/TrainPage";

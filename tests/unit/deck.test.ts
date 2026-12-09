@@ -72,3 +72,32 @@ test("daily new cap survives repeated due reads; scheduled reviews bypass cap; n
     expect(repo.due(100, now + 86400000)).toHaveLength(25); expect(repo.stats(now + 86400000).newRemaining).toBe(20);
   } finally { db.close(); }
 });
+test("normalization removes unusable en passant and clocks, while retaining legal en passant and castling rights", () => {
+  const db = openDatabase(":memory:");
+  try {
+    const review = reviewFixture(db), base = review.plies[0]!;
+    const identity = (fen: string) => {
+      const p = Position.fromStrictFen(fen), move = p.legalMoves()[0]!;
+      return cardsFromReview({ ...review, plies: [{ ...base, fenBefore: p.fen(), move, bestMove: move, uci: move.uci, afterAnalysis: { ...base.afterAnalysis, lines: [] } }] })[0]!.fen;
+    };
+    expect(identity(START_FEN.replace(" 0 1", " 17 31"))).toBe(identity(START_FEN));
+    const afterE4 = Position.fromStrictFen(START_FEN).play("e2e4").fen();
+    expect(identity(afterE4.replace(" - 0 1", " e3 8 20"))).toBe(identity(afterE4));
+    const ep = "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1";
+    expect(identity(ep)).not.toBe(identity(ep.replace(" d6 ", " - ")));
+    expect(identity(START_FEN)).not.toBe(identity(START_FEN.replace(" KQkq ", " - ")));
+  } finally { db.close(); }
+});
+test("optional threat enrichment falls back on engine timeout and respects cancellation", async () => {
+  const { AppError } = await import("../../shared/errors");
+  const { prepareReviewCards } = await import("../../server/training/deck");
+  const db = openDatabase(":memory:");
+  try {
+    const review = reviewFixture(db); let calls = 0;
+    const analyzer = { pool: { size: 1 }, async analyze() { calls++; throw new AppError("engine_timeout", "test timeout"); } } as unknown as import("../../server/engine/analyze").Analyzer;
+    expect(await prepareReviewCards(review, undefined, analyzer, new AbortController().signal)).toHaveLength(4); expect(calls).toBe(1);
+    const controller = new AbortController(); controller.abort();
+    await expect(prepareReviewCards(review, undefined, analyzer, controller.signal)).rejects.toThrow("aborted"); expect(calls).toBe(1);
+    expect(cardsRepository(db).stats().total).toBe(0);
+  } finally { db.close(); }
+});

@@ -18,7 +18,7 @@ export function createRoutes(config: Config, engine: EnginePool, db: Database | 
     method.split(", ").includes(req.method) ? handler(req) : Response.json({ error: { code: "bad_request", message: "Method not allowed", details: {} } }, { status: 405, headers: { Allow: method } }), log);
   return {
     ...gameRoutes(db, reviewJobs, route),
-    ...deckRoutes(db, reviewJobs, route),
+    ...deckRoutes(db, reviewJobs, analyzer, route),
     "/api/health": route("GET", () => health(config, engine, db, startupError)),
     "/api/evidence": route("POST", req => evidence(req, analyzer)),
     "/api/analyze": route("POST", req => analyze(req, analyzer)),

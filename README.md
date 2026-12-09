@@ -1,6 +1,6 @@
 # Talking Stockfish
 
-Local Bun app in strict TypeScript. Deterministic chess code and Stockfish supply chess facts; a local narrator will explain them in later milestones. `SPEC.md` is the full plan. This checkout implements **M0 through M3**.
+Local Bun app in strict TypeScript. Deterministic chess code and Stockfish supply chess facts; a local narrator will explain them in later milestones. `SPEC.md` is the full plan. This checkout implements **M0–M3, M5 and M8**; the parallel M4 narrator is not included.
 
 ## Run
 
@@ -178,3 +178,32 @@ Final automated validation: **277 passed, 0 failed**; `bun run typecheck`, impor
 Browser checks with fake UCI: imported the 80-ply PGN through the dialog, observed live progress at 11/80 and completion at 80/80, selected a graph point, stepped the board by keyboard and reloaded the persisted review. No browser errors were captured. Fake-engine scores are synthetic and make no claim about this game's chess quality.
 
 **Still required with real Stockfish:** doctor and real-engine mate smoke tests; review a full game at depth 16/MultiPV 3 to inspect classification quality and missed mates; measure real review latency, progress cadence, cancellation and responsiveness while interactive analysis competes for the reserved pool slot. No software, engine or model was installed for M5.
+
+## M8: blunder deck and spaced repetition
+
+M8 builds on M0–M3 plus M5, without the parallel M4 narrator. On a **completed** review, press **Make cards**, then **Open blunder deck**, or open `#/train` from the header. Choose a move on the board or in the SAN/UCI list and press **Grade answer**. Only after grading does the UI reveal the best/accepted moves, the original game move, themes and next due date. Saved reviews can create and grade cards without an installed engine or narrator. When an engine is available, creation enriches missing threat evidence with depth-14 null-move probes; grading never searches. M6 hints and Socratic game training remain separate.
+
+### M8 API and scheduling
+
+- `POST /api/deck/from-review` accepts `{reviewId, side?}` and returns `{created, skipped}`. Only mistakes/blunders become cards. Explicit side wins over review/import learner side; absent both, both players contribute. Incomplete, failed and cancelled reviews return 400. `skipped` counts eligible positions already in the deck, not non-mistakes or filtered sides. Creation is atomic and repeatable; duplicates retain their original answers, tags, source and schedule.
+- `GET /api/deck/due?limit=20` accepts 1–100, returns oldest-due cards first (creation time and id break ties), and contains **no answers, played move, analysis or scheduling internals**. Public cards include only id, normalized FEN, tags, phase, optional source game/ply, dueAt and state. State is `new` before any answer, `learning` below two successful repetitions (including lapses), otherwise `review`.
+- `POST /api/deck/:id/grade` accepts `{move: "e2e4", ms: 4800, hintsUsed: 0}`. Legal UCI is required, including promotion suffix. Timing is a nonnegative safe integer and hintsUsed is 0–3. Quality is computed on the server: wrong=1, correct with any hint=3, unhinted correct in **strictly under** 5000 ms=5, other correct=4. The UI currently sends zero hints. Illegal input neither reveals the answer nor writes a log/schedule. Success returns `{correct, answer: {bestMove, accepted, playedMove}, schedule}` with server-rendered Move objects. Grades for a future-due card are rejected to prevent accidental duplicate submissions. A grade and its log commit together.
+- `GET /api/deck/stats` returns total unique cards, currently eligible due count, today's new-card allowance, zero-filled `byTag`/`byPhase` counts and `recurringPattern` (null when empty; alphabetic tie-break). Stats count unique deck positions, not repeated occurrences or answers. A card can count under several tags. The Train dashboard renders both distributions.
+
+SM-2 starts at ease **2.5**, reps **0**, interval **0**, due immediately. Each grade updates ease using the spec formula, floored at 1.3; successes schedule 1 day, 6 days, then the previous interval times the **updated** ease, rounded to the nearest whole day. Quality below 3 resets reps to zero, schedules 1 day and increments lapses. Due timestamps are epoch milliseconds; an interval day is exactly 24 hours.
+
+### M8 spec decisions and merge notes
+
+- Normalized identity is the canonical first four FEN fields, including castling and only legal en passant, stored as a playable six-field FEN with clocks `0 1`. Clock-only differences deduplicate. Phase is computed from the **original** review FEN before clock normalization. Accepted answers use the stored review MultiPV lines: line 1 plus any line within 2 mover-relative win-percentage points. No new search is invented to expand a narrow review's accepted set.
+- At most **20 first grades of new cards per local calendar day** are allowed, enforced by persisted first-answer logs. Repeated due-list reads do not consume the allowance. Each response includes at most the remaining allowance of new cards; concurrent/stale lists still cannot grade beyond the cap. Scheduled learning/review cards bypass that cap. The boundary is local midnight on the server, so the app follows the machine's time zone. Card creation itself is unlimited.
+- Theme rules derive from deterministic move facts, tactical geometry and stored before/after analyses, replacing M5's coarse tags for cards. `ignored_threat` requires a real threatBefore probe and a failure to parry it. Stored probes are reused; M5 reviews without probes are enriched at depth 14/priority 2 when the engine is available. An absent, crashed or timed-out engine falls back to stored analysis and geometry, leaving unsupported threat tags absent; it never fabricates a probe. Aborting creation cancels/drains the search before writing any cards. Offline-created duplicates keep their original tags on re-creation. Other implemented tags are hung_piece, missed_tactic, missed_mate, allowed_tactic, king_exposed, endgame_technique and positional.
+- Cards survive source game deletion (`game_id` becomes null), retaining their original ply and scheduling history; card logs cascade only when the card is deleted. There is no card-delete API in M8.
+- **Migration sequencing needs reconciliation when merging M4.** This branch deliberately uses **007_deck.sql** and locally upgrades schema **2→3**. Migration **006 is reserved for M4**, which also plans **2→3**. At integration, run 005, then 006 (2→3), then adjust 007 to **3→4** and reconcile the runner's accepted versions. Do not treat either branch's version-3 database as the other's schema. Versions 1/2 upgrade transactionally here; unknown versions remain errors.
+
+### M8 verification
+
+The requested fast-forward to `d329bfc` passed the unchanged **277-test** baseline. Final validation: **307 tests passed, 0 failed**, plus `bun run typecheck`, import/cycle checks, browser bundle build and `git diff --check`. No software, Stockfish or narrator model was installed; the worktree reused existing dependencies, which are ignored by Git.
+
+Acceptance is covered by tests for answer withholding before grading, a fresh fake-UCI review creating cards, normalized FEN deduplication, learner-side defaults/overrides, accepted alternatives and SM-2 quality/interval/ease/lapse sequences. Additional checks cover all theme rules, missing-threat probe enrichment, offline/timeout fallback, illegal/duplicate grades, persisted logs, daily new limits, scheduled-card allowance, migration/cache/review preservation, game deletion, stats and stale frontend requests.
+
+Browser acceptance with fake UCI and a temporary database: made four cards from a completed review, selected a board move, graded it, observed the answer and one-day schedule, saw due count 4→3 and new allowance 20→19, then advanced to a new card with the previous answer cleared. Theme/phase charts rendered, the screenshot was inspected and no browser errors were captured. Real Stockfish chess quality, probe latency and physical touch behavior remain untested.
