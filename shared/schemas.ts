@@ -146,3 +146,25 @@ export const explainRequestSchema = evidenceRequestSchema.extend({
 });
 
 export const reviewExplainRequestSchema = z.object({ ply: z.number().int().positive(), level: z.enum(["beginner", "intermediate", "advanced"]) }).strict();
+
+// M6: pre-reveal contracts deliberately exclude engine answers and full move claims.
+export const socraticStartSchema = z.discriminatedUnion("source", [
+  z.object({ source: z.literal("board"), fen: z.string() }).strict(),
+  z.object({ source: z.literal("review"), reviewId: z.string().min(1), ply: z.number().int().positive().optional() }).strict(),
+  z.object({ source: z.literal("card"), cardId: z.string().min(1).optional() }).strict(),
+]);
+export const socraticHandleSchema = z.object({ handleId: z.uuid() }).strict();
+export const socraticRoundSchema = z.object({ handleId: z.uuid(), position: positionViewSchema, hintsUsed: z.literal(0), scoreCap: z.literal(100) }).strict();
+export const hintClaimSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("theme"), theme: z.enum(["check", "fork", "hanging", "mate_threat"]), status: z.literal("verified") }).strict(),
+  z.object({ type: z.literal("origin"), square: squareSchema, status: z.literal("verified") }).strict(),
+  z.object({ type: z.literal("destination_file"), file: z.enum(["a", "b", "c", "d", "e", "f", "g", "h"]), status: z.literal("verified") }).strict(),
+  z.object({ type: z.literal("principle"), status: z.literal("principle") }).strict(),
+]);
+export const socraticHintSchema = z.object({ level: z.number().int().min(1).max(3), text: z.string(), highlight: z.array(squareSchema).max(1), scoreCap: z.number().int().min(0).max(100), claims: z.array(hintClaimSchema).length(1) }).strict();
+export const socraticGuessSchema = socraticHandleSchema.extend({ move: uciMoveSchema }).strict();
+export const guessResultSchema = z.object({ rank: z.number().int().min(1).max(5).nullable(), loss: z.number().min(0).max(100), classification: classificationSchema,
+  accuracy: z.number().min(0).max(100), score: z.number().int().min(0).max(100), hintsUsed: z.number().int().min(0).max(3), scoreCap: z.number().int().min(0).max(100),
+  accepted: z.boolean(), move: moveSchema, bestMove: moveSchema, lines: z.array(lineSchema).max(5), explainRequest: explainRequestSchema,
+}).strict();
+export const socraticExplainSchema = socraticHandleSchema.extend({ level: reviewExplainRequestSchema.shape.level }).strict();

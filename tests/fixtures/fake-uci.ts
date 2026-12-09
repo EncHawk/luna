@@ -38,7 +38,8 @@ function command(line: string) {
     for (const [i, move] of moves.entries()) {
       let p = position.play(move.uci); const pv = [move.uci];
       for (let ply = 1; ply < 3; ply++) { const next = ordered(p)[0]; if (!next) break; pv.push(next.uci); p = p.play(next.uci); }
-      output(`info depth ${depth} multipv ${i + 1} score cp ${30 - i * 10} wdl 400 500 100 pv ${pv.join(" ")}`);
+      const wdl = mode === "evidence-socratic" ? ["400 500 100", "380 500 120", "379 500 121", "350 500 150", "300 500 200"][i]! : "400 500 100";
+      output(`info depth ${depth} multipv ${i + 1} score cp ${30 - i * 10} wdl ${wdl} pv ${pv.join(" ")}`);
     }
     if (mode !== "evidence-hang") pending = setTimeout(() => output(`bestmove ${moves[0]?.uci ?? "(none)"}`), 5);
   } else if (line.startsWith("go ") && mode.startsWith("analysis")) {

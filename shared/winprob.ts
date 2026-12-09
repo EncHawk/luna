@@ -9,3 +9,8 @@ export function forSide(score: Score, color: Color): Score {
   return { cp: score.cp === null ? null : -score.cp, mate: score.mate === null ? null : -score.mate,
     winPct: 100 - score.winPct, ...(score.wdl ? { wdl: [score.wdl[2], score.wdl[1], score.wdl[0]] as [number, number, number] } : {}) };
 }
+
+export function moveAccuracy(loss: number): number {
+  // Preserve the exact endpoint despite rounding in the published coefficients.
+  return loss <= 0 ? 100 : Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669));
+}

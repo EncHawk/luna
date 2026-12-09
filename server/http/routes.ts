@@ -1,3 +1,4 @@
+import { socraticRoutes } from "./socratic-routes";
 import { gameRoutes } from "./game-routes";
 import { deckRoutes } from "./deck-routes";
 import type { ReviewJobs } from "../review/job";
@@ -21,6 +22,7 @@ export function createRoutes(config: Config, engine: EnginePool, db: Database | 
   return {
     ...gameRoutes(db, reviewJobs, route, narrator),
     ...deckRoutes(db, reviewJobs, analyzer, route),
+    ...socraticRoutes(db, reviewJobs, analyzer, narrator, route),
     "/api/explain": route("POST", req => { if (!narrator) throw new Error("Narrator unavailable"); return explain(req, analyzer, narrator); }),
     "/api/health": route("GET", () => health(config, engine, db, startupError, narrator?.runtime)),
     "/api/evidence": route("POST", req => evidence(req, analyzer)),

@@ -101,3 +101,11 @@ export type NarrationEvent =
   | { event: "done"; data: { mode: NarratorMode; cached: boolean; text: string; metrics: NarrationMetrics } };
 
 export type ReviewExplainRequest = z.infer<typeof reviewContracts.reviewExplainRequestSchema>;
+
+// M6 Socratic contracts.
+import type * as socraticContracts from "./schemas";
+export type SocraticStart = z.infer<typeof socraticContracts.socraticStartSchema>;
+export type SocraticRound = z.infer<typeof socraticContracts.socraticRoundSchema>;
+export type SocraticHint = z.infer<typeof socraticContracts.socraticHintSchema>;
+export type HintClaim = z.infer<typeof socraticContracts.hintClaimSchema>;
+export type GuessResult = z.infer<typeof socraticContracts.guessResultSchema>;
