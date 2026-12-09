@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { START_FEN } from "../../shared/constants";
-import type { AnalysisProgress, AnalysisResult, Color, FenWarning, Health, HistoryEntry, Line, PositionView, Score } from "../../shared/types";
+import type { AnalysisProgress, AnalysisResult, Color, EvidencePacket, FenWarning, Health, HistoryEntry, Line, PositionView, Score } from "../../shared/types";
 import { streams } from "../api/stream";
 import { api, ApiFailure } from "../api/client";
 
@@ -10,6 +10,9 @@ export interface AnalysisState {
 }
 interface Preview { line: Line; ply: number; view: PositionView | null; loading: boolean; error: string | null }
 interface PositionState {
+  evidence: { open: boolean; status: "idle" | "loading" | "done" | "error"; packet: EvidencePacket | null; error: string | null };
+  showEvidence: () => Promise<void>;
+  closeEvidence: () => void;
   analysis: AnalysisState;
   preview: Preview | null;
   hover: Line | null;
@@ -39,6 +42,7 @@ interface PositionState {
 const describe = (error: unknown) => error instanceof ApiFailure
   ? `${error.code}${error.details.reason ? ` · ${error.details.reason}` : ""}: ${error.message}`
   : error instanceof Error ? error.message : "Request failed";
+let evidencePending: AbortController | null = null;
 let pending: AbortController | null = null;
 let analysisPending: AbortController | null = null, previewPending: AbortController | null = null;
 let debounce: ReturnType<typeof setTimeout> | undefined;
@@ -46,7 +50,7 @@ const emptyAnalysis = (): AnalysisState => ({ status: "idle", lines: [], depth: 
 
 export const useStore = create<PositionState>((set, get) => {
   const load = async (task: (signal: AbortSignal) => Promise<Partial<PositionState>>, importing = false) => {
-    get().stopAnalysis(); get().exitPreview();
+    get().stopAnalysis(); get().exitPreview(); get().closeEvidence();
     pending?.abort();
     const controller = new AbortController();
     pending = controller;
@@ -61,6 +65,23 @@ export const useStore = create<PositionState>((set, get) => {
     }
   };
   return {
+    evidence: { open: false, status: "idle", packet: null, error: null },
+    closeEvidence: () => {
+      evidencePending?.abort(); evidencePending = null;
+      set({ evidence: { open: false, status: "idle", packet: null, error: null } });
+    },
+    showEvidence: async () => {
+      const fen = get().view?.fen; if (!fen) return;
+      evidencePending?.abort();
+      const controller = new AbortController(); evidencePending = controller;
+      set({ evidence: { open: true, status: "loading", packet: null, error: null } });
+      try {
+        const packet = await api.evidence({ fen }, controller.signal);
+        if (evidencePending === controller) set({ evidence: { open: true, status: "done", packet, error: null } });
+      } catch (error) {
+        if (!controller.signal.aborted && evidencePending === controller) set({ evidence: { open: true, status: "error", packet: null, error: describe(error) } });
+      }
+    },
     analysis: emptyAnalysis(), preview: null, hover: null,
     stopAnalysis: () => {
       clearTimeout(debounce); analysisPending?.abort(); analysisPending = null;
@@ -97,6 +118,7 @@ export const useStore = create<PositionState>((set, get) => {
     },
     setHover: hover => set({ hover }),
     enterPreview: async (line, ply = 1) => {
+      get().closeEvidence();
       const fen = get().view?.fen; if (!fen) return;
       previewPending?.abort();
       const controller = new AbortController(); previewPending = controller;

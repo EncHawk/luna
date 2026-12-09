@@ -1,13 +1,13 @@
 # Talking Stockfish
 
-Local Bun app in strict TypeScript. Stockfish supplies chess facts; a local narrator will explain them in later milestones. `SPEC.md` is the full plan. This checkout implements **M0, M1 and M2**.
+Local Bun app in strict TypeScript. Deterministic chess code and Stockfish supply chess facts; a local narrator will explain them in later milestones. `SPEC.md` is the full plan. This checkout implements **M0 through M3**.
 
 ## Run
 
 1. Install Bun **1.3.3 or newer, 1.x**. M1 board/FEN features need no Stockfish or model. For engine health/doctor, install Stockfish **16 or newer**; no binary is bundled or automatically installed.
 2. Run `bun install`.
 3. Copy `.env.example` to `.env`; set `STOCKFISH_PATH` if Stockfish is not on `PATH`. Paths with spaces work without shell quoting inside the value.
-4. For M0–M2, set `NARRATOR_MODE=template`. The narrator runtime arrives in M4; no model is selected in the empty `models/manifest.json` yet.
+4. For M0–M3, set `NARRATOR_MODE=template`. The narrator runtime arrives in M4; no model is selected in the empty `models/manifest.json` yet.
 5. Run `bun run doctor` when checking engine/model readiness. Failures are real failures and give a nonzero exit code; missing Stockfish does not block the M1 board or APIs.
 6. Run `bun run dev`, then open `http://127.0.0.1:3000/#/analyze`. `bun run start` serves a normal bundled build; `dev` enables Bun frontend HMR and watches backend code. `GET /api/health` remains available for diagnostics.
 
@@ -34,7 +34,7 @@ Doctor checks Bun, configuration, a real Stockfish UCI handshake/version/WDL sea
 - `server/engine/uci-{parser,process}.ts`: UCI records and one subprocess, bounded handshake, search serialization, stop draining, 30-second watchdog, crash recovery with 1/2/4-second backoff. Output scores remain relative to the side to move. `search` accepts either depth or movetime and returns a bestmove record (null for terminal engine output); `stop` waits for the matching bestmove. Aborted searches reject after draining.
 - `server/chess/{fen,position}.ts`: strict validation, tolerant import, canonical serialization and the immutable Position wrapper. The engine uses the same strict FEN guard.
 - `server/db/`: opens SQLite and tests a rolled-back write. M2 installs the versioned analysis cache schema; later application tables remain deferred.
-- `web/`: React 18, Zustand and the M1 SVG board. Remaining server/web modules are explicit future-milestone stubs. M2 adds the engine pool, analysis API/stream and PV UI; facts, narrator and training remain deferred.
+- `web/`: React 18, Zustand and the M1 SVG board. Remaining server/web modules are explicit future-milestone stubs. M2 adds the engine pool, analysis API/stream and PV UI; M3 adds the fact extractor, probes, evidence API and drawer; narrator and training remain deferred.
 - `scripts/`: doctor, server watch launcher, and import checks. Narrator eval/model download/dataset scripts are deferred until their milestones and are not advertised as working commands.
 - `tests/{unit,integration,fixtures}/`: deterministic M0 tests and UCI fixtures.
 
@@ -109,3 +109,38 @@ Automated checks exercise priority/FIFO scheduling, review reservation, queued a
 **Still required after Stockfish installation:** repeat pasted-FEN three-line/depth-18 and move/abort-to-idle timing acceptance against real Stockfish, confirm genuine score/WDL/PV behavior and cold-search reproducibility, and measure laptop responsiveness. The fake engine proves application plumbing and cancellation mechanics, not chess strength, real search duration or real-engine stop latency. A process that ignores `stop` is handled by the existing search watchdog, not guaranteed idle within 500 ms.
 
 Final M2 validation: `bun run test` — **187 passed, 0 failed**; `bun run typecheck`, import/cycle checks, `git diff --check`, and a browser-target bundle succeeded. No chessops appeared in the frontend bundle.
+
+## M3: deterministic position evidence
+
+`POST /api/evidence` accepts `{fen, move?, depth?, multipv?}` with strict six-field FEN and legal UCI move validation. Depth/MultiPV use the M2 defaults and limits. It returns the shared, schema-validated `EvidencePacket`: canonical position and piece lists, White evals, up to five lines with eight SAN/UCI plies and material balances, top twelve facts per side with stable `f1…` IDs, threat probes, and version/engine/depth metadata. An optional played move adds its rank, mover-relative win percentages/loss, classification, flags, destination exposure, newly hanging/defended pieces, discovered attacks, threat response/creation, and refutation. Its resulting position is actually analysed; an outside-top-N move never borrows another candidate's score. No imported prose or LLM output enters the packet.
+
+`POST /api/analyze` now accepts `facts: true` to attach the packet and `probes: true` to include probes as well. Either flag produces evidence; neither changes the M2 analysis stream. With no played move, threatAfter explicitly says `no_move`. Evidence requests use depth limits; combining facts/probes with movetime returns 400. `POST /api/evidence` always requests probes.
+
+The **Show evidence** drawer displays per-side neutral fact sentences, salience and IDs, probe results/reasons, and expandable raw JSON. Loading, failure/retry, close and Escape work. Changing the position or entering a PV preview cancels and clears the request, and late responses cannot replace the new position's evidence. This is inspection UI; the narrator and claim verifier still belong to M4.
+
+### M3 chess logic
+
+All fourteen fact types are implemented in TypeScript: hanging, pin, fork, skewer, discovered, trapped, mate threat, only move, material, king safety, pawn structure, activity, development and passed race. `computeFacts(position)` and the chess/SEE helpers run without an engine, database or external service. Code was written for this project; no Stockfish source was copied or adapted.
+
+`Position.see(legalMoveOrUci)` uses a least-valuable-legal-capturer swap list, rechecks king safety, reveals x-rays as occupancy changes, puts kings last, and backpropagates optional captures. It handles quiet exposure, all initial promotions, recapture promotions and en passant. Values are integer **pawns**, with 1/3/3/5/9 material; engine evals remain centipawns. Geometric attack/defender maps include pinned pieces, while profitable captures and SEE filter moves that expose the capturing king. This is static exchange analysis, not a full tactical search.
+
+Before probes flip the current turn and clear en passant. After probes play the supplied move, then flip back to the mover. Both validate the synthetic FEN before searching, preserve the clocks/castling rights, use exact cached depth-14/MultiPV-1 analysis at pool priority 2, and propagate cancellation. `threatBefore` returns `in_check` without any search when the current side is checked. A checking played move returns `move_gives_check` for threatAfter. Stalemate returns `terminal`; an invalid flip returns `illegal_flip`. A threat is real at a mover-relative loss of at least 10 percentage points, or when its first legal move captures or mates.
+
+### M3 spec decisions
+
+- Rule 5 wins over the requested wall-clock generated-at field: `meta.generatedAt` is explicitly `null`. There are no runtime counters or timestamps in packets. Passing the completed packet through its shared schema also fixes JSON key order across cold and SQLite-cache paths.
+- Evidence uses an **exact depth/MultiPV cache namespace**, including the existing engine/options identity, and cold-hash searches. M2's interactive deeper/wider cache reuse stays intact. Evidence endpoints require `ENGINE_THREADS=1` (400 otherwise); real engine reproducibility still depends on the same binary/build/settings and needs a real smoke run.
+- Facts have discriminated, typed data schemas. The `side` is the affected side for hanging/trapped/king/structure/material facts, and the acting side for pins/skewers/forks/discoveries/mates. Tactics for the non-moving side use a validated turn flip with en passant removed; an illegal flip suppresses those candidates. Direct mate-in-one facts are for the actual moving side; opponent mates come from a real probe. Stable ties sort by type, side and typed data before assigning IDs. Salience caps at 100.
+- FEN alone cannot prove castling or development history. `king_safety.castled` means the king occupies c1/g1 or c8/g8 on its own back rank, not a claim that castling occurred. The king zone is the adjacent ring plus three squares two ranks forward; the shield is the three squares one rank forward.
+- Phase is endgame at total non-king material <=26, or <=36 with no queens; otherwise opening through move 12, then middlegame. Passed races require a queenless endgame. Pawn distance counts remaining ranks, and king distance is Chebyshev distance to promotion; these facts do not claim a forced promotion. Piece labels explicitly include pawn `P` (for example `Pe4`).
+- `seeAtDestination` is the negative of the opponent's best profitable SEE capture after the move, or zero. It differs from `Position.see(move)`, which includes any material the initial move captured. `parriesThreat` checks the same opponent move after play and whether it still wins material by SEE or mates. A vanished capture/mate is parried; a still-legal quiet, evaluation-only threat is conservatively not marked parried. Classification follows the specified best/only-move precedence and loss bands; review accuracy/themes remain M5.
+
+### M3 verification
+
+The unchanged M2 head `6aeb481` passed **187 tests** before edits. Final M0–M3 validation: **241 passed, 0 failed**; `bun run typecheck`, import/cycle checks and `git diff --check` pass. No software or dependencies were installed; the fresh worktree reused already installed M2 dependencies.
+
+Fifteen checked-in packets in `tests/fixtures/evidence/` cover the start position with a played move, absolute/relative pins, skewer, fork, discovered check, trapped knight, king shield, pawn structure/races, outpost, check, checkmate, stalemate, promotion and en passant. The `evidence` fake-UCI mode emits scripted constant scores and legal PVs for those positions; its scores are synthetic test inputs, not chess assessments. Golden tests compare both stored content and byte-identical warm/cold output. Separate known-answer tests check each fact type positively/negatively, attack maps on all 64 squares against Position, SEE exchanges/special moves/pins/kings, sacrifice material dips/recovery, threat thresholds and zero-search check skips, played-move/refutation facts, priority/cache isolation, validation/cancellation, and drawer/client state. Existing M0–M2 fake-engine modes remain self-contained.
+
+Browser verification with the fake engine: opened the drawer, inspected both sides' facts, expanded raw JSON by keyboard, changed FEN and observed the drawer close, then reopened it on a checked king and observed `Skipped (in check)`. No browser errors were captured.
+
+**Still required with real Stockfish:** run doctor and real-engine mate smoke tests; inspect depth-14 threat probes and their WDL/evaluation swings on representative tactical positions; verify repeated cold evidence requests are identical for the same engine/build/options; measure end-to-end evidence latency and cancellation responsiveness. Fake UCI tests establish application behavior, not real search quality, timing or engine reproducibility. Stockfish was unavailable for this milestone.

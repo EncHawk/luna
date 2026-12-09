@@ -68,3 +68,10 @@ summary { cursor: pointer; }
 .pulsing { animation: pulse 1s ease infinite alternate; }
 @keyframes pulse { to { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .eval-white { transition: none; } .pulsing, .pv-skeleton > div { animation: none; } }
+.evidence-panel h3 { font-size: .9rem; margin-top: 1.3rem; }
+.evidence-facts { padding-left: 1.3rem; font-size: .85rem; line-height: 1.6; }
+.evidence-facts li { margin: .65rem 0; }
+.evidence-facts small { display: block; color: var(--muted); }
+.fact-kind { font-size: .7rem; text-transform: uppercase; font-weight: 700; }
+.evidence-panel details { margin-top: 1rem; }
+.evidence-panel pre { max-height: 28rem; overflow: auto; font-size: .72rem; background: var(--bg); padding: .8rem; }

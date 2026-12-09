@@ -1,6 +1,6 @@
 import type { z } from "zod";
-import { fenImportResultSchema, healthSchema, positionViewSchema } from "../../shared/schemas";
-import type { PositionRequest } from "../../shared/types";
+import { evidencePacketSchema, fenImportResultSchema, healthSchema, positionViewSchema } from "../../shared/schemas";
+import type { EvidenceRequest, PositionRequest } from "../../shared/types";
 
 export class ApiFailure extends Error {
   constructor(public readonly code: string, message: string, public readonly details: Record<string, unknown> = {}) { super(message); }
@@ -15,6 +15,7 @@ async function request<T>(path: string, schema: z.ZodType<T>, signal?: AbortSign
   return schema.parse(data);
 }
 export const api = {
+  evidence: (body: EvidenceRequest, signal?: AbortSignal) => request("/api/evidence", evidencePacketSchema, signal, body),
   position: (body: PositionRequest, signal?: AbortSignal) => request("/api/position", positionViewSchema, signal, body),
   importFen: (input: string, signal?: AbortSignal) => request("/api/import/fen", fenImportResultSchema, signal, { input }),
   // Health's 503 is a valid diagnostic response, so parse it too.

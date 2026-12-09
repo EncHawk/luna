@@ -1,3 +1,4 @@
+import { EvidenceDrawer } from "./components/EvidenceDrawer";
 import { useEffect, useState } from "react";
 import { EvalBar } from "./components/EvalBar";
 import { PvLines } from "./components/PvLines";
@@ -11,7 +12,10 @@ export function App() {
   const [moveError, setMoveError] = useState("");
   const view = state.preview?.view ?? state.view;
   const preview = state.preview;
-  useEffect(() => { void useStore.getState().reset(); void useStore.getState().refreshHealth(); }, []);
+  useEffect(() => {
+    void useStore.getState().reset(); void useStore.getState().refreshHealth();
+    return () => useStore.getState().closeEvidence();
+  }, []);
   useEffect(() => {
     useStore.getState().startAnalysis();
     return () => useStore.getState().stopAnalysis();
@@ -20,7 +24,7 @@ export function App() {
     const key = (event: KeyboardEvent) => {
       if (event.target instanceof HTMLElement && (event.target.matches("input, textarea, select") || event.target.isContentEditable)) return;
       const current = useStore.getState();
-      if (event.key === "Escape") { current.exitPreview(); current.stopAnalysis(); }
+      if (event.key === "Escape") { current.exitPreview(); current.stopAnalysis(); current.closeEvidence(); }
       if (current.preview && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
         event.preventDefault(); void current.stepPreview(event.key === "ArrowLeft" ? -1 : 1);
       }
@@ -30,7 +34,7 @@ export function App() {
   const status = !view ? "Loading position…" : view.status.checkmate ? "Checkmate" : view.status.stalemate ? "Stalemate" : view.status.insufficientMaterial ? "Insufficient material" : `${view.turn === "w" ? "White" : "Black"} to move${view.status.check ? " · Check" : ""}`;
   const last = preview ? preview.view?.lastMove : state.history[state.cursor - 1];
   return <main>
-    <header className="app-header"><a className="brand" href="#/analyze"><span className="brand-mark">♞</span><span>Talking Stockfish<small>LOCAL CHESS WORKSPACE</small></span></a><span className="milestone">Engine lines · M2</span></header>
+    <header className="app-header"><a className="brand" href="#/analyze"><span className="brand-mark">♞</span><span>Talking Stockfish<small>LOCAL CHESS WORKSPACE</small></span></a><span className="milestone">Chess evidence · M3</span></header>
     <div className="intro"><span className="eyebrow">The board is yours</span><h1>Explore a position.</h1><p>Play a move, import a position, and explore the engine’s ideas.</p></div>
     {state.health && !state.health.ok && <div className="offline" role="status"><span className="status-dot" />Stockfish offline. The board and FEN import are ready to use.<details><summary>Engine details</summary><p>{state.health.engine.error ?? "Run bun run doctor to check local services."}</p></details></div>}
     <div className="workspace">
@@ -67,6 +71,7 @@ export function App() {
           {state.analysis.error && <p className="error" role="alert">{state.analysis.error} <button onClick={state.startAnalysis}>Retry analysis</button></p>}
           <div className="analysis-footer"><span>{state.analysis.nps ? `${state.analysis.nps.toLocaleString()} nodes/s` : "Evaluations for White"}</span><button className="small" onClick={state.analysis.status === "loading" ? state.stopAnalysis : state.startAnalysis}>{state.analysis.status === "loading" ? "Stop analysis" : "Analyze"}</button></div>
         </section>
+        <EvidenceDrawer state={state.evidence} disabled={!state.view || state.loading || !!preview} onOpen={() => void state.showEvidence()} onClose={state.closeEvidence} />
         <section className="panel">
           <div className="panel-heading"><div><span className="eyebrow">On the board</span><h2>Moves</h2></div><span className="count">{state.view?.legalMoves.length ?? 0} legal</span></div>
           <form className="move-form" onSubmit={e => {
