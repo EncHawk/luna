@@ -1,5 +1,10 @@
+import { useReviewStore } from "../state/review";
 import { useState } from "react";
 import { useStore } from "../state/store";
+
+export function isPgnInput(input: string): boolean {
+  return /^\s*(?:\[|\d+\.(?:\.\.)?\s*[a-zA-Z0-9]|[KQRBN]?[a-h][1-8](?:\s|$))/.test(input);
+}
 
 export function FenInput() {
   const [input, setInput] = useState("");
@@ -10,9 +15,10 @@ export function FenInput() {
     <span className="eyebrow">Start anywhere</span>
     <h2>Import a position</h2>
     <p className="muted">Paste a FEN, piece placement, or Lichess analysis link.</p>
-    <form onSubmit={e => { e.preventDefault(); setCopied(false); void setFromInput(input); }}>
+    <form onSubmit={e => { e.preventDefault(); setCopied(false); if (isPgnInput(input)) useReviewStore.getState().openPgn(input); else void setFromInput(input); }}>
       <label htmlFor="fen-input">FEN or analysis URL</label>
       <textarea id="fen-input" value={input} onChange={e => setInput(e.target.value)} rows={3} placeholder="Paste a FEN, or type startpos" aria-invalid={!!importError} aria-describedby={importError ? "fen-error" : undefined}
+        onPaste={e => { const text = e.clipboardData.getData("text"); if (isPgnInput(text)) { e.preventDefault(); useReviewStore.getState().openPgn(text); } }}
         onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
       <div className="button-row"><button className="primary" disabled={loading}>Load position</button>
         <select aria-label="Demo position" defaultValue="" disabled={loading} onChange={e => { if (e.target.value) { setInput(e.target.value); void setFromInput(e.target.value); } e.target.value = ""; }}>

@@ -75,3 +75,28 @@ summary { cursor: pointer; }
 .fact-kind { font-size: .7rem; text-transform: uppercase; font-weight: 700; }
 .evidence-panel details { margin-top: 1rem; }
 .evidence-panel pre { max-height: 28rem; overflow: auto; font-size: .72rem; background: var(--bg); padding: .8rem; }
+
+/* Game import and review. */
+.import-dialog { width: min(42rem, 94vw); max-height: 90vh; overflow: auto; color: var(--text); background: var(--panel); border: 1px solid #aaa; border-radius: 12px; padding: 1.5rem; }
+.import-dialog::backdrop { background: #0008; }
+.import-dialog form { display: grid; gap: .6rem; margin: 1rem 0; }
+.import-dialog textarea { width: 100%; box-sizing: border-box; }
+.import-dialog label, .import-dialog small { display: block; }
+.import-game input { width: auto; }
+.import-game { display: flex !important; align-items: start; gap: .5rem; padding: .5rem; }
+.review-moves { list-style: none; display: grid; grid-template-columns: 1fr 1fr; padding: 0; gap: .3rem; }
+.review-moves button { width: 100%; text-align: left; }
+.classification.inaccuracy { border-left: 5px solid #b59020; }
+.classification.mistake { border-left: 5px solid #d77823; }
+.classification.blunder { border-left: 5px solid #c44040; }
+.classification.only_move { border-left: 5px solid #26845d; }
+[aria-current="step"] { outline: 2px solid #26845d; }
+.classification-counts { display: flex; flex-wrap: wrap; gap: 1rem; }
+.classification-counts dd { margin: 0; font-weight: bold; }
+.eval-graph { width: 100%; overflow: visible; }
+.eval-graph text { font-size: 10px; fill: currentColor; }
+.graph-line { fill: none; stroke: #26845d; stroke-width: 2; }
+.graph-midline { stroke: #999; stroke-dasharray: 4; }
+.eval-graph circle { fill: #26845d; cursor: pointer; }
+.eval-graph circle:focus { outline: 2px solid #111; }
+progress { width: 100%; accent-color: #26845d; }

@@ -5,7 +5,7 @@ import type { EvidenceRequest, PositionRequest } from "../../shared/types";
 export class ApiFailure extends Error {
   constructor(public readonly code: string, message: string, public readonly details: Record<string, unknown> = {}) { super(message); }
 }
-async function request<T>(path: string, schema: z.ZodType<T>, signal?: AbortSignal, body?: unknown): Promise<T> {
+export async function request<T>(path: string, schema: z.ZodType<T>, signal?: AbortSignal, body?: unknown): Promise<T> {
   const response = await fetch(path, {
     ...(signal ? { signal } : {}),
     ...(body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
