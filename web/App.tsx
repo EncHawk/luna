@@ -23,6 +23,9 @@ import { Board } from "./components/board/Board";
 import { FenInput } from "./components/FenInput";
 import { useStore } from "./state/store";
 
+const ANALYZE_TABS = [["moves", "Engine & moves"], ["explain", "Explain"], ["tools", "Position tools"]] as const;
+type AnalyzeTab = typeof ANALYZE_TABS[number][0];
+
 function AnalyzeWorkspace() {
   const state = useStore(), settings = useSettingsStore(s => s.settings);
   const [flipped, setFlipped] = useState(false);
@@ -31,6 +34,11 @@ function AnalyzeWorkspace() {
   const [highlight, setHighlight] = useState<Claim | null>(null);
   const [moveText, setMoveText] = useState("");
   const [moveError, setMoveError] = useState("");
+  // One side panel is visible at a time so the board and move list fit the viewport without page scrolling.
+  const [sideTab, setSideTab] = useState<AnalyzeTab>("moves");
+  const focusFen = useRef(false);
+  useEffect(() => { const reveal = () => { focusFen.current = true; setSideTab("tools"); }; window.addEventListener("talking-stockfish:focus-fen", reveal); return () => window.removeEventListener("talking-stockfish:focus-fen", reveal); }, []);
+  useEffect(() => { if (sideTab === "tools" && focusFen.current) { focusFen.current = false; document.getElementById("fen-input")?.focus(); } }, [sideTab]);
   const view = state.preview?.view ?? state.view;
   const preview = state.preview;
   useEffect(() => {
@@ -50,6 +58,7 @@ function AnalyzeWorkspace() {
     end: () => { const s = useStore.getState(); if (s.preview) void s.enterPreview(s.preview.line, s.preview.line.pvUci.length); else void s.goTo(s.history.length); },
     engine: () => useStore.getState().setAnalysisEnabled(!useStore.getState().analysisEnabled),
     threat: () => setThreats(value => !value),
+    explain: () => { setSideTab("explain"); document.querySelector<HTMLButtonElement>("#analyze-explain [data-explain-action]")?.click(); },
     escape: () => { const s = useStore.getState(); s.exitPreview(); s.stopAnalysis(); s.closeEvidence(); setThreats(false); },
   });
   const moveScroll = useCurrentMove(state.cursor);
@@ -84,38 +93,51 @@ function AnalyzeWorkspace() {
         {view?.status.fiftyMove && <p className="notice">Fifty-move rule: the halfmove clock is at least 100.</p>}
         {state.error && <div className="error" role="alert">{state.error} <button onClick={() => void state.goTo(state.cursor)}>Retry position</button></div>}
       </section>
-      <aside>
-        <a className="button" href={`#/socratic?fen=${encodeURIComponent(state.view?.fen ?? state.initialFen)}`}>Guess from this position</a>
-        <FenInput />
-        <section className="panel" aria-label="Engine analysis">
-          <div className="panel-heading"><h2>Engine lines</h2><span className="count" aria-live="polite">Depth {state.analysis.depth}{state.analysis.status === "loading" ? " · searching" : ""}</span></div>
-          <PvLines lines={state.analysis.lines} loading={state.analysis.status === "loading"} disabled={state.loading} onHover={state.setHover}
-            onPreview={line => void state.enterPreview(line)} onPlay={uci => void state.playMove(uci)} />
-          {state.analysis.terminal && <p role="status">{state.analysis.terminal === "checkmate" ? "Checkmate" : "Stalemate"} · no engine search needed.</p>}
-          {state.analysis.error && <p className="error" role="alert">{state.analysis.error} <button onClick={state.startAnalysis}>Retry analysis</button></p>}
-          <div className="analysis-footer"><span>{state.analysis.nps ? `${state.analysis.nps.toLocaleString()} nodes/s` : "Evaluations for White"}</span><button className="small" aria-keyshortcuts="E" onClick={() => { if (!state.analysisEnabled) state.setAnalysisEnabled(true); else if (state.analysis.status === "loading") state.setAnalysisEnabled(false); else state.startAnalysis(); }}>{!state.analysisEnabled ? "Enable analysis" : state.analysis.status === "loading" ? "Stop analysis" : "Analyze"}</button></div>
-        </section>
-        <ThreatToggle enabled={threats} toggle={() => setThreats(value => !value)} {...threat} />
-
-        <HumanVsEngine maia={state.health?.maia} fen={state.view?.fen} lines={state.analysis.lines} disabled={state.loading || !!preview} paused={!state.analysisEnabled} />
-        <NarrationPanel played={state.cursor > 0 ? { fen: state.cursor === 1 ? state.initialFen : state.history[state.cursor - 2]!.fen, move: state.history[state.cursor - 1]!.uci } : undefined}
-          fen={state.view?.fen} disabled={state.loading || !!preview} onHighlight={setHighlight} />
-        <EvidenceDrawer state={state.evidence} disabled={!state.view || state.loading || !!preview} onOpen={() => void state.showEvidence()} onClose={state.closeEvidence} />
-        <section className="panel">
-          <div className="panel-heading"><div><span className="eyebrow">On the board</span><h2>Moves</h2></div><span className="count">{state.view?.legalMoves.length ?? 0} legal</span></div>
-          <form className="move-form" onSubmit={e => {
-            e.preventDefault();
-            const move = state.view?.legalMoves.find(m => m.uci === moveText.trim() || m.san === moveText.trim());
-            if (!move) { setMoveError("Choose a legal SAN or UCI move from this position."); return; }
-            setMoveError(""); setMoveText(""); void state.playMove(move.uci);
-          }}>
-            <label htmlFor="move-input">Play SAN or UCI</label><div className="button-row"><input id="move-input" aria-invalid={!!moveError} aria-describedby={moveError ? "move-error" : undefined} disabled={!!preview || state.loading} value={moveText} onChange={e => setMoveText(e.target.value)} placeholder="e4 or e2e4" autoComplete="off" /><button disabled={state.loading || !view || !!preview} className="primary">Play</button></div>
-          </form>
-          {moveError && <p id="move-error" role="alert" className="error">{moveError}</p>}
-          {state.history.length ? <ol ref={moveScroll} tabIndex={0} className="move-history" aria-label="Move history by ply">{state.history.map((move, index) => <li key={index}><button className={state.cursor === index + 1 ? "current" : ""} aria-current={state.cursor === index + 1 ? "step" : undefined} onClick={() => void state.goTo(index + 1)} disabled={state.loading}><span>Ply {index + 1}</span> {move.san}</button></li>)}</ol> : <p className="empty-state">Your moves will appear here.</p>}
-          <div className="material"><span>Material</span><span>White <strong>{view?.material.white ?? "—"}</strong></span><span>Black <strong>{view?.material.black ?? "—"}</strong></span></div>
-        </section>
-        <p className="local-note">Positions stay on this machine. Engine lines are computed locally.</p>
+      <aside className="analyze-side">
+        <div className="button-row analyze-tabs" role="tablist" aria-label="Analysis panels">
+          {ANALYZE_TABS.map(([name, label], index) => <button key={name} id={`analyze-${name}-tab`} role="tab" aria-selected={sideTab === name} aria-controls={`analyze-${name}`} tabIndex={sideTab === name ? 0 : -1} onClick={() => setSideTab(name)} onKeyDown={event => {
+            const keys: Record<string, number> = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: ANALYZE_TABS.length - 1 };
+            if (!(event.key in keys)) return;
+            event.preventDefault(); const next = ANALYZE_TABS[(keys[event.key]! + ANALYZE_TABS.length) % ANALYZE_TABS.length]![0];
+            setSideTab(next); document.getElementById(`analyze-${next}-tab`)?.focus();
+          }}>{label}</button>)}
+          <a className="button analyze-guess" href={`#/socratic?fen=${encodeURIComponent(state.view?.fen ?? state.initialFen)}`}>Guess from this position</a>
+        </div>
+        <div id="analyze-moves" role="tabpanel" aria-labelledby="analyze-moves-tab" className="analyze-panel analyze-main" hidden={sideTab !== "moves"}>
+          <section className="panel" aria-label="Engine analysis">
+            <div className="panel-heading"><h2>Engine lines</h2><span className="count" aria-live="polite">Depth {state.analysis.depth}{state.analysis.status === "loading" ? " · searching" : ""}</span></div>
+            <PvLines lines={state.analysis.lines} loading={state.analysis.status === "loading"} disabled={state.loading} onHover={state.setHover}
+              onPreview={line => void state.enterPreview(line)} onPlay={uci => void state.playMove(uci)} />
+            {state.analysis.terminal && <p role="status">{state.analysis.terminal === "checkmate" ? "Checkmate" : "Stalemate"} · no engine search needed.</p>}
+            {state.analysis.error && <p className="error" role="alert">{state.analysis.error} <button onClick={state.startAnalysis}>Retry analysis</button></p>}
+            <div className="analysis-footer"><span>{state.analysis.nps ? `${state.analysis.nps.toLocaleString()} nodes/s` : "Evaluations for White"}</span><button className="small" aria-keyshortcuts="E" onClick={() => { if (!state.analysisEnabled) state.setAnalysisEnabled(true); else if (state.analysis.status === "loading") state.setAnalysisEnabled(false); else state.startAnalysis(); }}>{!state.analysisEnabled ? "Enable analysis" : state.analysis.status === "loading" ? "Stop analysis" : "Analyze"}</button></div>
+          </section>
+          <section className="panel analyze-moves" aria-label="Moves">
+            <div className="panel-heading"><div><span className="eyebrow">On the board</span><h2>Moves</h2></div><span className="count">{state.view?.legalMoves.length ?? 0} legal</span></div>
+            <form className="move-form" onSubmit={e => {
+              e.preventDefault();
+              const move = state.view?.legalMoves.find(m => m.uci === moveText.trim() || m.san === moveText.trim());
+              if (!move) { setMoveError("Choose a legal SAN or UCI move from this position."); return; }
+              setMoveError(""); setMoveText(""); void state.playMove(move.uci);
+            }}>
+              <label htmlFor="move-input">Play SAN or UCI</label><div className="button-row"><input id="move-input" aria-invalid={!!moveError} aria-describedby={moveError ? "move-error" : undefined} disabled={!!preview || state.loading} value={moveText} onChange={e => setMoveText(e.target.value)} placeholder="e4 or e2e4" autoComplete="off" /><button disabled={state.loading || !view || !!preview} className="primary">Play</button></div>
+            </form>
+            {moveError && <p id="move-error" role="alert" className="error">{moveError}</p>}
+            {state.history.length ? <ol ref={moveScroll} tabIndex={0} className="move-history" aria-label="Move history by ply">{state.history.map((move, index) => <li key={index}><button className={state.cursor === index + 1 ? "current" : ""} aria-current={state.cursor === index + 1 ? "step" : undefined} onClick={() => void state.goTo(index + 1)} disabled={state.loading}><span>Ply {index + 1}</span> {move.san}</button></li>)}</ol> : <p className="empty-state">Your moves will appear here.</p>}
+            <div className="material"><span>Material</span><span>White <strong>{view?.material.white ?? "—"}</strong></span><span>Black <strong>{view?.material.black ?? "—"}</strong></span></div>
+          </section>
+        </div>
+        <div id="analyze-explain" role="tabpanel" aria-labelledby="analyze-explain-tab" className="analyze-panel analyze-scroll" hidden={sideTab !== "explain"}>
+          <NarrationPanel played={state.cursor > 0 ? { fen: state.cursor === 1 ? state.initialFen : state.history[state.cursor - 2]!.fen, move: state.history[state.cursor - 1]!.uci } : undefined}
+            fen={state.view?.fen} disabled={state.loading || !!preview} onHighlight={setHighlight} />
+          <ThreatToggle enabled={threats} toggle={() => setThreats(value => !value)} {...threat} />
+          <EvidenceDrawer state={state.evidence} disabled={!state.view || state.loading || !!preview} onOpen={() => void state.showEvidence()} onClose={state.closeEvidence} />
+        </div>
+        <div id="analyze-tools" role="tabpanel" aria-labelledby="analyze-tools-tab" className="analyze-panel analyze-scroll" hidden={sideTab !== "tools"}>
+          <FenInput />
+          <HumanVsEngine maia={state.health?.maia} fen={state.view?.fen} lines={state.analysis.lines} disabled={state.loading || !!preview} paused={!state.analysisEnabled} />
+          <p className="local-note">Positions stay on this machine. Engine lines are computed locally.</p>
+        </div>
       </aside>
     </div>
   </main>;
