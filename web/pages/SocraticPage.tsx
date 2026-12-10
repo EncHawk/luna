@@ -7,6 +7,7 @@ import { NarrationPanel } from "../components/NarrationPanel";
 import { PvLines } from "../components/PvLines";
 import { SocraticPanel } from "../components/SocraticPanel";
 import { Board } from "../components/board/Board";
+import { ExplainBadge, explainFromBadge, revealBadge } from "../components/board/ExplainBadge";
 import { useShortcuts } from "../hooks/shortcuts";
 import { useBoardOrientation } from "../state/orientation";
 import { useSocraticStore } from "../state/socratic";
@@ -37,6 +38,8 @@ export function SocraticPage({ query = "" }: { query?: string }) {
   };
   const strip = (color: "w" | "b") => <PlayerStrip color={color} name={view && color === turn ? `You · ${color === "w" ? "White" : "Black"}` : color === "w" ? "White" : "Black"} toMove={!!view && view.turn === color}
     detail={view && color === turn ? revealed ? `${state.result!.score}/100 · ${state.result!.accepted ? "accepted" : "keep practising"}` : state.confirmed ? "Guess locked" : `Score cap ${state.hints.at(-1)?.scoreCap ?? 100}` : ""} />;
+  // After the reveal the badge sits on the best move's origin square, which is highlighted too.
+  const badge = revealBadge(revealed ? state.result!.bestMove : null, revealed);
   const shown = line ?? (revealed ? state.result!.lines[0] ?? null : null);
   const tabs: FrameTab[] = [
     ...(revealed && state.round ? [{ id: "explain", label: "Explanation", content: <NarrationPanel compact fen={view?.fen} disabled={false} onHighlight={setHighlight} socratic={{ handleId: state.round.handleId }} /> }] : []),
@@ -46,7 +49,8 @@ export function SocraticPage({ query = "" }: { query?: string }) {
     top={strip(orientation === "w" ? "b" : "w")} bottom={strip(orientation)}
     evalBar={<EvalBar score={revealed ? state.result!.lines[0]?.score ?? null : null} orientation={orientation} loading={false} />}
     board={view ? <Board key={state.round!.handleId} board={view.board} legalMoves={view.legalMoves} turn={turn} orientation={orientation}
-      highlights={highlight?.squares ?? hintSquares} interactive={state.status === "asking" && !state.busy && !state.confirmed} onMove={state.choose}
+      highlights={badge ? [...new Set([...(highlight?.squares ?? []), badge.square])] : highlight?.squares ?? hintSquares}
+      overlay={badge && <ExplainBadge spot={badge} orientation={orientation} onExplain={() => explainFromBadge(setOpenTab)} />} interactive={state.status === "asking" && !state.busy && !state.confirmed} onMove={state.choose}
       arrows={highlight?.arrows.map(arrow => ({ ...arrow, kind: "claim" as const })) ?? (revealed ? [{ from: (shown?.move ?? state.result!.bestMove).from, to: (shown?.move ?? state.result!.bestMove).to }] : ownMove ? [{ from: ownMove.from, to: ownMove.to }] : [])} /> : <div className="board-loading">Start a round to see your position.</div>}
     tools={<>
       <EngineHeader label="Evaluation for White" score={revealed ? state.result!.lines[0]?.score ?? null : null} depth={revealed ? state.result!.lines[0]?.depth ?? null : null} status={revealed ? "revealed" : "hidden until you confirm"} />

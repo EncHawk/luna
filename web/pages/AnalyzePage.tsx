@@ -11,6 +11,7 @@ import { NarrationPanel } from "../components/NarrationPanel";
 import { PvLines } from "../components/PvLines";
 import { ThreatToggle, useThreat } from "../components/ThreatToggle";
 import { Board } from "../components/board/Board";
+import { ExplainBadge, explainFromBadge, lastMoveBadge } from "../components/board/ExplainBadge";
 import { toggleBestMoveArrow, useShortcuts } from "../hooks/shortcuts";
 import { useBoardOrientation } from "../state/orientation";
 import { useReviewStore } from "../state/review";
@@ -61,6 +62,7 @@ export function AnalyzePage() {
   const engineToggle = () => { if (!state.analysisEnabled) state.setAnalysisEnabled(true); else if (state.analysis.status === "loading") state.setAnalysisEnabled(false); else state.startAnalysis(); };
   const strip = (color: "w" | "b") => <PlayerStrip color={color} name={color === "w" ? "White" : "Black"} toMove={view?.turn === color}
     detail={color === view?.turn ? status.replace(/^(White|Black) to move( · )?/, "") : ""} />;
+  const badge = lastMoveBadge(last, !!preview || state.loading);
   const rows = moveListModel(state.tree, state.line.slice(0, state.cursor), state.initialFen);
   const tabs: FrameTab[] = [
     { id: "explain", label: "Explanation", content: <NarrationPanel compact played={state.cursor > 0 ? { fen: state.cursor === 1 ? state.initialFen : state.history[state.cursor - 2]!.fen, move: state.history[state.cursor - 1]!.uci } : undefined} fen={state.view?.fen} disabled={state.loading || !!preview} onHighlight={setHighlight} /> },
@@ -95,6 +97,7 @@ export function AnalyzePage() {
       highlights={!preview ? highlight?.squares ?? [] : []}
       arrows={!preview ? [...(highlight?.arrows.map(arrow => ({ ...arrow, kind: "claim" as const })) ?? (state.hover ? [{ from: state.hover.move.from, to: state.hover.move.to }] : [])), ...(threats && threat.probe?.real && threat.probe.threatMove ? [{ from: threat.probe.threatMove.from, to: threat.probe.threatMove.to, kind: "threat" as const }] : [])] : []}
       bestMove={!preview && bestUci ? { from: bestUci.slice(0, 2) as Square, to: bestUci.slice(2, 4) as Square } : null}
+      overlay={badge && <ExplainBadge spot={badge} orientation={orientation} onExplain={() => explainFromBadge(setOpenTab)} />}
       interactive={!state.loading && !preview} onMove={uci => { setMoveError(""); void state.playMove(uci); }} /> : <div className="board-loading">Loading board…</div>}
     tools={<>
       <EngineHeader label="Evaluation for White" score={state.analysis.score} depth={state.analysisEnabled ? state.analysis.depth : null}

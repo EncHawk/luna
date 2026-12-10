@@ -8,6 +8,7 @@ import { MoveList } from "../components/MoveList";
 import { NarrationPanel } from "../components/NarrationPanel";
 import { PvLines } from "../components/PvLines";
 import { Board } from "../components/board/Board";
+import { ExplainBadge, explainFromBadge, lastMoveBadge } from "../components/board/ExplainBadge";
 import { useShortcuts } from "../hooks/shortcuts";
 import { useBoardOrientation } from "../state/orientation";
 import { useReviewStore } from "../state/review";
@@ -46,6 +47,8 @@ export function ReviewPage({ id }: { id: string }) {
   const running = review && ["queued", "running"].includes(review.status);
   const analysis = inSideLine ? undefined : selected?.afterAnalysis ?? (state.selectedPly === 0 ? review?.plies[0]?.analysis : undefined);
   const shown = hover ?? line;
+  // The explain badge follows the Explanation tab: only reviewed game moves, never while a PV preview or side-line move loads.
+  const badge = lastMoveBadge(selected ? last : null, review?.id !== id || explore.loading || !!line);
   const makeCards = async () => {
     setMakingCards(true); setCardMessage("");
     try { const result = await deckApi.fromReview(id); setCardMessage(`${result.created} cards created · ${result.skipped} already in your deck`); }
@@ -74,6 +77,7 @@ export function ReviewPage({ id }: { id: string }) {
     top={strip(orientation === "w" ? "b" : "w")} bottom={strip(orientation)}
     evalBar={<EvalBar score={analysis?.score ?? null} orientation={orientation} loading={false} />}
     board={view ? <Board board={view.board} orientation={orientation} turn={view.turn} legalMoves={view.legalMoves} highlights={inSideLine ? [] : highlight?.squares ?? []}
+      overlay={badge && <ExplainBadge spot={badge} orientation={orientation} onExplain={() => explainFromBadge(setOpenTab)} />}
       interactive={!!game && !explore.loading} onMove={uci => void playOnBoard(uci)} {...(last ? { lastMove: last } : {})}
       arrows={inSideLine ? [] : highlight?.arrows.map(arrow => ({ ...arrow, kind: "claim" as const })) ?? (shown ? [{ from: shown.move.from, to: shown.move.to }] : [])} /> : <div className="board-loading">Loading board…</div>}
     tools={<>
