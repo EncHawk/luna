@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Luna's own mark: a crescent moon over a board square. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#FF4C5FD5" android:pathData="M34,62h20v20h-20z" />
+    <path android:fillColor="#FFE4E6F0" android:pathData="M54,62h20v20h-20z" />
+    <path android:fillColor="#FFC9A227"
+        android:pathData="M58,26a20,20 0,1 0,16 32a16,16 0,1 1,-16 -32z" />
+</vector>

@@ -1,0 +1,310 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+package app.luna.chess.ui.common
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
+import app.luna.chess.core.model.Level
+import app.luna.chess.core.model.Line
+import app.luna.chess.core.model.Score
+import app.luna.chess.core.model.Side
+
+/**
+ * Board-first layout shared by Analyze, Review, Learn, Train and Play. Nothing here scrolls the page:
+ * the board fills the width (eval bar beside it), the move strip scrolls horizontally in one line, and
+ * the tools area takes the remaining height with its own internal scroll.
+ */
+@Composable
+fun BoardScreenLayout(
+    board: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    notice: (@Composable () -> Unit)? = null,
+    top: @Composable () -> Unit = {},
+    evalBar: (@Composable () -> Unit)? = null,
+    bottom: @Composable () -> Unit = {},
+    moveStrip: @Composable () -> Unit = {},
+    controls: @Composable () -> Unit = {},
+    tools: @Composable ColumnScope.() -> Unit = {},
+) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val evalWidth = if (evalBar != null) 14.dp else 0.dp
+        val boardSize = min(maxWidth - evalWidth, maxHeight * 0.6f)
+        Column(Modifier.fillMaxSize()) {
+            notice?.invoke()
+            top()
+            Row(Modifier.fillMaxWidth().height(boardSize), horizontalArrangement = Arrangement.Center) {
+                if (evalBar != null) Box(Modifier.width(evalWidth).fillMaxHeight()) { evalBar() }
+                Box(Modifier.size(boardSize)) { board() }
+            }
+            bottom()
+            moveStrip()
+            controls()
+            Column(Modifier.weight(1f).fillMaxWidth(), content = tools)
+        }
+    }
+}
+
+@Composable
+fun PlayerStrip(side: Side, name: String, detail: String = "", toMove: Boolean = false, trailing: @Composable () -> Unit = {}) {
+    Row(
+        Modifier.fillMaxWidth().height(28.dp).padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(10.dp).clip(CircleShape)
+                .background(if (side == Side.WHITE) Color(0xFFF2F0EA) else Color(0xFF2B2B33))
+                .then(if (toMove) Modifier.background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f)) else Modifier),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(name, style = MaterialTheme.typography.labelLarge, fontWeight = if (toMove) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+        Spacer(Modifier.width(8.dp))
+        Text(
+            detail, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+        )
+        trailing()
+    }
+}
+
+/** One item in the horizontal move strip. [number] is "12." before White moves or "12…" for a first Black move. */
+data class StripMove(
+    val key: Int,
+    val number: String?,
+    val san: String,
+    val glyph: String = "",
+    val tone: Color? = null,
+    val selected: Boolean = false,
+    val hasAlternatives: Boolean = false,
+    val sideLine: Boolean = false,
+)
+
+@Composable
+fun MoveStrip(moves: List<StripMove>, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, empty: String = "Moves appear here.", leading: (@Composable () -> Unit)? = null) {
+    val state = rememberLazyListState()
+    val selectedIndex = moves.indexOfFirst { it.selected }
+    LaunchedEffect(selectedIndex, moves.size) { if (selectedIndex >= 0) state.animateScrollToItem((selectedIndex - 2).coerceAtLeast(0)) }
+    Row(
+        modifier.fillMaxWidth().height(40.dp).background(MaterialTheme.colorScheme.surfaceContainer),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        leading?.invoke()
+        if (moves.isEmpty()) {
+            Text(empty, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 12.dp))
+        }
+        LazyRow(state = state, contentPadding = PaddingValues(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            itemsIndexed(moves, key = { _, m -> m.key }) { _, m ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    m.number?.let {
+                        Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 6.dp, end = 2.dp))
+                    }
+                    Surface(
+                        onClick = { onSelect(m.key) },
+                        shape = RoundedCornerShape(6.dp),
+                        color = if (m.selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                        contentColor = if (m.selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                    ) {
+                        Text(
+                            m.san + m.glyph + if (m.hasAlternatives) " ⌥" else "",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (m.sideLine) FontWeight.Normal else FontWeight.SemiBold,
+                            color = if (m.selected) MaterialTheme.colorScheme.onPrimary else m.tone ?: MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+data class MenuAction(val label: String, val enabled: Boolean = true, val onClick: () -> Unit)
+
+/** ⏮ ◀ ▶ ⏭ · Flip · Explain · ⋮. Each arrow steps exactly one ply. */
+@Composable
+fun ControlBar(
+    modifier: Modifier = Modifier,
+    canPrev: Boolean = false,
+    canNext: Boolean = false,
+    onFirst: (() -> Unit)? = null,
+    onPrev: (() -> Unit)? = null,
+    onNext: (() -> Unit)? = null,
+    onLast: (() -> Unit)? = null,
+    onFlip: () -> Unit,
+    onExplain: (() -> Unit)? = null,
+    menu: List<MenuAction> = emptyList(),
+    extra: @Composable () -> Unit = {},
+) {
+    var open by remember { mutableStateOf(false) }
+    Row(modifier.fillMaxWidth().height(44.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (onPrev != null) {
+            TextButton(onClick = { onFirst?.invoke() }, enabled = canPrev, modifier = Modifier.semantics { contentDescription = "First move" }) { Text("⏮") }
+            IconButton(onClick = onPrev, enabled = canPrev) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous move") }
+            IconButton(onClick = { onNext?.invoke() }, enabled = canNext) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Next move") }
+            TextButton(onClick = { onLast?.invoke() }, enabled = canNext, modifier = Modifier.semantics { contentDescription = "Last move" }) { Text("⏭") }
+        }
+        extra()
+        Spacer(Modifier.weight(1f))
+        TextButton(onClick = onFlip, modifier = Modifier.semantics { contentDescription = "Flip board" }) { Text("⇅ Flip") }
+        if (onExplain != null) IconButton(onClick = onExplain) { Icon(Icons.Filled.Info, "Explain") }
+        if (menu.isNotEmpty()) Box {
+            IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, "More actions") }
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                menu.forEach { a ->
+                    DropdownMenuItem(text = { Text(a.label) }, enabled = a.enabled, onClick = { open = false; a.onClick() })
+                }
+            }
+        }
+    }
+}
+
+data class ToolSection(val id: String, val label: String, val content: @Composable ColumnScope.() -> Unit)
+
+/** Collapsible tools area: a chip row where at most one section is open; tapping the open chip closes it. */
+@Composable
+fun ColumnScope.ToolSections(sections: List<ToolSection>, openId: String?, onToggle: (String) -> Unit, header: (@Composable () -> Unit)? = null) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        sections.forEach { s -> FilterChip(selected = s.id == openId, onClick = { onToggle(s.id) }, label = { Text(s.label) }) }
+    }
+    header?.invoke()
+    val open = sections.firstOrNull { it.id == openId }
+    Column(
+        Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (open == null) Text("Choose a section above.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        else open.content(this)
+    }
+}
+
+@Composable
+fun EngineHeader(score: Score?, depth: Int?, status: String, engineName: String = "Stockfish", enabled: Boolean? = null, onToggle: () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (enabled != null) Switch(checked = enabled, onCheckedChange = { onToggle() }, modifier = Modifier.semantics { contentDescription = "Engine analysis" })
+        Spacer(Modifier.width(8.dp))
+        Text(score?.label ?: "—", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.width(10.dp))
+        Column {
+            Text(engineName, style = MaterialTheme.typography.labelMedium)
+            Text(if (depth == null) status else "Depth $depth${if (status.isNotEmpty()) " · $status" else ""}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** One row per principal variation; tap plays (Analyze) or previews (elsewhere); long-press previews. */
+@Composable
+fun PvLines(lines: List<Line>, loading: Boolean, onTap: (Line) -> Unit, modifier: Modifier = Modifier, selectedRank: Int? = null, max: Int = 3) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (loading && lines.isEmpty()) repeat(max) { Text("Analyzing line ${it + 1}…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        lines.take(max).forEach { line ->
+            Surface(
+                onClick = { onTap(line) },
+                shape = RoundedCornerShape(6.dp),
+                color = if (line.rank == selectedRank) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+            ) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Surface(shape = RoundedCornerShape(4.dp), color = if ((line.score.winPct) >= 50) Color(0xFFF2F0EA) else Color(0xFF2B2B33)) {
+                        Text(line.score.label, style = MaterialTheme.typography.labelMedium, color = if (line.score.winPct >= 50) Color(0xFF2B2B33) else Color(0xFFF2F0EA), modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp))
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text(line.pvSan.firstOrNull() ?: line.move.san, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.width(6.dp))
+                    Text(line.pvSan.drop(1).take(10).joinToString(" "), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
+
+/** A row of chips for picking one option. */
+@Composable
+fun <T> ChoiceChips(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        options.forEach { o -> FilterChip(selected = o == selected, enabled = enabled, onClick = { onSelect(o) }, label = { Text(label(o)) }) }
+    }
+}
+
+@Composable
+fun LevelChips(level: Level, onLevel: (Level) -> Unit, enabled: Boolean = true) =
+    ChoiceChips(Level.entries, level, { it.label }, onLevel, enabled = enabled)
+
+@Composable
+fun SectionTitle(text: String) = Text(text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+
+@Composable
+fun Muted(text: String) = Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+@Composable
+fun ErrorText(text: String) = Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+
+@Composable
+fun NoticeBanner(text: String) {
+    Surface(color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
+        Text(text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+    }
+}
+
+@Composable
+fun ScrollPage(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        content = content,
+    )
+}
