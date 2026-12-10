@@ -4,6 +4,7 @@ import { settingsSchema } from "../../shared/schemas";
 import type { Settings } from "../../shared/types";
 import { shortcutFor } from "../../web/hooks/shortcuts";
 import { boardOrientation, useSettingsStore } from "../../web/state/settings";
+import { applyFlip, baseOrientation, useFlipStore } from "../../web/state/orientation";
 import { settingsApi } from "../../web/api/settings";
 import { SettingsPanel } from "../../web/components/SettingsPanel";
 import { Board } from "../../web/components/board/Board";
@@ -21,8 +22,16 @@ test("shortcuts respect typing, modal focus, browser modifiers and unknown keys"
   for (const modifier of ["ctrlKey", "metaKey", "altKey"]) expect(shortcutFor(key("f", { [modifier]: true }), false, false)).toBeUndefined();
   expect(shortcutFor(key("Enter"), false, false)).toBeUndefined();
 });
-test("orientation follows turn in auto mode and manual flipping works for every preference", () => {
-  for (const turn of ["w", "b"] as const) { expect(boardOrientation("auto", turn)).toBe(turn); expect(boardOrientation("auto", turn, true)).not.toBe(turn); expect(boardOrientation("w", turn)).toBe("w"); expect(boardOrientation("b", turn)).toBe("b"); }
+test("orientation is decided once per context, never by the move, and saved 'auto' migrates to White", () => {
+  expect(boardOrientation("w")).toBe("w"); expect(boardOrientation("b")).toBe("b"); expect(boardOrientation("w", true)).toBe("b");
+  for (const turn of ["w", "b"] as const) {
+    expect(baseOrientation("analyze", { preference: "w", turn })).toBe("w");
+    expect(baseOrientation("review", { side: "b", turn })).toBe("b"); expect(baseOrientation("review", { turn })).toBe("w");
+    expect(baseOrientation("quiz", { turn })).toBe(turn);
+  }
+  expect(applyFlip("w", true)).toBe("b"); expect(applyFlip("b", false)).toBe("b");
+  expect(settingsSchema.parse({}).orientation).toBe("w"); expect(settingsSchema.parse({ orientation: "auto" }).orientation).toBe("w");
+  useFlipStore.getState().flip("review"); expect(useFlipStore.getState().flipped).toMatchObject({ review: true, analyze: false, quiz: false }); useFlipStore.getState().flip("review");
 });
 test("settings API uses PUT and validates responses; a failed save preserves the confirmed state", async () => {
   const fetcher = spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ ...defaults, theme: "dark" }))); mocks.push(fetcher);

@@ -12,7 +12,10 @@ export class SettingsService {
   private queue: Promise<unknown> = Promise.resolve();
   apply: (next: Settings, previous: Settings) => Promise<void> = async () => {};
   constructor(private readonly db: Database | null, private readonly config: Config) {
-    this.current = settingsSchema.parse({ depth: Math.max(8, config.DEFAULT_DEPTH), multipv: config.DEFAULT_MULTIPV, narratorMode: config.NARRATOR_MODE, ...(db ? settingsRepository(db).read() : {}) });
+    const stored = db ? settingsRepository(db).read() : {};
+    this.current = settingsSchema.parse({ depth: Math.max(8, config.DEFAULT_DEPTH), multipv: config.DEFAULT_MULTIPV, narratorMode: config.NARRATOR_MODE, ...stored });
+    // Orientation no longer follows the side to move: persist the migrated White default once.
+    if (db && (stored.orientation as string | undefined) === "auto") settingsRepository(db).save({ orientation: this.current.orientation });
   }
   get(): Settings { return { ...this.current }; }
   modelPath(settings = this.current) { return settings.narratorModelFile ? resolve(dirname(this.config.NARRATOR_MODEL_PATH), settings.narratorModelFile) : this.config.NARRATOR_MODEL_PATH; }

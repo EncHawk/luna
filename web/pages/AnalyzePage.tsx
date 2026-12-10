@@ -1,2 +1,112 @@
-// Layout stub; implemented in a later milestone (see SPEC.md).
-export {};
+import { useEffect, useState } from "react";
+import type { Claim } from "../../shared/types";
+import { EvalBar } from "../components/EvalBar";
+import { EvidenceDrawer } from "../components/EvidenceDrawer";
+import { FenInput } from "../components/FenInput";
+import { BoardFrame, cellsFrom, ControlBar, EngineHeader, MoveTable, formatMoves, PlayerStrip, type FrameTab } from "../components/frame/BoardFrame";
+import { HumanVsEngine } from "../components/HumanVsEngine";
+import { NarrationPanel } from "../components/NarrationPanel";
+import { PvLines } from "../components/PvLines";
+import { ThreatToggle, useThreat } from "../components/ThreatToggle";
+import { Board } from "../components/board/Board";
+import { useShortcuts } from "../hooks/shortcuts";
+import { useBoardOrientation } from "../state/orientation";
+import { useReviewStore } from "../state/review";
+import { useSettingsStore } from "../state/settings";
+import { useStore } from "../state/store";
+
+export function AnalyzePage() {
+  const state = useStore(), settings = useSettingsStore(s => s.settings);
+  const [threats, setThreats] = useState(settings.showThreats);
+  useEffect(() => setThreats(settings.showThreats), [settings.showThreats]);
+  const [highlight, setHighlight] = useState<Claim | null>(null);
+  const [moveText, setMoveText] = useState(""), [moveError, setMoveError] = useState("");
+  const [openTab, setOpenTab] = useState<string | null>(null);
+  const view = state.preview?.view ?? state.view, preview = state.preview;
+  const { orientation, flip } = useBoardOrientation("analyze", { preference: settings.orientation });
+  useEffect(() => { useStore.setState({ orientation }); }, [orientation]);
+  useEffect(() => {
+    void useStore.getState().reset(); void useStore.getState().refreshHealth();
+    return () => useStore.getState().closeEvidence();
+  }, []);
+  useEffect(() => {
+    if (state.analysisEnabled) useStore.getState().startAnalysis();
+    return () => useStore.getState().stopAnalysis();
+  }, [state.view, state.analysisEnabled, settings.depth, settings.multipv]);
+  // "/" focuses the FEN field and "X" explains: both live in underboard tabs, so open those first.
+  const [focusFen, setFocusFen] = useState(false);
+  useEffect(() => { const reveal = () => { setOpenTab("fen"); setFocusFen(true); }; window.addEventListener("talking-stockfish:focus-fen", reveal); return () => window.removeEventListener("talking-stockfish:focus-fen", reveal); }, []);
+  useEffect(() => { if (focusFen && openTab === "fen") { setFocusFen(false); document.getElementById("fen-input")?.focus(); } }, [focusFen, openTab]);
+  const threat = useThreat(state.view?.fen, threats && !preview);
+  const go = (cursor: number) => void useStore.getState().goTo(cursor);
+  useShortcuts({
+    previous: () => { const s = useStore.getState(); if (s.preview) void s.stepPreview(-1); else void s.step(-1); },
+    next: () => { const s = useStore.getState(); if (s.preview) void s.stepPreview(1); else void s.step(1); },
+    start: () => { const s = useStore.getState(); if (s.preview) void s.enterPreview(s.preview.line, 0); else go(0); },
+    end: () => { const s = useStore.getState(); if (s.preview) void s.enterPreview(s.preview.line, s.preview.line.pvUci.length); else go(s.history.length); },
+    engine: () => useStore.getState().setAnalysisEnabled(!useStore.getState().analysisEnabled),
+    threat: () => setThreats(value => !value),
+    flip,
+    explain: () => { setOpenTab("explain"); document.querySelector<HTMLButtonElement>("#under-explain [data-explain-action]")?.click(); },
+    escape: () => { const s = useStore.getState(); s.exitPreview(); s.stopAnalysis(); s.closeEvidence(); setThreats(false); },
+  });
+  const status = !view ? "Loading position…" : view.status.checkmate ? "Checkmate" : view.status.stalemate ? "Stalemate" : view.status.insufficientMaterial ? "Insufficient material" : `${view.turn === "w" ? "White" : "Black"} to move${view.status.check ? " · Check" : ""}`;
+  const last = preview ? preview.view?.lastMove : state.history[state.cursor - 1];
+  const engineToggle = () => { if (!state.analysisEnabled) state.setAnalysisEnabled(true); else if (state.analysis.status === "loading") state.setAnalysisEnabled(false); else state.startAnalysis(); };
+  const strip = (color: "w" | "b") => <PlayerStrip color={color} name={color === "w" ? "White" : "Black"} toMove={view?.turn === color}
+    detail={<>{color === view?.turn ? status.replace(/^(White|Black) to move( · )?/, "") : ""} Material {view?.material[color === "w" ? "white" : "black"] ?? "—"}</>} />;
+  const pgn = formatMoves(state.initialFen, state.history.map(m => m.san));
+  const tabs: FrameTab[] = [
+    { id: "explain", label: "Explanation", content: <NarrationPanel compact played={state.cursor > 0 ? { fen: state.cursor === 1 ? state.initialFen : state.history[state.cursor - 2]!.fen, move: state.history[state.cursor - 1]!.uci } : undefined} fen={state.view?.fen} disabled={state.loading || !!preview} onHighlight={setHighlight} /> },
+    { id: "evidence", label: "Evidence", content: <EvidenceDrawer state={state.evidence} disabled={!state.view || state.loading || !!preview} onOpen={() => void state.showEvidence()} onClose={state.closeEvidence} /> },
+    { id: "threat", label: "Threats", content: <ThreatToggle enabled={threats} toggle={() => setThreats(value => !value)} {...threat} /> },
+    { id: "human", label: "Human move", content: <HumanVsEngine maia={state.health?.maia} fen={state.view?.fen} lines={state.analysis.lines} disabled={state.loading || !!preview} paused={!state.analysisEnabled} /> },
+    { id: "fen", label: "FEN & PGN", content: <div className="under-columns"><FenInput /><section className="panel" aria-label="Moves as text"><h2>Moves</h2><p className="pgn-text">{pgn || "No moves yet."}</p><p className="muted">Positions stay on this machine. Engine lines are computed locally.</p></section></div> },
+  ];
+  return <BoardFrame page="analyze" title="Explore a position." label="Position" openTab={openTab} onOpenTab={setOpenTab} tabs={tabs}
+    notice={state.health && !state.health.ok && <div className="offline" role="status"><span className="status-dot" />Stockfish offline. The board and FEN import are ready to use.<details><summary>Engine details</summary><p>{state.health.engine.error ?? "Run bun run doctor to check local services."}</p></details></div>}
+    top={strip(orientation === "w" ? "b" : "w")} bottom={strip(orientation)}
+    evalBar={<EvalBar score={state.analysis.score} orientation={orientation} loading={state.analysis.status === "loading"} />}
+    board={view ? <Board board={view.board} orientation={orientation} legalMoves={view.legalMoves} turn={view.turn}
+      {...(last ? { lastMove: last } : {})}
+      {...(view.status.check ? { check: view.pieces.find(p => p.type === "k" && p.color === view.turn)!.sq } : {})}
+      highlights={!preview ? highlight?.squares ?? [] : []}
+      arrows={!preview ? [...(highlight?.arrows.map(arrow => ({ ...arrow, kind: "claim" as const })) ?? (state.hover ? [{ from: state.hover.move.from, to: state.hover.move.to }] : [])), ...(threats && threat.probe?.real && threat.probe.threatMove ? [{ from: threat.probe.threatMove.from, to: threat.probe.threatMove.to, kind: "threat" as const }] : [])] : []}
+      interactive={!state.loading && !preview} onMove={uci => { setMoveError(""); void state.playMove(uci); }} /> : <div className="board-loading">Loading board…</div>}
+    tools={<>
+      <EngineHeader label="Evaluation for White" score={state.analysis.score} depth={state.analysisEnabled ? state.analysis.depth : null}
+        status={!state.analysisEnabled ? "Engine off" : state.analysis.status === "loading" ? "searching" : state.analysis.nps ? `${Math.round(state.analysis.nps / 1000)}k nodes/s` : undefined}
+        toggle={{ enabled: state.analysisEnabled, onChange: () => state.setAnalysisEnabled(!state.analysisEnabled) }} />
+      <PvLines lines={state.analysis.lines} loading={state.analysis.status === "loading"} disabled={state.loading} onHover={state.setHover}
+        onPreview={line => void state.enterPreview(line)} onPlay={uci => void state.playMove(uci)} />
+      {state.analysis.terminal && <p role="status" className="tools-note">{state.analysis.terminal === "checkmate" ? "Checkmate" : "Stalemate"} · no engine search needed.</p>}
+      {state.analysis.error && <p className="error tools-note" role="alert">{state.analysis.error} <button onClick={state.startAnalysis}>Retry</button></p>}
+      {preview && <div className="preview-controls" role="region" aria-label="PV preview">
+        <span aria-live="polite">Preview · {preview.ply}/{preview.line.pvUci.length}{preview.loading ? " · Loading…" : ""}</span>
+        <button disabled={preview.ply === 0} onClick={() => void state.stepPreview(-1)} aria-label="Previous PV move">←</button><button disabled={preview.ply === preview.line.pvUci.length} onClick={() => void state.stepPreview(1)} aria-label="Next PV move">→</button><button onClick={state.exitPreview}>Exit (Esc)</button>
+        {preview.error && <p className="error" role="alert">{preview.error}</p>}
+      </div>}
+      <MoveTable label="Move history by ply" moves={cellsFrom(state.initialFen, state.history.map(m => m.san))} selectedPly={state.cursor} onSelect={go} empty="Your moves will appear here." startLabel="Start position" />
+      <form className="move-form" onSubmit={e => {
+        e.preventDefault();
+        const move = state.view?.legalMoves.find(m => m.uci === moveText.trim() || m.san === moveText.trim());
+        if (!move) { setMoveError("Choose a legal SAN or UCI move from this position."); return; }
+        setMoveError(""); setMoveText(""); void state.playMove(move.uci);
+      }}>
+        <label htmlFor="move-input">Play SAN or UCI</label><div className="button-row"><input id="move-input" aria-invalid={!!moveError} aria-describedby={moveError ? "move-error" : undefined} disabled={!!preview || state.loading} value={moveText} onChange={e => setMoveText(e.target.value)} placeholder="e4 or e2e4" autoComplete="off" /><button disabled={state.loading || !view || !!preview} className="primary">Play</button></div>
+      </form>
+      {moveError && <p id="move-error" role="alert" className="error tools-note">{moveError}</p>}
+      {view?.status.fiftyMove && <p className="notice tools-note">Fifty-move rule: the halfmove clock is at least 100.</p>}
+      {state.error && <div className="error tools-note" role="alert">{state.error} <button onClick={() => go(state.cursor)}>Retry position</button></div>}
+      <p className="sr-only" aria-live="polite">{last ? `${last.san} played. ${status}` : status}</p>
+    </>}
+    controls={<ControlBar onFlip={flip} nav={{ first: () => go(0), prev: () => void state.step(-1), next: () => void state.step(1), last: () => go(state.history.length), canPrev: !state.loading && state.cursor > 0, canNext: !state.loading && state.cursor < state.history.length }}
+      menu={<>
+        <button onClick={engineToggle}>{!state.analysisEnabled ? "Enable analysis" : state.analysis.status === "loading" ? "Stop analysis" : "Analyze again"}</button>
+        <button aria-pressed={threats} onClick={() => setThreats(value => !value)}>{threats ? "Hide" : "Show"} threat arrow</button>
+        <a href={`#/socratic?fen=${encodeURIComponent(state.view?.fen ?? state.initialFen)}`}>Guess from this position</a>
+        <button onClick={() => { setOpenTab("fen"); setFocusFen(true); }}>Load FEN…</button>
+        <button onClick={() => useReviewStore.getState().openImport()}>Import game…</button>
+        <button disabled={state.loading} onClick={() => void state.reset()}>Reset board</button>
+      </>} />} />;
+}

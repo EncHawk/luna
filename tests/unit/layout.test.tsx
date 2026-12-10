@@ -4,6 +4,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { lessonPages, LessonText } from "../../web/components/LessonText";
 import { keepCurrentMoveVisible } from "../../web/hooks/currentMove";
 import { EvalBar } from "../../web/components/EvalBar";
+import { cellsFrom, formatMoves, MoveTable, UnderTabs } from "../../web/components/frame/BoardFrame";
+import { START_FEN } from "../../shared/constants";
 const css = readFileSync(new URL("../../web/styles/layout.css", import.meta.url), "utf8");
 test("viewport, board and explicit scroll-container contracts", () => {
   expect(css).toMatch(/html, body\s*\{[^}]*overflow: hidden/);
@@ -17,20 +19,40 @@ test("viewport, board and explicit scroll-container contracts", () => {
   expect(css).toMatch(/\.review-page \.review-moves\s*\{[^}]*flex: 1[^}]*max-height: none/);
   expect(css).toMatch(/\.workspace \.panel\.narration-compact\s*\{[^}]*height: 240px/);
   expect(css).toMatch(/\.settings-content\s*\{[^}]*overflow: auto/);
-  // Analyze: tabbed side column; only the move list, engine lines and the reading tabs scroll.
-  expect(css).toMatch(/\.analyze-page aside\.analyze-side\s*\{[^}]*display: flex[^}]*overflow: hidden/);
-  expect(css).toMatch(/\.analyze-main\s*\{[^}]*overflow: hidden/);
-  expect(css).toMatch(/\.analyze-main \.analyze-moves\s*\{[^}]*flex: 1 1 auto[^}]*min-height: 0/);
-  expect(css).toMatch(/\.analyze-moves \.move-history\s*\{[^}]*flex: 1 1 auto[^}]*min-height: 0[^}]*max-height: none/);
-  expect(css).toMatch(/\.analyze-scroll\s*\{[^}]*overflow: auto/);
 });
-test("Analyze composes engine lines and moves in one tab; reading and tools live in their own tabs", () => {
-  const app = readFileSync(new URL("../../web/App.tsx", import.meta.url), "utf8");
-  const main = app.indexOf('id="analyze-moves"'), explain = app.indexOf('id="analyze-explain"'), tools = app.indexOf('id="analyze-tools"');
-  expect(main).toBeGreaterThan(0); expect(explain).toBeGreaterThan(main); expect(tools).toBeGreaterThan(explain);
-  const section = (from: number, to: number) => app.slice(from, to);
-  expect(section(main, explain)).toContain('aria-label="Engine analysis"'); expect(section(main, explain)).toContain('className="move-history"');
-  expect(section(explain, tools)).toContain("<NarrationPanel"); expect(section(tools, app.indexOf("</aside>"))).toContain("<FenInput />");
+const frame = readFileSync(new URL("../../web/styles/frame.css", import.meta.url), "utf8");
+test("board frame: container-sized board, one flexible move list, fixed single-open underboard panel", () => {
+  expect(frame).toMatch(/\.frame-host\s*\{[^}]*min-height: 0[^}]*container-type: size/);
+  expect(frame).toMatch(/\.frame\s*\{[^}]*--board: max\(180px, min\(100cqw - var\(--tools-w\)[^;]*100cqh - var\(--tabbar\) - var\(--panel-h\)[^}]*height: 100cqh/);
+  expect(frame).toMatch(/--tools-w: clamp\(360px, 30cqw, 420px\)/);
+  expect(frame).toMatch(/\.frame\.tab-open\s*\{\s*--panel-h: clamp\(/);
+  expect(frame).toMatch(/\.frame-tools-body\s*\{[^}]*min-height: 0[^}]*overflow: hidden/);
+  expect(frame).toMatch(/\.move-table-scroll\s*\{[^}]*flex: 1 1 auto[^}]*min-height: 0[^}]*overflow: auto/);
+  expect(frame).toMatch(/\.under-tab-panel\s*\{[^}]*height: var\(--panel-h\)[^}]*overflow: auto/);
+  expect(frame).toMatch(/\.frame-menu-list\s*\{[^}]*position: absolute[^}]*bottom: calc\(100% \+ 6px\)/);
+});
+test("move table pairs White and Black per row and interrupts the row for a comment", () => {
+  const cells = cellsFrom(START_FEN, ["e4", "e5", "Nf3"]).map((cell, index) => index === 0 ? { ...cell, glyph: "?", comment: "Mistake. Best was d4." } : cell);
+  const html = renderToStaticMarkup(<MoveTable label="Moves" moves={cells} selectedPly={2} onSelect={() => {}} />);
+  expect(html).toContain("<th scope=\"row\">1</th>"); expect(html).toContain("e4?"); expect(html).toContain("Mistake. Best was d4.");
+  expect(html.indexOf("Mistake. Best was d4.")).toBeLessThan(html.indexOf(">e5<")); expect(html).toMatch(/aria-current="step"[^>]*>e5/);
+  const black = cellsFrom("4k3/8/8/8/8/8/8/4K3 b - - 0 12", ["Kd7", "Kd2"]);
+  expect(black[0]).toMatchObject({ color: "b", fullmove: 12 }); expect(black[1]).toMatchObject({ color: "w", fullmove: 13 });
+  expect(formatMoves("4k3/8/8/8/8/8/8/4K3 b - - 0 12", ["Kd7", "Kd2"])).toBe("12... Kd7 13. Kd2");
+});
+test("underboard tabs keep exactly one panel open and every panel mounted", () => {
+  const tabs = [{ id: "a", label: "A", content: <p>alpha</p> }, { id: "b", label: "B", content: <p>beta</p> }];
+  const html = renderToStaticMarkup(<UnderTabs tabs={tabs} open="b" onOpen={() => {}} />);
+  expect(html).toContain('id="under-a" role="region" aria-labelledby="under-a-tab" class="under-tab-panel" hidden=""');
+  expect(html).toMatch(/id="under-b" role="region" aria-labelledby="under-b-tab" class="under-tab-panel">/);
+  expect(html).toContain('aria-expanded="true" aria-controls="under-b"'); expect(html).toContain("alpha");
+});
+test("every board page uses the frame; quiz pages show engine lines only after the reveal", () => {
+  for (const page of ["AnalyzePage", "ReviewPage", "SocraticPage", "TrainPage"]) expect(readFileSync(new URL(`../../web/pages/${page}.tsx`, import.meta.url), "utf8")).toContain("<BoardFrame");
+  const socratic = readFileSync(new URL("../../web/pages/SocraticPage.tsx", import.meta.url), "utf8"), train = readFileSync(new URL("../../web/pages/TrainPage.tsx", import.meta.url), "utf8");
+  expect(socratic.match(/<PvLines/g)).toHaveLength(1); expect(socratic).toContain("{revealed && <PvLines");
+  expect(train.match(/<PvLines/g)).toHaveLength(1); expect(train).toContain("{result && <PvLines");
+  expect(train).toContain("if (!state.result || !view) return;");
 });
 test("lesson pages bound each explanation level and retain the complete text", () => {
   const text = Array.from({ length: 220 }, (_, i) => `word${i}`).join(" ");
