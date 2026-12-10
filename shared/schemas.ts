@@ -159,6 +159,7 @@ export const socraticStartSchema = z.discriminatedUnion("source", [
   z.object({ source: z.literal("card"), cardId: z.string().min(1).optional() }).strict(),
 ]);
 export const socraticHandleSchema = z.object({ handleId: z.uuid() }).strict();
+export const socraticHintRequestSchema = socraticHandleSchema.extend({ explanationLevel: reviewExplainRequestSchema.shape.level.optional() }).strict();
 export const socraticRoundSchema = z.object({ handleId: z.uuid(), position: positionViewSchema, hintsUsed: z.literal(0), scoreCap: z.literal(100) }).strict();
 export const hintClaimSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("theme"), theme: z.enum(["check", "fork", "hanging", "mate_threat"]), status: z.literal("verified") }).strict(),

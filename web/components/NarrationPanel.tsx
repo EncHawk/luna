@@ -1,31 +1,30 @@
 import { useSettingsStore } from "../state/settings";
 import { useEffect, useRef, useState } from "react";
-import type { Claim, Level, NarrationEvent, NarratorMode, QuestionType } from "../../shared/types";
+import type { Claim, NarrationEvent, NarratorMode, QuestionType } from "../../shared/types";
 import { readSse } from "../api/stream";
-import { LevelSelect } from "./LevelSelect";
-export function NarrationPanel({ fen, disabled, onHighlight, played, review, socratic }: { fen: string | undefined; disabled: boolean; onHighlight: (claim: Claim | null) => void; played?: { fen: string; move: string } | undefined; review?: { id: string; ply: number } | undefined; socratic?: { handleId: string } | undefined }) {
-  const settings = useSettingsStore(s => s.settings), defaultLevel = settings.defaultLevel;
-  const [level, setLevel] = useState<Level>(defaultLevel), [text, setText] = useState(""), [claims, setClaims] = useState<Claim[]>([]);
+import { SharedLevelSelect } from "./LevelSelect";
+export function NarrationPanel({ fen, disabled, onHighlight, played, review, socratic, human }: { fen: string | undefined; disabled: boolean; onHighlight: (claim: Claim | null) => void; played?: { fen: string; move: string } | undefined; review?: { id: string; ply: number } | undefined; socratic?: { handleId: string } | undefined; human?: { rating: number } | undefined }) {
+  const preferences = useSettingsStore(), settings = preferences.settings, level = settings.defaultLevel;
+  const [text, setText] = useState(""), [claims, setClaims] = useState<Claim[]>([]);
   const [status, setStatus] = useState(""), [mode, setMode] = useState<NarratorMode | null>(null), [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  useEffect(() => setLevel(defaultLevel), [defaultLevel]);
   const pending = useRef<AbortController | null>(null);
   const clientId = useRef(crypto.randomUUID());
   const lastRequest = useRef<QuestionType>("why_best");
   const stop = () => { pending.current?.abort(); pending.current = null; setStatus(""); onHighlight(null); };
-  useEffect(() => { stop(); setText(""); setClaims([]); setMode(null); setError(""); setNotice(""); return stop; }, [fen, level, disabled, review?.id, review?.ply, socratic?.handleId]);
+  useEffect(() => { stop(); setText(""); setClaims([]); setMode(null); setError(""); setNotice(""); return stop; }, [fen, level, disabled, review?.id, review?.ply, socratic?.handleId, human?.rating]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") stop(); };
     window.addEventListener("keydown", key); return () => window.removeEventListener("keydown", key);
   }, []);
   const start = async (type: QuestionType = "why_best") => {
-    if (!fen) return; stop();
+    if (!fen || disabled || !preferences.loaded || preferences.saving) return; stop();
     lastRequest.current = type;
     const controller = new AbortController(); pending.current = controller;
     setText(""); setClaims([]); setMode(null); setError(""); setNotice(""); setStatus("Building evidence…");
     try {
       const response = await fetch(socratic ? "/api/socratic/explain" : review ? `/api/reviews/${encodeURIComponent(review.id)}/explain` : "/api/explain", { method: "POST", headers: { "Content-Type": "application/json", "x-narration-client": clientId.current }, signal: controller.signal,
-        body: JSON.stringify(socratic ? { handleId: socratic.handleId, level } : review ? { ply: review.ply, level } : { depth: settings.depth, multipv: settings.multipv, fen: type === "why_mistake" && played ? played.fen : fen, level, type, ...(type === "why_mistake" && played ? { move: played.move } : {}) }) });
+        body: JSON.stringify(socratic ? { handleId: socratic.handleId, level } : review ? { ply: review.ply, level } : { depth: settings.depth, multipv: settings.multipv, fen: type === "why_mistake" && played ? played.fen : fen, level, type: human ? "human_vs_engine" : type, ...(human ? { rating: human.rating } : {}), ...(type === "why_mistake" && played ? { move: played.move } : {}) }) });
       if (!response.ok) { const body = await response.json(); throw new Error(body.error?.message ?? "Explanation failed"); }
       let done = false;
       for await (const item of readSse(response)) {
@@ -45,14 +44,14 @@ export function NarrationPanel({ fen, disabled, onHighlight, played, review, soc
     } catch (e) { if (!controller.signal.aborted && pending.current === controller) setError(e instanceof Error ? e.message : "Explanation failed"); }
     finally { if (pending.current === controller) { pending.current = null; setStatus(""); } }
   };
-  useEffect(() => { if (socratic) void start(); }, [socratic?.handleId, level]);
-  return <section className="panel" aria-label="Position explanation">
-    <div className="panel-heading"><h2>Explanation</h2>{mode && <span className="count">{mode}</span>}</div>
-    <LevelSelect value={level} onChange={setLevel} />
+  useEffect(() => { if (socratic) void start(); }, [socratic?.handleId, level, preferences.loaded, preferences.saving]);
+  return <section className="panel" aria-label={human ? "Human comparison explanation" : "Position explanation"}>
+    <div className="panel-heading"><h2>{human ? "Human explanation" : "Explanation"}</h2>{mode && <span className="count">{mode}</span>}</div>
+    <SharedLevelSelect />
     <div className="button-row">
-      <button data-explain-action aria-keyshortcuts="X" disabled={!fen || disabled} onClick={() => void start()}>{socratic ? "Explain reveal" : review ? "Explain this move" : "Explain this position"}</button>
-      {!review && !socratic && <button disabled={!fen || disabled} onClick={() => void start("threat")}>What is threatened?</button>}
-      {!review && !socratic && played && <button disabled={disabled} onClick={() => void start("why_mistake")}>Why was my move bad?</button>}
+      <button data-explain-action={human ? undefined : ""} aria-keyshortcuts={human ? undefined : "X"} disabled={!fen || disabled || !preferences.loaded || preferences.saving} onClick={() => void start()}>{human ? "Explain human comparison" : socratic ? "Explain reveal" : review ? "Explain this move" : "Explain this position"}</button>
+      {!human && !review && !socratic && <button disabled={!fen || disabled || !preferences.loaded || preferences.saving} onClick={() => void start("threat")}>What is threatened?</button>}
+      {!human && !review && !socratic && played && <button disabled={disabled || !preferences.loaded || preferences.saving} onClick={() => void start("why_mistake")}>Why was my move bad?</button>}
       {status && <button onClick={stop}>Stop explanation</button>}
     </div>
     {status && <p role="status">{status}</p>}

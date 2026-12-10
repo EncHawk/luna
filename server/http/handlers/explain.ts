@@ -1,7 +1,8 @@
 import type { Maia } from "../../engine/maia";
 import { AppError } from "../../../shared/errors";
+import { z } from "zod";
 import { explainRequestSchema } from "../../../shared/schemas";
-import type { EvidencePacket, ExplainRequest } from "../../../shared/types";
+import type { EvidencePacket, ExplainRequest, Level } from "../../../shared/types";
 import { Position } from "../../chess/position";
 import type { Analyzer } from "../../engine/analyze";
 import type { Narrator } from "../../narrator/explain";
@@ -14,8 +15,8 @@ export function cancelNarrations(narrator: Narrator) {
   for (const controller of activeClients.get(narrator)?.values() ?? []) controller.abort(new AppError("aborted", "Narrator settings changed"));
 }
 
-export async function explain(req: Request, analyzer: Analyzer, narrator: Narrator, maia?: Maia, defaults?: { depth: number; multipv: number; humanRating?: number }) {
-  const input = await readJson(req, explainRequestSchema) as ExplainRequest;
+export async function explain(req: Request, analyzer: Analyzer, narrator: Narrator, maia?: Maia, defaults?: { depth: number; multipv: number; humanRating?: number; defaultLevel?: Level }) {
+  const input = await readJson(req, z.preprocess(value => value && typeof value === "object" && !Array.isArray(value) ? { level: defaults?.defaultLevel ?? "intermediate", ...value } : value, explainRequestSchema)) as ExplainRequest;
   const position = Position.fromStrictFen(input.fen);
   if (input.move) position.play(input.move);
   for (const move of input.moves ?? []) position.play(move);

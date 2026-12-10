@@ -26,9 +26,9 @@ export function createRoutes(config: Config, engine: EnginePool, db: Database | 
   return {
     "/api/settings": route("GET, PUT", req => settings(req, preferences)),
     "/api/settings/models": route("GET", async () => Response.json(await preferences.models())),
-    ...gameRoutes(db, reviewJobs, route, narrator, () => preferences.get().reviewDepth),
+    ...gameRoutes(db, reviewJobs, route, narrator, () => preferences.get().reviewDepth, () => preferences.get().defaultLevel),
     ...deckRoutes(db, reviewJobs, analyzer, route),
-    ...socraticRoutes(db, reviewJobs, analyzer, narrator, route),
+    ...socraticRoutes(db, reviewJobs, analyzer, narrator, route, () => preferences.get().defaultLevel),
     "/api/explain": route("POST", req => { if (!narrator) throw new Error("Narrator unavailable"); return explain(req, analyzer, narrator, maia, preferences.get()); }),
     "/api/health": route("GET", () => health(config, engine, db, startupError, narrator?.runtime, maia)),
     "/api/humanlike": route("GET", req => humanlike(req, maia, preferences.get().humanRating)),

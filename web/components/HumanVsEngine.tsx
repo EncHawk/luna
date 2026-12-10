@@ -1,3 +1,4 @@
+import { NarrationPanel } from "./NarrationPanel";
 import { useEffect } from "react";
 import type { Health, HumanLike, Line } from "../../shared/types";
 import { useSettingsStore } from "../state/settings";
@@ -29,7 +30,7 @@ export function HumanVsEngine({ maia, fen, lines, disabled, paused = false }: { 
   }, [maia?.available, fen, rating, disabled, paused]);
   if (!maia?.available) return null;
   const current = state.fen === fen && state.data?.rating === rating ? state.data : null;
-  return <section className="panel" aria-label="Human versus engine">
+  return <><section className="panel" aria-label="Human versus engine">
     <div className="panel-heading"><h2>Human versus engine</h2><span className="count">Maia</span></div>
     <label htmlFor="human-rating">Human rating</label><select id="human-rating" value={rating} disabled={!fen || disabled || preferences.saving} onChange={e => void preferences.save({ humanRating: Number(e.target.value) })}>{maia.ratings.map(value => <option key={value} value={value}>{value}</option>)}</select>
     {rating !== preferred && <p role="status">Saved rating {preferred} is not installed; showing {rating}. Choose a rating to save a new default.</p>}
@@ -39,5 +40,5 @@ export function HumanVsEngine({ maia, fen, lines, disabled, paused = false }: { 
     {current && <HumanComparison data={current} best={lines[0]} />}
     {state.error && <p className="error" role="alert">{state.error} <button disabled={!fen || disabled || paused || !rating} onClick={() => { if (fen && rating) void state.load(fen, rating); }}>Retry comparison</button></p>}
     {disabled && <p className="muted">Return to the main position to compare moves.</p>}
-  </section>;
+  </section>{current && rating && <NarrationPanel fen={fen} disabled={disabled || paused} human={{ rating }} onHighlight={() => {}} />}</>;
 }

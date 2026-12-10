@@ -98,7 +98,10 @@ test("unsupported fake-model drafts are never emitted as review prose", async ()
 });
 test("review explanation validates ply, level, unknown fields, client id and missing stored analyses", async () => {
   const app = await launch("template"), route = `/api/reviews/${app.reviewId}/explain`;
-  for (const body of [{ ply: 0, level: "beginner" }, { ply: 1.5, level: "beginner" }, { ply: 1, level: "expert" }, { ply: 1 }, { ply: 1, level: "beginner", fen: "override" }]) expect((await app.post(route, body)).status).toBe(400);
+  for (const body of [{ ply: 0, level: "beginner" }, { ply: 1.5, level: "beginner" }, { ply: 1, level: "expert" }, { ply: 1, level: "beginner", fen: "override" }]) expect((await app.post(route, body)).status).toBe(400);
+  const narration = spyOn(app.narrator, "explain"); cleanup.push(() => narration.mockRestore());
+  await collect(await app.post(route, { ply: 1 }));
+  expect(narration.mock.calls[0]![1].level).toBe("intermediate");
   expect((await app.post(route, { ply: 99, level: "beginner" })).status).toBe(404);
   expect((await app.post("/api/reviews/missing/explain", { ply: 1, level: "beginner" })).status).toBe(404);
   expect((await app.post(route, { ply: 1, level: "beginner" }, "bad client")).status).toBe(400);

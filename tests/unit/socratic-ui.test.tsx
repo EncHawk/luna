@@ -6,9 +6,11 @@ import { Position } from "../../server/chess/position";
 import { SocraticPanel } from "../../web/components/SocraticPanel";
 import { NarrationPanel } from "../../web/components/NarrationPanel";
 import { useSocraticStore } from "../../web/state/socratic";
+import { useSettingsStore } from "../../web/state/settings";
 import { socraticApi } from "../../web/api/socratic";
+const settingsState = useSettingsStore.getState();
 const mocks: { mockRestore(): void }[] = [];
-afterEach(() => { useSocraticStore.getState().stop(); for (const m of mocks.splice(0)) m.mockRestore(); });
+afterEach(() => { useSettingsStore.setState(settingsState); useSocraticStore.getState().stop(); for (const m of mocks.splice(0)) m.mockRestore(); });
 const round: SocraticRound = { handleId: crypto.randomUUID(), position: Position.fromStrictFen(START_FEN).view(), hintsUsed: 0, scoreCap: 100 };
 const result: GuessResult = { rank: 1, loss: 0, classification: "best", accuracy: 100, score: 70, hintsUsed: 2, scoreCap: 70, accepted: true,
   move: round.position.legalMoves[0]!, bestMove: round.position.legalMoves[0]!, lines: [], explainRequest: { fen: START_FEN, type: "why_best", level: "beginner" } };
@@ -33,10 +35,14 @@ test("only legal choices can be confirmed and the first confirmation locks selec
 });
 test("hints advance from the server level and failed hints preserve the previous cap", async () => {
   await start(); const hint = spyOn(socraticApi, "hint"); mocks.push(hint);
+  useSettingsStore.setState({ loaded: false });
   hint.mockRejectedValueOnce(new Error("engine offline")); await useSocraticStore.getState().hint();
   expect(useSocraticStore.getState().hints).toHaveLength(0); expect(render()).toContain("Score cap 100");
+  expect(hint.mock.calls[0]![2]).toBeUndefined();
+  useSettingsStore.setState({ loaded: true, settings: { ...settingsState.settings, defaultLevel: "advanced" } });
   hint.mockResolvedValueOnce({ level: 2, text: "Consider the piece on a2.", highlight: ["a2"], scoreCap: 70, claims: [{ type: "origin", square: "a2", status: "verified" }] });
   await useSocraticStore.getState().hint(); expect(render()).toContain("Score cap 70");
+  expect(hint.mock.calls[1]![2]).toBe("advanced");
   hint.mockResolvedValueOnce({ level: 3, text: "Consider the a-file.", highlight: [], scoreCap: 50, claims: [{ type: "destination_file", file: "a", status: "verified" }] });
   await useSocraticStore.getState().hint(); await useSocraticStore.getState().hint(); expect(hint).toHaveBeenCalledTimes(3);
 });

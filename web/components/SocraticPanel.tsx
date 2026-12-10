@@ -1,3 +1,4 @@
+import { SharedLevelSelect } from "./LevelSelect";
 import { SOCRATIC_SCORE_CAPS } from "../../shared/constants";
 import type { SocraticState } from "../state/socratic";
 export function SocraticPanel({ state }: { state: SocraticState }) {
@@ -6,6 +7,7 @@ export function SocraticPanel({ state }: { state: SocraticState }) {
   const cap = hints.at(-1)?.scoreCap ?? 100;
   return <section className="panel" aria-label="Socratic round">
     <div className="panel-heading"><h2>{status === "revealed" ? "Your result" : "Find your move"}</h2><span className="count">{status === "revealed" ? "Revealed" : `Score cap ${cap}`}</span></div>
+    {status !== "revealed" && <SharedLevelSelect />}
     {status === "idle" && <p>Start a round. The engine's answer stays hidden until you confirm a legal move.</p>}
     {status === "loading" && <p role="status">Preparing your position…</p>}
     {status === "asking" && <>

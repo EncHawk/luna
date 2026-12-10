@@ -76,3 +76,29 @@ test("a narrator setting change cancels an active explanation without claiming c
   const rest = []; while (true) { const next = await reader.next(); if (next.done) break; rest.push(next.value); }
   expect(rest.some(e => e.event === "done")).toBe(false); expect(rest.some(e => e.event === "error" && JSON.parse(e.data).error.code === "aborted")).toBe(true);
 });
+
+test("saved explanation level reaches changed positions, review, hints and reveal and survives restart", async () => {
+  const app = await launch();
+  await app.request("/api/settings", { defaultLevel: "advanced", depth: 8, multipv: 1 });
+  const narration = spyOn(Narrator.prototype, "explain"); cleanup.push(() => narration.mockRestore());
+  const explain = async (route: string, body: unknown) => {
+    const response = await app.request(route, body, "POST"); expect(response.status).toBe(200);
+    const events = []; for await (const e of readSse(response)) events.push(e);
+    expect(events.at(-1)?.event).toBe("done");
+    expect(narration.mock.calls.at(-1)![1].level).toBe("advanced");
+  };
+  for (const fen of [START_FEN, "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"]) await explain("/api/explain", { fen, type: "why_best" });
+  const { reviewId } = await (await app.request("/api/reviews", { pgn: "1.e4 *", depth: 10 }, "POST")).json();
+  for await (const _event of readSse(await app.request(`/api/reviews/${reviewId}/events`))) {}
+  await explain(`/api/reviews/${reviewId}/explain`, { ply: 1 });
+  const round = await (await app.request("/api/socratic/start", { source: "board", fen: START_FEN }, "POST")).json();
+  const hint = await (await app.request("/api/socratic/hint", { handleId: round.handleId }, "POST")).json();
+  expect(hint).toMatchObject({ level: 1, scoreCap: 90 });
+  expect(hint.text).toBe("Assess piece activity and prophylaxis.");
+  const result = await (await app.request("/api/socratic/guess", { handleId: round.handleId, move: "a2a3" }, "POST")).json();
+  expect(result.explainRequest.level).toBe("advanced");
+  await explain("/api/socratic/explain", { handleId: round.handleId });
+  await app.close();
+  const restarted = await startServer(app.config); cleanup.push(() => restarted.close());
+  expect(await (await fetch(new URL("/api/settings", restarted.server.url))).json()).toMatchObject({ defaultLevel: "advanced" });
+});
