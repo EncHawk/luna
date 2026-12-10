@@ -1,5 +1,113 @@
 # Talking Stockfish
 
+A local Bun/TypeScript chess workspace: Analyze, game Review, Socratic Guess, a spaced-repetition Blunder deck, and Settings. This branch integrates **M0–M9**. Deterministic chess code and engine evidence supply the facts; narration emits typed, verified claims and falls back to templates. See [SPEC.md](SPEC.md).
+
+## Start from a local clone
+
+These milestone branches are local and have not been pushed. Clone the repository that contains them (replace the example source path with yours):
+
+```sh
+git clone /absolute/path/to/luna talking-stockfish
+cd talking-stockfish
+git switch ao/stockfish/m9-polish
+bun --version
+bun install --frozen-lockfile --ignore-scripts
+cp .env.example .env
+NARRATOR_MODE=template bun run start
+```
+
+Use **Bun >=1.3.3, <2** ([Bun installation](https://bun.sh/docs/installation)); Node/npm are not required. Open **http://127.0.0.1:3000/#/analyze**. If that port is busy, prefix the last command with `PORT=3039` and open that port. `bun run dev` adds frontend HMR and watches the backend; `start` bundles the frontend for normal use. Stop with Ctrl-C. Keep `.env` and `data/` local; both are ignored.
+
+No Stockfish, GGUF, lc0 or Maia file is bundled or fetched at startup. Without them you can import/set up a FEN, play legal moves, promote, navigate history, save Settings and import PGNs. Fresh analysis, review scoring and Socratic scoring need Stockfish. Previously completed reviews and saved deck answers can still be used without it. The app names missing engines and offers diagnostics; `/api/health` honestly returns **503** if Stockfish or SQLite is unavailable. A missing optional narrator/Maia does not make otherwise healthy engine/database services fail.
+
+```sh
+bun run typecheck
+bun run test
+bun build web/index.html --outdir /tmp/talking-stockfish-web --target browser
+NARRATOR_MODE=template bun run doctor
+```
+
+Tests use temporary SQLite databases, scripted UCI/lc0/llama fixtures and recorded importer responses: no engines, online accounts or weights are needed. `test` includes import-boundary/cycle checks. Doctor uses actual configured files and processes, never installs anything, and exits nonzero for a missing required runtime. With no Stockfish, its Stockfish failure is expected; template mode skips llama/model checks and unconfigured Maia is optional.
+
+## Optional engines and local narration
+
+Install these yourself only when wanted, then set their paths in `.env` and restart. Commands below are installation instructions, not actions performed by this milestone.
+
+### Stockfish 16 or newer
+
+On macOS with Homebrew: `brew install stockfish`. On Linux/Windows, obtain the matching OS/CPU archive from the [official Stockfish download page](https://stockfishchess.org/download/), extract it, and use the executable inside it. On Unix, make the extracted binary executable with `chmod +x /absolute/path/to/stockfish`. Set `STOCKFISH_PATH=/absolute/path/to/stockfish` (Windows: the full `.exe` path), or leave `stockfish` when it is on PATH. No shell quotes are needed around spaces inside `.env` values. Run `NARRATOR_MODE=template bun run doctor`; it checks UCI identity/version, WDL search and SQLite. Keep `ENGINE_THREADS=1` for reproducible comparisons.
+
+### llama.cpp and an approved GGUF
+
+On macOS with Homebrew: `brew install llama.cpp`. For other platforms use the official [llama.cpp installation instructions](https://github.com/ggml-org/llama.cpp/blob/master/docs/install.md) and their prebuilt release or build procedure. Set `LLAMA_SERVER_PATH` to the installed `llama-server` executable and check `llama-server --version`.
+
+Review [models/README.md](models/README.md) for the six exact pinned files, byte counts, licences and runtime floors. No candidate has yet passed real-model acceptance. For example, after accepting the **730,893,248-byte** LFM2-1.2B file and its LFM Open License:
+
+```sh
+bun run models:fetch
+bun run models:fetch --model LFM2-1.2B-GGUF --accept-license
+```
+
+The first command only lists candidates; the second explicitly downloads that one file and verifies size/SHA-256. Set `NARRATOR_MODEL_PATH=./models/LFM2-1.2B-Q4_K_M.gguf` and `NARRATOR_MODE=model`, then run `bun run doctor`. The configured floor is llama.cpp **b8110** for the two smallest LFM candidates, **b10287** for the other four; real file/tokenizer compatibility still needs verification. The model guide includes per-candidate evaluation commands and acceptance gates. Do not treat those floors as a real inference certification.
+
+**Template** needs no llama process or GGUF. **Model** uses local narration with evidence validation; **hybrid** wraps verified sentences with local model text. Missing/unusable files, low memory, runtime/transport failure or rejected prose fall back to templates and show the reason. The runtime loads lazily, stays on loopback and idles out. Under Bun 1.3.3, unset HTTP_PROXY/HTTPS_PROXY/ALL_PROXY and lowercase variants for local-model transport; the guard falls back before sending position briefs to any proxy. Settings can select a smaller **installed, manifest-listed** GGUF in the configured model directory; it never downloads one.
+
+### lc0 and original Maia-1
+
+On macOS with Homebrew: `brew install lc0`. For other platforms use [official lc0 releases/build instructions](https://github.com/LeelaChessZero/lc0). The wrapper requires **lc0 0.31.2+**, `WeightsFile` and `VerboseMoveStats`; backend compatibility must be checked with your actual binary. The documented macOS 0.32.1 package is a candidate, not certified here.
+
+Obtain original **Maia-1**, not Maia-2/3, weights from [the official pinned weights directory](https://github.com/CSSLab/maia-chess/tree/749204cf5979ce7f8b0412e804a4ee7c83c49ff8/maia_weights). For a first run download just [maia-1500.pb.gz](https://raw.githubusercontent.com/CSSLab/maia-chess/749204cf5979ce7f8b0412e804a4ee7c83c49ff8/maia_weights/maia-1500.pb.gz) into `models/maia/`, preserving that filename and compression. Review GPL-3.0 and preserve upstream notices. Verify its **1,258,199 bytes** and Git blob identity `651551e2603c3efba9c6ded3b87da302c40722fb` (`git hash-object models/maia/maia-1500.pb.gz`), then record `shasum -a 256` for your local file. Optional supported filenames are `maia-1100.pb.gz`, `maia-1300.pb.gz`, `maia-1700.pb.gz` and `maia-1900.pb.gz`; exact sizes/identities, package information and real acceptance steps are in [models/maia/README.md](models/maia/README.md).
+
+Set `LC0_PATH=/absolute/path/to/lc0` and `MAIA_WEIGHTS_DIR=./models/maia`; restart and run `NARRATOR_MODE=template bun run doctor` with real Stockfish too. Doctor checks a complete legal policy for every installed supported rating. The app uses deterministic **nodes-1 policy**, not a deep lc0 search; bars describe move preference, not winning chances. Human versus engine is hidden without usable lc0/weights; status shows Maia unavailable and Stockfish/board/import still work. The selector contains installed ratings only. A missing saved rating visibly falls back to the first installed rating; selecting another saves the new default.
+
+## Settings and everyday use
+
+Open **Settings** to edit every shared preference: explanation level, analysis depth/MultiPV, review depth, narrator mode/file, human rating, threat visibility, board orientation and theme. Save persists only changed keys to local SQLite. Those saved keys override environment defaults on future starts; untouched keys continue following `.env`. Binary paths, directories, resource/port limits and logging remain startup environment settings. Selecting the empty model-file option returns to `NARRATOR_MODEL_PATH`. Changing narrator mode/file cancels active explanations, stops the old runtime and reloads lazily. Depth/MultiPV apply to new analysis and narration; review depth applies to new jobs. Existing stored review evidence stays reproducible.
+
+Theme offers **System**, **Light** and **Dark**; System follows OS changes. Auto orientation follows the side to move; White/Black fix a preferred side and F temporarily reverses that preference. Settings/shortcuts never reveal answers in Guess or the deck. Human rating is shared with Analyze's selector; E also pauses its automatic comparison requests. Threat probes and human probabilities appear only on Analyze, preserving learning-mode boundaries.
+
+Import a PGN via **Import game**, or use the public Lichess/chess.com tabs. Pick a game and start **Review**; live progress, classified moves and the evaluation graph fill as plies finish. Select a ply to **Explain this move** from its stored evidence. **Make cards** adds suitable errors to the Blunder deck; choose/grade a move there to reveal the accepted answer and schedule. **Train on this game** starts Socratic guessing from eligible review positions; hints cap the available score, a confirmed guess locks the move, and the scored confirmation reveals analysis/narration. Importers access the chosen public game service with an app-named User-Agent; positions/narration remain local. No user account or cloud inference key is needed.
+
+| Key | Action |
+| --- | --- |
+| Left / Right | Previous / next ply, or PV step in preview |
+| Up / Down | Start / end of history or PV |
+| F | Flip the current board |
+| E | Toggle automatic analysis and human comparison on Analyze |
+| X | Explain the current position/move; only after answer reveal in learning modes |
+| T | Toggle opponent threat on Analyze |
+| / | Open Analyze if needed and focus FEN |
+| Esc | Exit preview, close a dialog, cancel active analysis/narration/review |
+
+Shortcuts ignore editable fields, active dialogs and browser modifier chords. Focused board arrows move square focus; Enter/Space selects a source/target. A SAN/UCI field is another way to enter moves. The skip link and route headings support keyboard navigation. Dialogs trap focus and restore their opener; import tabs support arrows/Home/End. Status, error and result messages have live/alert labels; rating bars and board squares have names. Both palettes have tested >=4.5:1 text/muted/button/error contrast and reduced-motion preferences disable animation. This is a focused accessibility pass, not a screen-reader certification.
+
+Configuration is validated at startup and HTTP bodies at the boundary. `HOST` is loopback-only. `DB_PATH` defaults to `./data/app.db`; migrations run automatically: **005 v1→2**, **007_deck v2→3**, **009_settings v3→4**. M4/M6/M7 add no migrations. Keep a copy of the local database before changing versions if it contains games you want to preserve. See [.env.example](.env.example) for all startup options and [SPEC.md](SPEC.md) for API/design rules.
+
+## M9 verification checklist
+
+The automated checks use fake runtimes; they establish deterministic behaviour, not real chess/model quality. Desktop browser checks cover the final M7 merge as well.
+
+- [x] Settings save/reload, partial updates, validation and failed-save preservation; saved defaults affect actual requests.
+- [x] Light/dark themes inspected; System CSS, contrast and reduced-motion rules checked.
+- [x] Keyboard-only board/SAN, history/PV navigation, F/E/X/T/Slash/Esc, typing guards and training answer boundaries.
+- [x] Mouse drag, legal targets, promotion/underpromotion dialog and cancellation; import-tab keyboard navigation and focus restoration.
+- [x] Synthetic `PointerEvent` with `pointerType="touch"`: tap-tap and press-drag-release in both orientations, both promotion paths, cancelled drag (7/7). Run `bun run tests/browser/touch.ts`, open its printed loopback URL, and require `Touch checks passed: 7/7`. The harness uses the production Board and position API; it stubs native pointer capture because synthetic IDs are not registered by Chromium.
+- [x] Analyze template fallback, Review import/live progress/explain/graph, card creation/grading, Socratic hint/guess/reveal, Maia configured/unconfigured paths.
+- [ ] Physical touch device: tap and drag a move, promote, cancel, scroll around the board, and check both orientations. User verification remains required.
+- [ ] Real Stockfish: forced-mate corpus, 40-move live review, real classification/evidence performance and resource use.
+- [ ] Real GGUF/llama: load each approved candidate, run 200-case quality/latency/memory gates before selecting a default.
+- [ ] Real lc0/Maia: verify backend/weights, nodes-1 transcript, complete policy/rating switches/flags and cancellation per the Maia guide.
+
+Mobile-polished layouts are a v1 non-goal. Synthetic touch coverage does not claim physical-device testing. Fresh-clone validation results are recorded below after following this guide against the final merged branch.
+
+## Earlier milestone decisions
+
+The notes below preserve implementation history and original milestone validation. Their old setup/status statements describe that milestone; the guide above describes the integrated application.
+
+<details>
+<summary>M0–M8 delivery notes and design decisions</summary>
+
+
 Local Bun app in strict TypeScript. Deterministic chess code and Stockfish supply chess facts; a local narrator explains their verified evidence. `SPEC.md` is the full plan. This checkout integrates **M0–M5, M7 and M8**, with real-model M4 and real-Maia M7 acceptance pending.
 
 ## Run
@@ -330,3 +438,5 @@ Baseline integration head `7b84b1f`: **416 tests passed** before edits. M7 check
 Browser checks used **no configured lc0 and no Stockfish** to prove the real hidden-panel path and usable board, then temporary fake lc0/Stockfish to render five bars and both flags, switch 1500→1100, clear data in PV preview, and refresh SAN/flags on a move. The panel screenshot was inspected. The only captured browser error was the expected absent-Stockfish health 503 on the offline check. Real lc0/Maia policies, calibration, backend compatibility and timing, plus actual Stockfish flag quality, remain untested until the approved runtime run.
 
 Final M7 validation: **443 tests passed, 0 failed** across 34 files; `bun run typecheck`, import/cycle checks, `git diff --check` and the frontend browser bundle pass. No chessops appears in the browser bundle.
+
+</details>
