@@ -18,6 +18,7 @@ test("doctor fails clearly when Stockfish is missing without faking green", asyn
     expect(stdout).toContain("missing-stockfish");
     expect(stdout).toContain("[SKIP] Narrator: template mode");
     expect(stdout).toContain("[OK] Database:");
+    expect(stdout).toMatch(/\[INFO\] Available RAM: (\d+|unknown) bytes via (vm_stat|os.freemem|unavailable)/);
     expect(stdout).toContain("Doctor failed: 1 required check(s) failed.");
     expect(stdout).not.toContain("Doctor passed");
     expect(stderr).toBe("");

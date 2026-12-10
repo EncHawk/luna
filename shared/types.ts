@@ -113,3 +113,5 @@ export type GuessResult = z.infer<typeof socraticContracts.guessResultSchema>;
 export type Settings = z.infer<typeof reviewContracts.settingsSchema>;
 export type ModelChoice = z.infer<typeof reviewContracts.modelChoiceSchema>;
 export type SettingsUpdate = z.infer<typeof reviewContracts.settingsUpdateSchema>;
+
+export type AvailableMemory = z.infer<typeof reviewContracts.availableMemorySchema>;

@@ -1,4 +1,4 @@
-import { freemem } from "node:os";
+import { requireModelMemory } from "./memory";
 import { createServer } from "node:net";
 import { basename } from "node:path";
 import { assertDirectLocalRequests, LocalChatClient, type ChatMessage, type GenerationOptions, type ModelRuntime } from "./client";
@@ -92,7 +92,7 @@ export class LlamaServer implements ModelRuntime {
       if (!await file.exists()) throw new Error(`Missing model: ${this.config.NARRATOR_MODEL_PATH}. Using template mode.`);
       const entry = (await (this.dependencies.manifest ?? readManifest)()).find(e => e.file === basename(this.config.NARRATOR_MODEL_PATH));
       if (!entry) throw new Error("No pinned manifest entry for model; using template mode");
-      if ((this.dependencies.freeMemory ?? freemem)() < file.size * 1.3) throw new Error("Insufficient free RAM (need model size × 1.3); using template mode");
+      requireModelMemory(file.size, this.dependencies.freeMemory ? { availableBytes: this.dependencies.freeMemory(), method: "os.freemem" } : undefined);
       this.modelHash = await checkModelFile(entry, this.config.NARRATOR_MODEL_PATH);
       signal.throwIfAborted();
       const version = Bun.spawn([this.config.LLAMA_SERVER_PATH, "--version"], { stdout: "pipe", stderr: "pipe" });

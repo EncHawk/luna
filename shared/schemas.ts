@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { MAIA_RATINGS } from "./constants";
 
+export const availableMemorySchema = z.object({ availableBytes: z.number().int().nonnegative().nullable(), method: z.enum(["vm_stat", "os.freemem", "unavailable"]) }).strict();
+
 export const healthSchema = z.object({
   ok: z.boolean(),
   engine: z.object({
@@ -10,7 +12,7 @@ export const healthSchema = z.object({
     error: z.string().optional(),
   }),
   narrator: z.object({
-    mode: z.enum(["model", "hybrid", "template"]), modelFile: z.string(),
+    mode: z.enum(["model", "hybrid", "template"]), modelFile: z.string(), memory: availableMemorySchema.optional(),
     state: z.enum(["not_implemented", "idle", "loading_model", "ready", "template"]), error: z.string().optional(),
   }),
   maia: z.object({ available: z.boolean(), ratings: z.array(z.number().int()), error: z.string().optional() }),

@@ -1,3 +1,5 @@
+import { availableMemory, requireModelMemory } from "../server/narrator/memory";
+import type { AvailableMemory } from "../shared/types";
 import { SettingsService } from "../server/settings";
 import { checkModelFile, llamaBuild, readManifest } from "../server/narrator/models";
 import { Maia } from "../server/engine/maia";
@@ -21,10 +23,11 @@ async function binaryVersion(path: string): Promise<string> {
   } finally { clearTimeout(timer); }
 }
 
-async function checkModel(config: Config): Promise<string> {
+async function checkModel(config: Config, memory: AvailableMemory): Promise<string> {
   const manifest = await readManifest();
   const entry = manifest.find(e => e.file === basename(config.NARRATOR_MODEL_PATH));
   if (!entry) throw new Error(`No manifest entry for ${config.NARRATOR_MODEL_PATH}; select a pinned candidate`);
+  requireModelMemory(entry.sizeBytes, memory);
   await checkModelFile(entry, config.NARRATOR_MODEL_PATH);
   const version = await binaryVersion(config.LLAMA_SERVER_PATH);
   if (llamaBuild(version) < Number(entry.minLlamaCpp.slice(1))) throw new Error(`Model requires ${entry.minLlamaCpp} or newer`);
@@ -63,11 +66,13 @@ export async function doctor(): Promise<number> {
       return `${engine.name}; UCI ready; WDL supported`;
     } finally { await engine.kill(); }
   });
+  const memory = availableMemory();
+  console.log(`[INFO] Available RAM: ${memory.availableBytes ?? "unknown"} bytes via ${memory.method}${memory.method === "vm_stat" ? " (free + inactive + speculative + purgeable pages)" : ""}`);
   if (config.NARRATOR_MODE === "template") {
     console.log("[SKIP] Narrator: template mode; llama-server and model file are not required");
   } else {
     await check("llama-server", async () => `${await binaryVersion(config.LLAMA_SERVER_PATH)} (transport baseline b8110; see candidate compatibility notes)`);
-    await check("Narrator model", () => checkModel(config));
+    await check("Narrator model", () => checkModel(config, memory));
   }
   if (!config.LC0_PATH && !config.MAIA_WEIGHTS_DIR) {
     console.log("[SKIP] Maia: optional; LC0_PATH and MAIA_WEIGHTS_DIR are unset");

@@ -32,6 +32,9 @@ test("GET health includes the actual UCI name, database status and request id", 
   expect(response.headers.get("X-Request-Id")).toBeTruthy();
   const body = healthSchema.parse(await response.json());
   expect(body).toMatchObject({ ok: true, engine: { name: "Fake Stockfish 17.1", poolSize: 1, busy: 0, state: "idle" }, db: { ok: true }, narrator: { state: "template" }, maia: { available: false } });
+  expect(body.narrator.memory).toBeDefined();
+  expect(["vm_stat", "os.freemem", "unavailable"]).toContain(body.narrator.memory!.method);
+  expect(body.narrator.memory!.availableBytes === null || body.narrator.memory!.availableBytes >= 0).toBe(true);
   expect(server.hostname).toBe("127.0.0.1");
 });
 test("missing engine is an honest 503 with a diagnostic", async () => {

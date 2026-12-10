@@ -25,7 +25,7 @@ Installed `llama-server` reports **8110 (237958db3)**. Its help confirms the fla
 
 [llama.cpp b8110 source](https://github.com/ggml-org/llama.cpp/blob/b8110/src/llama-arch.cpp) contains `lfm2` and no `gemma4`. [b10287 source](https://github.com/ggml-org/llama.cpp/blob/b10287/src/llama-arch.cpp) contains `gemma4`, and the pinned 2.6B model card says its conversion used b10287. Accordingly the latter four candidates have a conservative b10287 floor. **These are compatibility floors, not measured minimum supported releases.** Exact file/tokenizer support, especially the newer 12B variant, may require a later build and remains unverified until a real load. The installed b8110 cannot be assumed to serve Gemma. No software update was performed.
 
-The manager checks free RAM >= file size × 1.3 before loading. This is the spec's uncalibrated heuristic; context and platform overhead may require more. The 12B file needs at least 16,470,509,911 free bytes under this heuristic, so this 16-GiB machine is not a practical target for that file with other services running.
+The manager checks available RAM >= file size × 1.3 before loading. On macOS this is vm_stat (free + inactive + speculative + purgeable) pages × the reported page size; other platforms use os.freemem(). A failed vm_stat read falls back to os.freemem(); an invalid/unavailable measurement refuses model loading. Doctor and health report the same measurement algorithm, byte count and method. This is the spec's uncalibrated heuristic; context and platform overhead may require more. The 12B file needs at least 16,470,509,911 free bytes under this heuristic, so this 16-GiB machine is not a practical target for that file with other services running.
 
 ## Commands after explicit user approval
 
