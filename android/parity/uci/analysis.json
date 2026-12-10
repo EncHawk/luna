@@ -1,0 +1,1676 @@
+{
+  "note": "Analyzer defaults: depth 18, multipv 3. identity key for the cache: JSON [engine name, threads, hashMb, \"analysis-v1\", ...(exact ? [\"exact\", depth, multipv] : [])].",
+  "analyze": [
+    {
+      "mode": "analysis",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "options": {"depth":18,"multipv":3},
+      "progress": [
+        {
+          "depth": 6,
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+              "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 6,
+              "pvUci": ["e2e4","e7e5","g1f3"],
+              "pvSan": ["e4","e5","Nf3"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"d2d4","san":"d4","from":"d2","to":"d4","flags":[]},
+              "score": {"cp":20,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 6,
+              "pvUci": ["d2d4","d7d5","c2c4"],
+              "pvSan": ["d4","d5","c4"]
+            },
+            {
+              "rank": 3,
+              "move": {"uci":"g1f3","san":"Nf3","from":"g1","to":"f3","flags":[]},
+              "score": {"cp":10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 6,
+              "pvUci": ["g1f3","d7d5","d2d4"],
+              "pvSan": ["Nf3","d5","d4"]
+            }
+          ],
+          "nps": 12345,
+          "elapsedMs": 0
+        },
+        {
+          "depth": 7,
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+              "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 7,
+              "pvUci": ["e2e4","e7e5","g1f3"],
+              "pvSan": ["e4","e5","Nf3"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"d2d4","san":"d4","from":"d2","to":"d4","flags":[]},
+              "score": {"cp":20,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 7,
+              "pvUci": ["d2d4","d7d5","c2c4"],
+              "pvSan": ["d4","d5","c4"]
+            },
+            {
+              "rank": 3,
+              "move": {"uci":"g1f3","san":"Nf3","from":"g1","to":"f3","flags":[]},
+              "score": {"cp":10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 7,
+              "pvUci": ["g1f3","d7d5","d2d4"],
+              "pvSan": ["Nf3","d5","d4"]
+            }
+          ],
+          "nps": 12345,
+          "elapsedMs": 110
+        },
+        {
+          "depth": 8,
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+              "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 8,
+              "pvUci": ["e2e4","e7e5","g1f3"],
+              "pvSan": ["e4","e5","Nf3"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"d2d4","san":"d4","from":"d2","to":"d4","flags":[]},
+              "score": {"cp":20,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 8,
+              "pvUci": ["d2d4","d7d5","c2c4"],
+              "pvSan": ["d4","d5","c4"]
+            },
+            {
+              "rank": 3,
+              "move": {"uci":"g1f3","san":"Nf3","from":"g1","to":"f3","flags":[]},
+              "score": {"cp":10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 8,
+              "pvUci": ["g1f3","d7d5","d2d4"],
+              "pvSan": ["Nf3","d5","d4"]
+            }
+          ],
+          "nps": 12345,
+          "elapsedMs": 220
+        },
+        {
+          "depth": 9,
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+              "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 9,
+              "pvUci": ["e2e4","e7e5","g1f3"],
+              "pvSan": ["e4","e5","Nf3"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"d2d4","san":"d4","from":"d2","to":"d4","flags":[]},
+              "score": {"cp":20,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 9,
+              "pvUci": ["d2d4","d7d5","c2c4"],
+              "pvSan": ["d4","d5","c4"]
+            },
+            {
+              "rank": 3,
+              "move": {"uci":"g1f3","san":"Nf3","from":"g1","to":"f3","flags":[]},
+              "score": {"cp":10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 9,
+              "pvUci": ["g1f3","d7d5","d2d4"],
+              "pvSan": ["Nf3","d5","d4"]
+            }
+          ],
+          "nps": 12345,
+          "elapsedMs": 330
+        },
+        {
+          "depth": 10,
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+              "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 10,
+              "pvUci": ["e2e4","e7e5","g1f3"],
+              "pvSan": ["e4","e5","Nf3"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"d2d4","san":"d4","from":"d2","to":"d4","flags":[]},
+              "score": {"cp":20,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 10,
+              "pvUci": ["d2d4","d7d5","c2c4"],
+              "pvSan": ["d4","d5","c4"]
+            },
+            {
+              "rank": 3,
+              "move": {"uci":"g1f3","san":"Nf3","from":"g1","to":"f3","flags":[]},
+              "score": {"cp":10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 10,
+              "pvUci": ["g1f3","d7d5","d2d4"],
+              "pvSan": ["Nf3","d5","d4"]
+            }
+          ],
+          "nps": 12345,
+          "elapsedMs": 440
+        },
+        {
+          "depth": 11,
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+              "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 11,
+              "pvUci": ["e2e4","e7e5","g1f3"],
+              "pvSan": ["e4","e5","Nf3"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"d2d4","san":"d4","from":"d2","to":"d4","flags":[]},
+              "score": {"cp":20,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 11,
+              "pvUci": ["d2d4","d7d5","c2c4"],
+              "pvSan": ["d4","d5","c4"]
+            },
+            {
+              "rank": 3,
+              "move": {"uci":"g1f3","san":"Nf3","from":"g1","to":"f3","flags":[]},
+              "score": {"cp":10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 11,
+              "pvUci": ["g1f3","d7d5","d2d4"],
+              "pvSan": ["Nf3","d5","d4"]
+            }
+          ],
+          "nps": 12345,
+          "elapsedMs": 550
+        },
+        {
+          "depth": 12,
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+              "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 12,
+              "pvUci": ["e2e4","e7e5","g1f3"],
+              "pvSan": ["e4","e5","Nf3"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"d2d4","san":"d4","from":"d2","to":"d4","flags":[]},
+              "score": {"cp":20,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 12,
+              "pvUci": ["d2d4","d7d5","c2c4"],
+              "pvSan": ["d4","d5","c4"]
+            },
+            {
+              "rank": 3,
+              "move": {"uci":"g1f3","san":"Nf3","from":"g1","to":"f3","flags":[]},
+              "score": {"cp":10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 12,
+              "pvUci": ["g1f3","d7d5","d2d4"],
+              "pvSan": ["Nf3","d5","d4"]
+            }
+          ],
+          "nps": 12345,
+          "elapsedMs": 660
+        },
+        {
+          "depth": 13,
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+              "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 13,
+              "pvUci": ["e2e4","e7e5","g1f3"],
+              "pvSan": ["e4","e5","Nf3"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"d2d4","san":"d4","from":"d2","to":"d4","flags":[]},
+              "score": {"cp":20,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 13,
+              "pvUci": ["d2d4","d7d5","c2c4"],
+              "pvSan": ["d4","d5","c4"]
+            },
+            {
+              "rank": 3,
+              "move": {"uci":"g1f3","san":"Nf3","from":"g1","to":"f3","flags":[]},
+              "score": {"cp":10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 13,
+              "pvUci": ["g1f3","d7d5","d2d4"],
+              "pvSan": ["Nf3","d5","d4"]
+            }
+          ],
+          "nps": 12345,
+          "elapsedMs": 770
+        },
+        {
+          "depth": 14,
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+              "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 14,
+              "pvUci": ["e2e4","e7e5","g1f3"],
+              "pvSan": ["e4","e5","Nf3"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"d2d4","san":"d4","from":"d2","to":"d4","flags":[]},
+              "score": {"cp":20,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 14,
+              "pvUci": ["d2d4","d7d5","c2c4"],
+              "pvSan": ["d4","d5","c4"]
+            },
+            {
+              "rank": 3,
+              "move": {"uci":"g1f3","san":"Nf3","from":"g1","to":"f3","flags":[]},
+              "score": {"cp":10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 14,
+              "pvUci": ["g1f3","d7d5","d2d4"],
+              "pvSan": ["Nf3","d5","d4"]
+            }
+          ],
+          "nps": 12345,
+          "elapsedMs": 880
+        },
+        {
+          "depth": 15,
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+              "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 15,
+              "pvUci": ["e2e4","e7e5","g1f3"],
+              "pvSan": ["e4","e5","Nf3"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"d2d4","san":"d4","from":"d2","to":"d4","flags":[]},
+              "score": {"cp":20,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 15,
+              "pvUci": ["d2d4","d7d5","c2c4"],
+              "pvSan": ["d4","d5","c4"]
+            },
+            {
+              "rank": 3,
+              "move": {"uci":"g1f3","san":"Nf3","from":"g1","to":"f3","flags":[]},
+              "score": {"cp":10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 15,
+              "pvUci": ["g1f3","d7d5","d2d4"],
+              "pvSan": ["Nf3","d5","d4"]
+            }
+          ],
+          "nps": 12345,
+          "elapsedMs": 990
+        },
+        {
+          "depth": 16,
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+              "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 16,
+              "pvUci": ["e2e4","e7e5","g1f3"],
+              "pvSan": ["e4","e5","Nf3"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"d2d4","san":"d4","from":"d2","to":"d4","flags":[]},
+              "score": {"cp":20,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 16,
+              "pvUci": ["d2d4","d7d5","c2c4"],
+              "pvSan": ["d4","d5","c4"]
+            },
+            {
+              "rank": 3,
+              "move": {"uci":"g1f3","san":"Nf3","from":"g1","to":"f3","flags":[]},
+              "score": {"cp":10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 16,
+              "pvUci": ["g1f3","d7d5","d2d4"],
+              "pvSan": ["Nf3","d5","d4"]
+            }
+          ],
+          "nps": 12345,
+          "elapsedMs": 1100
+        },
+        {
+          "depth": 17,
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+              "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 17,
+              "pvUci": ["e2e4","e7e5","g1f3"],
+              "pvSan": ["e4","e5","Nf3"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"d2d4","san":"d4","from":"d2","to":"d4","flags":[]},
+              "score": {"cp":20,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 17,
+              "pvUci": ["d2d4","d7d5","c2c4"],
+              "pvSan": ["d4","d5","c4"]
+            },
+            {
+              "rank": 3,
+              "move": {"uci":"g1f3","san":"Nf3","from":"g1","to":"f3","flags":[]},
+              "score": {"cp":10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 17,
+              "pvUci": ["g1f3","d7d5","d2d4"],
+              "pvSan": ["Nf3","d5","d4"]
+            }
+          ],
+          "nps": 12345,
+          "elapsedMs": 1210
+        },
+        {
+          "depth": 18,
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+              "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 18,
+              "pvUci": ["e2e4","e7e5","g1f3"],
+              "pvSan": ["e4","e5","Nf3"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"d2d4","san":"d4","from":"d2","to":"d4","flags":[]},
+              "score": {"cp":20,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 18,
+              "pvUci": ["d2d4","d7d5","c2c4"],
+              "pvSan": ["d4","d5","c4"]
+            },
+            {
+              "rank": 3,
+              "move": {"uci":"g1f3","san":"Nf3","from":"g1","to":"f3","flags":[]},
+              "score": {"cp":10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 18,
+              "pvUci": ["g1f3","d7d5","d2d4"],
+              "pvSan": ["Nf3","d5","d4"]
+            }
+          ],
+          "nps": 12345,
+          "elapsedMs": 1320
+        }
+      ],
+      "result": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 18,
+        "multipv": 3,
+        "engine": "Fake Stockfish 17.1",
+        "terminal": null,
+        "winner": null,
+        "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+            "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+            "depth": 18,
+            "pvUci": ["e2e4","e7e5","g1f3"],
+            "pvSan": ["e4","e5","Nf3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"d2d4","san":"d4","from":"d2","to":"d4","flags":[]},
+            "score": {"cp":20,"mate":null,"winPct":65,"wdl":[400,500,100]},
+            "depth": 18,
+            "pvUci": ["d2d4","d7d5","c2c4"],
+            "pvSan": ["d4","d5","c4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"g1f3","san":"Nf3","from":"g1","to":"f3","flags":[]},
+            "score": {"cp":10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+            "depth": 18,
+            "pvUci": ["g1f3","d7d5","d2d4"],
+            "pvSan": ["Nf3","d5","d4"]
+          }
+        ],
+        "evidence": null
+      },
+      "engineCommands": [
+        "ucinewgame",
+        "isready",
+        "setoption name MultiPV value 3",
+        "position fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "go depth 18"
+      ]
+    },
+    {
+      "mode": "analysis",
+      "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+      "options": {"depth":10,"multipv":2},
+      "progress": [
+        {
+          "depth": 6,
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"e7e5","san":"e5","from":"e7","to":"e5","flags":[]},
+              "score": {"cp":-30,"mate":null,"winPct":35,"wdl":[100,500,400]},
+              "depth": 6,
+              "pvUci": ["e7e5","g1f3","b8c6"],
+              "pvSan": ["e5","Nf3","Nc6"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"c7c5","san":"c5","from":"c7","to":"c5","flags":[]},
+              "score": {"cp":-20,"mate":null,"winPct":35,"wdl":[100,500,400]},
+              "depth": 6,
+              "pvUci": ["c7c5","g1f3","d7d6"],
+              "pvSan": ["c5","Nf3","d6"]
+            }
+          ],
+          "nps": 12345,
+          "elapsedMs": 0
+        },
+        {
+          "depth": 7,
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"e7e5","san":"e5","from":"e7","to":"e5","flags":[]},
+              "score": {"cp":-30,"mate":null,"winPct":35,"wdl":[100,500,400]},
+              "depth": 7,
+              "pvUci": ["e7e5","g1f3","b8c6"],
+              "pvSan": ["e5","Nf3","Nc6"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"c7c5","san":"c5","from":"c7","to":"c5","flags":[]},
+              "score": {"cp":-20,"mate":null,"winPct":35,"wdl":[100,500,400]},
+              "depth": 7,
+              "pvUci": ["c7c5","g1f3","d7d6"],
+              "pvSan": ["c5","Nf3","d6"]
+            }
+          ],
+          "nps": 12345,
+          "elapsedMs": 110
+        },
+        {
+          "depth": 8,
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"e7e5","san":"e5","from":"e7","to":"e5","flags":[]},
+              "score": {"cp":-30,"mate":null,"winPct":35,"wdl":[100,500,400]},
+              "depth": 8,
+              "pvUci": ["e7e5","g1f3","b8c6"],
+              "pvSan": ["e5","Nf3","Nc6"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"c7c5","san":"c5","from":"c7","to":"c5","flags":[]},
+              "score": {"cp":-20,"mate":null,"winPct":35,"wdl":[100,500,400]},
+              "depth": 8,
+              "pvUci": ["c7c5","g1f3","d7d6"],
+              "pvSan": ["c5","Nf3","d6"]
+            }
+          ],
+          "nps": 12345,
+          "elapsedMs": 220
+        },
+        {
+          "depth": 9,
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"e7e5","san":"e5","from":"e7","to":"e5","flags":[]},
+              "score": {"cp":-30,"mate":null,"winPct":35,"wdl":[100,500,400]},
+              "depth": 9,
+              "pvUci": ["e7e5","g1f3","b8c6"],
+              "pvSan": ["e5","Nf3","Nc6"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"c7c5","san":"c5","from":"c7","to":"c5","flags":[]},
+              "score": {"cp":-20,"mate":null,"winPct":35,"wdl":[100,500,400]},
+              "depth": 9,
+              "pvUci": ["c7c5","g1f3","d7d6"],
+              "pvSan": ["c5","Nf3","d6"]
+            }
+          ],
+          "nps": 12345,
+          "elapsedMs": 330
+        },
+        {
+          "depth": 10,
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"e7e5","san":"e5","from":"e7","to":"e5","flags":[]},
+              "score": {"cp":-30,"mate":null,"winPct":35,"wdl":[100,500,400]},
+              "depth": 10,
+              "pvUci": ["e7e5","g1f3","b8c6"],
+              "pvSan": ["e5","Nf3","Nc6"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"c7c5","san":"c5","from":"c7","to":"c5","flags":[]},
+              "score": {"cp":-20,"mate":null,"winPct":35,"wdl":[100,500,400]},
+              "depth": 10,
+              "pvUci": ["c7c5","g1f3","d7d6"],
+              "pvSan": ["c5","Nf3","d6"]
+            }
+          ],
+          "nps": 12345,
+          "elapsedMs": 440
+        }
+      ],
+      "result": {
+        "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+        "depth": 10,
+        "multipv": 2,
+        "engine": "Fake Stockfish 17.1",
+        "terminal": null,
+        "winner": null,
+        "score": {"cp":-30,"mate":null,"winPct":35,"wdl":[100,500,400]},
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"e7e5","san":"e5","from":"e7","to":"e5","flags":[]},
+            "score": {"cp":-30,"mate":null,"winPct":35,"wdl":[100,500,400]},
+            "depth": 10,
+            "pvUci": ["e7e5","g1f3","b8c6"],
+            "pvSan": ["e5","Nf3","Nc6"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"c7c5","san":"c5","from":"c7","to":"c5","flags":[]},
+            "score": {"cp":-20,"mate":null,"winPct":35,"wdl":[100,500,400]},
+            "depth": 10,
+            "pvUci": ["c7c5","g1f3","d7d6"],
+            "pvSan": ["c5","Nf3","d6"]
+          }
+        ],
+        "evidence": null
+      },
+      "engineCommands": [
+        "ucinewgame",
+        "isready",
+        "setoption name MultiPV value 2",
+        "position fen rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+        "go depth 10"
+      ]
+    },
+    {
+      "mode": "analysis",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "options": {"depth":4,"multipv":1},
+      "progress": [],
+      "result": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 4,
+        "multipv": 1,
+        "engine": "Fake Stockfish 17.1",
+        "terminal": null,
+        "winner": null,
+        "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+            "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+            "depth": 4,
+            "pvUci": ["e2e4","e7e5","g1f3"],
+            "pvSan": ["e4","e5","Nf3"]
+          }
+        ],
+        "evidence": null
+      },
+      "engineCommands": [
+        "ucinewgame",
+        "isready",
+        "setoption name MultiPV value 1",
+        "position fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "go depth 4"
+      ]
+    },
+    {
+      "mode": "analysis",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "options": {"depth":8,"multipv":5},
+      "progress": [
+        {
+          "depth": 6,
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+              "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 6,
+              "pvUci": ["e2e4","e7e5","g1f3"],
+              "pvSan": ["e4","e5","Nf3"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"d2d4","san":"d4","from":"d2","to":"d4","flags":[]},
+              "score": {"cp":20,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 6,
+              "pvUci": ["d2d4","d7d5","c2c4"],
+              "pvSan": ["d4","d5","c4"]
+            },
+            {
+              "rank": 3,
+              "move": {"uci":"g1f3","san":"Nf3","from":"g1","to":"f3","flags":[]},
+              "score": {"cp":10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 6,
+              "pvUci": ["g1f3","d7d5","d2d4"],
+              "pvSan": ["Nf3","d5","d4"]
+            },
+            {
+              "rank": 4,
+              "move": {"uci":"c2c4","san":"c4","from":"c2","to":"c4","flags":[]},
+              "score": {"cp":0,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 6,
+              "pvUci": ["c2c4","e7e5","b1c3"],
+              "pvSan": ["c4","e5","Nc3"]
+            },
+            {
+              "rank": 5,
+              "move": {"uci":"b1c3","san":"Nc3","from":"b1","to":"c3","flags":[]},
+              "score": {"cp":-10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 6,
+              "pvUci": ["b1c3","d7d5","d2d4"],
+              "pvSan": ["Nc3","d5","d4"]
+            }
+          ],
+          "nps": 12345,
+          "elapsedMs": 0
+        },
+        {
+          "depth": 7,
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+              "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 7,
+              "pvUci": ["e2e4","e7e5","g1f3"],
+              "pvSan": ["e4","e5","Nf3"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"d2d4","san":"d4","from":"d2","to":"d4","flags":[]},
+              "score": {"cp":20,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 7,
+              "pvUci": ["d2d4","d7d5","c2c4"],
+              "pvSan": ["d4","d5","c4"]
+            },
+            {
+              "rank": 3,
+              "move": {"uci":"g1f3","san":"Nf3","from":"g1","to":"f3","flags":[]},
+              "score": {"cp":10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 7,
+              "pvUci": ["g1f3","d7d5","d2d4"],
+              "pvSan": ["Nf3","d5","d4"]
+            },
+            {
+              "rank": 4,
+              "move": {"uci":"c2c4","san":"c4","from":"c2","to":"c4","flags":[]},
+              "score": {"cp":0,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 7,
+              "pvUci": ["c2c4","e7e5","b1c3"],
+              "pvSan": ["c4","e5","Nc3"]
+            },
+            {
+              "rank": 5,
+              "move": {"uci":"b1c3","san":"Nc3","from":"b1","to":"c3","flags":[]},
+              "score": {"cp":-10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 7,
+              "pvUci": ["b1c3","d7d5","d2d4"],
+              "pvSan": ["Nc3","d5","d4"]
+            }
+          ],
+          "nps": 12345,
+          "elapsedMs": 110
+        },
+        {
+          "depth": 8,
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+              "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 8,
+              "pvUci": ["e2e4","e7e5","g1f3"],
+              "pvSan": ["e4","e5","Nf3"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"d2d4","san":"d4","from":"d2","to":"d4","flags":[]},
+              "score": {"cp":20,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 8,
+              "pvUci": ["d2d4","d7d5","c2c4"],
+              "pvSan": ["d4","d5","c4"]
+            },
+            {
+              "rank": 3,
+              "move": {"uci":"g1f3","san":"Nf3","from":"g1","to":"f3","flags":[]},
+              "score": {"cp":10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 8,
+              "pvUci": ["g1f3","d7d5","d2d4"],
+              "pvSan": ["Nf3","d5","d4"]
+            },
+            {
+              "rank": 4,
+              "move": {"uci":"c2c4","san":"c4","from":"c2","to":"c4","flags":[]},
+              "score": {"cp":0,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 8,
+              "pvUci": ["c2c4","e7e5","b1c3"],
+              "pvSan": ["c4","e5","Nc3"]
+            },
+            {
+              "rank": 5,
+              "move": {"uci":"b1c3","san":"Nc3","from":"b1","to":"c3","flags":[]},
+              "score": {"cp":-10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 8,
+              "pvUci": ["b1c3","d7d5","d2d4"],
+              "pvSan": ["Nc3","d5","d4"]
+            }
+          ],
+          "nps": 12345,
+          "elapsedMs": 220
+        }
+      ],
+      "result": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 8,
+        "multipv": 5,
+        "engine": "Fake Stockfish 17.1",
+        "terminal": null,
+        "winner": null,
+        "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+            "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+            "depth": 8,
+            "pvUci": ["e2e4","e7e5","g1f3"],
+            "pvSan": ["e4","e5","Nf3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"d2d4","san":"d4","from":"d2","to":"d4","flags":[]},
+            "score": {"cp":20,"mate":null,"winPct":65,"wdl":[400,500,100]},
+            "depth": 8,
+            "pvUci": ["d2d4","d7d5","c2c4"],
+            "pvSan": ["d4","d5","c4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"g1f3","san":"Nf3","from":"g1","to":"f3","flags":[]},
+            "score": {"cp":10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+            "depth": 8,
+            "pvUci": ["g1f3","d7d5","d2d4"],
+            "pvSan": ["Nf3","d5","d4"]
+          },
+          {
+            "rank": 4,
+            "move": {"uci":"c2c4","san":"c4","from":"c2","to":"c4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":65,"wdl":[400,500,100]},
+            "depth": 8,
+            "pvUci": ["c2c4","e7e5","b1c3"],
+            "pvSan": ["c4","e5","Nc3"]
+          },
+          {
+            "rank": 5,
+            "move": {"uci":"b1c3","san":"Nc3","from":"b1","to":"c3","flags":[]},
+            "score": {"cp":-10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+            "depth": 8,
+            "pvUci": ["b1c3","d7d5","d2d4"],
+            "pvSan": ["Nc3","d5","d4"]
+          }
+        ],
+        "evidence": null
+      },
+      "engineCommands": [
+        "ucinewgame",
+        "isready",
+        "setoption name MultiPV value 5",
+        "position fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "go depth 8"
+      ]
+    },
+    {
+      "mode": "analysis-mate",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "options": {"depth":7,"multipv":1},
+      "progress": [
+        {
+          "depth": 6,
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+              "score": {"cp":null,"mate":-3,"winPct":0,"wdl":[400,500,100]},
+              "depth": 6,
+              "pvUci": ["e2e4","e7e5","g1f3"],
+              "pvSan": ["e4","e5","Nf3"]
+            }
+          ],
+          "nps": 12345,
+          "elapsedMs": 0
+        },
+        {
+          "depth": 7,
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+              "score": {"cp":null,"mate":-3,"winPct":0,"wdl":[400,500,100]},
+              "depth": 7,
+              "pvUci": ["e2e4","e7e5","g1f3"],
+              "pvSan": ["e4","e5","Nf3"]
+            }
+          ],
+          "nps": 12345,
+          "elapsedMs": 110
+        }
+      ],
+      "result": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 7,
+        "multipv": 1,
+        "engine": "Fake Stockfish 17.1",
+        "terminal": null,
+        "winner": null,
+        "score": {"cp":null,"mate":-3,"winPct":0,"wdl":[400,500,100]},
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+            "score": {"cp":null,"mate":-3,"winPct":0,"wdl":[400,500,100]},
+            "depth": 7,
+            "pvUci": ["e2e4","e7e5","g1f3"],
+            "pvSan": ["e4","e5","Nf3"]
+          }
+        ],
+        "evidence": null
+      },
+      "engineCommands": [
+        "ucinewgame",
+        "isready",
+        "setoption name MultiPV value 1",
+        "position fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "go depth 7"
+      ]
+    },
+    {
+      "mode": "analysis-bounds",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "options": {"depth":7,"multipv":2},
+      "progress": [
+        {
+          "depth": 6,
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+              "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 6,
+              "pvUci": ["e2e4","e7e5","g1f3"],
+              "pvSan": ["e4","e5","Nf3"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"d2d4","san":"d4","from":"d2","to":"d4","flags":[]},
+              "score": {"cp":20,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 6,
+              "pvUci": ["d2d4","d7d5","c2c4"],
+              "pvSan": ["d4","d5","c4"]
+            }
+          ],
+          "nps": 12345,
+          "elapsedMs": 0
+        },
+        {
+          "depth": 7,
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+              "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 7,
+              "pvUci": ["e2e4","e7e5","g1f3"],
+              "pvSan": ["e4","e5","Nf3"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"d2d4","san":"d4","from":"d2","to":"d4","flags":[]},
+              "score": {"cp":20,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 7,
+              "pvUci": ["d2d4","d7d5","c2c4"],
+              "pvSan": ["d4","d5","c4"]
+            }
+          ],
+          "nps": 12345,
+          "elapsedMs": 110
+        }
+      ],
+      "result": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 7,
+        "multipv": 2,
+        "engine": "Fake Stockfish 17.1",
+        "terminal": null,
+        "winner": null,
+        "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+            "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+            "depth": 7,
+            "pvUci": ["e2e4","e7e5","g1f3"],
+            "pvSan": ["e4","e5","Nf3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"d2d4","san":"d4","from":"d2","to":"d4","flags":[]},
+            "score": {"cp":20,"mate":null,"winPct":65,"wdl":[400,500,100]},
+            "depth": 7,
+            "pvUci": ["d2d4","d7d5","c2c4"],
+            "pvSan": ["d4","d5","c4"]
+          }
+        ],
+        "evidence": null
+      },
+      "engineCommands": [
+        "ucinewgame",
+        "isready",
+        "setoption name MultiPV value 2",
+        "position fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "go depth 7"
+      ]
+    },
+    {
+      "mode": "analysis-illegal",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "options": {"depth":6,"multipv":1},
+      "progress": [],
+      "error": {
+        "name": "AppError",
+        "code": "engine_crashed",
+        "message": "Engine returned an illegal first PV move",
+        "details": {}
+      },
+      "engineCommands": [
+        "ucinewgame",
+        "isready",
+        "setoption name MultiPV value 1",
+        "position fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "go depth 6",
+        "stop"
+      ]
+    },
+    {
+      "mode": "analysis",
+      "fen": "7k/6Q1/6K1/8/8/8/8/8 b - - 0 1",
+      "options": {"depth":18,"multipv":3},
+      "progress": [],
+      "result": {
+        "fen": "7k/6Q1/6K1/8/8/8/8/8 b - - 0 1",
+        "depth": 0,
+        "multipv": 3,
+        "engine": "Fake Stockfish 17.1",
+        "terminal": "checkmate",
+        "winner": "w",
+        "score": {"cp":null,"mate":0,"winPct":100},
+        "lines": [],
+        "evidence": null
+      },
+      "engineCommands": []
+    },
+    {
+      "mode": "analysis",
+      "fen": "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1",
+      "options": {"depth":18,"multipv":3},
+      "progress": [],
+      "result": {
+        "fen": "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1",
+        "depth": 0,
+        "multipv": 3,
+        "engine": "Fake Stockfish 17.1",
+        "terminal": "stalemate",
+        "winner": null,
+        "score": {"cp":0,"mate":null,"winPct":50},
+        "lines": [],
+        "evidence": null
+      },
+      "engineCommands": []
+    },
+    {
+      "mode": "analysis",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "options": {"depth":31,"multipv":3},
+      "progress": [],
+      "error": {"name":"AppError","code":"bad_request","message":"Invalid analysis options","details":{}},
+      "engineCommands": []
+    },
+    {
+      "mode": "analysis",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "options": {"depth":10,"multipv":6},
+      "progress": [],
+      "error": {"name":"AppError","code":"bad_request","message":"Invalid analysis options","details":{}},
+      "engineCommands": []
+    },
+    {
+      "mode": "analysis",
+      "fen": "4k3/8/8/8/8/8/8/4KR2 w - - 0 1",
+      "options": {"depth":9,"multipv":3},
+      "progress": [],
+      "error": {
+        "name": "AppError",
+        "code": "engine_crashed",
+        "message": "Engine returned an illegal first PV move",
+        "details": {}
+      },
+      "engineCommands": [
+        "ucinewgame",
+        "isready",
+        "setoption name MultiPV value 3",
+        "position fen 4k3/8/8/8/8/8/8/4KR2 w - - 0 1",
+        "go depth 9",
+        "stop"
+      ]
+    }
+  ],
+  "probes": [
+    {
+      "name": "in check skips before",
+      "fen": "4r1k1/8/8/8/8/8/8/4K3 w - - 0 1",
+      "kind": "before",
+      "result": {"kind":"before","skipped":"in_check","real":false},
+      "analyses": [],
+      "engineCommands": []
+    },
+    {
+      "name": "giving check skips after",
+      "fen": "4k3/8/8/8/8/8/4B3/4R1K1 w - - 0 1",
+      "kind": "after",
+      "move": "e2b5",
+      "result": {"kind":"after","skipped":"move_gives_check","real":false},
+      "analyses": [],
+      "engineCommands": []
+    },
+    {
+      "name": "no move",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "kind": "after",
+      "result": {"kind":"after","skipped":"no_move","real":false},
+      "analyses": [],
+      "engineCommands": []
+    },
+    {
+      "name": "clears en passant, keeps clocks",
+      "fen": "4k3/8/8/3pP3/8/8/8/4K3 w - d6 17 42",
+      "kind": "before",
+      "result": {
+        "kind": "before",
+        "fen": "4k3/8/8/3pP3/8/8/8/4K3 b - - 17 42",
+        "threatMove": {"uci":"d5d4","san":"d4","from":"d5","to":"d4","flags":[]},
+        "pvUci": ["d5d4","e1d1","d4d3"],
+        "pvSan": ["d4","Kd1","d3"],
+        "swingPct": 30,
+        "real": true
+      },
+      "analyses": [
+        {
+          "fen": "4k3/8/8/3pP3/8/8/8/4K3 w - d6 17 42",
+          "options": {"depth":14,"multipv":1,"priority":2,"exact":true},
+          "result": {
+            "fen": "4k3/8/8/3pP3/8/8/8/4K3 w - d6 17 42",
+            "depth": 14,
+            "multipv": 1,
+            "engine": "Fake Stockfish 17.1",
+            "terminal": null,
+            "winner": null,
+            "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+            "lines": [
+              {
+                "rank": 1,
+                "move": {"uci":"e5d6","san":"exd6","from":"e5","to":"d6","flags":["capture","enPassant"],"captured":"p"},
+                "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+                "depth": 14,
+                "pvUci": ["e5d6","e8d7","e1d1"],
+                "pvSan": ["exd6","Kd7","Kd1"]
+              }
+            ],
+            "evidence": null
+          }
+        },
+        {
+          "fen": "4k3/8/8/3pP3/8/8/8/4K3 b - - 17 42",
+          "options": {"depth":14,"multipv":1,"priority":2,"exact":true},
+          "result": {
+            "fen": "4k3/8/8/3pP3/8/8/8/4K3 b - - 17 42",
+            "depth": 14,
+            "multipv": 1,
+            "engine": "Fake Stockfish 17.1",
+            "terminal": null,
+            "winner": null,
+            "score": {"cp":-30,"mate":null,"winPct":35,"wdl":[100,500,400]},
+            "lines": [
+              {
+                "rank": 1,
+                "move": {"uci":"d5d4","san":"d4","from":"d5","to":"d4","flags":[]},
+                "score": {"cp":-30,"mate":null,"winPct":35,"wdl":[100,500,400]},
+                "depth": 14,
+                "pvUci": ["d5d4","e1d1","d4d3"],
+                "pvSan": ["d4","Kd1","d3"]
+              }
+            ],
+            "evidence": null
+          }
+        }
+      ],
+      "engineCommands": [
+        "ucinewgame",
+        "isready",
+        "setoption name MultiPV value 1",
+        "position fen 4k3/8/8/3pP3/8/8/8/4K3 w - d6 17 42",
+        "go depth 14",
+        "ucinewgame",
+        "isready",
+        "setoption name MultiPV value 1",
+        "position fen 4k3/8/8/3pP3/8/8/8/4K3 b - - 17 42",
+        "go depth 14"
+      ]
+    },
+    {
+      "name": "mate threat",
+      "fen": "7k/p7/5KQ1/8/8/8/8/8 b - - 0 1",
+      "kind": "before",
+      "result": {
+        "kind": "before",
+        "fen": "7k/p7/5KQ1/8/8/8/8/8 w - - 0 1",
+        "threatMove": {"uci":"g6g7","san":"Qg7#","from":"g6","to":"g7","flags":["check","mate"]},
+        "pvUci": ["g6g7"],
+        "pvSan": ["Qg7#"],
+        "swingPct": 30,
+        "real": true
+      },
+      "analyses": [
+        {
+          "fen": "7k/p7/5KQ1/8/8/8/8/8 b - - 0 1",
+          "options": {"depth":14,"multipv":1,"priority":2,"exact":true},
+          "result": {
+            "fen": "7k/p7/5KQ1/8/8/8/8/8 b - - 0 1",
+            "depth": 14,
+            "multipv": 1,
+            "engine": "Fake Stockfish 17.1",
+            "terminal": null,
+            "winner": null,
+            "score": {"cp":-30,"mate":null,"winPct":35,"wdl":[100,500,400]},
+            "lines": [
+              {
+                "rank": 1,
+                "move": {"uci":"a7a5","san":"a5","from":"a7","to":"a5","flags":[]},
+                "score": {"cp":-30,"mate":null,"winPct":35,"wdl":[100,500,400]},
+                "depth": 14,
+                "pvUci": ["a7a5","g6g7"],
+                "pvSan": ["a5","Qg7#"]
+              }
+            ],
+            "evidence": null
+          }
+        },
+        {
+          "fen": "7k/p7/5KQ1/8/8/8/8/8 w - - 0 1",
+          "options": {"depth":14,"multipv":1,"priority":2,"exact":true},
+          "result": {
+            "fen": "7k/p7/5KQ1/8/8/8/8/8 w - - 0 1",
+            "depth": 14,
+            "multipv": 1,
+            "engine": "Fake Stockfish 17.1",
+            "terminal": null,
+            "winner": null,
+            "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+            "lines": [
+              {
+                "rank": 1,
+                "move": {"uci":"g6g7","san":"Qg7#","from":"g6","to":"g7","flags":["check","mate"]},
+                "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+                "depth": 14,
+                "pvUci": ["g6g7"],
+                "pvSan": ["Qg7#"]
+              }
+            ],
+            "evidence": null
+          }
+        }
+      ],
+      "engineCommands": [
+        "ucinewgame",
+        "isready",
+        "setoption name MultiPV value 1",
+        "position fen 7k/p7/5KQ1/8/8/8/8/8 b - - 0 1",
+        "go depth 14",
+        "ucinewgame",
+        "isready",
+        "setoption name MultiPV value 1",
+        "position fen 7k/p7/5KQ1/8/8/8/8/8 w - - 0 1",
+        "go depth 14"
+      ]
+    },
+    {
+      "name": "stalemate terminal",
+      "fen": "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1",
+      "kind": "before",
+      "result": {"kind":"before","skipped":"terminal","real":false},
+      "analyses": [],
+      "engineCommands": []
+    },
+    {
+      "name": "baseline winPct 44.9",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "kind": "before",
+      "baseline": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 14,
+        "multipv": 1,
+        "engine": "Fake Stockfish 17.1",
+        "terminal": null,
+        "winner": null,
+        "score": {"cp":0,"mate":null,"winPct":44.9},
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+            "depth": 14,
+            "pvUci": ["a2a3","a7a5","a1a2"],
+            "pvSan": ["a3","a5","Ra2"]
+          }
+        ],
+        "evidence": null
+      },
+      "result": {
+        "kind": "before",
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1",
+        "threatMove": {"uci":"a7a5","san":"a5","from":"a7","to":"a5","flags":[]},
+        "pvUci": ["a7a5","a2a3","a5a4"],
+        "pvSan": ["a5","a3","a4"],
+        "swingPct": 9.899999999999999,
+        "real": false
+      },
+      "analyses": [
+        {
+          "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1",
+          "options": {"depth":14,"multipv":1,"priority":2,"exact":true},
+          "result": {
+            "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1",
+            "depth": 14,
+            "multipv": 1,
+            "engine": "Fake Stockfish 17.1",
+            "terminal": null,
+            "winner": null,
+            "score": {"cp":-30,"mate":null,"winPct":35,"wdl":[100,500,400]},
+            "lines": [
+              {
+                "rank": 1,
+                "move": {"uci":"a7a5","san":"a5","from":"a7","to":"a5","flags":[]},
+                "score": {"cp":-30,"mate":null,"winPct":35,"wdl":[100,500,400]},
+                "depth": 14,
+                "pvUci": ["a7a5","a2a3","a5a4"],
+                "pvSan": ["a5","a3","a4"]
+              }
+            ],
+            "evidence": null
+          }
+        }
+      ],
+      "engineCommands": [
+        "ucinewgame",
+        "isready",
+        "setoption name MultiPV value 1",
+        "position fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1",
+        "go depth 14"
+      ]
+    },
+    {
+      "name": "baseline winPct 45",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "kind": "before",
+      "baseline": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 14,
+        "multipv": 1,
+        "engine": "Fake Stockfish 17.1",
+        "terminal": null,
+        "winner": null,
+        "score": {"cp":0,"mate":null,"winPct":45},
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+            "depth": 14,
+            "pvUci": ["a2a3","a7a5","a1a2"],
+            "pvSan": ["a3","a5","Ra2"]
+          }
+        ],
+        "evidence": null
+      },
+      "result": {
+        "kind": "before",
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1",
+        "threatMove": {"uci":"a7a5","san":"a5","from":"a7","to":"a5","flags":[]},
+        "pvUci": ["a7a5","a2a3","a5a4"],
+        "pvSan": ["a5","a3","a4"],
+        "swingPct": 10,
+        "real": true
+      },
+      "analyses": [
+        {
+          "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1",
+          "options": {"depth":14,"multipv":1,"priority":2,"exact":true},
+          "result": {
+            "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1",
+            "depth": 14,
+            "multipv": 1,
+            "engine": "Fake Stockfish 17.1",
+            "terminal": null,
+            "winner": null,
+            "score": {"cp":-30,"mate":null,"winPct":35,"wdl":[100,500,400]},
+            "lines": [
+              {
+                "rank": 1,
+                "move": {"uci":"a7a5","san":"a5","from":"a7","to":"a5","flags":[]},
+                "score": {"cp":-30,"mate":null,"winPct":35,"wdl":[100,500,400]},
+                "depth": 14,
+                "pvUci": ["a7a5","a2a3","a5a4"],
+                "pvSan": ["a5","a3","a4"]
+              }
+            ],
+            "evidence": null
+          }
+        }
+      ],
+      "engineCommands": [
+        "ucinewgame",
+        "isready",
+        "setoption name MultiPV value 1",
+        "position fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1",
+        "go depth 14"
+      ]
+    },
+    {
+      "name": "capture is real at zero swing",
+      "fen": "4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1",
+      "kind": "before",
+      "baseline": {
+        "fen": "4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1",
+        "depth": 14,
+        "multipv": 1,
+        "engine": "Fake Stockfish 17.1",
+        "terminal": null,
+        "winner": null,
+        "score": {"cp":0,"mate":null,"winPct":35},
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"e4d5","san":"exd5","from":"e4","to":"d5","flags":["capture"],"captured":"p"},
+            "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+            "depth": 14,
+            "pvUci": ["e4d5","e8d7","d5d6"],
+            "pvSan": ["exd5","Kd7","d6"]
+          }
+        ],
+        "evidence": null
+      },
+      "result": {
+        "kind": "before",
+        "fen": "4k3/8/8/3p4/4P3/8/8/4K3 b - - 0 1",
+        "threatMove": {"uci":"d5e4","san":"dxe4","from":"d5","to":"e4","flags":["capture"],"captured":"p"},
+        "pvUci": ["d5e4","e1d1","e4e3"],
+        "pvSan": ["dxe4","Kd1","e3"],
+        "swingPct": 0,
+        "real": true
+      },
+      "analyses": [
+        {
+          "fen": "4k3/8/8/3p4/4P3/8/8/4K3 b - - 0 1",
+          "options": {"depth":14,"multipv":1,"priority":2,"exact":true},
+          "result": {
+            "fen": "4k3/8/8/3p4/4P3/8/8/4K3 b - - 0 1",
+            "depth": 14,
+            "multipv": 1,
+            "engine": "Fake Stockfish 17.1",
+            "terminal": null,
+            "winner": null,
+            "score": {"cp":-30,"mate":null,"winPct":35,"wdl":[100,500,400]},
+            "lines": [
+              {
+                "rank": 1,
+                "move": {"uci":"d5e4","san":"dxe4","from":"d5","to":"e4","flags":["capture"],"captured":"p"},
+                "score": {"cp":-30,"mate":null,"winPct":35,"wdl":[100,500,400]},
+                "depth": 14,
+                "pvUci": ["d5e4","e1d1","e4e3"],
+                "pvSan": ["dxe4","Kd1","e3"]
+              }
+            ],
+            "evidence": null
+          }
+        }
+      ],
+      "engineCommands": [
+        "ucinewgame",
+        "isready",
+        "setoption name MultiPV value 1",
+        "position fen 4k3/8/8/3p4/4P3/8/8/4K3 b - - 0 1",
+        "go depth 14"
+      ]
+    }
+  ],
+  "cacheKeys": [
+    {
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "engine": "engine",
+      "multipv": 3,
+      "key": "32abbd6647137d74b228bdc6818d4fa6d66acfc4"
+    },
+    {
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 99 2",
+      "engine": "engine",
+      "multipv": 3,
+      "key": "32abbd6647137d74b228bdc6818d4fa6d66acfc4"
+    },
+    {
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "engine": "other engine",
+      "multipv": 3,
+      "key": "b21f10839fe70dad0e295bb3f3111a8f67e54a33"
+    },
+    {
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "engine": "engine",
+      "multipv": 1,
+      "key": "f87610d2beb708aff62d9eb75b5f4054eb35767b"
+    },
+    {
+      "fen": "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1",
+      "engine": "[\"Fake Stockfish 17.1\",1,64,\"analysis-v1\",\"exact\",18,3]",
+      "multipv": 3,
+      "key": "cc253a4a8f17a326040b482029c297f8041efd0f"
+    }
+  ],
+  "cacheSlicing": {
+    "stored": "analyze[3].result",
+    "cases": [
+      {
+        "multipv": 1,
+        "requestFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 4 9",
+        "result": {
+          "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 4 9",
+          "depth": 8,
+          "multipv": 1,
+          "engine": "Fake Stockfish 17.1",
+          "terminal": null,
+          "winner": null,
+          "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+              "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 8,
+              "pvUci": ["e2e4","e7e5","g1f3"],
+              "pvSan": ["e4","e5","Nf3"]
+            }
+          ],
+          "evidence": null
+        }
+      },
+      {
+        "multipv": 2,
+        "requestFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 4 9",
+        "result": {
+          "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 4 9",
+          "depth": 8,
+          "multipv": 2,
+          "engine": "Fake Stockfish 17.1",
+          "terminal": null,
+          "winner": null,
+          "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+              "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 8,
+              "pvUci": ["e2e4","e7e5","g1f3"],
+              "pvSan": ["e4","e5","Nf3"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"d2d4","san":"d4","from":"d2","to":"d4","flags":[]},
+              "score": {"cp":20,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 8,
+              "pvUci": ["d2d4","d7d5","c2c4"],
+              "pvSan": ["d4","d5","c4"]
+            }
+          ],
+          "evidence": null
+        }
+      },
+      {
+        "multipv": 3,
+        "requestFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 4 9",
+        "result": {
+          "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 4 9",
+          "depth": 8,
+          "multipv": 3,
+          "engine": "Fake Stockfish 17.1",
+          "terminal": null,
+          "winner": null,
+          "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+              "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 8,
+              "pvUci": ["e2e4","e7e5","g1f3"],
+              "pvSan": ["e4","e5","Nf3"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"d2d4","san":"d4","from":"d2","to":"d4","flags":[]},
+              "score": {"cp":20,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 8,
+              "pvUci": ["d2d4","d7d5","c2c4"],
+              "pvSan": ["d4","d5","c4"]
+            },
+            {
+              "rank": 3,
+              "move": {"uci":"g1f3","san":"Nf3","from":"g1","to":"f3","flags":[]},
+              "score": {"cp":10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 8,
+              "pvUci": ["g1f3","d7d5","d2d4"],
+              "pvSan": ["Nf3","d5","d4"]
+            }
+          ],
+          "evidence": null
+        }
+      },
+      {
+        "multipv": 5,
+        "requestFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 4 9",
+        "result": {
+          "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 4 9",
+          "depth": 8,
+          "multipv": 5,
+          "engine": "Fake Stockfish 17.1",
+          "terminal": null,
+          "winner": null,
+          "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+              "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 8,
+              "pvUci": ["e2e4","e7e5","g1f3"],
+              "pvSan": ["e4","e5","Nf3"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"d2d4","san":"d4","from":"d2","to":"d4","flags":[]},
+              "score": {"cp":20,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 8,
+              "pvUci": ["d2d4","d7d5","c2c4"],
+              "pvSan": ["d4","d5","c4"]
+            },
+            {
+              "rank": 3,
+              "move": {"uci":"g1f3","san":"Nf3","from":"g1","to":"f3","flags":[]},
+              "score": {"cp":10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 8,
+              "pvUci": ["g1f3","d7d5","d2d4"],
+              "pvSan": ["Nf3","d5","d4"]
+            },
+            {
+              "rank": 4,
+              "move": {"uci":"c2c4","san":"c4","from":"c2","to":"c4","flags":[]},
+              "score": {"cp":0,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 8,
+              "pvUci": ["c2c4","e7e5","b1c3"],
+              "pvSan": ["c4","e5","Nc3"]
+            },
+            {
+              "rank": 5,
+              "move": {"uci":"b1c3","san":"Nc3","from":"b1","to":"c3","flags":[]},
+              "score": {"cp":-10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 8,
+              "pvUci": ["b1c3","d7d5","d2d4"],
+              "pvSan": ["Nc3","d5","d4"]
+            }
+          ],
+          "evidence": null
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,1156 @@
+{
+  "cases": [
+    {
+      "name": "start",
+      "input": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "warnings": [],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":false,"fiftyMove":false},
+      "strictRoundTrip": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "strict": {"result":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"}
+    },
+    {
+      "name": "bare start",
+      "input": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w - - 0 1",
+      "warnings": [
+        {
+          "code": "assumed_defaults",
+          "message": "Assumed White to move, no castling, no en passant; counters 0 1"
+        }
+      ],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":false,"fiftyMove":false},
+      "strictRoundTrip": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w - - 0 1",
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Expected six FEN fields",
+          "details": {"reason":"field_count"}
+        }
+      }
+    },
+    {
+      "name": "four fields",
+      "input": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "warnings": [{"code":"missing_fields","message":"Filled missing FEN fields from field 5 with defaults"}],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":false,"fiftyMove":false},
+      "strictRoundTrip": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Expected six FEN fields",
+          "details": {"reason":"field_count"}
+        }
+      }
+    },
+    {
+      "name": "five fields",
+      "input": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "warnings": [{"code":"missing_fields","message":"Filled missing FEN fields from field 6 with defaults"}],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":false,"fiftyMove":false},
+      "strictRoundTrip": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Expected six FEN fields",
+          "details": {"reason":"field_count"}
+        }
+      }
+    },
+    {
+      "name": "two fields",
+      "input": "4k3/8/8/8/8/8/8/4K3 b",
+      "fen": "4k3/8/8/8/8/8/8/4K3 b - - 0 1",
+      "warnings": [{"code":"missing_fields","message":"Filled missing FEN fields from field 3 with defaults"}],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":true,"fiftyMove":false},
+      "strictRoundTrip": "4k3/8/8/8/8/8/8/4K3 b - - 0 1",
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Expected six FEN fields",
+          "details": {"reason":"field_count"}
+        }
+      }
+    },
+    {
+      "name": "three fields",
+      "input": "4k3/8/8/8/8/8/8/4K3 w -",
+      "fen": "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+      "warnings": [{"code":"missing_fields","message":"Filled missing FEN fields from field 4 with defaults"}],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":true,"fiftyMove":false},
+      "strictRoundTrip": "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Expected six FEN fields",
+          "details": {"reason":"field_count"}
+        }
+      }
+    },
+    {
+      "name": "startpos",
+      "input": "startpos",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "warnings": [],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":false,"fiftyMove":false},
+      "strictRoundTrip": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Expected six FEN fields",
+          "details": {"reason":"field_count"}
+        }
+      }
+    },
+    {
+      "name": "label and quotes",
+      "input": "FEN: \"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1\"",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "warnings": [],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":false,"fiftyMove":false},
+      "strictRoundTrip": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Expected six FEN fields",
+          "details": {"reason":"field_count"}
+        }
+      }
+    },
+    {
+      "name": "outer quotes",
+      "input": "'FEN: rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "warnings": [],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":false,"fiftyMove":false},
+      "strictRoundTrip": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Expected six FEN fields",
+          "details": {"reason":"field_count"}
+        }
+      }
+    },
+    {
+      "name": "newlines",
+      "input": " \nrnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR\n\tw\n\tKQkq\n\t-\n\t0\n\t1\n",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "warnings": [],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":false,"fiftyMove":false},
+      "strictRoundTrip": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Strict FEN must be one line with six fields",
+          "details": {"reason":"field_count"}
+        }
+      }
+    },
+    {
+      "name": "lichess URL",
+      "input": "https://lichess.org/analysis/rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR_w_KQkq_-_0_1",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "warnings": [],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":false,"fiftyMove":false},
+      "strictRoundTrip": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Expected six FEN fields",
+          "details": {"reason":"field_count"}
+        }
+      }
+    },
+    {
+      "name": "encoded lichess URL",
+      "input": "https://lichess.org/analysis/standard/rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR%20w%20KQkq%20-%200%201",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "warnings": [],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":false,"fiftyMove":false},
+      "strictRoundTrip": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Expected six FEN fields",
+          "details": {"reason":"field_count"}
+        }
+      }
+    },
+    {
+      "name": "after castling",
+      "input": "r3k2r/8/8/8/8/8/8/R4RK1 b kq - 1 1",
+      "fen": "r3k2r/8/8/8/8/8/8/R4RK1 b kq - 1 1",
+      "warnings": [],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":false,"fiftyMove":false},
+      "strictRoundTrip": "r3k2r/8/8/8/8/8/8/R4RK1 b kq - 1 1",
+      "strict": {"result":"r3k2r/8/8/8/8/8/8/R4RK1 b kq - 1 1"}
+    },
+    {
+      "name": "after en passant",
+      "input": "4k3/8/3P4/8/8/8/8/4K3 b - - 0 1",
+      "fen": "4k3/8/3P4/8/8/8/8/4K3 b - - 0 1",
+      "warnings": [],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":false,"fiftyMove":false},
+      "strictRoundTrip": "4k3/8/3P4/8/8/8/8/4K3 b - - 0 1",
+      "strict": {"result":"4k3/8/3P4/8/8/8/8/4K3 b - - 0 1"}
+    },
+    {
+      "name": "legal en passant",
+      "input": "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1",
+      "fen": "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1",
+      "warnings": [],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":false,"fiftyMove":false},
+      "strictRoundTrip": "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1",
+      "strict": {"result":"4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1"}
+    },
+    {
+      "name": "uncapturable ep",
+      "input": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1",
+      "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+      "warnings": [],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":false,"fiftyMove":false},
+      "strictRoundTrip": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+      "strict": {"result":"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"}
+    },
+    {
+      "name": "pinned ep",
+      "input": "k3r3/8/8/3pP3/8/8/8/4K3 w - d6 0 1",
+      "fen": "k3r3/8/8/3pP3/8/8/8/4K3 w - - 0 1",
+      "warnings": [],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":false,"fiftyMove":false},
+      "strictRoundTrip": "k3r3/8/8/3pP3/8/8/8/4K3 w - - 0 1",
+      "strict": {"result":"k3r3/8/8/3pP3/8/8/8/4K3 w - - 0 1"}
+    },
+    {
+      "name": "checkmate",
+      "input": "7k/6Q1/5K2/8/8/8/8/8 b - - 0 1",
+      "fen": "7k/6Q1/5K2/8/8/8/8/8 b - - 0 1",
+      "warnings": [],
+      "status": {"check":true,"checkmate":true,"stalemate":false,"insufficientMaterial":false,"fiftyMove":false},
+      "strictRoundTrip": "7k/6Q1/5K2/8/8/8/8/8 b - - 0 1",
+      "strict": {"result":"7k/6Q1/5K2/8/8/8/8/8 b - - 0 1"}
+    },
+    {
+      "name": "stalemate",
+      "input": "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1",
+      "fen": "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1",
+      "warnings": [],
+      "status": {"check":false,"checkmate":false,"stalemate":true,"insufficientMaterial":false,"fiftyMove":false},
+      "strictRoundTrip": "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1",
+      "strict": {"result":"7k/5Q2/6K1/8/8/8/8/8 b - - 0 1"}
+    },
+    {
+      "name": "kings only",
+      "input": "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+      "fen": "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+      "warnings": [],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":true,"fiftyMove":false},
+      "strictRoundTrip": "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+      "strict": {"result":"4k3/8/8/8/8/8/8/4K3 w - - 0 1"}
+    },
+    {
+      "name": "bishop only",
+      "input": "4k3/8/8/8/8/8/8/2B1K3 w - - 0 1",
+      "fen": "4k3/8/8/8/8/8/8/2B1K3 w - - 0 1",
+      "warnings": [],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":true,"fiftyMove":false},
+      "strictRoundTrip": "4k3/8/8/8/8/8/8/2B1K3 w - - 0 1",
+      "strict": {"result":"4k3/8/8/8/8/8/8/2B1K3 w - - 0 1"}
+    },
+    {
+      "name": "knight only",
+      "input": "4k3/8/8/8/8/8/8/2N1K3 w - - 0 1",
+      "fen": "4k3/8/8/8/8/8/8/2N1K3 w - - 0 1",
+      "warnings": [],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":true,"fiftyMove":false},
+      "strictRoundTrip": "4k3/8/8/8/8/8/8/2N1K3 w - - 0 1",
+      "strict": {"result":"4k3/8/8/8/8/8/8/2N1K3 w - - 0 1"}
+    },
+    {
+      "name": "promotion budget one",
+      "input": "7k/8/8/8/8/QQ6/PPPPPPP1/4K3 w - - 0 1",
+      "fen": "7k/8/8/8/8/QQ6/PPPPPPP1/4K3 w - - 0 1",
+      "warnings": [],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":false,"fiftyMove":false},
+      "strictRoundTrip": "7k/8/8/8/8/QQ6/PPPPPPP1/4K3 w - - 0 1",
+      "strict": {"result":"7k/8/8/8/8/QQ6/PPPPPPP1/4K3 w - - 0 1"}
+    },
+    {
+      "name": "promotion budget two",
+      "input": "4k3/8/8/8/8/QQQ5/PPPPPP2/4K3 w - - 0 1",
+      "fen": "4k3/8/8/8/8/QQQ5/PPPPPP2/4K3 w - - 0 1",
+      "warnings": [],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":false,"fiftyMove":false},
+      "strictRoundTrip": "4k3/8/8/8/8/QQQ5/PPPPPP2/4K3 w - - 0 1",
+      "strict": {"result":"4k3/8/8/8/8/QQQ5/PPPPPP2/4K3 w - - 0 1"}
+    },
+    {
+      "name": "promotion ready",
+      "input": "4k3/P7/8/8/8/8/8/4K3 w - - 0 1",
+      "fen": "4k3/P7/8/8/8/8/8/4K3 w - - 0 1",
+      "warnings": [],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":false,"fiftyMove":false},
+      "strictRoundTrip": "4k3/P7/8/8/8/8/8/4K3 w - - 0 1",
+      "strict": {"result":"4k3/P7/8/8/8/8/8/4K3 w - - 0 1"}
+    },
+    {
+      "name": "black promotion ready",
+      "input": "4k3/8/8/8/8/8/p7/4K3 b - - 0 1",
+      "fen": "4k3/8/8/8/8/8/p7/4K3 b - - 0 1",
+      "warnings": [],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":false,"fiftyMove":false},
+      "strictRoundTrip": "4k3/8/8/8/8/8/p7/4K3 b - - 0 1",
+      "strict": {"result":"4k3/8/8/8/8/8/p7/4K3 b - - 0 1"}
+    },
+    {
+      "name": "all castling rights absent pieces",
+      "input": "4k3/8/8/8/8/8/8/4K3 w KQkq - 0 1",
+      "fen": "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+      "warnings": [
+        {
+          "code": "removed_castling",
+          "message": "Removed castling right K: king or rook is not on its home square"
+        },
+        {
+          "code": "removed_castling",
+          "message": "Removed castling right Q: king or rook is not on its home square"
+        },
+        {
+          "code": "removed_castling",
+          "message": "Removed castling right k: king or rook is not on its home square"
+        },
+        {
+          "code": "removed_castling",
+          "message": "Removed castling right q: king or rook is not on its home square"
+        }
+      ],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":true,"fiftyMove":false},
+      "strictRoundTrip": "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Castling right K requires its king and rook on home squares",
+          "details": {"reason":"bad_castling"}
+        }
+      }
+    },
+    {
+      "name": "king off home square",
+      "input": "4k3/8/8/8/8/8/4K3/R6R w KQ - 0 1",
+      "fen": "4k3/8/8/8/8/8/4K3/R6R w - - 0 1",
+      "warnings": [
+        {
+          "code": "removed_castling",
+          "message": "Removed castling right K: king or rook is not on its home square"
+        },
+        {
+          "code": "removed_castling",
+          "message": "Removed castling right Q: king or rook is not on its home square"
+        }
+      ],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":false,"fiftyMove":false},
+      "strictRoundTrip": "4k3/8/8/8/8/8/4K3/R6R w - - 0 1",
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Castling right K requires its king and rook on home squares",
+          "details": {"reason":"bad_castling"}
+        }
+      }
+    },
+    {
+      "name": "wrong color rook",
+      "input": "4k3/8/8/8/8/8/8/r3K3 w Q - 0 1",
+      "fen": "4k3/8/8/8/8/8/8/r3K3 w - - 0 1",
+      "warnings": [
+        {
+          "code": "removed_castling",
+          "message": "Removed castling right Q: king or rook is not on its home square"
+        }
+      ],
+      "status": {"check":true,"checkmate":false,"stalemate":false,"insufficientMaterial":false,"fiftyMove":false},
+      "strictRoundTrip": "4k3/8/8/8/8/8/8/r3K3 w - - 0 1",
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Castling right Q requires its king and rook on home squares",
+          "details": {"reason":"bad_castling"}
+        }
+      }
+    },
+    {
+      "name": "impossible ep no pawn",
+      "input": "4k3/8/8/8/8/8/8/4K3 w - d6 0 1",
+      "fen": "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+      "warnings": [
+        {
+          "code": "removed_en_passant",
+          "message": "Dropped en passant square: no pawn could have just created it"
+        }
+      ],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":true,"fiftyMove":false},
+      "strictRoundTrip": "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "En passant square could not follow a double pawn move",
+          "details": {"reason":"bad_en_passant"}
+        }
+      }
+    },
+    {
+      "name": "ep wrong rank",
+      "input": "4k3/8/8/8/8/8/8/4K3 w - d3 0 1",
+      "fen": "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+      "warnings": [
+        {
+          "code": "removed_en_passant",
+          "message": "Dropped en passant square: no pawn could have just created it"
+        }
+      ],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":true,"fiftyMove":false},
+      "strictRoundTrip": "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "En passant square could not follow a double pawn move",
+          "details": {"reason":"bad_en_passant"}
+        }
+      }
+    },
+    {
+      "name": "ep malformed",
+      "input": "4k3/8/8/8/8/8/8/4K3 w - z9 0 1",
+      "fen": "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+      "warnings": [
+        {
+          "code": "removed_en_passant",
+          "message": "Dropped en passant square: no pawn could have just created it"
+        }
+      ],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":true,"fiftyMove":false},
+      "strictRoundTrip": "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "En passant square could not follow a double pawn move",
+          "details": {"reason":"bad_en_passant"}
+        }
+      }
+    },
+    {
+      "name": "ep occupied target",
+      "input": "k7/8/3N4/3pP3/8/8/8/4K3 w - d6 0 1",
+      "fen": "k7/8/3N4/3pP3/8/8/8/4K3 w - - 0 1",
+      "warnings": [
+        {
+          "code": "removed_en_passant",
+          "message": "Dropped en passant square: no pawn could have just created it"
+        }
+      ],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":false,"fiftyMove":false},
+      "strictRoundTrip": "k7/8/3N4/3pP3/8/8/8/4K3 w - - 0 1",
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "En passant square could not follow a double pawn move",
+          "details": {"reason":"bad_en_passant"}
+        }
+      }
+    },
+    {
+      "name": "ep occupied source",
+      "input": "4k3/3n4/8/3pP3/8/8/8/4K3 w - d6 0 1",
+      "fen": "4k3/3n4/8/3pP3/8/8/8/4K3 w - - 0 1",
+      "warnings": [
+        {
+          "code": "removed_en_passant",
+          "message": "Dropped en passant square: no pawn could have just created it"
+        }
+      ],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":false,"fiftyMove":false},
+      "strictRoundTrip": "4k3/3n4/8/3pP3/8/8/8/4K3 w - - 0 1",
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "En passant square could not follow a double pawn move",
+          "details": {"reason":"bad_en_passant"}
+        }
+      }
+    },
+    {
+      "name": "fifty boundary",
+      "input": "4k3/8/8/8/8/8/8/4K3 w - - 100 1",
+      "fen": "4k3/8/8/8/8/8/8/4K3 w - - 100 1",
+      "warnings": [],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":true,"fiftyMove":true},
+      "strictRoundTrip": "4k3/8/8/8/8/8/8/4K3 w - - 100 1",
+      "strict": {"result":"4k3/8/8/8/8/8/8/4K3 w - - 100 1"}
+    },
+    {
+      "name": "halfmove over 100",
+      "input": "4k3/8/8/8/8/8/8/4K3 w - - 101 1",
+      "fen": "4k3/8/8/8/8/8/8/4K3 w - - 101 1",
+      "warnings": [{"code":"fifty_move","message":"Halfmove clock exceeds 100; the fifty-move rule applies"}],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":true,"fiftyMove":true},
+      "strictRoundTrip": "4k3/8/8/8/8/8/8/4K3 w - - 101 1",
+      "strict": {"result":"4k3/8/8/8/8/8/8/4K3 w - - 101 1"}
+    },
+    {
+      "name": "large counters",
+      "input": "4k3/8/8/8/8/8/8/4K3 w - - 10000 10000",
+      "fen": "4k3/8/8/8/8/8/8/4K3 w - - 10000 10000",
+      "warnings": [{"code":"fifty_move","message":"Halfmove clock exceeds 100; the fifty-move rule applies"}],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":true,"fiftyMove":true},
+      "strictRoundTrip": "4k3/8/8/8/8/8/8/4K3 w - - 10000 10000",
+      "strict": {"result":"4k3/8/8/8/8/8/8/4K3 w - - 10000 10000"}
+    },
+    {
+      "name": "fullmove zero",
+      "input": "4k3/8/8/8/8/8/8/4K3 w - - 0 0",
+      "fen": "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+      "warnings": [{"code":"fullmove_zero","message":"Set fullmove number 0 to 1"}],
+      "status": {"check":false,"checkmate":false,"stalemate":false,"insufficientMaterial":true,"fiftyMove":false},
+      "strictRoundTrip": "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Fullmove number must be at least 1",
+          "details": {"reason":"bad_counter"}
+        }
+      }
+    },
+    {
+      "name": "empty",
+      "input": "",
+      "error": {
+        "name": "FenError",
+        "code": "invalid_fen",
+        "message": "Expected six FEN fields",
+        "details": {"reason":"field_count"}
+      },
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Expected six FEN fields",
+          "details": {"reason":"field_count"}
+        }
+      }
+    },
+    {
+      "name": "too many fields",
+      "input": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1 x",
+      "error": {
+        "name": "FenError",
+        "code": "invalid_fen",
+        "message": "Expected six FEN fields",
+        "details": {"reason":"field_count"}
+      },
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Expected six FEN fields",
+          "details": {"reason":"field_count"}
+        }
+      }
+    },
+    {
+      "name": "seven ranks",
+      "input": "8/8/8/8/8/8/4K2k w - - 0 1",
+      "error": {
+        "name": "FenError",
+        "code": "invalid_fen",
+        "message": "Expected exactly eight ranks",
+        "details": {"reason":"rank_count"}
+      },
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Expected exactly eight ranks",
+          "details": {"reason":"rank_count"}
+        }
+      }
+    },
+    {
+      "name": "nine ranks",
+      "input": "8/8/8/8/8/8/8/8/4K2k w - - 0 1",
+      "error": {
+        "name": "FenError",
+        "code": "invalid_fen",
+        "message": "Expected exactly eight ranks",
+        "details": {"reason":"rank_count"}
+      },
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Expected exactly eight ranks",
+          "details": {"reason":"rank_count"}
+        }
+      }
+    },
+    {
+      "name": "short rank",
+      "input": "4k3/8/8/8/7/8/8/4K3 w - - 0 1",
+      "error": {
+        "name": "FenError",
+        "code": "invalid_fen",
+        "message": "Rank must contain eight squares",
+        "details": {"rank":4,"reason":"rank_width"}
+      },
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Rank must contain eight squares",
+          "details": {"rank":4,"reason":"rank_width"}
+        }
+      }
+    },
+    {
+      "name": "wide rank",
+      "input": "4k3/8/8/8/81/8/8/4K3 w - - 0 1",
+      "error": {
+        "name": "FenError",
+        "code": "invalid_fen",
+        "message": "Rank must contain eight squares",
+        "details": {"rank":4,"reason":"rank_width"}
+      },
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Rank must contain eight squares",
+          "details": {"rank":4,"reason":"rank_width"}
+        }
+      }
+    },
+    {
+      "name": "unknown piece",
+      "input": "4k3/8/8/8/8/8/8/3XK3 w - - 0 1",
+      "error": {
+        "name": "FenError",
+        "code": "invalid_fen",
+        "message": "Unknown piece or digit",
+        "details": {"rank":1,"reason":"bad_piece"}
+      },
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Unknown piece or digit",
+          "details": {"rank":1,"reason":"bad_piece"}
+        }
+      }
+    },
+    {
+      "name": "bad digit",
+      "input": "4k3/8/8/8/9/8/8/4K3 w - - 0 1",
+      "error": {
+        "name": "FenError",
+        "code": "invalid_fen",
+        "message": "Unknown piece or digit",
+        "details": {"rank":4,"reason":"bad_piece"}
+      },
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Unknown piece or digit",
+          "details": {"rank":4,"reason":"bad_piece"}
+        }
+      }
+    },
+    {
+      "name": "variant marker",
+      "input": "4k3/8/8/8/8/8/8/3Q~K3 w - - 0 1",
+      "error": {
+        "name": "FenError",
+        "code": "invalid_fen",
+        "message": "Unknown piece or digit",
+        "details": {"rank":1,"reason":"bad_piece"}
+      },
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Unknown piece or digit",
+          "details": {"rank":1,"reason":"bad_piece"}
+        }
+      }
+    },
+    {
+      "name": "no kings",
+      "input": "8/8/8/8/8/8/8/8 w - - 0 1",
+      "error": {
+        "name": "FenError",
+        "code": "invalid_fen",
+        "message": "Expected one king per side",
+        "details": {"reason":"kings"}
+      },
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Expected one king per side",
+          "details": {"reason":"kings"}
+        }
+      }
+    },
+    {
+      "name": "duplicate king",
+      "input": "4k3/8/8/8/8/8/8/3KK3 w - - 0 1",
+      "error": {
+        "name": "FenError",
+        "code": "invalid_fen",
+        "message": "Expected one king per side",
+        "details": {"reason":"kings"}
+      },
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Expected one king per side",
+          "details": {"reason":"kings"}
+        }
+      }
+    },
+    {
+      "name": "pawn backrank",
+      "input": "P3k3/8/8/8/8/8/8/4K3 w - - 0 1",
+      "error": {
+        "name": "FenError",
+        "code": "invalid_fen",
+        "message": "Pawns cannot occupy rank 1 or 8",
+        "details": {"reason":"pawns_on_backrank"}
+      },
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Pawns cannot occupy rank 1 or 8",
+          "details": {"reason":"pawns_on_backrank"}
+        }
+      }
+    },
+    {
+      "name": "black pawn backrank",
+      "input": "4k3/8/8/8/8/8/8/p3K3 b - - 0 1",
+      "error": {
+        "name": "FenError",
+        "code": "invalid_fen",
+        "message": "Pawns cannot occupy rank 1 or 8",
+        "details": {"reason":"pawns_on_backrank"}
+      },
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Pawns cannot occupy rank 1 or 8",
+          "details": {"reason":"pawns_on_backrank"}
+        }
+      }
+    },
+    {
+      "name": "nine pawns",
+      "input": "4k3/8/8/8/8/P7/PPPPPPPP/4K3 w - - 0 1",
+      "error": {
+        "name": "FenError",
+        "code": "invalid_fen",
+        "message": "More than eight white pawns",
+        "details": {"reason":"too_many_pawns"}
+      },
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "More than eight white pawns",
+          "details": {"reason":"too_many_pawns"}
+        }
+      }
+    },
+    {
+      "name": "seventeen pieces",
+      "input": "4k3/8/8/8/8/Q7/PPPPPPPP/RNBQKBNR w - - 0 1",
+      "error": {
+        "name": "FenError",
+        "code": "invalid_fen",
+        "message": "More than sixteen white pieces",
+        "details": {"reason":"too_many_pieces"}
+      },
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "More than sixteen white pieces",
+          "details": {"reason":"too_many_pieces"}
+        }
+      }
+    },
+    {
+      "name": "promotion budget exceeded",
+      "input": "7k/8/8/8/8/QQ6/PPPPPPPP/4K3 w - - 0 1",
+      "error": {
+        "name": "FenError",
+        "code": "invalid_fen",
+        "message": "Not enough white pawns could have promoted",
+        "details": {"reason":"impossible_material"}
+      },
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Not enough white pawns could have promoted",
+          "details": {"reason":"impossible_material"}
+        }
+      }
+    },
+    {
+      "name": "opponent in check",
+      "input": "4k3/8/8/8/8/8/4R3/4K3 w - - 0 1",
+      "error": {
+        "name": "FenError",
+        "code": "invalid_fen",
+        "message": "The side not to move is in check",
+        "details": {"reason":"opposite_check"}
+      },
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "The side not to move is in check",
+          "details": {"reason":"opposite_check"}
+        }
+      }
+    },
+    {
+      "name": "adjacent kings",
+      "input": "8/8/8/8/8/8/4k3/4K3 w - - 0 1",
+      "error": {
+        "name": "FenError",
+        "code": "invalid_fen",
+        "message": "The side not to move is in check",
+        "details": {"reason":"opposite_check"}
+      },
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "The side not to move is in check",
+          "details": {"reason":"opposite_check"}
+        }
+      }
+    },
+    {
+      "name": "double knight check",
+      "input": "k7/8/8/8/8/3n1n2/8/4K3 w - - 0 1",
+      "error": {
+        "name": "FenError",
+        "code": "invalid_fen",
+        "message": "No legal last move could have caused this check",
+        "details": {"reason":"impossible_check"}
+      },
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "No legal last move could have caused this check",
+          "details": {"reason":"impossible_check"}
+        }
+      }
+    },
+    {
+      "name": "aligned double sliders",
+      "input": "k3r3/8/8/8/4K3/8/8/4r3 w - - 0 1",
+      "error": {
+        "name": "FenError",
+        "code": "invalid_fen",
+        "message": "No legal last move could have caused this check",
+        "details": {"reason":"impossible_check"}
+      },
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "No legal last move could have caused this check",
+          "details": {"reason":"impossible_check"}
+        }
+      }
+    },
+    {
+      "name": "bad side",
+      "input": "4k3/8/8/8/8/8/8/4K3 x - - 0 1",
+      "error": {
+        "name": "FenError",
+        "code": "invalid_fen",
+        "message": "Side to move must be w or b",
+        "details": {"reason":"bad_turn"}
+      },
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Side to move must be w or b",
+          "details": {"reason":"bad_turn"}
+        }
+      }
+    },
+    {
+      "name": "negative halfmove",
+      "input": "4k3/8/8/8/8/8/8/4K3 w - - -1 1",
+      "error": {
+        "name": "FenError",
+        "code": "invalid_fen",
+        "message": "Counters must be non-negative safe integers",
+        "details": {"reason":"bad_counter"}
+      },
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Counters must be non-negative safe integers",
+          "details": {"reason":"bad_counter"}
+        }
+      }
+    },
+    {
+      "name": "fraction fullmove",
+      "input": "4k3/8/8/8/8/8/8/4K3 w - - 0 1.5",
+      "error": {
+        "name": "FenError",
+        "code": "invalid_fen",
+        "message": "Counters must be non-negative safe integers",
+        "details": {"reason":"bad_counter"}
+      },
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Counters must be non-negative safe integers",
+          "details": {"reason":"bad_counter"}
+        }
+      }
+    },
+    {
+      "name": "unsafe counter",
+      "input": "4k3/8/8/8/8/8/8/4K3 w - - 9007199254740992 1",
+      "error": {
+        "name": "FenError",
+        "code": "invalid_fen",
+        "message": "Counters must be non-negative safe integers",
+        "details": {"reason":"bad_counter"}
+      },
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Counters must be non-negative safe integers",
+          "details": {"reason":"bad_counter"}
+        }
+      }
+    },
+    {
+      "name": "malformed castling",
+      "input": "4k3/8/8/8/8/8/8/4K3 w Z - 0 1",
+      "error": {
+        "name": "FenError",
+        "code": "invalid_fen",
+        "message": "Castling field must contain unique KQkq rights or -",
+        "details": {"reason":"bad_castling"}
+      },
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Castling field must contain unique KQkq rights or -",
+          "details": {"reason":"bad_castling"}
+        }
+      }
+    },
+    {
+      "name": "duplicate castling",
+      "input": "4k3/8/8/8/8/8/8/4K3 w KK - 0 1",
+      "error": {
+        "name": "FenError",
+        "code": "invalid_fen",
+        "message": "Castling field must contain unique KQkq rights or -",
+        "details": {"reason":"bad_castling"}
+      },
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Castling field must contain unique KQkq rights or -",
+          "details": {"reason":"bad_castling"}
+        }
+      }
+    }
+  ],
+  "strictCases": [
+    {
+      "input": "startpos",
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Expected six FEN fields",
+          "details": {"reason":"field_count"}
+        }
+      },
+      "loose": {"result":{"fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","warnings":[]}}
+    },
+    {
+      "input": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Expected six FEN fields",
+          "details": {"reason":"field_count"}
+        }
+      },
+      "loose": {
+        "result": {
+          "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w - - 0 1",
+          "warnings": [
+            {
+              "code": "assumed_defaults",
+              "message": "Assumed White to move, no castling, no en passant; counters 0 1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": "4k3/8/8/8/8/8/8/4K3 w K - 0 1",
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Castling right K requires its king and rook on home squares",
+          "details": {"reason":"bad_castling"}
+        }
+      },
+      "loose": {
+        "result": {
+          "fen": "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+          "warnings": [
+            {
+              "code": "removed_castling",
+              "message": "Removed castling right K: king or rook is not on its home square"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": "4k3/8/8/8/8/8/8/4K3 w - z9 0 1",
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "En passant square could not follow a double pawn move",
+          "details": {"reason":"bad_en_passant"}
+        }
+      },
+      "loose": {
+        "result": {
+          "fen": "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+          "warnings": [
+            {
+              "code": "removed_en_passant",
+              "message": "Dropped en passant square: no pawn could have just created it"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": "4k3/8/8/8/8/8/8/4K3 w - - 0 0",
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Fullmove number must be at least 1",
+          "details": {"reason":"bad_counter"}
+        }
+      },
+      "loose": {
+        "result": {
+          "fen": "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+          "warnings": [{"code":"fullmove_zero","message":"Set fullmove number 0 to 1"}]
+        }
+      }
+    },
+    {
+      "input": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1\n",
+      "strict": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Strict FEN must be one line with six fields",
+          "details": {"reason":"field_count"}
+        }
+      },
+      "loose": {"result":{"fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","warnings":[]}}
+    }
+  ],
+  "engineFenCases": [
+    {
+      "input": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "canonicalEngineFen": {"result":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"}
+    },
+    {
+      "input": "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+      "canonicalEngineFen": {"result":"4k3/8/8/8/8/8/8/4K3 w - - 0 1"}
+    },
+    {
+      "input": "startpos",
+      "canonicalEngineFen": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Expected six FEN fields",
+          "details": {"reason":"field_count"}
+        }
+      }
+    },
+    {
+      "input": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1\nquit",
+      "canonicalEngineFen": {
+        "error": {
+          "name": "FenError",
+          "code": "invalid_fen",
+          "message": "Strict FEN must be one line with six fields",
+          "details": {"reason":"field_count"}
+        }
+      }
+    }
+  ]
+}

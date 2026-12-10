@@ -1,0 +1,810 @@
+{
+  "id": "n127",
+  "request": {
+    "fen": "rn4k1/q1r5/1pb1P1pQ/pPppb3/P1P1n2p/1K2P2P/N5R1/2B3NR w - - 8 50",
+    "level": "beginner",
+    "type": "why_best"
+  },
+  "inputs": {
+    "analysis": {
+      "fen": "rn4k1/q1r5/1pb1P1pQ/pPppb3/P1P1n2p/1K2P2P/N5R1/2B3NR w - - 8 50",
+      "depth": 18,
+      "multipv": 3,
+      "engine": "Fake Stockfish 17.1",
+      "terminal": null,
+      "winner": null,
+      "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+      "lines": [
+        {
+          "rank": 1,
+          "move": {"uci":"b5c6","san":"bxc6","from":"b5","to":"c6","flags":["capture"],"captured":"b"},
+          "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+          "depth": 18,
+          "pvUci": ["b5c6","b8c6","c4d5"],
+          "pvSan": ["bxc6","Nxc6","cxd5"]
+        },
+        {
+          "rank": 2,
+          "move": {"uci":"c4d5","san":"cxd5","from":"c4","to":"d5","flags":["capture"],"captured":"p"},
+          "score": {"cp":20,"mate":null,"winPct":65,"wdl":[400,500,100]},
+          "depth": 18,
+          "pvUci": ["c4d5","c6b5","a4b5"],
+          "pvSan": ["cxd5","Bxb5","axb5"]
+        },
+        {
+          "rank": 3,
+          "move": {"uci":"g2g6","san":"Rxg6+","from":"g2","to":"g6","flags":["capture","check"],"captured":"p"},
+          "score": {"cp":10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+          "depth": 18,
+          "pvUci": ["g2g6","c7g7","b5c6"],
+          "pvSan": ["Rxg6+","Rg7","bxc6"]
+        }
+      ],
+      "evidence": null
+    },
+    "afterAnalysis": null,
+    "threats": {
+      "threatBefore": {
+        "kind": "before",
+        "fen": "rn4k1/q1r5/1pb1P1pQ/pPppb3/P1P1n2p/1K2P2P/N5R1/2B3NR b - - 8 50",
+        "threatMove": {"uci":"c6b5","san":"Bxb5","from":"c6","to":"b5","captured":"p","flags":["capture"]},
+        "pvUci": ["c6b5","a4b5","d5c4"],
+        "pvSan": ["Bxb5","axb5","dxc4+"],
+        "swingPct": 30,
+        "real": true
+      },
+      "threatAfter": {"kind":"after","skipped":"no_move","real":false}
+    },
+    "analyses": [
+      {
+        "fen": "rn4k1/q1r5/1pb1P1pQ/pPppb3/P1P1n2p/1K2P2P/N5R1/2B3NR w - - 8 50",
+        "options": {"exact":true},
+        "result": {
+          "fen": "rn4k1/q1r5/1pb1P1pQ/pPppb3/P1P1n2p/1K2P2P/N5R1/2B3NR w - - 8 50",
+          "depth": 18,
+          "multipv": 3,
+          "engine": "Fake Stockfish 17.1",
+          "terminal": null,
+          "winner": null,
+          "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"b5c6","san":"bxc6","from":"b5","to":"c6","flags":["capture"],"captured":"b"},
+              "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 18,
+              "pvUci": ["b5c6","b8c6","c4d5"],
+              "pvSan": ["bxc6","Nxc6","cxd5"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"c4d5","san":"cxd5","from":"c4","to":"d5","flags":["capture"],"captured":"p"},
+              "score": {"cp":20,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 18,
+              "pvUci": ["c4d5","c6b5","a4b5"],
+              "pvSan": ["cxd5","Bxb5","axb5"]
+            },
+            {
+              "rank": 3,
+              "move": {"uci":"g2g6","san":"Rxg6+","from":"g2","to":"g6","flags":["capture","check"],"captured":"p"},
+              "score": {"cp":10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 18,
+              "pvUci": ["g2g6","c7g7","b5c6"],
+              "pvSan": ["Rxg6+","Rg7","bxc6"]
+            }
+          ],
+          "evidence": null
+        }
+      },
+      {
+        "fen": "rn4k1/q1r5/1pb1P1pQ/pPppb3/P1P1n2p/1K2P2P/N5R1/2B3NR b - - 8 50",
+        "options": {"depth":14,"multipv":1,"priority":2,"exact":true},
+        "result": {
+          "fen": "rn4k1/q1r5/1pb1P1pQ/pPppb3/P1P1n2p/1K2P2P/N5R1/2B3NR b - - 8 50",
+          "depth": 14,
+          "multipv": 1,
+          "engine": "Fake Stockfish 17.1",
+          "terminal": null,
+          "winner": null,
+          "score": {"cp":-30,"mate":null,"winPct":35,"wdl":[100,500,400]},
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"c6b5","san":"Bxb5","from":"c6","to":"b5","flags":["capture"],"captured":"p"},
+              "score": {"cp":-30,"mate":null,"winPct":35,"wdl":[100,500,400]},
+              "depth": 14,
+              "pvUci": ["c6b5","a4b5","d5c4"],
+              "pvSan": ["Bxb5","axb5","dxc4+"]
+            }
+          ],
+          "evidence": null
+        }
+      }
+    ]
+  },
+  "expected": {
+    "computeFacts": [
+      {
+        "type": "hanging",
+        "side": "b",
+        "squares": ["h4"],
+        "pieces": ["Ph4"],
+        "salience": 48,
+        "data": {"square":"h4","piece":"p","attackers":["h6"],"defenders":[],"seeGain":1},
+        "text": "Black P on h4 is attacked and undefended.",
+        "id": ""
+      },
+      {
+        "type": "hanging",
+        "side": "b",
+        "squares": ["c6"],
+        "pieces": ["Bc6"],
+        "salience": 64,
+        "data": {"square":"c6","piece":"b","attackers":["b5"],"defenders":["c7","b8"],"seeGain":2},
+        "text": "Black B on c6 loses 2 pawns by exchange.",
+        "id": ""
+      },
+      {
+        "type": "hanging",
+        "side": "b",
+        "squares": ["g6"],
+        "pieces": ["Pg6"],
+        "salience": 48,
+        "data": {"square":"g6","piece":"p","attackers":["g2","h6"],"defenders":[],"seeGain":1},
+        "text": "Black P on g6 is attacked and undefended.",
+        "id": ""
+      },
+      {
+        "type": "pin",
+        "side": "w",
+        "squares": ["g2","g6","g8"],
+        "pieces": ["Rg2","Pg6","Kg8"],
+        "salience": 55,
+        "data": {"pinner":"g2","pinned":"g6","target":"g8","absolute":true},
+        "text": "White R on g2 pins P on g6 to K on g8.",
+        "id": ""
+      },
+      {
+        "type": "fork",
+        "side": "w",
+        "squares": ["g1","f3","h4","e5"],
+        "pieces": ["Nf3","Ph4","Be5"],
+        "salience": 70,
+        "data": {
+          "move": {"uci":"g1f3","san":"Nf3","from":"g1","to":"f3","flags":[]},
+          "forker": "f3",
+          "targets": ["h4","e5"]
+        },
+        "text": "Nf3 forks h4 and e5.",
+        "id": ""
+      },
+      {
+        "type": "fork",
+        "side": "w",
+        "squares": ["g2","g4","h4","g6"],
+        "pieces": ["Rg4","Ph4","Pg6"],
+        "salience": 70,
+        "data": {
+          "move": {"uci":"g2g4","san":"Rg4","from":"g2","to":"g4","flags":[]},
+          "forker": "g4",
+          "targets": ["h4","g6"]
+        },
+        "text": "Rg4 forks h4 and g6.",
+        "id": ""
+      },
+      {
+        "type": "fork",
+        "side": "w",
+        "squares": ["h6","h5","h4","e5","g6"],
+        "pieces": ["Qh5","Ph4","Be5","Pg6"],
+        "salience": 70,
+        "data": {
+          "move": {"uci":"h6h5","san":"Qh5","from":"h6","to":"h5","flags":[]},
+          "forker": "h5",
+          "targets": ["h4","e5","g6"]
+        },
+        "text": "Qh5 forks h4 and e5 and g6.",
+        "id": ""
+      },
+      {
+        "type": "king_safety",
+        "side": "w",
+        "squares": ["b3","a4","c4","a5","a7","b6","c5","c6","d5","e4","e5"],
+        "pieces": ["Kb3"],
+        "salience": 60,
+        "data": {
+          "king": "b3",
+          "shield": ["a4","c4"],
+          "openFiles": [],
+          "attackers": ["a5","a7","b6","c5","c6","d5","e4","e5"],
+          "castled": false
+        },
+        "text": "White king on b3 has 2 shield pawns and 8 enemy attackers in its zone.",
+        "id": ""
+      },
+      {
+        "type": "king_safety",
+        "side": "b",
+        "squares": ["g8","e6","g2","h6"],
+        "pieces": ["Kg8"],
+        "salience": 50,
+        "data": {
+          "king": "g8",
+          "shield": [],
+          "openFiles": [{"file":"f","kind":"open"}],
+          "attackers": ["e6","g2","h6"],
+          "castled": true
+        },
+        "text": "Black king on g8 has 0 shield pawns and 3 enemy attackers in its zone.",
+        "id": ""
+      },
+      {
+        "type": "pawn_structure",
+        "side": "w",
+        "squares": ["e3","h3","a4","c4","b5","e6"],
+        "pieces": ["Pe3","Ph3","Pa4","Pc4","Pb5","Pe6"],
+        "salience": 20,
+        "data": {"type":"islands","squares":["e3","h3","a4","c4","b5","e6"],"count":3},
+        "text": "White islands: 3.",
+        "id": ""
+      },
+      {
+        "type": "pawn_structure",
+        "side": "w",
+        "squares": ["e3","e6"],
+        "pieces": ["Pe3","Pe6"],
+        "salience": 20,
+        "data": {"type":"doubled","squares":["e3","e6"]},
+        "text": "White doubled: e3, e6.",
+        "id": ""
+      },
+      {
+        "type": "pawn_structure",
+        "side": "w",
+        "squares": ["e3"],
+        "pieces": ["Pe3"],
+        "salience": 20,
+        "data": {"type":"isolated","squares":["e3"]},
+        "text": "White isolated: e3.",
+        "id": ""
+      },
+      {
+        "type": "pawn_structure",
+        "side": "w",
+        "squares": ["h3"],
+        "pieces": ["Ph3"],
+        "salience": 20,
+        "data": {"type":"isolated","squares":["h3"]},
+        "text": "White isolated: h3.",
+        "id": ""
+      },
+      {
+        "type": "pawn_structure",
+        "side": "w",
+        "squares": ["e6"],
+        "pieces": ["Pe6"],
+        "salience": 20,
+        "data": {"type":"isolated","squares":["e6"]},
+        "text": "White isolated: e6.",
+        "id": ""
+      },
+      {
+        "type": "pawn_structure",
+        "side": "w",
+        "squares": ["e6"],
+        "pieces": ["Pe6"],
+        "salience": 45,
+        "data": {"type":"passed","squares":["e6"]},
+        "text": "White passed: e6.",
+        "id": ""
+      },
+      {
+        "type": "activity",
+        "side": "w",
+        "squares": ["g2"],
+        "pieces": ["Rg2"],
+        "salience": 25,
+        "data": {"piece":"r","square":"g2","kind":"semi_open_file"},
+        "text": "White R on g2: semi open file.",
+        "id": ""
+      },
+      {
+        "type": "pawn_structure",
+        "side": "b",
+        "squares": ["h4","a5","c5","d5","b6","g6"],
+        "pieces": ["Ph4","Pa5","Pc5","Pd5","Pb6","Pg6"],
+        "salience": 20,
+        "data": {"type":"islands","squares":["h4","a5","c5","d5","b6","g6"],"count":2},
+        "text": "Black islands: 2.",
+        "id": ""
+      },
+      {
+        "type": "activity",
+        "side": "b",
+        "squares": ["e4"],
+        "pieces": ["Ne4"],
+        "salience": 25,
+        "data": {"piece":"n","square":"e4","kind":"outpost"},
+        "text": "Black N on e4: outpost.",
+        "id": ""
+      },
+      {
+        "type": "material",
+        "side": "w",
+        "squares": [],
+        "pieces": [],
+        "salience": 30,
+        "data": {"balance":-3,"imbalance":[]},
+        "text": "White material balance is -3 pawns.",
+        "id": ""
+      },
+      {
+        "type": "material",
+        "side": "b",
+        "squares": [],
+        "pieces": [],
+        "salience": 30,
+        "data": {"balance":3,"imbalance":["bishop pair"]},
+        "text": "Black material balance is 3 pawns (bishop pair).",
+        "id": ""
+      }
+    ],
+    "packet": {
+      "position": {
+        "fen": "rn4k1/q1r5/1pb1P1pQ/pPppb3/P1P1n2p/1K2P2P/N5R1/2B3NR w - - 8 50",
+        "turn": "w",
+        "moveNumber": 50,
+        "phase": "middlegame",
+        "pieces": {
+          "w": ["Bc1","Ng1","Rh1","Na2","Rg2","Kb3","Pe3","Ph3","Pa4","Pc4","Pb5","Pe6","Qh6"],
+          "b": ["Ne4","Ph4","Pa5","Pc5","Pd5","Be5","Pb6","Bc6","Pg6","Qa7","Rc7","Ra8","Nb8","Kg8"]
+        }
+      },
+      "eval": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+      "lines": [
+        {
+          "rank": 1,
+          "move": {"uci":"b5c6","san":"bxc6","from":"b5","to":"c6","captured":"b","flags":["capture"]},
+          "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+          "pvSan": ["bxc6","Nxc6","cxd5"],
+          "pvUci": ["b5c6","b8c6","c4d5"],
+          "materialAlongPv": [0,-1,0]
+        },
+        {
+          "rank": 2,
+          "move": {"uci":"c4d5","san":"cxd5","from":"c4","to":"d5","captured":"p","flags":["capture"]},
+          "score": {"cp":20,"mate":null,"winPct":65,"wdl":[400,500,100]},
+          "pvSan": ["cxd5","Bxb5","axb5"],
+          "pvUci": ["c4d5","c6b5","a4b5"],
+          "materialAlongPv": [-2,-3,0]
+        },
+        {
+          "rank": 3,
+          "move": {"uci":"g2g6","san":"Rxg6+","from":"g2","to":"g6","captured":"p","flags":["capture","check"]},
+          "score": {"cp":10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+          "pvSan": ["Rxg6+","Rg7","bxc6"],
+          "pvUci": ["g2g6","c7g7","b5c6"],
+          "materialAlongPv": [-2,-2,1]
+        }
+      ],
+      "facts": {
+        "w": [
+          {
+            "id": "f1",
+            "side": "w",
+            "squares": ["g1","f3","h4","e5"],
+            "pieces": ["Nf3","Ph4","Be5"],
+            "salience": 70,
+            "text": "Nf3 forks h4 and e5.",
+            "type": "fork",
+            "data": {
+              "move": {"uci":"g1f3","san":"Nf3","from":"g1","to":"f3","flags":[]},
+              "forker": "f3",
+              "targets": ["h4","e5"]
+            }
+          },
+          {
+            "id": "f2",
+            "side": "w",
+            "squares": ["g2","g4","h4","g6"],
+            "pieces": ["Rg4","Ph4","Pg6"],
+            "salience": 70,
+            "text": "Rg4 forks h4 and g6.",
+            "type": "fork",
+            "data": {
+              "move": {"uci":"g2g4","san":"Rg4","from":"g2","to":"g4","flags":[]},
+              "forker": "g4",
+              "targets": ["h4","g6"]
+            }
+          },
+          {
+            "id": "f3",
+            "side": "w",
+            "squares": ["h6","h5","h4","e5","g6"],
+            "pieces": ["Qh5","Ph4","Be5","Pg6"],
+            "salience": 70,
+            "text": "Qh5 forks h4 and e5 and g6.",
+            "type": "fork",
+            "data": {
+              "move": {"uci":"h6h5","san":"Qh5","from":"h6","to":"h5","flags":[]},
+              "forker": "h5",
+              "targets": ["h4","e5","g6"]
+            }
+          },
+          {
+            "id": "f4",
+            "side": "w",
+            "squares": ["b3","a4","c4","a5","a7","b6","c5","c6","d5","e4","e5"],
+            "pieces": ["Kb3"],
+            "salience": 60,
+            "text": "White king on b3 has 2 shield pawns and 8 enemy attackers in its zone.",
+            "type": "king_safety",
+            "data": {
+              "king": "b3",
+              "shield": ["a4","c4"],
+              "openFiles": [],
+              "attackers": ["a5","a7","b6","c5","c6","d5","e4","e5"],
+              "castled": false
+            }
+          },
+          {
+            "id": "f5",
+            "side": "w",
+            "squares": ["g2","g6","g8"],
+            "pieces": ["Rg2","Pg6","Kg8"],
+            "salience": 55,
+            "text": "White R on g2 pins P on g6 to K on g8.",
+            "type": "pin",
+            "data": {"pinner":"g2","pinned":"g6","target":"g8","absolute":true}
+          },
+          {
+            "id": "f6",
+            "side": "w",
+            "squares": ["e6"],
+            "pieces": ["Pe6"],
+            "salience": 45,
+            "text": "White passed: e6.",
+            "type": "pawn_structure",
+            "data": {"type":"passed","squares":["e6"]}
+          },
+          {
+            "id": "f7",
+            "side": "w",
+            "squares": [],
+            "pieces": [],
+            "salience": 30,
+            "text": "White material balance is -3 pawns.",
+            "type": "material",
+            "data": {"balance":-3,"imbalance":[]}
+          },
+          {
+            "id": "f8",
+            "side": "w",
+            "squares": ["g2"],
+            "pieces": ["Rg2"],
+            "salience": 25,
+            "text": "White R on g2: semi open file.",
+            "type": "activity",
+            "data": {"piece":"r","square":"g2","kind":"semi_open_file"}
+          },
+          {
+            "id": "f9",
+            "side": "w",
+            "squares": ["e3","e6"],
+            "pieces": ["Pe3","Pe6"],
+            "salience": 20,
+            "text": "White doubled: e3, e6.",
+            "type": "pawn_structure",
+            "data": {"type":"doubled","squares":["e3","e6"]}
+          },
+          {
+            "id": "f10",
+            "side": "w",
+            "squares": ["e3","h3","a4","c4","b5","e6"],
+            "pieces": ["Pe3","Ph3","Pa4","Pc4","Pb5","Pe6"],
+            "salience": 20,
+            "text": "White islands: 3.",
+            "type": "pawn_structure",
+            "data": {"type":"islands","squares":["e3","h3","a4","c4","b5","e6"],"count":3}
+          },
+          {
+            "id": "f11",
+            "side": "w",
+            "squares": ["e3"],
+            "pieces": ["Pe3"],
+            "salience": 20,
+            "text": "White isolated: e3.",
+            "type": "pawn_structure",
+            "data": {"type":"isolated","squares":["e3"]}
+          },
+          {
+            "id": "f12",
+            "side": "w",
+            "squares": ["e6"],
+            "pieces": ["Pe6"],
+            "salience": 20,
+            "text": "White isolated: e6.",
+            "type": "pawn_structure",
+            "data": {"type":"isolated","squares":["e6"]}
+          }
+        ],
+        "b": [
+          {
+            "id": "f13",
+            "side": "b",
+            "squares": ["c6"],
+            "pieces": ["Bc6"],
+            "salience": 64,
+            "text": "Black B on c6 loses 2 pawns by exchange.",
+            "type": "hanging",
+            "data": {"square":"c6","piece":"b","attackers":["b5"],"defenders":["c7","b8"],"seeGain":2}
+          },
+          {
+            "id": "f14",
+            "side": "b",
+            "squares": ["g8","e6","g2","h6"],
+            "pieces": ["Kg8"],
+            "salience": 50,
+            "text": "Black king on g8 has 0 shield pawns and 3 enemy attackers in its zone.",
+            "type": "king_safety",
+            "data": {
+              "king": "g8",
+              "shield": [],
+              "openFiles": [{"file":"f","kind":"open"}],
+              "attackers": ["e6","g2","h6"],
+              "castled": true
+            }
+          },
+          {
+            "id": "f15",
+            "side": "b",
+            "squares": ["g6"],
+            "pieces": ["Pg6"],
+            "salience": 48,
+            "text": "Black P on g6 is attacked and undefended.",
+            "type": "hanging",
+            "data": {"square":"g6","piece":"p","attackers":["g2","h6"],"defenders":[],"seeGain":1}
+          },
+          {
+            "id": "f16",
+            "side": "b",
+            "squares": ["h4"],
+            "pieces": ["Ph4"],
+            "salience": 48,
+            "text": "Black P on h4 is attacked and undefended.",
+            "type": "hanging",
+            "data": {"square":"h4","piece":"p","attackers":["h6"],"defenders":[],"seeGain":1}
+          },
+          {
+            "id": "f17",
+            "side": "b",
+            "squares": [],
+            "pieces": [],
+            "salience": 30,
+            "text": "Black material balance is 3 pawns (bishop pair).",
+            "type": "material",
+            "data": {"balance":3,"imbalance":["bishop pair"]}
+          },
+          {
+            "id": "f18",
+            "side": "b",
+            "squares": ["e4"],
+            "pieces": ["Ne4"],
+            "salience": 25,
+            "text": "Black N on e4: outpost.",
+            "type": "activity",
+            "data": {"piece":"n","square":"e4","kind":"outpost"}
+          },
+          {
+            "id": "f19",
+            "side": "b",
+            "squares": ["h4","a5","c5","d5","b6","g6"],
+            "pieces": ["Ph4","Pa5","Pc5","Pd5","Pb6","Pg6"],
+            "salience": 20,
+            "text": "Black islands: 2.",
+            "type": "pawn_structure",
+            "data": {"type":"islands","squares":["h4","a5","c5","d5","b6","g6"],"count":2}
+          }
+        ]
+      },
+      "threats": {
+        "threatBefore": {
+          "kind": "before",
+          "fen": "rn4k1/q1r5/1pb1P1pQ/pPppb3/P1P1n2p/1K2P2P/N5R1/2B3NR b - - 8 50",
+          "threatMove": {"uci":"c6b5","san":"Bxb5","from":"c6","to":"b5","captured":"p","flags":["capture"]},
+          "pvUci": ["c6b5","a4b5","d5c4"],
+          "pvSan": ["Bxb5","axb5","dxc4+"],
+          "swingPct": 30,
+          "real": true
+        },
+        "threatAfter": {"kind":"after","skipped":"no_move","real":false}
+      },
+      "meta": {
+        "evidenceVersion": "evidence.v1",
+        "engine": "Fake Stockfish 17.1",
+        "depth": 18,
+        "multipv": 3,
+        "generatedAt": null
+      }
+    },
+    "selectedClaims": [
+      {
+        "type": "best_move",
+        "params": {"move":"b5c6"},
+        "id": "c1",
+        "at": "root",
+        "status": "dropped",
+        "text": "",
+        "squares": [],
+        "arrows": []
+      },
+      {
+        "type": "forks",
+        "params": {"move":"g1f3","targets":["h4","e5"]},
+        "id": "c2",
+        "at": "root",
+        "factId": "f1",
+        "status": "dropped",
+        "text": "",
+        "squares": [],
+        "arrows": []
+      },
+      {
+        "type": "forks",
+        "params": {"move":"g2g4","targets":["h4","g6"]},
+        "id": "c3",
+        "at": "root",
+        "factId": "f2",
+        "status": "dropped",
+        "text": "",
+        "squares": [],
+        "arrows": []
+      },
+      {
+        "type": "forks",
+        "params": {"move":"h6h5","targets":["h4","e5","g6"]},
+        "id": "c4",
+        "at": "root",
+        "factId": "f3",
+        "status": "dropped",
+        "text": "",
+        "squares": [],
+        "arrows": []
+      },
+      {
+        "type": "hangs",
+        "params": {"square":"c6","color":"b"},
+        "id": "c5",
+        "at": "root",
+        "factId": "f13",
+        "status": "dropped",
+        "text": "",
+        "squares": [],
+        "arrows": []
+      },
+      {
+        "type": "position_fact",
+        "params": {
+          "fact": {
+            "id": "f4",
+            "side": "w",
+            "squares": ["b3","a4","c4","a5","a7","b6","c5","c6","d5","e4","e5"],
+            "pieces": ["Kb3"],
+            "salience": 60,
+            "text": "White king on b3 has 2 shield pawns and 8 enemy attackers in its zone.",
+            "type": "king_safety",
+            "data": {
+              "king": "b3",
+              "shield": ["a4","c4"],
+              "openFiles": [],
+              "attackers": ["a5","a7","b6","c5","c6","d5","e4","e5"],
+              "castled": false
+            }
+          }
+        },
+        "id": "c6",
+        "at": "root",
+        "factId": "f4",
+        "status": "dropped",
+        "text": "",
+        "squares": [],
+        "arrows": []
+      }
+    ],
+    "verifiedClaims": [
+      {
+        "type": "best_move",
+        "params": {"move":"b5c6"},
+        "id": "c1",
+        "at": "root",
+        "status": "verified",
+        "text": "bxc6 is the engine's first choice.",
+        "squares": ["b5","c6"],
+        "arrows": [{"from":"b5","to":"c6"}]
+      },
+      {
+        "type": "forks",
+        "params": {"move":"g1f3","targets":["h4","e5"]},
+        "id": "c2",
+        "at": "root",
+        "factId": "f1",
+        "status": "verified",
+        "text": "Nf3 forks h4 and e5.",
+        "squares": ["g1","f3","h4","e5"],
+        "arrows": []
+      },
+      {
+        "type": "forks",
+        "params": {"move":"g2g4","targets":["h4","g6"]},
+        "id": "c3",
+        "at": "root",
+        "factId": "f2",
+        "status": "verified",
+        "text": "Rg4 forks h4 and g6.",
+        "squares": ["g2","g4","h4","g6"],
+        "arrows": []
+      },
+      {
+        "type": "forks",
+        "params": {"move":"h6h5","targets":["h4","e5","g6"]},
+        "id": "c4",
+        "at": "root",
+        "factId": "f3",
+        "status": "verified",
+        "text": "Qh5 forks h4 and e5 and g6.",
+        "squares": ["h6","h5","h4","e5","g6"],
+        "arrows": []
+      },
+      {
+        "type": "hangs",
+        "params": {"square":"c6","color":"b"},
+        "id": "c5",
+        "at": "root",
+        "factId": "f13",
+        "status": "verified",
+        "text": "Black bishop on c6 loses 2 pawns by exchange.",
+        "squares": ["c6"],
+        "arrows": []
+      },
+      {
+        "type": "position_fact",
+        "params": {
+          "fact": {
+            "id": "f4",
+            "side": "w",
+            "squares": ["b3","a4","c4","a5","a7","b6","c5","c6","d5","e4","e5"],
+            "pieces": ["Kb3"],
+            "salience": 60,
+            "text": "White king on b3 has 2 shield pawns and 8 enemy attackers in its zone.",
+            "type": "king_safety",
+            "data": {
+              "king": "b3",
+              "shield": ["a4","c4"],
+              "openFiles": [],
+              "attackers": ["a5","a7","b6","c5","c6","d5","e4","e5"],
+              "castled": false
+            }
+          }
+        },
+        "id": "c6",
+        "at": "root",
+        "factId": "f4",
+        "status": "verified",
+        "text": "White king on b3 has 2 shield pawns and 8 enemy attackers in its zone.",
+        "squares": ["b3","a4","c4","a5","a7","b6","c5","c6","d5","e4","e5"],
+        "arrows": []
+      }
+    ],
+    "brief": "Task: why_best. Level: beginner. \nVerified claims:\nc1: bxc6 is the engine's first choice.\nc2: Nf3 forks h4 and e5.\nc3: Rg4 forks h4 and g6.\nc4: Qh5 forks h4 and e5 and g6.\nc5: Black bishop on c6 loses 2 pawns by exchange.\nc6: White king on b3 has 2 shield pawns and 8 enemy attackers in its zone.\nSAN lines:\nL1: bxc6 Nxc6 cxd5\nFact sentences:\nNf3 forks h4 and e5.\nRg4 forks h4 and g6.\nQh5 forks h4 and e5 and g6.\nLimit: 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use.",
+    "templateText": "bxc6 is the engine's first choice. Nf3 forks (attacks two targets at once) h4 and e5. Rg4 forks (attacks two targets at once) h4 and g6. Line 1: bxc6 Nxc6 cxd5. Takeaway: compare the verified ideas before you choose your move.",
+    "templatePostCheck": {"ok":true,"flagged":[]},
+    "hybridText": "bxc6 is the engine's first choice. Nf3 forks (attacks two targets at once) h4 and e5. Rg4 forks (attacks two targets at once) h4 and g6. Qh5 forks (attacks two targets at once) h4 and e5 and g6. Black bishop on c6 loses 2 pawns by exchange.",
+    "hybridPostCheck": {"ok":true,"flagged":[]},
+    "templateNarration": {
+      "mode": "template",
+      "text": "bxc6 is the engine's first choice. Nf3 forks (attacks two targets at once) h4 and e5. Rg4 forks (attacks two targets at once) h4 and g6. Line 1: bxc6 Nxc6 cxd5. Takeaway: compare the verified ideas before you choose your move.",
+      "postcheck": {"ok":true,"flagged":[]},
+      "tokenEvents": 2
+    }
+  }
+}

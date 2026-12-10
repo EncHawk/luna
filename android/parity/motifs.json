@@ -1,0 +1,379 @@
+{
+  "cases": [
+    {
+      "name": "positional",
+      "ply": {
+        "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "move": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+        "bestMove": {"uci":"d2d4","san":"d4","from":"d2","to":"d4","flags":[]},
+        "loss": 15,
+        "flags": []
+      },
+      "afterAnalysis": {
+        "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+        "engine": "test",
+        "depth": 16,
+        "multipv": 1,
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "score": {"cp":0,"mate":null,"winPct":50},
+        "lines": []
+      },
+      "probes": null,
+      "tags": ["positional"]
+    },
+    {
+      "name": "endgame technique",
+      "ply": {
+        "fenBefore": "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1",
+        "move": {"uci":"e2e3","san":"e3","from":"e2","to":"e3","flags":[]},
+        "bestMove": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+        "loss": 15,
+        "flags": []
+      },
+      "afterAnalysis": {
+        "fen": "4k3/8/8/8/8/4P3/8/4K3 b - - 0 1",
+        "engine": "test",
+        "depth": 16,
+        "multipv": 1,
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "score": {"cp":0,"mate":null,"winPct":50},
+        "lines": []
+      },
+      "probes": null,
+      "tags": ["endgame_technique"]
+    },
+    {
+      "name": "small loss",
+      "ply": {
+        "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "move": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+        "bestMove": {"uci":"d2d4","san":"d4","from":"d2","to":"d4","flags":[]},
+        "loss": 9.9,
+        "flags": []
+      },
+      "afterAnalysis": {
+        "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+        "engine": "test",
+        "depth": 16,
+        "multipv": 1,
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "score": {"cp":0,"mate":null,"winPct":50},
+        "lines": []
+      },
+      "probes": null,
+      "tags": []
+    },
+    {
+      "name": "hung piece",
+      "ply": {
+        "fenBefore": "6k1/8/8/3p4/8/8/4Q3/4K3 w - - 0 1",
+        "move": {"uci":"e2e4","san":"Qe4","from":"e2","to":"e4","flags":[]},
+        "bestMove": {"uci":"e2e3","san":"Qe3","from":"e2","to":"e3","flags":[]},
+        "loss": 15,
+        "flags": []
+      },
+      "afterAnalysis": {
+        "fen": "6k1/8/8/3p4/4Q3/8/8/4K3 b - - 1 1",
+        "engine": "test",
+        "depth": 16,
+        "multipv": 1,
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "score": {"cp":0,"mate":null,"winPct":50},
+        "lines": []
+      },
+      "probes": null,
+      "tags": ["hung_piece"]
+    },
+    {
+      "name": "missed fork",
+      "ply": {
+        "fenBefore": "4k3/1q3r2/8/8/2N5/8/8/4K3 w - - 0 1",
+        "move": {"uci":"c4a3","san":"Na3","from":"c4","to":"a3","flags":[]},
+        "bestMove": {"uci":"c4d6","san":"Nd6+","from":"c4","to":"d6","flags":["check"]},
+        "loss": 15,
+        "flags": []
+      },
+      "afterAnalysis": {
+        "fen": "4k3/1q3r2/8/8/8/N7/8/4K3 b - - 1 1",
+        "engine": "test",
+        "depth": 16,
+        "multipv": 1,
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "score": {"cp":0,"mate":null,"winPct":50},
+        "lines": []
+      },
+      "probes": null,
+      "tags": ["missed_tactic"]
+    },
+    {
+      "name": "played fork",
+      "ply": {
+        "fenBefore": "4k3/1q3r2/8/8/2N5/8/8/4K3 w - - 0 1",
+        "move": {"uci":"c4d6","san":"Nd6+","from":"c4","to":"d6","flags":["check"]},
+        "bestMove": {"uci":"c4d6","san":"Nd6+","from":"c4","to":"d6","flags":["check"]},
+        "loss": 15,
+        "flags": []
+      },
+      "afterAnalysis": {
+        "fen": "4k3/1q3r2/3N4/8/8/8/8/4K3 b - - 1 1",
+        "engine": "test",
+        "depth": 16,
+        "multipv": 1,
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "score": {"cp":0,"mate":null,"winPct":50},
+        "lines": []
+      },
+      "probes": null,
+      "tags": ["endgame_technique"]
+    },
+    {
+      "name": "missed mate",
+      "ply": {
+        "fenBefore": "7k/8/5KQ1/8/8/8/8/8 w - - 0 1",
+        "move": {"uci":"g6g5","san":"Qg5","from":"g6","to":"g5","flags":[]},
+        "bestMove": {"uci":"g6g7","san":"Qg7#","from":"g6","to":"g7","flags":["check","mate"]},
+        "loss": 15,
+        "flags": ["missed_mate"]
+      },
+      "afterAnalysis": {
+        "fen": "7k/8/5K2/6Q1/8/8/8/8 b - - 1 1",
+        "engine": "test",
+        "depth": 16,
+        "multipv": 1,
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "score": {"cp":0,"mate":null,"winPct":50},
+        "lines": []
+      },
+      "probes": null,
+      "tags": ["missed_tactic","missed_mate"]
+    },
+    {
+      "name": "allowed tactic",
+      "ply": {
+        "fenBefore": "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR w KQkq - 0 2",
+        "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+        "bestMove": {"uci":"g4g5","san":"g5","from":"g4","to":"g5","flags":[]},
+        "loss": 15,
+        "flags": []
+      },
+      "afterAnalysis": {
+        "fen": "rnbqkbnr/pppp1ppp/8/4p3/6P1/P4P2/1PPPP2P/RNBQKBNR b KQkq - 0 2",
+        "engine": "test",
+        "depth": 16,
+        "multipv": 1,
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "score": {"cp":0,"mate":null,"winPct":50},
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"d8h4","san":"Qh4#","from":"d8","to":"h4","flags":["check","mate"]},
+            "score": {"cp":0,"mate":null,"winPct":50},
+            "depth": 16,
+            "pvUci": ["d8h4"],
+            "pvSan": ["Qh4#"]
+          }
+        ]
+      },
+      "probes": null,
+      "tags": ["allowed_tactic"]
+    },
+    {
+      "name": "ignored threat",
+      "ply": {
+        "fenBefore": "3r3k/8/8/3Q4/8/8/8/4K3 w - - 0 1",
+        "move": {"uci":"e1f1","san":"Kf1","from":"e1","to":"f1","flags":[]},
+        "bestMove": {"uci":"d5e4","san":"Qe4","from":"d5","to":"e4","flags":[]},
+        "loss": 15,
+        "flags": []
+      },
+      "afterAnalysis": {
+        "fen": "3r3k/8/8/3Q4/8/8/8/5K2 b - - 1 1",
+        "engine": "test",
+        "depth": 16,
+        "multipv": 1,
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "score": {"cp":0,"mate":null,"winPct":50},
+        "lines": []
+      },
+      "probes": {
+        "threatBefore": {
+          "kind": "before",
+          "real": true,
+          "threatMove": {"uci":"d8d5","san":"Rxd5","from":"d8","to":"d5","flags":["capture"],"captured":"q"}
+        },
+        "threatAfter": {"kind":"after","real":false,"skipped":"not_requested"}
+      },
+      "tags": ["ignored_threat"]
+    },
+    {
+      "name": "parried threat",
+      "ply": {
+        "fenBefore": "3r3k/8/8/3Q4/8/8/8/4K3 w - - 0 1",
+        "move": {"uci":"d5e4","san":"Qe4","from":"d5","to":"e4","flags":[]},
+        "bestMove": {"uci":"d5e4","san":"Qe4","from":"d5","to":"e4","flags":[]},
+        "loss": 15,
+        "flags": []
+      },
+      "afterAnalysis": {
+        "fen": "3r3k/8/8/8/4Q3/8/8/4K3 b - - 1 1",
+        "engine": "test",
+        "depth": 16,
+        "multipv": 1,
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "score": {"cp":0,"mate":null,"winPct":50},
+        "lines": []
+      },
+      "probes": {
+        "threatBefore": {
+          "kind": "before",
+          "real": true,
+          "threatMove": {"uci":"d8d5","san":"Rxd5","from":"d8","to":"d5","flags":["capture"],"captured":"q"}
+        },
+        "threatAfter": {"kind":"after","real":false,"skipped":"not_requested"}
+      },
+      "tags": ["endgame_technique"]
+    },
+    {
+      "name": "no probe",
+      "ply": {
+        "fenBefore": "3r3k/8/8/3Q4/8/8/8/4K3 w - - 0 1",
+        "move": {"uci":"e1f1","san":"Kf1","from":"e1","to":"f1","flags":[]},
+        "bestMove": {"uci":"d5e4","san":"Qe4","from":"d5","to":"e4","flags":[]},
+        "loss": 15,
+        "flags": []
+      },
+      "afterAnalysis": {
+        "fen": "3r3k/8/8/3Q4/8/8/8/5K2 b - - 1 1",
+        "engine": "test",
+        "depth": 16,
+        "multipv": 1,
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "score": {"cp":0,"mate":null,"winPct":50},
+        "lines": []
+      },
+      "probes": null,
+      "tags": ["endgame_technique"]
+    },
+    {
+      "name": "unreal probe",
+      "ply": {
+        "fenBefore": "3r3k/8/8/3Q4/8/8/8/4K3 w - - 0 1",
+        "move": {"uci":"e1f1","san":"Kf1","from":"e1","to":"f1","flags":[]},
+        "bestMove": {"uci":"d5e4","san":"Qe4","from":"d5","to":"e4","flags":[]},
+        "loss": 15,
+        "flags": []
+      },
+      "afterAnalysis": {
+        "fen": "3r3k/8/8/3Q4/8/8/8/5K2 b - - 1 1",
+        "engine": "test",
+        "depth": 16,
+        "multipv": 1,
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "score": {"cp":0,"mate":null,"winPct":50},
+        "lines": []
+      },
+      "probes": {
+        "threatBefore": {
+          "kind": "before",
+          "real": false,
+          "threatMove": {"uci":"d8d5","san":"Rxd5","from":"d8","to":"d5","flags":["capture"],"captured":"q"}
+        },
+        "threatAfter": {"kind":"after","real":false,"skipped":"not_requested"}
+      },
+      "tags": ["endgame_technique"]
+    },
+    {
+      "name": "king exposed",
+      "ply": {
+        "fenBefore": "1k6/8/8/2b4q/6n1/8/5PPP/R5K1 w - - 0 20",
+        "move": {"uci":"a1a2","san":"Ra2","from":"a1","to":"a2","flags":[]},
+        "bestMove": {"uci":"a1b1","san":"Rb1+","from":"a1","to":"b1","flags":["check"]},
+        "loss": 15,
+        "flags": []
+      },
+      "afterAnalysis": {
+        "fen": "1k6/8/8/2b4q/6n1/8/R4PPP/6K1 b - - 1 20",
+        "engine": "test",
+        "depth": 16,
+        "multipv": 1,
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "score": {"cp":0,"mate":null,"winPct":50},
+        "lines": []
+      },
+      "probes": null,
+      "tags": ["king_exposed"]
+    },
+    {
+      "name": "king exposed small loss",
+      "ply": {
+        "fenBefore": "1k6/8/8/2b4q/6n1/8/5PPP/R5K1 w - - 0 20",
+        "move": {"uci":"a1a2","san":"Ra2","from":"a1","to":"a2","flags":[]},
+        "bestMove": {"uci":"a1b1","san":"Rb1+","from":"a1","to":"b1","flags":["check"]},
+        "loss": 9.9,
+        "flags": []
+      },
+      "afterAnalysis": {
+        "fen": "1k6/8/8/2b4q/6n1/8/R4PPP/6K1 b - - 1 20",
+        "engine": "test",
+        "depth": 16,
+        "multipv": 1,
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "score": {"cp":0,"mate":null,"winPct":50},
+        "lines": []
+      },
+      "probes": null,
+      "tags": []
+    },
+    {
+      "name": "two attackers",
+      "ply": {
+        "fenBefore": "1k6/8/8/2b5/6n1/8/5PPP/R5K1 w - - 0 20",
+        "move": {"uci":"a1a2","san":"Ra2","from":"a1","to":"a2","flags":[]},
+        "bestMove": {"uci":"a1b1","san":"Rb1+","from":"a1","to":"b1","flags":["check"]},
+        "loss": 15,
+        "flags": []
+      },
+      "afterAnalysis": {
+        "fen": "1k6/8/8/2b5/6n1/8/R4PPP/6K1 b - - 1 20",
+        "engine": "test",
+        "depth": 16,
+        "multipv": 1,
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "score": {"cp":0,"mate":null,"winPct":50},
+        "lines": []
+      },
+      "probes": null,
+      "tags": ["endgame_technique"]
+    }
+  ]
+}

@@ -1,0 +1,181 @@
+{
+  "note": "Public perft counts. Rows with desktopVerified=true were recomputed by the desktop Position wrapper during export (budget 10000 nodes); larger rows are the published numbers only.",
+  "cases": [
+    {
+      "name": "start",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "depth": 1,
+      "nodes": 20,
+      "slow": false,
+      "desktopVerified": true
+    },
+    {
+      "name": "start",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "depth": 2,
+      "nodes": 400,
+      "slow": false,
+      "desktopVerified": true
+    },
+    {
+      "name": "start",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "depth": 3,
+      "nodes": 8902,
+      "slow": false,
+      "desktopVerified": true
+    },
+    {
+      "name": "start",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "depth": 4,
+      "nodes": 197281,
+      "slow": false,
+      "desktopVerified": false
+    },
+    {
+      "name": "start",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "depth": 5,
+      "nodes": 4865609,
+      "slow": true,
+      "desktopVerified": false
+    },
+    {
+      "name": "kiwipete",
+      "fen": "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+      "depth": 1,
+      "nodes": 48,
+      "slow": false,
+      "desktopVerified": true
+    },
+    {
+      "name": "kiwipete",
+      "fen": "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+      "depth": 2,
+      "nodes": 2039,
+      "slow": false,
+      "desktopVerified": true
+    },
+    {
+      "name": "kiwipete",
+      "fen": "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+      "depth": 3,
+      "nodes": 97862,
+      "slow": false,
+      "desktopVerified": false
+    },
+    {
+      "name": "kiwipete",
+      "fen": "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+      "depth": 4,
+      "nodes": 4085603,
+      "slow": false,
+      "desktopVerified": false
+    },
+    {
+      "name": "position3",
+      "fen": "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",
+      "depth": 1,
+      "nodes": 14,
+      "slow": false,
+      "desktopVerified": true
+    },
+    {
+      "name": "position3",
+      "fen": "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",
+      "depth": 2,
+      "nodes": 191,
+      "slow": false,
+      "desktopVerified": true
+    },
+    {
+      "name": "position3",
+      "fen": "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",
+      "depth": 3,
+      "nodes": 2812,
+      "slow": false,
+      "desktopVerified": true
+    },
+    {
+      "name": "position3",
+      "fen": "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",
+      "depth": 4,
+      "nodes": 43238,
+      "slow": false,
+      "desktopVerified": false
+    },
+    {
+      "name": "position3",
+      "fen": "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",
+      "depth": 5,
+      "nodes": 674624,
+      "slow": true,
+      "desktopVerified": false
+    },
+    {
+      "name": "position4",
+      "fen": "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1",
+      "depth": 1,
+      "nodes": 6,
+      "slow": false,
+      "desktopVerified": true
+    },
+    {
+      "name": "position4",
+      "fen": "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1",
+      "depth": 2,
+      "nodes": 264,
+      "slow": false,
+      "desktopVerified": true
+    },
+    {
+      "name": "position4",
+      "fen": "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1",
+      "depth": 3,
+      "nodes": 9467,
+      "slow": false,
+      "desktopVerified": true
+    },
+    {
+      "name": "position4",
+      "fen": "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1",
+      "depth": 4,
+      "nodes": 422333,
+      "slow": false,
+      "desktopVerified": false
+    },
+    {
+      "name": "position5",
+      "fen": "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8",
+      "depth": 1,
+      "nodes": 44,
+      "slow": false,
+      "desktopVerified": true
+    },
+    {
+      "name": "position5",
+      "fen": "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8",
+      "depth": 2,
+      "nodes": 1486,
+      "slow": false,
+      "desktopVerified": true
+    },
+    {
+      "name": "position5",
+      "fen": "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8",
+      "depth": 3,
+      "nodes": 62379,
+      "slow": false,
+      "desktopVerified": false
+    },
+    {
+      "name": "position5",
+      "fen": "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8",
+      "depth": 4,
+      "nodes": 2103487,
+      "slow": false,
+      "desktopVerified": false
+    }
+  ]
+}

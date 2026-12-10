@@ -1,0 +1,50 @@
+{
+  "note": "Desktop pool semantics with fake engines. The Android pool keeps these and adds priority-0 preemption (spec 2.3), which has no desktop fixture.",
+  "scenarios": [
+    {
+      "name": "priority then FIFO, failures release leases",
+      "poolSize": 1,
+      "submitted": [[0,"hold"],[2,"probe"],[1,"review"],[0,"click-a"],[0,"click-b"]],
+      "runOrder": ["click-a","click-b","review","probe"],
+      "failure": {"error":{"name":"Error","message":"task failed"}},
+      "busyAfter": 0
+    },
+    {
+      "name": "review reservation keeps one slot for interactive work",
+      "poolSize": 2,
+      "busyWhileHeld": 1,
+      "secondRanEarly": false,
+      "interactiveRan": true,
+      "secondBeforeRelease": false,
+      "secondRanAfterRelease": true
+    },
+    {
+      "name": "queued abort never runs; shutdown rejects queued work",
+      "poolSize": 1,
+      "aborted": {"name":"AppError","code":"aborted","message":"Queued analysis aborted","details":{}},
+      "abortedTaskRan": false,
+      "shutdown": {
+        "name": "AppError",
+        "code": "engine_unavailable",
+        "message": "Stockfish unavailable; check STOCKFISH_PATH and run bun run doctor",
+        "details": {}
+      }
+    },
+    {
+      "name": "pool waits for stop/bestmove when a task throws mid-search",
+      "poolSize": 1,
+      "mode": "waitstop",
+      "failed": {"name":"Error","message":"caller failure"},
+      "nextTaskSawState": "idle",
+      "busyAfter": 0
+    },
+    {
+      "name": "argument and lifecycle errors",
+      "invalidPriority": {"error":{"name":"AppError","code":"bad_request","message":"Invalid engine priority","details":{}}},
+      "preAborted": {"error":{"name":"AppError","code":"aborted","message":"Analysis aborted","details":{}}},
+      "closed": {
+        "error": {"name":"AppError","code":"engine_unavailable","message":"Engine pool is closed","details":{}}
+      }
+    }
+  ]
+}

@@ -1,0 +1,920 @@
+{
+  "id": "n089",
+  "request": {
+    "fen": "rnb1kb2/1p1pqppr/2p5/p3p3/2PPn2p/2Q2P1P/PP1B2PR/RN1K1BN1 w q - 0 15",
+    "level": "intermediate",
+    "type": "why_best"
+  },
+  "inputs": {
+    "analysis": {
+      "fen": "rnb1kb2/1p1pqppr/2p5/p3p3/2PPn2p/2Q2P1P/PP1B2PR/RN1K1BN1 w q - 0 15",
+      "depth": 18,
+      "multipv": 3,
+      "engine": "Fake Stockfish 17.1",
+      "terminal": null,
+      "winner": null,
+      "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+      "lines": [
+        {
+          "rank": 1,
+          "move": {"uci":"c3a5","san":"Qxa5","from":"c3","to":"a5","flags":["capture"],"captured":"p"},
+          "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+          "depth": 18,
+          "pvUci": ["c3a5","a8a5","d2a5"],
+          "pvSan": ["Qxa5","Rxa5","Bxa5"]
+        },
+        {
+          "rank": 2,
+          "move": {"uci":"d4e5","san":"dxe5","from":"d4","to":"e5","flags":["capture"],"captured":"p"},
+          "score": {"cp":20,"mate":null,"winPct":65,"wdl":[400,500,100]},
+          "depth": 18,
+          "pvUci": ["d4e5","e4c3","b1c3"],
+          "pvSan": ["dxe5","Nxc3+","Nxc3"]
+        },
+        {
+          "rank": 3,
+          "move": {"uci":"f3e4","san":"fxe4","from":"f3","to":"e4","flags":["capture"],"captured":"n"},
+          "score": {"cp":10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+          "depth": 18,
+          "pvUci": ["f3e4","e5d4","c3a5"],
+          "pvSan": ["fxe4","exd4","Qxa5"]
+        }
+      ],
+      "evidence": null
+    },
+    "afterAnalysis": null,
+    "threats": {
+      "threatBefore": {
+        "kind": "before",
+        "fen": "rnb1kb2/1p1pqppr/2p5/p3p3/2PPn2p/2Q2P1P/PP1B2PR/RN1K1BN1 b q - 0 15",
+        "threatMove": {"uci":"e4c3","san":"Nxc3+","from":"e4","to":"c3","captured":"q","flags":["capture","check"]},
+        "pvUci": ["e4c3","b1c3","e5d4"],
+        "pvSan": ["Nxc3+","Nxc3","exd4"],
+        "swingPct": 30,
+        "real": true
+      },
+      "threatAfter": {"kind":"after","skipped":"no_move","real":false}
+    },
+    "analyses": [
+      {
+        "fen": "rnb1kb2/1p1pqppr/2p5/p3p3/2PPn2p/2Q2P1P/PP1B2PR/RN1K1BN1 w q - 0 15",
+        "options": {"exact":true},
+        "result": {
+          "fen": "rnb1kb2/1p1pqppr/2p5/p3p3/2PPn2p/2Q2P1P/PP1B2PR/RN1K1BN1 w q - 0 15",
+          "depth": 18,
+          "multipv": 3,
+          "engine": "Fake Stockfish 17.1",
+          "terminal": null,
+          "winner": null,
+          "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"c3a5","san":"Qxa5","from":"c3","to":"a5","flags":["capture"],"captured":"p"},
+              "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 18,
+              "pvUci": ["c3a5","a8a5","d2a5"],
+              "pvSan": ["Qxa5","Rxa5","Bxa5"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"d4e5","san":"dxe5","from":"d4","to":"e5","flags":["capture"],"captured":"p"},
+              "score": {"cp":20,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 18,
+              "pvUci": ["d4e5","e4c3","b1c3"],
+              "pvSan": ["dxe5","Nxc3+","Nxc3"]
+            },
+            {
+              "rank": 3,
+              "move": {"uci":"f3e4","san":"fxe4","from":"f3","to":"e4","flags":["capture"],"captured":"n"},
+              "score": {"cp":10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 18,
+              "pvUci": ["f3e4","e5d4","c3a5"],
+              "pvSan": ["fxe4","exd4","Qxa5"]
+            }
+          ],
+          "evidence": null
+        }
+      },
+      {
+        "fen": "rnb1kb2/1p1pqppr/2p5/p3p3/2PPn2p/2Q2P1P/PP1B2PR/RN1K1BN1 b q - 0 15",
+        "options": {"depth":14,"multipv":1,"priority":2,"exact":true},
+        "result": {
+          "fen": "rnb1kb2/1p1pqppr/2p5/p3p3/2PPn2p/2Q2P1P/PP1B2PR/RN1K1BN1 b q - 0 15",
+          "depth": 14,
+          "multipv": 1,
+          "engine": "Fake Stockfish 17.1",
+          "terminal": null,
+          "winner": null,
+          "score": {"cp":-30,"mate":null,"winPct":35,"wdl":[100,500,400]},
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"e4c3","san":"Nxc3+","from":"e4","to":"c3","flags":["capture","check"],"captured":"q"},
+              "score": {"cp":-30,"mate":null,"winPct":35,"wdl":[100,500,400]},
+              "depth": 14,
+              "pvUci": ["e4c3","b1c3","e5d4"],
+              "pvSan": ["Nxc3+","Nxc3","exd4"]
+            }
+          ],
+          "evidence": null
+        }
+      }
+    ]
+  },
+  "expected": {
+    "computeFacts": [
+      {
+        "type": "hanging",
+        "side": "w",
+        "squares": ["c3"],
+        "pieces": ["Qc3"],
+        "salience": 100,
+        "data": {"square":"c3","piece":"q","attackers":["e4"],"defenders":["b1","b2","d2"],"seeGain":6},
+        "text": "White Q on c3 loses 6 pawns by exchange.",
+        "id": ""
+      },
+      {
+        "type": "hanging",
+        "side": "b",
+        "squares": ["e4"],
+        "pieces": ["Ne4"],
+        "salience": 64,
+        "data": {"square":"e4","piece":"n","attackers":["f3"],"defenders":[],"seeGain":3},
+        "text": "Black N on e4 is attacked and undefended.",
+        "id": ""
+      },
+      {
+        "type": "hanging",
+        "side": "b",
+        "squares": ["e5"],
+        "pieces": ["Pe5"],
+        "salience": 48,
+        "data": {"square":"e5","piece":"p","attackers":["d4"],"defenders":["e7"],"seeGain":1},
+        "text": "Black P on e5 loses 1 pawns by exchange.",
+        "id": ""
+      },
+      {
+        "type": "discovered",
+        "side": "w",
+        "squares": ["c3","a3","d2","a5"],
+        "pieces": ["Bd2","Pa5"],
+        "salience": 60,
+        "data": {
+          "move": {"uci":"c3a3","san":"Qa3","from":"c3","to":"a3","flags":[]},
+          "mover": "c3",
+          "slider": "d2",
+          "target": "a5",
+          "isCheck": false
+        },
+        "text": "Qa3 opens B on d2 against P on a5.",
+        "id": ""
+      },
+      {
+        "type": "discovered",
+        "side": "w",
+        "squares": ["c3","b3","d2","a5"],
+        "pieces": ["Bd2","Pa5"],
+        "salience": 60,
+        "data": {
+          "move": {"uci":"c3b3","san":"Qb3","from":"c3","to":"b3","flags":[]},
+          "mover": "c3",
+          "slider": "d2",
+          "target": "a5",
+          "isCheck": false
+        },
+        "text": "Qb3 opens B on d2 against P on a5.",
+        "id": ""
+      },
+      {
+        "type": "discovered",
+        "side": "w",
+        "squares": ["c3","c1","d2","a5"],
+        "pieces": ["Bd2","Pa5"],
+        "salience": 60,
+        "data": {
+          "move": {"uci":"c3c1","san":"Qc1","from":"c3","to":"c1","flags":[]},
+          "mover": "c3",
+          "slider": "d2",
+          "target": "a5",
+          "isCheck": false
+        },
+        "text": "Qc1 opens B on d2 against P on a5.",
+        "id": ""
+      },
+      {
+        "type": "discovered",
+        "side": "w",
+        "squares": ["c3","c2","d2","a5"],
+        "pieces": ["Bd2","Pa5"],
+        "salience": 60,
+        "data": {
+          "move": {"uci":"c3c2","san":"Qc2","from":"c3","to":"c2","flags":[]},
+          "mover": "c3",
+          "slider": "d2",
+          "target": "a5",
+          "isCheck": false
+        },
+        "text": "Qc2 opens B on d2 against P on a5.",
+        "id": ""
+      },
+      {
+        "type": "discovered",
+        "side": "w",
+        "squares": ["c3","d3","d2","a5"],
+        "pieces": ["Bd2","Pa5"],
+        "salience": 60,
+        "data": {
+          "move": {"uci":"c3d3","san":"Qd3","from":"c3","to":"d3","flags":[]},
+          "mover": "c3",
+          "slider": "d2",
+          "target": "a5",
+          "isCheck": false
+        },
+        "text": "Qd3 opens B on d2 against P on a5.",
+        "id": ""
+      },
+      {
+        "type": "discovered",
+        "side": "w",
+        "squares": ["c3","e3","d2","a5"],
+        "pieces": ["Bd2","Pa5"],
+        "salience": 60,
+        "data": {
+          "move": {"uci":"c3e3","san":"Qe3","from":"c3","to":"e3","flags":[]},
+          "mover": "c3",
+          "slider": "d2",
+          "target": "a5",
+          "isCheck": false
+        },
+        "text": "Qe3 opens B on d2 against P on a5.",
+        "id": ""
+      },
+      {
+        "type": "discovered",
+        "side": "w",
+        "squares": ["d4","d5","c3","e5"],
+        "pieces": ["Qc3","Pe5"],
+        "salience": 60,
+        "data": {
+          "move": {"uci":"d4d5","san":"d5","from":"d4","to":"d5","flags":[]},
+          "mover": "d4",
+          "slider": "c3",
+          "target": "e5",
+          "isCheck": false
+        },
+        "text": "d5 opens Q on c3 against P on e5.",
+        "id": ""
+      },
+      {
+        "type": "discovered",
+        "side": "b",
+        "squares": ["d7","d5","c8","h3"],
+        "pieces": ["Bc8","Ph3"],
+        "salience": 60,
+        "data": {
+          "move": {"uci":"d7d5","san":"d5","from":"d7","to":"d5","flags":[]},
+          "mover": "d7",
+          "slider": "c8",
+          "target": "h3",
+          "isCheck": false
+        },
+        "text": "d5 opens B on c8 against P on h3.",
+        "id": ""
+      },
+      {
+        "type": "discovered",
+        "side": "b",
+        "squares": ["d7","d6","c8","h3"],
+        "pieces": ["Bc8","Ph3"],
+        "salience": 60,
+        "data": {
+          "move": {"uci":"d7d6","san":"d6","from":"d7","to":"d6","flags":[]},
+          "mover": "d7",
+          "slider": "c8",
+          "target": "h3",
+          "isCheck": false
+        },
+        "text": "d6 opens B on c8 against P on h3.",
+        "id": ""
+      },
+      {
+        "type": "king_safety",
+        "side": "w",
+        "squares": ["d1","e4"],
+        "pieces": ["Kd1"],
+        "salience": 30,
+        "data": {
+          "king": "d1",
+          "shield": [],
+          "openFiles": [{"file":"e","kind":"half_open"}],
+          "attackers": ["e4"],
+          "castled": false
+        },
+        "text": "White king on d1 has 0 shield pawns and 1 enemy attackers in its zone.",
+        "id": ""
+      },
+      {
+        "type": "king_safety",
+        "side": "b",
+        "squares": ["e8","d7","f7"],
+        "pieces": ["Ke8"],
+        "salience": 20,
+        "data": {"king":"e8","shield":["d7","f7"],"openFiles":[],"attackers":[],"castled":false},
+        "text": "Black king on e8 has 2 shield pawns and 0 enemy attackers in its zone.",
+        "id": ""
+      },
+      {
+        "type": "pawn_structure",
+        "side": "w",
+        "squares": ["a2","b2","g2","f3","h3","c4","d4"],
+        "pieces": ["Pa2","Pb2","Pg2","Pf3","Ph3","Pc4","Pd4"],
+        "salience": 20,
+        "data": {"type":"islands","squares":["a2","b2","g2","f3","h3","c4","d4"],"count":2},
+        "text": "White islands: 2.",
+        "id": ""
+      },
+      {
+        "type": "pawn_structure",
+        "side": "b",
+        "squares": ["h4","a5","e5","c6","b7","d7","f7","g7"],
+        "pieces": ["Ph4","Pa5","Pe5","Pc6","Pb7","Pd7","Pf7","Pg7"],
+        "salience": 20,
+        "data": {"type":"islands","squares":["h4","a5","e5","c6","b7","d7","f7","g7"],"count":1},
+        "text": "Black islands: 1.",
+        "id": ""
+      },
+      {
+        "type": "material",
+        "side": "w",
+        "squares": [],
+        "pieces": [],
+        "salience": 30,
+        "data": {"balance":-1,"imbalance":[]},
+        "text": "White material balance is -1 pawns.",
+        "id": ""
+      },
+      {
+        "type": "material",
+        "side": "b",
+        "squares": [],
+        "pieces": [],
+        "salience": 30,
+        "data": {"balance":1,"imbalance":["1 extra pawn(s)"]},
+        "text": "Black material balance is 1 pawns (1 extra pawn(s)).",
+        "id": ""
+      }
+    ],
+    "packet": {
+      "position": {
+        "fen": "rnb1kb2/1p1pqppr/2p5/p3p3/2PPn2p/2Q2P1P/PP1B2PR/RN1K1BN1 w q - 0 15",
+        "turn": "w",
+        "moveNumber": 15,
+        "phase": "middlegame",
+        "pieces": {
+          "w": ["Ra1","Nb1","Kd1","Bf1","Ng1","Pa2","Pb2","Bd2","Pg2","Rh2","Qc3","Pf3","Ph3","Pc4","Pd4"],
+          "b": ["Ne4","Ph4","Pa5","Pe5","Pc6","Pb7","Pd7","Qe7","Pf7","Pg7","Rh7","Ra8","Nb8","Bc8","Ke8","Bf8"]
+        }
+      },
+      "eval": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+      "lines": [
+        {
+          "rank": 1,
+          "move": {"uci":"c3a5","san":"Qxa5","from":"c3","to":"a5","captured":"p","flags":["capture"]},
+          "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+          "pvSan": ["Qxa5","Rxa5","Bxa5"],
+          "pvUci": ["c3a5","a8a5","d2a5"],
+          "materialAlongPv": [0,-9,-4]
+        },
+        {
+          "rank": 2,
+          "move": {"uci":"d4e5","san":"dxe5","from":"d4","to":"e5","captured":"p","flags":["capture"]},
+          "score": {"cp":20,"mate":null,"winPct":65,"wdl":[400,500,100]},
+          "pvSan": ["dxe5","Nxc3+","Nxc3"],
+          "pvUci": ["d4e5","e4c3","b1c3"],
+          "materialAlongPv": [0,-9,-6]
+        },
+        {
+          "rank": 3,
+          "move": {"uci":"f3e4","san":"fxe4","from":"f3","to":"e4","captured":"n","flags":["capture"]},
+          "score": {"cp":10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+          "pvSan": ["fxe4","exd4","Qxa5"],
+          "pvUci": ["f3e4","e5d4","c3a5"],
+          "materialAlongPv": [2,1,2]
+        }
+      ],
+      "facts": {
+        "w": [
+          {
+            "id": "f1",
+            "side": "w",
+            "squares": ["c3"],
+            "pieces": ["Qc3"],
+            "salience": 100,
+            "text": "White Q on c3 loses 6 pawns by exchange.",
+            "type": "hanging",
+            "data": {"square":"c3","piece":"q","attackers":["e4"],"defenders":["b1","b2","d2"],"seeGain":6}
+          },
+          {
+            "id": "f2",
+            "side": "w",
+            "squares": ["c3","a3","d2","a5"],
+            "pieces": ["Bd2","Pa5"],
+            "salience": 60,
+            "text": "Qa3 opens B on d2 against P on a5.",
+            "type": "discovered",
+            "data": {
+              "move": {"uci":"c3a3","san":"Qa3","from":"c3","to":"a3","flags":[]},
+              "mover": "c3",
+              "slider": "d2",
+              "target": "a5",
+              "isCheck": false
+            }
+          },
+          {
+            "id": "f3",
+            "side": "w",
+            "squares": ["c3","b3","d2","a5"],
+            "pieces": ["Bd2","Pa5"],
+            "salience": 60,
+            "text": "Qb3 opens B on d2 against P on a5.",
+            "type": "discovered",
+            "data": {
+              "move": {"uci":"c3b3","san":"Qb3","from":"c3","to":"b3","flags":[]},
+              "mover": "c3",
+              "slider": "d2",
+              "target": "a5",
+              "isCheck": false
+            }
+          },
+          {
+            "id": "f4",
+            "side": "w",
+            "squares": ["c3","c1","d2","a5"],
+            "pieces": ["Bd2","Pa5"],
+            "salience": 60,
+            "text": "Qc1 opens B on d2 against P on a5.",
+            "type": "discovered",
+            "data": {
+              "move": {"uci":"c3c1","san":"Qc1","from":"c3","to":"c1","flags":[]},
+              "mover": "c3",
+              "slider": "d2",
+              "target": "a5",
+              "isCheck": false
+            }
+          },
+          {
+            "id": "f5",
+            "side": "w",
+            "squares": ["c3","c2","d2","a5"],
+            "pieces": ["Bd2","Pa5"],
+            "salience": 60,
+            "text": "Qc2 opens B on d2 against P on a5.",
+            "type": "discovered",
+            "data": {
+              "move": {"uci":"c3c2","san":"Qc2","from":"c3","to":"c2","flags":[]},
+              "mover": "c3",
+              "slider": "d2",
+              "target": "a5",
+              "isCheck": false
+            }
+          },
+          {
+            "id": "f6",
+            "side": "w",
+            "squares": ["c3","d3","d2","a5"],
+            "pieces": ["Bd2","Pa5"],
+            "salience": 60,
+            "text": "Qd3 opens B on d2 against P on a5.",
+            "type": "discovered",
+            "data": {
+              "move": {"uci":"c3d3","san":"Qd3","from":"c3","to":"d3","flags":[]},
+              "mover": "c3",
+              "slider": "d2",
+              "target": "a5",
+              "isCheck": false
+            }
+          },
+          {
+            "id": "f7",
+            "side": "w",
+            "squares": ["c3","e3","d2","a5"],
+            "pieces": ["Bd2","Pa5"],
+            "salience": 60,
+            "text": "Qe3 opens B on d2 against P on a5.",
+            "type": "discovered",
+            "data": {
+              "move": {"uci":"c3e3","san":"Qe3","from":"c3","to":"e3","flags":[]},
+              "mover": "c3",
+              "slider": "d2",
+              "target": "a5",
+              "isCheck": false
+            }
+          },
+          {
+            "id": "f8",
+            "side": "w",
+            "squares": ["d4","d5","c3","e5"],
+            "pieces": ["Qc3","Pe5"],
+            "salience": 60,
+            "text": "d5 opens Q on c3 against P on e5.",
+            "type": "discovered",
+            "data": {
+              "move": {"uci":"d4d5","san":"d5","from":"d4","to":"d5","flags":[]},
+              "mover": "d4",
+              "slider": "c3",
+              "target": "e5",
+              "isCheck": false
+            }
+          },
+          {
+            "id": "f9",
+            "side": "w",
+            "squares": ["d1","e4"],
+            "pieces": ["Kd1"],
+            "salience": 30,
+            "text": "White king on d1 has 0 shield pawns and 1 enemy attackers in its zone.",
+            "type": "king_safety",
+            "data": {
+              "king": "d1",
+              "shield": [],
+              "openFiles": [{"file":"e","kind":"half_open"}],
+              "attackers": ["e4"],
+              "castled": false
+            }
+          },
+          {
+            "id": "f10",
+            "side": "w",
+            "squares": [],
+            "pieces": [],
+            "salience": 30,
+            "text": "White material balance is -1 pawns.",
+            "type": "material",
+            "data": {"balance":-1,"imbalance":[]}
+          },
+          {
+            "id": "f11",
+            "side": "w",
+            "squares": ["a2","b2","g2","f3","h3","c4","d4"],
+            "pieces": ["Pa2","Pb2","Pg2","Pf3","Ph3","Pc4","Pd4"],
+            "salience": 20,
+            "text": "White islands: 2.",
+            "type": "pawn_structure",
+            "data": {"type":"islands","squares":["a2","b2","g2","f3","h3","c4","d4"],"count":2}
+          }
+        ],
+        "b": [
+          {
+            "id": "f12",
+            "side": "b",
+            "squares": ["e4"],
+            "pieces": ["Ne4"],
+            "salience": 64,
+            "text": "Black N on e4 is attacked and undefended.",
+            "type": "hanging",
+            "data": {"square":"e4","piece":"n","attackers":["f3"],"defenders":[],"seeGain":3}
+          },
+          {
+            "id": "f13",
+            "side": "b",
+            "squares": ["d7","d5","c8","h3"],
+            "pieces": ["Bc8","Ph3"],
+            "salience": 60,
+            "text": "d5 opens B on c8 against P on h3.",
+            "type": "discovered",
+            "data": {
+              "move": {"uci":"d7d5","san":"d5","from":"d7","to":"d5","flags":[]},
+              "mover": "d7",
+              "slider": "c8",
+              "target": "h3",
+              "isCheck": false
+            }
+          },
+          {
+            "id": "f14",
+            "side": "b",
+            "squares": ["d7","d6","c8","h3"],
+            "pieces": ["Bc8","Ph3"],
+            "salience": 60,
+            "text": "d6 opens B on c8 against P on h3.",
+            "type": "discovered",
+            "data": {
+              "move": {"uci":"d7d6","san":"d6","from":"d7","to":"d6","flags":[]},
+              "mover": "d7",
+              "slider": "c8",
+              "target": "h3",
+              "isCheck": false
+            }
+          },
+          {
+            "id": "f15",
+            "side": "b",
+            "squares": ["e5"],
+            "pieces": ["Pe5"],
+            "salience": 48,
+            "text": "Black P on e5 loses 1 pawns by exchange.",
+            "type": "hanging",
+            "data": {"square":"e5","piece":"p","attackers":["d4"],"defenders":["e7"],"seeGain":1}
+          },
+          {
+            "id": "f16",
+            "side": "b",
+            "squares": [],
+            "pieces": [],
+            "salience": 30,
+            "text": "Black material balance is 1 pawns (1 extra pawn(s)).",
+            "type": "material",
+            "data": {"balance":1,"imbalance":["1 extra pawn(s)"]}
+          },
+          {
+            "id": "f17",
+            "side": "b",
+            "squares": ["e8","d7","f7"],
+            "pieces": ["Ke8"],
+            "salience": 20,
+            "text": "Black king on e8 has 2 shield pawns and 0 enemy attackers in its zone.",
+            "type": "king_safety",
+            "data": {"king":"e8","shield":["d7","f7"],"openFiles":[],"attackers":[],"castled":false}
+          },
+          {
+            "id": "f18",
+            "side": "b",
+            "squares": ["h4","a5","e5","c6","b7","d7","f7","g7"],
+            "pieces": ["Ph4","Pa5","Pe5","Pc6","Pb7","Pd7","Pf7","Pg7"],
+            "salience": 20,
+            "text": "Black islands: 1.",
+            "type": "pawn_structure",
+            "data": {"type":"islands","squares":["h4","a5","e5","c6","b7","d7","f7","g7"],"count":1}
+          }
+        ]
+      },
+      "threats": {
+        "threatBefore": {
+          "kind": "before",
+          "fen": "rnb1kb2/1p1pqppr/2p5/p3p3/2PPn2p/2Q2P1P/PP1B2PR/RN1K1BN1 b q - 0 15",
+          "threatMove": {"uci":"e4c3","san":"Nxc3+","from":"e4","to":"c3","captured":"q","flags":["capture","check"]},
+          "pvUci": ["e4c3","b1c3","e5d4"],
+          "pvSan": ["Nxc3+","Nxc3","exd4"],
+          "swingPct": 30,
+          "real": true
+        },
+        "threatAfter": {"kind":"after","skipped":"no_move","real":false}
+      },
+      "meta": {
+        "evidenceVersion": "evidence.v1",
+        "engine": "Fake Stockfish 17.1",
+        "depth": 18,
+        "multipv": 3,
+        "generatedAt": null
+      }
+    },
+    "selectedClaims": [
+      {
+        "type": "best_move",
+        "params": {"move":"c3a5"},
+        "id": "c1",
+        "at": "root",
+        "status": "dropped",
+        "text": "",
+        "squares": [],
+        "arrows": []
+      },
+      {
+        "type": "hangs",
+        "params": {"square":"c3","color":"w"},
+        "id": "c2",
+        "at": "root",
+        "factId": "f1",
+        "status": "dropped",
+        "text": "",
+        "squares": [],
+        "arrows": []
+      },
+      {
+        "type": "hangs",
+        "params": {"square":"e4","color":"b"},
+        "id": "c3",
+        "at": "root",
+        "factId": "f12",
+        "status": "dropped",
+        "text": "",
+        "squares": [],
+        "arrows": []
+      },
+      {
+        "type": "position_fact",
+        "params": {
+          "fact": {
+            "id": "f13",
+            "side": "b",
+            "squares": ["d7","d5","c8","h3"],
+            "pieces": ["Bc8","Ph3"],
+            "salience": 60,
+            "text": "d5 opens B on c8 against P on h3.",
+            "type": "discovered",
+            "data": {
+              "move": {"uci":"d7d5","san":"d5","from":"d7","to":"d5","flags":[]},
+              "mover": "d7",
+              "slider": "c8",
+              "target": "h3",
+              "isCheck": false
+            }
+          }
+        },
+        "id": "c4",
+        "at": "root",
+        "factId": "f13",
+        "status": "dropped",
+        "text": "",
+        "squares": [],
+        "arrows": []
+      },
+      {
+        "type": "position_fact",
+        "params": {
+          "fact": {
+            "id": "f14",
+            "side": "b",
+            "squares": ["d7","d6","c8","h3"],
+            "pieces": ["Bc8","Ph3"],
+            "salience": 60,
+            "text": "d6 opens B on c8 against P on h3.",
+            "type": "discovered",
+            "data": {
+              "move": {"uci":"d7d6","san":"d6","from":"d7","to":"d6","flags":[]},
+              "mover": "d7",
+              "slider": "c8",
+              "target": "h3",
+              "isCheck": false
+            }
+          }
+        },
+        "id": "c5",
+        "at": "root",
+        "factId": "f14",
+        "status": "dropped",
+        "text": "",
+        "squares": [],
+        "arrows": []
+      },
+      {
+        "type": "position_fact",
+        "params": {
+          "fact": {
+            "id": "f2",
+            "side": "w",
+            "squares": ["c3","a3","d2","a5"],
+            "pieces": ["Bd2","Pa5"],
+            "salience": 60,
+            "text": "Qa3 opens B on d2 against P on a5.",
+            "type": "discovered",
+            "data": {
+              "move": {"uci":"c3a3","san":"Qa3","from":"c3","to":"a3","flags":[]},
+              "mover": "c3",
+              "slider": "d2",
+              "target": "a5",
+              "isCheck": false
+            }
+          }
+        },
+        "id": "c6",
+        "at": "root",
+        "factId": "f2",
+        "status": "dropped",
+        "text": "",
+        "squares": [],
+        "arrows": []
+      }
+    ],
+    "verifiedClaims": [
+      {
+        "type": "best_move",
+        "params": {"move":"c3a5"},
+        "id": "c1",
+        "at": "root",
+        "status": "verified",
+        "text": "Qxa5 is the engine's first choice.",
+        "squares": ["c3","a5"],
+        "arrows": [{"from":"c3","to":"a5"}]
+      },
+      {
+        "type": "hangs",
+        "params": {"square":"c3","color":"w"},
+        "id": "c2",
+        "at": "root",
+        "factId": "f1",
+        "status": "verified",
+        "text": "White queen on c3 loses 6 pawns by exchange.",
+        "squares": ["c3"],
+        "arrows": []
+      },
+      {
+        "type": "hangs",
+        "params": {"square":"e4","color":"b"},
+        "id": "c3",
+        "at": "root",
+        "factId": "f12",
+        "status": "verified",
+        "text": "Black knight on e4 is attacked and undefended.",
+        "squares": ["e4"],
+        "arrows": []
+      },
+      {
+        "type": "position_fact",
+        "params": {
+          "fact": {
+            "id": "f13",
+            "side": "b",
+            "squares": ["d7","d5","c8","h3"],
+            "pieces": ["Bc8","Ph3"],
+            "salience": 60,
+            "text": "d5 opens B on c8 against P on h3.",
+            "type": "discovered",
+            "data": {
+              "move": {"uci":"d7d5","san":"d5","from":"d7","to":"d5","flags":[]},
+              "mover": "d7",
+              "slider": "c8",
+              "target": "h3",
+              "isCheck": false
+            }
+          }
+        },
+        "id": "c4",
+        "at": "root",
+        "factId": "f13",
+        "status": "verified",
+        "text": "d5 opens bishop on c8 against pawn on h3.",
+        "squares": ["d7","d5","c8","h3"],
+        "arrows": []
+      },
+      {
+        "type": "position_fact",
+        "params": {
+          "fact": {
+            "id": "f14",
+            "side": "b",
+            "squares": ["d7","d6","c8","h3"],
+            "pieces": ["Bc8","Ph3"],
+            "salience": 60,
+            "text": "d6 opens B on c8 against P on h3.",
+            "type": "discovered",
+            "data": {
+              "move": {"uci":"d7d6","san":"d6","from":"d7","to":"d6","flags":[]},
+              "mover": "d7",
+              "slider": "c8",
+              "target": "h3",
+              "isCheck": false
+            }
+          }
+        },
+        "id": "c5",
+        "at": "root",
+        "factId": "f14",
+        "status": "verified",
+        "text": "d6 opens bishop on c8 against pawn on h3.",
+        "squares": ["d7","d6","c8","h3"],
+        "arrows": []
+      },
+      {
+        "type": "position_fact",
+        "params": {
+          "fact": {
+            "id": "f2",
+            "side": "w",
+            "squares": ["c3","a3","d2","a5"],
+            "pieces": ["Bd2","Pa5"],
+            "salience": 60,
+            "text": "Qa3 opens B on d2 against P on a5.",
+            "type": "discovered",
+            "data": {
+              "move": {"uci":"c3a3","san":"Qa3","from":"c3","to":"a3","flags":[]},
+              "mover": "c3",
+              "slider": "d2",
+              "target": "a5",
+              "isCheck": false
+            }
+          }
+        },
+        "id": "c6",
+        "at": "root",
+        "factId": "f2",
+        "status": "verified",
+        "text": "Qa3 opens bishop on d2 against pawn on a5.",
+        "squares": ["c3","a3","d2","a5"],
+        "arrows": []
+      }
+    ],
+    "brief": "Task: why_best. Level: intermediate. \nVerified claims:\nc1: Qxa5 is the engine's first choice.\nc2: White queen on c3 loses 6 pawns by exchange.\nc3: Black knight on e4 is attacked and undefended.\nc4: d5 opens bishop on c8 against pawn on h3.\nc5: d6 opens bishop on c8 against pawn on h3.\nc6: Qa3 opens bishop on d2 against pawn on a5.\nSAN lines:\nL1: Qxa5 Rxa5 Bxa5\nL2: dxe5 Nxc3+ Nxc3\nFact sentences:\nWhite queen on c3 loses 6 pawns by exchange.\nBlack knight on e4 is attacked and undefended.\nd5 opens bishop on c8 against pawn on h3.\nLimit: 150 words. Use tactical and positional terms without definitions.",
+    "templateText": "Qxa5 is the engine's first choice. White queen on c3 loses 6 pawns by exchange. Black knight on e4 is attacked and undefended. Line 1: Qxa5 Rxa5 Bxa5. Line 2: dxe5 Nxc3+ Nxc3. Takeaway: compare the verified ideas before you choose your move.",
+    "templatePostCheck": {"ok":true,"flagged":[]},
+    "hybridText": "Qxa5 is the engine's first choice. White queen on c3 loses 6 pawns by exchange. Black knight on e4 is attacked and undefended. d5 opens bishop on c8 against pawn on h3. d6 opens bishop on c8 against pawn on h3. Qa3 opens bishop on d2 against pawn on a5.",
+    "hybridPostCheck": {"ok":true,"flagged":[]},
+    "templateNarration": {
+      "mode": "template",
+      "text": "Qxa5 is the engine's first choice. White queen on c3 loses 6 pawns by exchange. Black knight on e4 is attacked and undefended. Line 1: Qxa5 Rxa5 Bxa5. Line 2: dxe5 Nxc3+ Nxc3. Takeaway: compare the verified ideas before you choose your move.",
+      "postcheck": {"ok":true,"flagged":[]},
+      "tokenEvents": 3
+    }
+  }
+}
