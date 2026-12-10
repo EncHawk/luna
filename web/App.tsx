@@ -3,7 +3,7 @@ import { AppHeader } from "./components/AppHeader";
 import { SettingsPage } from "./pages/SettingsPage";
 import { StatusBar } from "./components/StatusBar";
 import { boardOrientation, useSettingsStore } from "./state/settings";
-import { useShortcuts } from "./hooks/shortcuts";
+import { toggleBestMoveArrow, useShortcuts } from "./hooks/shortcuts";
 import { ThreatToggle, useThreat } from "./components/ThreatToggle";
 import { SocraticPage } from "./pages/SocraticPage";
 
@@ -13,7 +13,7 @@ import { ImportDialog } from "./components/ImportDialog";
 import { ReviewPage } from "./pages/ReviewPage";
 import { useReviewStore } from "./state/review";
 
-import type { Claim } from "../shared/types";
+import type { Claim, Square } from "../shared/types";
 import { NarrationPanel } from "./components/NarrationPanel";
 import { EvidenceDrawer } from "./components/EvidenceDrawer";
 import { useEffect, useRef, useState } from "react";
@@ -60,7 +60,10 @@ function AnalyzeWorkspace() {
     threat: () => setThreats(value => !value),
     explain: () => { setSideTab("explain"); document.querySelector<HTMLButtonElement>("#analyze-explain [data-explain-action]")?.click(); },
     escape: () => { const s = useStore.getState(); s.exitPreview(); s.stopAnalysis(); s.closeEvidence(); setThreats(false); },
+    arrows: toggleBestMoveArrow,
+    playBest: () => { const s = useStore.getState(), uci = s.analysis.lines[0]?.pvUci[0]; if (uci && !s.preview && !s.loading) void s.playMove(uci); },
   });
+  const bestUci = state.analysis.lines[0]?.pvUci[0];
   const moveScroll = useCurrentMove(state.cursor);
   const status = !view ? "Loading position…" : view.status.checkmate ? "Checkmate" : view.status.stalemate ? "Stalemate" : view.status.insufficientMaterial ? "Insufficient material" : `${view.turn === "w" ? "White" : "Black"} to move${view.status.check ? " · Check" : ""}`;
   const last = preview ? preview.view?.lastMove : state.history[state.cursor - 1];
@@ -78,6 +81,7 @@ function AnalyzeWorkspace() {
           {...(view.status.check ? { check: view.pieces.find(p => p.type === "k" && p.color === view.turn)!.sq } : {})}
           highlights={!preview ? highlight?.squares ?? [] : []}
           arrows={!preview ? [...(highlight?.arrows.map(arrow => ({ ...arrow, kind: "claim" as const })) ?? (state.hover ? [{ from: state.hover.move.from, to: state.hover.move.to }] : [])), ...(threats && threat.probe?.real && threat.probe.threatMove ? [{ from: threat.probe.threatMove.from, to: threat.probe.threatMove.to, kind: "threat" as const }] : [])] : []}
+          bestMove={!preview && bestUci ? { from: bestUci.slice(0, 2) as Square, to: bestUci.slice(2, 4) as Square } : null}
           interactive={!state.loading && !preview} onMove={uci => { setMoveError(""); void state.playMove(uci); }} /> : <div className="board-loading">Loading board…</div>}
         </div>
         {preview && <div className="preview-controls" role="region" aria-label="PV preview">

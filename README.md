@@ -73,7 +73,10 @@ Import a PGN via **Import game**, or use the public Lichess/chess.com tabs. Pick
 | Key | Action |
 | --- | --- |
 | Left / Right | Previous / next ply, or PV step in preview |
-| Up / Down | Start / end of history or PV |
+| Up / Down, Home / End | Start / end of history or PV |
+| Space | Play the engine's best move on Analyze |
+| A | Toggle the engine best-move arrow on Analyze (saved in Settings) |
+| Right-drag / right-click | Draw an arrow / circle; Shift red, Alt or Ctrl blue, both yellow; left-click clears |
 | F | Flip the current board |
 | E | Toggle automatic analysis and human comparison on Analyze |
 | X | Explain the current position/move; only after answer reveal in learning modes |
