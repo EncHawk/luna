@@ -11,6 +11,8 @@ import app.luna.chess.core.Fact
 import app.luna.chess.core.HubFile
 import app.luna.chess.core.HubListing
 import app.luna.chess.core.ModelLibrary
+import app.luna.chess.core.ModelStore
+import app.luna.chess.core.ModelVerification
 import app.luna.chess.core.NarrationEvent
 import app.luna.chess.core.Narrator
 import app.luna.chess.core.NarratorModel
@@ -38,7 +40,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Fake narrator: builds template sentences from [FakeBrain] facts and streams them word by word. */
+/**
+ * Fake narrator and model store: builds template sentences from [FakeBrain] facts and streams them word by
+ * word, and simulates the model library (imports, verification, RAM check and downloads).
+ */
 class FakeNarrator internal constructor(
     private val brain: FakeBrain,
     private val game: FakeChessGame,
@@ -46,7 +51,7 @@ class FakeNarrator internal constructor(
     private val scope: CoroutineScope,
     private val dispatcher: CoroutineDispatcher,
     private val stepMillis: Long,
-) : Narrator {
+) : Narrator, ModelStore {
     private val _status = MutableStateFlow(NarratorStatus(modelFile = DEFAULT_MODEL.file))
     override val status: StateFlow<NarratorStatus> = _status.asStateFlow()
 
@@ -55,6 +60,7 @@ class FakeNarrator internal constructor(
             directory = "/data/user/0/app.luna.chess/files/models",
             installed = listOf(DEFAULT_MODEL),
             catalog = CATALOG,
+            ramAvailableBytes = 1_900_000_000,
         ),
     )
     override val models: StateFlow<ModelLibrary> = _models.asStateFlow()
@@ -71,7 +77,7 @@ class FakeNarrator internal constructor(
             _status.update { it.copy(state = NarratorState.READY) }
         }
         emit(NarrationEvent.Status("Building evidence…"))
-        delay(stepMillis * 2)
+        emit(NarrationEvent.Evidence(evidence(request.fen)))
         val (text, claims) = compose(request)
         emit(NarrationEvent.Claims(claims))
         emit(NarrationEvent.Status("Checking explanation…"))
@@ -80,7 +86,8 @@ class FakeNarrator internal constructor(
             delay(stepMillis / 2)
             emit(NarrationEvent.Token(if (i == 0) w else " $w"))
         }
-        emit(NarrationEvent.Done(text, mode))
+        emit(NarrationEvent.PostCheck(passed = true, coverage = if (claims.isEmpty()) null else 1.0))
+        emit(NarrationEvent.Done(text, mode, reason = if (mode == NarratorMode.TEMPLATE) "Template mode selected in Settings" else null))
     }.flowOn(dispatcher)
 
     private fun compose(r: ExplainRequest): Pair<String, List<Claim>> {
@@ -168,7 +175,7 @@ class FakeNarrator internal constructor(
         EvidencePacket(phase, 14, "Stockfish (fake)", before, afterProbe, facts, raw)
     }
 
-    override suspend fun refreshModels() { delay(stepMillis) }
+    override suspend fun refresh() { delay(stepMillis) }
 
     override suspend fun runActiveModel(): String {
         _status.update { it.copy(state = NarratorState.LOADING) }
@@ -178,8 +185,11 @@ class FakeNarrator internal constructor(
     }
 
     override suspend fun activate(file: String) {
+        val model = _models.value.installed.firstOrNull { it.file == file } ?: throw IllegalArgumentException("No installed model $file")
+        require(model.licenseAccepted) { "Accept the ${model.license} before activating ${model.name}" }
+        require(model.verification != ModelVerification.CHANGED) { "${model.name} changed since install; verify or re-import it" }
         _models.update { lib -> lib.copy(installed = lib.installed.map { it.copy(active = it.file == file) }) }
-        _status.update { it.copy(modelFile = file, state = NarratorState.STOPPED) }
+        _status.update { it.copy(modelFile = file, state = NarratorState.NONE) }
         settings.update { it.copy(narratorModelFile = file, narratorMode = NarratorMode.MODEL) }
     }
 
@@ -210,14 +220,33 @@ class FakeNarrator internal constructor(
         startDownload(path, path.removeSuffix(".gguf"), 268_000_000, "apache-2.0", "hf: $repo@$revision", "Q4_K_M")
     }
 
-    override suspend fun importLocal(path: String, copy: Boolean) {
-        require(path.endsWith(".gguf")) { "Choose a .gguf file" }
-        val file = path.substringAfterLast('/')
+    override suspend fun acceptLicense(file: String) {
+        _models.update { lib -> lib.copy(installed = lib.installed.map { if (it.file == file) it.copy(licenseAccepted = true) else it }) }
+    }
+
+    override suspend fun verify(file: String): NarratorModel {
+        delay(stepMillis * 2)
+        val model = _models.value.installed.firstOrNull { it.file == file } ?: throw IllegalArgumentException("No installed model $file")
+        val checked = model.copy(verification = if (model.sha256 != null) ModelVerification.VERIFIED else ModelVerification.UNVERIFIED_SOURCE)
+        _models.update { lib -> lib.copy(installed = lib.installed.map { if (it.file == file) checked else it }) }
+        return checked
+    }
+
+    override suspend fun importLocal(uri: String, displayName: String?) {
+        val file = (displayName ?: uri.substringAfterLast('/')).substringAfterLast('/')
+        require(file.endsWith(".gguf", ignoreCase = true)) { "Choose a .gguf file" }
+        require(_models.value.installed.none { it.file == file }) { "$file is already installed" }
+        delay(stepMillis * 4) // copy + SHA-256
+        val size = 250_000_000L
+        val lfm = file.startsWith("LFM", ignoreCase = true)
         _models.update { lib ->
-            lib.copy(installed = lib.installed + NarratorModel(file, file.removeSuffix(".gguf"), 250_000_000, "unknown", "unknown", null,
-                "unknown", "local import", null, reference = !copy, path = path))
+            lib.copy(installed = lib.installed + NarratorModel(file, file.removeSuffix(".gguf"), size, "unknown", if (lfm) "lfm2" else "unknown", null,
+                if (lfm) "LFM Open License v1.0" else "unknown", "local import", "sha256-of-copy", path = "${lib.directory}/$file",
+                verification = ModelVerification.UNVERIFIED_SOURCE, ramNeededBytes = ramFor(size), licenseAccepted = !lfm))
         }
     }
+
+    private fun ramFor(size: Long) = (size * 1.3).toLong()
 
     private fun startDownload(file: String, name: String, size: Long, license: String, source: String, quant: String) {
         require(download?.isActive != true) { "One download at a time" }
@@ -238,7 +267,8 @@ class FakeNarrator internal constructor(
         delay(stepMillis * 3)
         _models.update { lib ->
             lib.copy(
-                installed = lib.installed + NarratorModel(file, name, size, quant, "lfm2", 32_768, license, source, "verified-fake"),
+                installed = lib.installed + NarratorModel(file, name, size, quant, "lfm2", 32_768, license, source, "verified-fake",
+                    verification = ModelVerification.VERIFIED, ramNeededBytes = ramFor(size)),
                 download = DownloadStatus(file, DownloadState.COMPLETE, size, size),
             )
         }
@@ -268,7 +298,7 @@ class FakeNarrator internal constructor(
         val DEFAULT_MODEL = NarratorModel(
             file = "LFM2.5-350M-Q4_K_M.gguf", name = "LFM2.5 350M", sizeBytes = 229_000_000, quantization = "Q4_K_M",
             architecture = "lfm2", contextLength = 32_768, license = "LFM Open License v1.0", source = "bundled sample",
-            sha256 = "fake-sha256", active = true,
+            sha256 = "fake-sha256", active = true, verification = ModelVerification.VERIFIED, ramNeededBytes = 298_000_000,
         )
         val CATALOG = listOf(
             CatalogModel("LFM2.5-350M-Q4_K_M.gguf", "LFM2.5 350M", 229_000_000, "Q4_K_M", "LFM Open License v1.0", "https://huggingface.co/LiquidAI/LFM2.5-350M-GGUF/resolve/main/LFM2.5-350M-Q4_K_M.gguf"),

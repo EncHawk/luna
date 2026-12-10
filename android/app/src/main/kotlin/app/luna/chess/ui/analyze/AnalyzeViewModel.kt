@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.luna.chess.core.BoardPrefs
 import app.luna.chess.core.ExplainRequest
+import app.luna.chess.core.Feature
 import app.luna.chess.core.FenResult
 import app.luna.chess.core.HumanLike
 import app.luna.chess.core.OrientationPref
@@ -25,6 +26,7 @@ import app.luna.chess.core.tree.MoveTree
 import app.luna.chess.core.tree.PgnImport
 import app.luna.chess.core.tree.PgnImporter
 import app.luna.chess.di.AppContainer
+import app.luna.chess.di.enabled
 import app.luna.chess.ui.narration.EvidenceUi
 import app.luna.chess.ui.narration.NarrationController
 import kotlinx.coroutines.Job
@@ -93,6 +95,8 @@ data class AnalyzeState(
 }
 
 class AnalyzeViewModel(private val c: AppContainer, handle: SavedStateHandle) : ViewModel() {
+    /** Human-move probabilities need lc0/Maia, which phone v1 does not ship (SPEC-ANDROID D8). */
+    val humanMoves: Boolean = c.enabled(Feature.HUMAN_MOVES)
     private val initialFen: String = handle.get<String>("fen")?.let { (c.chess.parseFen(it) as? FenResult.Ok)?.fen } ?: c.chess.startFen
     private val settings get() = c.settings.settings.value
 

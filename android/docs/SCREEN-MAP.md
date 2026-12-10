@@ -15,8 +15,9 @@ Every surface of the web app (`web/` at luna-12, hash routes in `App.tsx`) and w
 | `#/socratic?…` (query `fen`, `review`, `ply`, `card`) | **Learn** tab, route `learn?fen=&reviewId=&ply=&cardId=`. Starts a round on its own when it gets arguments | `ui/learn/LearnScreen.kt` |
 | `#/train` | **Train** tab | `ui/train/TrainScreen.kt` |
 | `#/settings` | **Settings**, pushed from the gear on any screen (not a tab) | `ui/settings/SettingsScreens.kt` |
-| (no web page; the web app lists games inside `ImportDialog`) | **Games** tab: list of stored games with players, result, plies and review status. Tapping a game starts or opens its review | `ui/games/GamesScreen.kt` |
-| (new on Android) | **Play** tab: play Stockfish at a chosen rating | `ui/play/PlayScreen.kt` |
+| (no web page; the web app lists games inside `ImportDialog`) | **Games** tab: list of stored games with players, result, plies and review status. Tapping a game starts or opens its review (using the review depth, or Quick review). The 🗑 button deletes a game after confirmation | `ui/games/GamesScreen.kt` |
+| (new on Android) | **Play** tab: play Stockfish at a level from `PlayStrength.LADDER` (Skill Level 0–20, then UCI_Elo 1320–3190, then full strength) | `ui/play/PlayScreen.kt` |
+| (new on Android) | **Share sheet**: PGN text or a `.pgn` file shared from any app (including the Lichess and chess.com apps) opens the Import dialog with the text filled in | `MainActivity.kt`, `SharedInbox` |
 | `StatusBar` (engine, pool, Maia and narrator health) | **Status chip** in the top bar (engine state dot and narrator mode). Tapping it opens the **Status** sheet with full details | `ui/status/StatusViews.kt`, `StatusSheet` in `LunaApp.kt` |
 | `StatusBar` → "Keyboard shortcuts" | Settings → **Help & gestures** (pushed). Lists the touch equivalents of every shortcut (table in section 7) | `HelpScreen` |
 | "Skip to main content" link, focusing the page `h1` | Not needed: the top-bar title is the first TalkBack element on each screen | — |
@@ -52,7 +53,7 @@ Every surface of the web app (`web/` at luna-12, hash routes in `App.tsx`) and w
 | Board, eval bar, engine header ("Engine details") | Board and eval bar. `EngineHeader` (depth, eval, engine name, a spinner while searching) sits at the top of the **Engine** section |
 | Engine lines | **Engine** section → `PvLines` and an on/off switch. ⋮ → "Analysis on/off" |
 | Threats (`ThreatToggle`) | **Threats** section |
-| `HumanVsEngine` (Maia probabilities, hard-to-find, popular mistake) | **Human move** section: a rating picker, move probability bars, and the "hard to find" and "popular mistake" flags |
+| `HumanVsEngine` (Maia probabilities, hard-to-find, popular mistake) | **Human move** section: a rating picker, move probability bars, and the "hard to find" and "popular mistake" flags. It only exists when `Feature.HUMAN_MOVES` is on and the engine reports Maia; phone v1 has no lc0/Maia (D8), so it is hidden there |
 | "Play a move" field | **Moves** section → a SAN/UCI input field |
 | Annotate (move quality NAGs, comment, promote, delete), `AnalysisTools` | **Annotate** section: NAG chips (one quality NAG), comment field, **Promote variation**, **Delete from here** |
 | PGN and FEN (copy PGN, copy FEN, paste PGN) | **PGN tools sheet** (ModalBottomSheet), from ⋮ → "FEN & PGN": copy or share the PGN, copy the FEN, paste and load a PGN |
@@ -110,15 +111,16 @@ Every surface of the web app (`web/` at luna-12, hash routes in `App.tsx`) and w
 
 | Web | Android |
 | --- | --- |
-| `SettingsPage` and `SettingsPanel` → "Analysis and learning" (level, depth, MultiPV, review depth) | Settings → **Analysis and learning**. Sliders and chips, with values clamped to the web ranges |
+| `SettingsPage` and `SettingsPanel` → "Analysis and learning" (level, depth, MultiPV, review depth) | Settings → **Analysis and learning**. Sliders and chips, with values clamped to the web ranges. Review depth stops at 16 unless `Feature.DEEP_REVIEW` is on. Adds the phone key **Quick review** |
+| (phone keys, SPEC-ANDROID 3.7) | Settings → **Engine**: engine version and state, **Threads** 1–4, **Hash** 16/32/64/128 MB. Settings → Narration: **Unload the model after** 1/5/10/30 min | `SettingsScreen` |
 | → "Board and appearance", "Board display" | Settings → **Appearance** (theme mode) and **Board** (colours, piece size, coordinates, orientation, best-move arrow, animation, sounds) |
-| → "Human play · lc0 / Maia" | Settings → **Human play** (rating) |
+| → "Human play · lc0 / Maia" | Settings → **Human play** (rating), shown only when `Feature.HUMAN_MOVES` is on |
 | → "Local narration" | Settings → **Narration** (mode) and the link **Narrator models** |
 | "Discard edits", "Retry settings" | Not needed: Android settings apply immediately (with clamping). There is a "Reset to defaults" action |
-| `NarratorModels` (Installed, delete with confirmation, Curated catalog with licence acceptance and Download, pause/resume/cancel, Install from Hugging Face with List GGUF files, Import local GGUF) | **Narrator models**, pushed from Settings (`settings/models`): every one of these, with the local import through the system file picker (SAF) |
+| `NarratorModels` (Installed, delete with confirmation, Curated catalog with licence acceptance and Download, pause/resume/cancel, Install from Hugging Face with List GGUF files, Import local GGUF) | **Narrator models**, pushed from Settings (`settings/models`), backed by `ModelStore`. Installed cards show the verification status (Verified, Unverified source, Changed), a RAM check line ("Needs 298 MB, 1900 MB available → OK"), **Accept licence** for LFM files, **Activate**, **Verify** and **Delete**. **Import GGUF…** uses the system file picker (SAF) and copies the file in. The catalog, Hugging Face and download controls only appear with `Feature.NETWORK`, which phone v1 leaves off (D6) |
 | `StatusBar` → Keyboard shortcuts | **Help & gestures**, pushed (`settings/help`) |
-| `ImportDialog` ("Import a game", source tabs PGN / Lichess / Chess.com / file, "Choose a game", close) | **Import dialog**: a full-screen dialog (`games/import`) opened by the Games **Import** FAB, the top-bar **+** action on Games, or Analyze ⋮ → "Import game". It has source chips (Paste PGN, File, Lichess, Chess.com), the fields for each source, a games picker, and **Review** of the chosen game |
-| `StatusBar` | **Status chip** in the top bar and the **Status sheet** |
+| `ImportDialog` ("Import a game", source tabs PGN / Lichess / Chess.com / file, "Choose a game", close) | **Import dialog**: a full-screen dialog (`games/import`) opened by the Games **Import** FAB, the top-bar **+** action on Games, Analyze ⋮ → "Import game", or a share from another app. Phone v1 offers paste, **Choose file** and the share sheet. The Lichess and Chess.com sources appear only with `Feature.NETWORK`. Then a games picker and **Review** of the chosen game |
+| `StatusBar` | **Status chip** in the top bar and the **Status sheet** (engine version, narrator state and the reason for template mode) |
 
 **Keyboard shortcuts (`hooks/shortcuts.ts`) and their touch equivalents**
 
@@ -135,11 +137,22 @@ Every surface of the web app (`web/` at luna-12, hash routes in `App.tsx`) and w
 | / | focus FEN | ⋮ → "Load FEN" |
 | Esc | close, exit preview | system Back, or ✕ in the preview |
 
-## 8. Known gaps and follow-ups
+## 8. Play (new on Android, SPEC-ANDROID 4.2)
+
+| Spec item | Android |
+| --- | --- |
+| Colour and strength | Setup section: You play White or Black, and a **Strength** ladder (Level 1–4 = Skill Level 0/4/8/12, Elo 1400/1700/2000/2400, Full strength), stored as `Settings.playLevel` |
+| Engine replies | `EngineAnalysis.bestMove(fen, PlayStrength)` with `go movetime` 300–1000 ms |
+| Takeback | Game section and ⋮ → "Take back" (your move and the engine's reply) |
+| Hint | Game section and ⋮ → "Hint": Socratic hint level 1, with its squares highlighted. Making a move clears it |
+| "Review this game" | After the game (and in ⋮): stores the PGN with `ReviewRepository.importPgn`, starts a review with the settings' options, and opens **Review** |
+| Board | Your colour at the bottom for the whole game. It never flips after a move |
+
+## 9. Known gaps and follow-ups
 
 - **Sounds:** the setting is stored but no audio is played yet. The sound assets have to be our own, and Lichess sounds are not allowed.
 - **Two-pane layout at 600 dp and above** (SPEC-ANDROID §4.1): this build is phone-portrait first. Wide windows still use the stacked layout, with the board capped by height.
-- **Diagnostics, Engine info, About and licences** (SPEC-ANDROID §4.2, the GPLv3 source offer): these are planned as Settings sub-screens once the real engine lands. Fakes are in use today.
-- **Maia/lc0** is dropped from v1 in SPEC-ANDROID (D8). The Human move section runs on the fake `humanMoves` and can be hidden through the planned `FeatureGate`.
-- **Play → "Review this game"** (SPEC-ANDROID §4.2): today Play offers "Analyze this position". Storing the game for review is planned for once `ReviewRepository` has a save-game call.
+- **Diagnostics and About and licences screens** (SPEC-ANDROID §3.7, §2.2 item 8 with the GPLv3 source offer): these are planned as Settings sub-screens once the real engine reports its version, net hash and CPU features. Today the engine version shows in Settings → Engine and the Status sheet.
+- **Narrator benchmark button** (SPEC-ANDROID §4.2 ModelManager): waits for the A8 benchmark.
 - **Navigation library:** SPEC-ANDROID §3.8 suggests a hand-rolled sealed `Screen` state. This task asked for Navigation Compose, which is what it uses (no KSP or kapt, so no extra build heat).
+- **Core contract:** the interfaces the screens use, and how each covers SPEC-ANDROID §2.1.1, are listed in `docs/CORE-CONTRACT.md`.

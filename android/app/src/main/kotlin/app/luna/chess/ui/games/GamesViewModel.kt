@@ -2,9 +2,12 @@ package app.luna.chess.ui.games
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.luna.chess.core.Feature
 import app.luna.chess.core.GameSummary
 import app.luna.chess.core.model.Side
 import app.luna.chess.di.AppContainer
+import app.luna.chess.di.enabled
+import app.luna.chess.di.reviewOptions
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,10 +25,16 @@ class GamesViewModel(private val c: AppContainer) : ViewModel() {
         viewModelScope.launch { c.reviews.games.collect { g -> _state.update { it.copy(games = g) } } }
     }
 
+    fun delete(gameId: String) {
+        viewModelScope.launch {
+            runCatching { c.reviews.deleteGame(gameId) }.onFailure { e -> _state.update { it.copy(error = e.message) } }
+        }
+    }
+
     /** Starts (or reuses) the game's review, then hands the review id to [onReady] for navigation. */
     fun open(gameId: String, onReady: (String) -> Unit) {
         viewModelScope.launch {
-            runCatching { c.reviews.startReview(gameId) }
+            runCatching { c.reviews.startReview(gameId, c.reviewOptions()) }
                 .onSuccess(onReady)
                 .onFailure { e -> _state.update { it.copy(error = e.message) } }
         }
@@ -50,6 +59,19 @@ data class ImportState(
 class ImportViewModel(private val c: AppContainer) : ViewModel() {
     private val _state = MutableStateFlow(ImportState(games = c.reviews.games.value))
     val state: StateFlow<ImportState> = _state.asStateFlow()
+
+    /** Lichess and chess.com need the network; phone v1 offers paste, file and share sheet only (D6). */
+    val sources: List<ImportSource> =
+        if (c.enabled(Feature.NETWORK)) ImportSource.entries else listOf(ImportSource.PGN)
+
+    init {
+        // PGN shared from another app (Lichess, chess.com, a file manager) lands here, even while open.
+        viewModelScope.launch {
+            c.inbox.pgn.collect { pending ->
+                if (pending != null) c.inbox.take()?.let { shared -> _state.update { it.copy(pgn = shared, source = ImportSource.PGN, error = null) } }
+            }
+        }
+    }
 
     fun setSource(s: ImportSource) = _state.update { it.copy(source = s, error = null) }
     fun setPgn(text: String) = _state.update { it.copy(pgn = text) }
@@ -89,7 +111,7 @@ class ImportViewModel(private val c: AppContainer) : ViewModel() {
         val id = _state.value.picked ?: return
         _state.update { it.copy(busy = true) }
         viewModelScope.launch {
-            runCatching { c.reviews.startReview(id) }
+            runCatching { c.reviews.startReview(id, c.reviewOptions()) }
                 .onSuccess { _state.update { s -> s.copy(busy = false) }; onReady(it) }
                 .onFailure { e -> _state.update { it.copy(busy = false, error = e.message) } }
         }

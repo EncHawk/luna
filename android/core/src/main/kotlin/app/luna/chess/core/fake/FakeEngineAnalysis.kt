@@ -6,9 +6,12 @@ import app.luna.chess.core.EngineState
 import app.luna.chess.core.EngineStatus
 import app.luna.chess.core.HumanLike
 import app.luna.chess.core.HumanMove
+import app.luna.chess.core.PlayStrength
 import app.luna.chess.core.ThreatProbe
 import app.luna.chess.core.model.GameStatus
 import app.luna.chess.core.model.Move
+import app.luna.chess.core.model.Score
+import app.luna.chess.core.model.Wdl
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -20,6 +23,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.random.Random
 
@@ -30,21 +34,22 @@ class FakeEngineAnalysis internal constructor(
     private val dispatcher: CoroutineDispatcher,
     private val stepMillis: Long,
 ) : EngineAnalysis {
-    private val _status = MutableStateFlow(EngineStatus())
+    private val _status = MutableStateFlow(EngineStatus(name = "Stockfish (fake)", version = "Stockfish 17.1 · fake engine"))
     override val status: StateFlow<EngineStatus> = _status.asStateFlow()
 
     override fun analyze(fen: String, depth: Int, multiPv: Int): Flow<AnalysisUpdate> = flow {
         _status.update { it.copy(state = EngineState.SEARCHING, busy = 1, depth = 0) }
         val view = game.view(fen)
         if (view.status == GameStatus.CHECKMATE || view.status == GameStatus.STALEMATE) {
-            emit(AnalysisUpdate(0, emptyList(), 0, view.status))
+            emit(AnalysisUpdate(0, emptyList(), 0, view.status, final = true))
             return@flow
         }
         brain.rank(view.fen)
         for (d in 1..depth) {
             delay(stepMillis)
             _status.update { it.copy(depth = d) }
-            emit(AnalysisUpdate(d, brain.lines(view.fen, multiPv, d, jitter = d < depth), nps = 820_000L + d * 9_000L))
+            val lines = brain.lines(view.fen, multiPv, d, jitter = d < depth).map { it.copy(score = withWdl(it.score)) }
+            emit(AnalysisUpdate(d, lines, nps = 820_000L + d * 9_000L, final = d == depth))
         }
     }.flowOn(dispatcher).onCompletion { _status.update { it.copy(state = EngineState.READY, busy = 0) } }
 
@@ -76,8 +81,21 @@ class FakeEngineAnalysis internal constructor(
         HumanLike(rating, moves, best.move, hardToFind = bestProb < 10, popularMistake = popularMistake)
     }
 
-    override suspend fun playMove(fen: String, rating: Int): Move? {
-        val human = humanMoves(fen, rating)
+    /** A plausible WDL from the win percentage (the real engine reports `UCI_ShowWDL`). */
+    private fun withWdl(score: Score): Score {
+        val w = score.winPct / 100
+        val draw = if (score.mate != null) 0 else ((1 - abs(2 * w - 1)) * 450).toInt()
+        val win = (w * 1000 - draw / 2.0).toInt().coerceIn(0, 1000 - draw)
+        return score.copy(wdl = Wdl(win, draw, 1000 - win - draw))
+    }
+
+    override suspend fun bestMove(fen: String, strength: PlayStrength): Move? {
+        val rating = strength.approxRating
+        if (rating >= 2400) {
+            delay(stepMillis * 5)
+            return withContext(dispatcher) { brain.rank(game.view(fen).fen).firstOrNull()?.move }
+        }
+        val human = humanMoves(fen, rating.coerceAtMost(1900))
         if (human.moves.isEmpty()) return null
         delay(stepMillis * 5)
         val roll = Random(fen.hashCode()).nextDouble() * human.moves.sumOf { it.probability }

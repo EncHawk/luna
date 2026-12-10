@@ -6,9 +6,11 @@ import app.luna.chess.core.GameSource
 import app.luna.chess.core.GameSummary
 import app.luna.chess.core.PgnResult
 import app.luna.chess.core.Review
+import app.luna.chess.core.ReviewOptions
 import app.luna.chess.core.ReviewPly
 import app.luna.chess.core.ReviewRepository
 import app.luna.chess.core.ReviewStatus
+import app.luna.chess.core.Settings
 import app.luna.chess.core.model.Classification
 import app.luna.chess.core.model.Side
 import app.luna.chess.core.model.ThemeTag
@@ -94,24 +96,36 @@ class FakeReviewRepository internal constructor(
     internal fun gameNow(gameId: String): Game? = synchronized(gameStore) { gameStore[gameId] }
     internal fun reviewNow(reviewId: String): Review? = reviews.value[reviewId]
 
-    override suspend fun startReview(gameId: String): String {
+    override suspend fun deleteGame(gameId: String) {
+        val removed = synchronized(gameStore) { gameStore.remove(gameId) } ?: return
+        removed.summary.reviewId?.let { jobs.remove(it)?.cancel() }
+        jobs.remove("r-$gameId")?.cancel()
+        reviews.update { it - "r-$gameId" }
+        _games.update { list -> list.filterNot { it.id == gameId } }
+    }
+
+    override suspend fun getReview(reviewId: String): Review? = reviews.value[reviewId]
+
+    override suspend fun startReview(gameId: String, options: ReviewOptions): String {
         val game = gameNow(gameId) ?: throw IllegalArgumentException("Unknown game $gameId")
         val id = "r-$gameId"
         val existing = reviews.value[id]
         if (existing != null && existing.status != ReviewStatus.CANCELLED && existing.status != ReviewStatus.FAILED) return id
         reviews.update { it + (id to Review(id, gameId, ReviewStatus.QUEUED, 0, game.plies.size, null, null, emptyList())) }
         _games.update { list -> list.map { if (it.id == gameId) it.copy(reviewId = id) else it } }
-        jobs[id] = scope.launch(dispatcher) { run(id, game) }
+        val depth = (options.depth ?: 16).coerceIn(Settings.REVIEW_DEPTH_RANGE)
+        val multiPv = (options.multiPv ?: 3).coerceIn(Settings.MULTIPV_RANGE)
+        jobs[id] = scope.launch(dispatcher) { run(id, game, depth, multiPv) }
         return id
     }
 
-    private suspend fun run(id: String, game: Game) {
-        val startLines = brain.lines(game.initialFen, 3, 16, jitter = false)
+    private suspend fun run(id: String, game: Game, depth: Int, multiPv: Int) {
+        val startLines = brain.lines(game.initialFen, multiPv, depth, jitter = false)
         reviews.update { it + (id to it.getValue(id).copy(status = ReviewStatus.RUNNING, startLines = startLines)) }
         val plies = ArrayList<ReviewPly>()
         for (gp in game.plies) {
             delay(stepMillis)
-            plies += reviewPly(gp)
+            plies += reviewPly(gp, depth, multiPv)
             reviews.update { it + (id to it.getValue(id).copy(done = plies.size, plies = plies.toList())) }
         }
         fun accuracy(side: Side): Double? {
@@ -123,7 +137,7 @@ class FakeReviewRepository internal constructor(
         reviews.update { it + (id to it.getValue(id).copy(status = ReviewStatus.DONE, accuracyWhite = accuracy(Side.WHITE), accuracyBlack = accuracy(Side.BLACK))) }
     }
 
-    private fun reviewPly(gp: GamePly): ReviewPly {
+    private fun reviewPly(gp: GamePly, depth: Int, multiPv: Int): ReviewPly {
         val before = chess.view(gp.fenBefore)
         val mover = before.turn
         val ranked = brain.rank(before.fen)
@@ -142,7 +156,7 @@ class FakeReviewRepository internal constructor(
             else -> Classification.BLUNDER
         }
         val missedMate = bestScore.mate != null && (bestScore.mate > 0) == (mover == Side.WHITE) && afterScore.mate == null
-        val afterLines = if (chess.view(gp.fenAfter).legalMoves.isEmpty()) emptyList() else brain.lines(gp.fenAfter, 3, 16, jitter = false)
+        val afterLines = if (chess.view(gp.fenAfter).legalMoves.isEmpty()) emptyList() else brain.lines(gp.fenAfter, multiPv, depth, jitter = false)
         val tags = when {
             !classification.isError && !missedMate -> emptyList()
             missedMate -> listOf(ThemeTag.MISSED_MATE)

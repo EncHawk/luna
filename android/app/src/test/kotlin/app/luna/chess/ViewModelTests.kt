@@ -1,6 +1,11 @@
 package app.luna.chess
 
 import androidx.lifecycle.SavedStateHandle
+import app.luna.chess.core.AllEnabled
+import app.luna.chess.core.Feature
+import app.luna.chess.core.FeatureGate
+import app.luna.chess.core.ModelVerification
+import app.luna.chess.core.PlayStrength
 import app.luna.chess.core.ReviewStatus
 import app.luna.chess.core.Settings
 import app.luna.chess.core.fake.FakeLuna
@@ -12,6 +17,7 @@ import app.luna.chess.ui.analyze.AnalyzeSheet
 import app.luna.chess.ui.analyze.AnalyzeViewModel
 import app.luna.chess.ui.common.treeStrip
 import app.luna.chess.ui.games.GamesViewModel
+import app.luna.chess.ui.games.ImportSource
 import app.luna.chess.ui.games.ImportViewModel
 import app.luna.chess.ui.learn.LearnStatus
 import app.luna.chess.ui.learn.LearnViewModel
@@ -143,6 +149,8 @@ class AnalyzeViewModelTest : VmTest() {
         assertEquals(AnalyzeSheet.EXPLAIN, vm.state.value.sheet)
         val n = vm.narration.state.value
         assertTrue(n.text.isNotEmpty()); assertNull(n.status); assertTrue(n.claims.isNotEmpty())
+        assertNotNull("evidence event reaches the UI", n.evidence)
+        assertTrue(n.postCheck!!.passed)
         vm.openSheet(AnalyzeSheet.EVIDENCE); advanceUntilIdle()
         assertNotNull(vm.state.value.evidence.packet)
     }
@@ -188,7 +196,7 @@ class LearnViewModelTest : VmTest() {
         assertEquals(LearnStatus.ASKING, vm.state.value.status)
         assertEquals(Side.WHITE, vm.state.value.orientation)
         vm.hint(); advanceUntilIdle()
-        assertEquals(80, vm.state.value.scoreCap)
+        assertEquals(90, vm.state.value.scoreCap)
         vm.choose("d1d8"); vm.confirm()
         assertTrue(vm.state.value.confirmed)
         vm.choose("d1d2"); assertEquals("locked guess", "d1d8", vm.state.value.guess)
@@ -248,6 +256,25 @@ class PlayViewModelTest : VmTest() {
         assertEquals(MoveTree.ROOT, vm.state.value.current)
         vm.resign(); assertEquals("1-0", vm.state.value.result)
     }
+
+    @Test fun strengthLadderHintAndReviewThisGame() = test {
+        val vm = PlayViewModel(container)
+        assertFalse("no Maia in phone v1", vm.humanMoves)
+        vm.setStrength(99); advanceUntilIdle()
+        assertEquals(PlayStrength.LADDER.lastIndex, vm.state.value.strengthLevel)
+        assertEquals("the level is remembered", PlayStrength.LADDER.lastIndex, container.settings.settings.value.playLevel)
+        vm.setSide(Side.WHITE); vm.newGame()
+        vm.hint(); advanceUntilIdle()
+        assertNotNull(vm.state.value.hint)
+        vm.playMove("e2e4"); advanceUntilIdle()
+        assertNull("a move clears the hint", vm.state.value.hint)
+        vm.resign()
+        var reviewId: String? = null
+        vm.reviewGame { reviewId = it }; advanceUntilIdle()
+        assertNotNull(reviewId)
+        assertEquals(2, container.reviews.getReview(reviewId!!)!!.total)
+        assertTrue(container.reviews.games.value.any { it.reviewId == reviewId })
+    }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -259,6 +286,35 @@ class SettingsAndGamesViewModelTest : VmTest() {
         assertEquals(1, container.settings.settings.value.multiPv)
         vm.resetDefaults(); advanceUntilIdle()
         assertEquals(Settings(), container.settings.settings.value)
+    }
+
+    @Test fun reviewDepthAboveSixteenIsGated() = test {
+        val gated = FakeAppContainer(
+            FakeLuna(dispatcher, CoroutineScope(SupervisorJob() + dispatcher), stepMillis = 1),
+            object : FeatureGate { override fun isEnabled(feature: Feature) = feature != Feature.DEEP_REVIEW },
+        )
+        val vm = SettingsViewModel(gated)
+        assertEquals(16, vm.reviewDepthRange.last)
+        vm.update { it.copy(reviewDepth = 24, engineThreads = 8) }; advanceUntilIdle()
+        assertEquals(16, gated.settings.settings.value.reviewDepth)
+        assertEquals(4, gated.settings.settings.value.engineThreads)
+        assertEquals(24, SettingsViewModel(FakeAppContainer(features = AllEnabled)).reviewDepthRange.last)
+    }
+
+    @Test fun importedModelNeedsItsLicenceBeforeActivation() = test {
+        val vm = ModelsViewModel(container)
+        assertFalse("no downloads without the network feature", vm.downloads)
+        vm.importLocal("content://com.android.providers.downloads.documents/document/7", "LFM2-1.2B-Q4_K_M.gguf"); advanceUntilIdle()
+        val m = vm.library.value.installed.first { it.file == "LFM2-1.2B-Q4_K_M.gguf" }
+        assertFalse(m.licenseAccepted)
+        vm.activate(m.file); advanceUntilIdle()
+        assertNotNull(vm.ui.value.error)
+        vm.acceptLicense(m.file); advanceUntilIdle()
+        vm.activate(m.file); advanceUntilIdle()
+        assertNull(vm.ui.value.error)
+        assertEquals(m.file, container.settings.settings.value.narratorModelFile)
+        vm.verify(m.file); advanceUntilIdle()
+        assertEquals(ModelVerification.VERIFIED, vm.library.value.installed.first { it.file == m.file }.verification)
     }
 
     @Test fun narratorModelsInstallActivateAndDelete() = test {
@@ -288,5 +344,19 @@ class SettingsAndGamesViewModelTest : VmTest() {
         var reviewed: String? = null
         games.open("sample-opera") { reviewed = it }; advanceUntilIdle()
         assertEquals("r-sample-opera", reviewed)
+        games.delete("sample-opera"); advanceUntilIdle()
+        assertEquals(3, games.state.value.games.size)
+        assertTrue(games.state.value.games.none { it.id == "sample-opera" })
+    }
+
+    @Test fun sharedPgnArrivesInTheImportDialog() = test {
+        container.inbox.put("1. e4 e5 *")
+        val vm = ImportViewModel(container); advanceUntilIdle()
+        assertEquals("1. e4 e5 *", vm.state.value.pgn)
+        assertNull("the inbox is emptied", container.inbox.pgn.value)
+        container.inbox.put("1. d4 *"); advanceUntilIdle()
+        assertEquals("a share while the dialog is open replaces the text", "1. d4 *", vm.state.value.pgn)
+        assertEquals("paste, file and share only in phone v1", listOf(ImportSource.PGN), vm.sources)
+        assertEquals(ImportSource.entries, ImportViewModel(FakeAppContainer(features = AllEnabled)).sources)
     }
 }

@@ -4,8 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.luna.chess.core.BoardPrefs
 import app.luna.chess.core.ExplainRequest
+import app.luna.chess.core.Feature
 import app.luna.chess.core.HumanLike
+import app.luna.chess.core.PlayStrength
 import app.luna.chess.core.QuestionType
+import app.luna.chess.core.SocraticSource
 import app.luna.chess.core.model.GameStatus
 import app.luna.chess.core.model.Level
 import app.luna.chess.core.model.Move
@@ -14,6 +17,8 @@ import app.luna.chess.core.model.Side
 import app.luna.chess.core.model.Squares
 import app.luna.chess.core.tree.MoveTree
 import app.luna.chess.di.AppContainer
+import app.luna.chess.di.enabled
+import app.luna.chess.di.reviewOptions
 import app.luna.chess.ui.narration.NarrationController
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,7 +30,10 @@ import kotlinx.coroutines.launch
 data class PlayState(
     val setup: Boolean = true,
     val userSide: Side = Side.WHITE,
-    val rating: Int = 1500,
+    /** Index into [PlayStrength.LADDER]. */
+    val strengthLevel: Int = PlayStrength.DEFAULT_LEVEL,
+    /** Maia rating for the Human move section (separate from the engine's playing strength). */
+    val humanRating: Int = 1500,
     val tree: MoveTree,
     val current: Int = MoveTree.ROOT,
     val view: PositionView,
@@ -40,7 +48,13 @@ data class PlayState(
     val explainOpen: Boolean = false,
     val board: BoardPrefs = BoardPrefs(),
     val level: Level = Level.INTERMEDIATE,
+    /** A Socratic level-1 hint for the current position, with its highlighted squares. */
+    val hint: String? = null,
+    val hintSquares: Set<Int> = emptySet(),
+    val reviewing: Boolean = false,
+    val error: String? = null,
 ) {
+    val strength: PlayStrength get() = PlayStrength.LADDER[strengthLevel.coerceIn(PlayStrength.LADDER.indices)]
     val latest: Int get() = tree.continuation(MoveTree.ROOT).lastOrNull() ?: MoveTree.ROOT
     val atLatest: Boolean get() = current == latest
     val userToMove: Boolean get() = view.turn == userSide
@@ -49,8 +63,12 @@ data class PlayState(
 
 class PlayViewModel(private val c: AppContainer) : ViewModel() {
     private val _state = MutableStateFlow(
-        PlayState(tree = MoveTree.start(c.chess.startFen), view = c.chess.view(c.chess.startFen), rating = c.settings.settings.value.humanRating),
+        c.settings.settings.value.let { s ->
+            PlayState(tree = MoveTree.start(c.chess.startFen), view = c.chess.view(c.chess.startFen), strengthLevel = s.playLevel, humanRating = s.humanRating)
+        },
     )
+    /** Human-move probabilities need lc0/Maia, which phone v1 does not ship (SPEC-ANDROID D8). */
+    val humanMoves: Boolean = c.enabled(Feature.HUMAN_MOVES)
     val state: StateFlow<PlayState> = _state.asStateFlow()
     val narration = NarrationController(c.narrator, viewModelScope)
     private var engineJob: Job? = null
@@ -60,14 +78,18 @@ class PlayViewModel(private val c: AppContainer) : ViewModel() {
     }
 
     fun setSide(side: Side) = _state.update { it.copy(userSide = side) }
-    fun setRating(r: Int) = _state.update { it.copy(rating = r) }
+    fun setStrength(level: Int) {
+        val l = level.coerceIn(PlayStrength.LADDER.indices)
+        _state.update { it.copy(strengthLevel = l) }
+        viewModelScope.launch { c.settings.update { it.copy(playLevel = l) } }
+    }
 
     fun newGame() {
         engineJob?.cancel()
         narration.reset()
         val s = _state.value
         _state.update {
-            PlayState(setup = false, userSide = s.userSide, rating = s.rating, tree = MoveTree.start(c.chess.startFen), view = c.chess.view(c.chess.startFen),
+            PlayState(setup = false, userSide = s.userSide, strengthLevel = s.strengthLevel, humanRating = s.humanRating, tree = MoveTree.start(c.chess.startFen), view = c.chess.view(c.chess.startFen),
                 orientation = s.userSide, board = s.board, level = s.level)
         }
         if (s.userSide == Side.BLACK) engineReply()
@@ -86,7 +108,7 @@ class PlayViewModel(private val c: AppContainer) : ViewModel() {
         val over = view.status != GameStatus.ONGOING
         _state.update {
             it.copy(
-                tree = tree, current = id, view = view, human = null,
+                tree = tree, current = id, view = view, human = null, hint = null, hintSquares = emptySet(),
                 result = if (over && id == tree.continuation(MoveTree.ROOT).lastOrNull()) resultFor(view) else it.result,
                 resultReason = if (over) view.statusLabel else it.resultReason,
             )
@@ -113,7 +135,7 @@ class PlayViewModel(private val c: AppContainer) : ViewModel() {
         _state.update { it.copy(thinking = true) }
         engineJob = viewModelScope.launch {
             val s = _state.value
-            val move = runCatching { c.engine.playMove(s.view.fen, s.rating) }.getOrNull()
+            val move = runCatching { c.engine.bestMove(s.view.fen, s.strength) }.getOrNull()
             if (move == null) { _state.update { it.copy(thinking = false) }; return@launch }
             val after = c.chess.play(s.view.fen, move.uci) ?: run { _state.update { it.copy(thinking = false) }; return@launch }
             val (tree, id) = _state.value.tree.add(s.current, move.uci, after.lastMove!!.san, after.fen)
@@ -157,7 +179,7 @@ class PlayViewModel(private val c: AppContainer) : ViewModel() {
         if (s.view.legalMoves.isEmpty()) return
         _state.update { it.copy(humanLoading = true) }
         viewModelScope.launch {
-            val h = runCatching { c.engine.humanMoves(s.view.fen, s.rating) }.getOrNull()
+            val h = runCatching { c.engine.humanMoves(s.view.fen, s.humanRating) }.getOrNull()
             _state.update { it.copy(human = h, humanLoading = false) }
         }
     }
@@ -165,16 +187,47 @@ class PlayViewModel(private val c: AppContainer) : ViewModel() {
     fun explainHuman() {
         val s = _state.value
         _state.update { it.copy(explainOpen = true) }
-        narration.explain(ExplainRequest(s.view.fen, QuestionType.HUMAN_VS_ENGINE, s.level, rating = s.rating))
+        val h = s.human
+        narration.explain(ExplainRequest(s.view.fen, QuestionType.HUMAN_VS_ENGINE, s.level,
+            playedUci = h?.moves?.firstOrNull()?.move?.uci, secondUci = h?.engineBest?.uci, rating = s.humanRating))
     }
 
     fun closeExplain() = _state.update { it.copy(explainOpen = false) }
     fun setLevel(level: Level) { viewModelScope.launch { c.settings.update { it.copy(defaultLevel = level) } } }
 
+    /** Socratic hint level 1 for your move (SPEC-ANDROID 4.2): a nudge, never the answer. */
+    fun hint() {
+        val s = _state.value
+        if (!s.canMove) return
+        viewModelScope.launch {
+            runCatching {
+                val round = c.socratic.start(SocraticSource.FromFen(s.view.fen))
+                c.socratic.hint(round.handleId)
+            }.onSuccess { h ->
+                if (_state.value.view.fen == s.view.fen) _state.update { it.copy(hint = h.text, hintSquares = h.highlight.toSet()) }
+            }.onFailure { e -> _state.update { it.copy(error = e.message ?: "No hint available") } }
+        }
+    }
+
+    /** Stores the game and starts a review of it; [onReady] gets the review id for navigation. */
+    fun reviewGame(onReady: (String) -> Unit) {
+        val s = _state.value
+        if (s.reviewing || s.tree.mainline.isEmpty()) return
+        _state.update { it.copy(reviewing = true, error = null) }
+        viewModelScope.launch {
+            runCatching {
+                val game = c.reviews.importPgn(pgn(), s.userSide).first()
+                c.reviews.startReview(game.id, c.reviewOptions(s.userSide))
+            }.onSuccess { id -> _state.update { it.copy(reviewing = false) }; onReady(id) }
+                .onFailure { e -> _state.update { it.copy(reviewing = false, error = e.message ?: "Could not store the game") } }
+        }
+    }
+
     fun pgn(): String {
         val s = _state.value
-        val white = if (s.userSide == Side.WHITE) "You" else "Luna ${s.rating}"
-        val black = if (s.userSide == Side.BLACK) "You" else "Luna ${s.rating}"
-        return s.tree.toPgn(mapOf("Event" to "Luna vs human-like engine", "White" to white, "Black" to black, "Result" to (s.result ?: "*")), s.result?.replace("½-½", "1/2-1/2") ?: "*")
+        val luna = "Luna · ${s.strength.label}"
+        val white = if (s.userSide == Side.WHITE) "You" else luna
+        val black = if (s.userSide == Side.BLACK) "You" else luna
+        return s.tree.toPgn(mapOf("Event" to "Luna Play", "White" to white, "Black" to black, "Result" to (s.result ?: "*")), s.result?.replace("½-½", "1/2-1/2") ?: "*")
     }
 }

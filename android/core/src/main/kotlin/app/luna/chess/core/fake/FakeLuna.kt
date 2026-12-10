@@ -1,5 +1,6 @@
 package app.luna.chess.core.fake
 
+import app.luna.chess.core.ModelStore
 import app.luna.chess.core.Settings
 import app.luna.chess.core.SettingsStore
 import kotlinx.coroutines.CoroutineDispatcher
@@ -14,7 +15,7 @@ import kotlinx.coroutines.flow.update
 class FakeSettingsStore(initial: Settings = Settings()) : SettingsStore {
     private val _settings = MutableStateFlow(initial)
     override val settings: StateFlow<Settings> = _settings.asStateFlow()
-    override suspend fun update(transform: (Settings) -> Settings) = _settings.update(transform)
+    override suspend fun update(transform: (Settings) -> Settings) = _settings.update { transform(it).clamped() }
 }
 
 /**
@@ -31,6 +32,8 @@ class FakeLuna(
     private val brain = FakeBrain(chess)
     val engine = FakeEngineAnalysis(brain, chess, dispatcher, stepMillis)
     val narrator = FakeNarrator(brain, chess, settings, scope, dispatcher, stepMillis)
+    /** The fake narrator also plays the model store. */
+    val models: ModelStore get() = narrator
     val reviews = FakeReviewRepository(chess, brain, scope, dispatcher, stepMillis)
     val deck = FakeDeckRepository(chess, brain, reviews, stepMillis)
     val socratic = FakeSocraticCoach(chess, brain, reviews, deck, stepMillis)

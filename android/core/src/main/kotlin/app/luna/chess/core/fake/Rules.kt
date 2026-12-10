@@ -261,7 +261,8 @@ internal object Rules {
         val check = inCheck(after, after.turn)
         val mate = check && !hasLegalMove(after)
         val uci = Squares.name(m.from) + Squares.name(m.to) + (m.promo?.letter ?: "")
-        return Move(uci, base + if (mate) "#" else if (check) "+" else "", m.from, m.to, m.promo, capture, check, mate, castle)
+        val captured = p.board[m.to]?.type ?: if (capture) PAWN else null
+        return Move(uci, base + if (mate) "#" else if (check) "+" else "", m.from, m.to, m.promo, capture, check, mate, castle, captured)
     }
 
     fun material(p: Position): Material = Material(

@@ -22,6 +22,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -33,9 +35,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -57,12 +62,13 @@ import app.luna.chess.ui.theme.LunaTheme
 @Composable
 fun GamesScreen(vm: GamesViewModel, nav: LunaNavigator) {
     val s by vm.state.collectAsStateWithLifecycle()
+    var confirmDelete by remember { mutableStateOf<GameSummary?>(null) }
     Box(Modifier.fillMaxSize()) {
         LazyColumn(contentPadding = PaddingValues(12.dp, 12.dp, 12.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item { Muted("Imported games stay on this phone. Tap a game to review it with the engine.") }
             s.error?.let { item { ErrorText(it) } }
             if (s.games.isEmpty()) item { Muted("No imported games yet. Tap Import to add one.") }
-            items(s.games, key = { it.id }) { g -> GameCard(g) { vm.open(g.id, nav::review) } }
+            items(s.games, key = { it.id }) { g -> GameCard(g, onDelete = { confirmDelete = g }) { vm.open(g.id, nav::review) } }
         }
         ExtendedFloatingActionButton(
             onClick = nav::importGame,
@@ -71,15 +77,25 @@ fun GamesScreen(vm: GamesViewModel, nav: LunaNavigator) {
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
         )
     }
+    confirmDelete?.let { g ->
+        AlertDialog(
+            onDismissRequest = { confirmDelete = null },
+            title = { Text("Delete game?") },
+            text = { Text("Delete ${g.white} · ${g.black} and its review from this phone? Deck cards made from it stay.") },
+            confirmButton = { TextButton(onClick = { vm.delete(g.id); confirmDelete = null }) { Text("Delete") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Cancel") } },
+        )
+    }
 }
 
 @Composable
-private fun GameCard(g: GameSummary, onClick: () -> Unit) {
+private fun GameCard(g: GameSummary, onDelete: () -> Unit, onClick: () -> Unit) {
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("${g.white} · ${g.black}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 Text(g.result, style = MaterialTheme.typography.labelLarge)
+                IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, contentDescription = "Delete game") }
             }
             Muted(listOfNotNull(g.source.name.lowercase().replaceFirstChar { it.uppercase() }, g.playedAt, "${g.plyCount} plies", g.side?.let { "you: ${it.label}" }, if (g.reviewId != null) "reviewed" else null).joinToString(" · "))
             g.warnings.forEach { Muted(it) }
@@ -101,7 +117,8 @@ fun ImportDialogContent(vm: ImportViewModel, nav: LunaNavigator) {
                 Text("Import a game", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                 IconButton(onClick = nav::up) { Icon(Icons.Filled.Close, "Close import dialog") }
             }
-            ChoiceChips(ImportSource.entries, s.source, { it.label }, vm::setSource)
+            if (vm.sources.size > 1) ChoiceChips(vm.sources, s.source, { it.label }, vm::setSource)
+            else Muted("Paste PGN, choose a .pgn file, or share a game to Luna from another chess app.")
             when (s.source) {
                 ImportSource.PGN -> {
                     OutlinedTextField(s.pgn, vm::setPgn, label = { Text("Paste PGN") }, minLines = 5, modifier = Modifier.fillMaxWidth())

@@ -23,7 +23,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.luna.chess.core.QuestionType
-import app.luna.chess.core.Settings
+import app.luna.chess.core.PlayStrength
 import app.luna.chess.core.model.Side
 import app.luna.chess.core.tree.MoveTree
 import app.luna.chess.di.FakeAppContainer
@@ -32,6 +32,7 @@ import app.luna.chess.ui.board.ChessBoard
 import app.luna.chess.ui.common.BoardScreenLayout
 import app.luna.chess.ui.common.ChoiceChips
 import app.luna.chess.ui.common.ControlBar
+import app.luna.chess.ui.common.ErrorText
 import app.luna.chess.ui.common.MenuAction
 import app.luna.chess.ui.common.MoveStrip
 import app.luna.chess.ui.common.Muted
@@ -50,11 +51,11 @@ fun PlayScreen(vm: PlayViewModel, nav: LunaNavigator) {
     val narration by vm.narration.state.collectAsStateWithLifecycle()
     var pgnOpen by remember { mutableStateOf(false) }
     val engineSide = s.userSide.opposite
-    fun name(side: Side) = if (side == s.userSide) "You · ${side.label}" else "Luna · Maia ${s.rating}"
+    fun name(side: Side) = if (side == s.userSide) "You · ${side.label}" else "Luna · ${s.strength.label}"
 
     BoardScreenLayout(
         top = { PlayerStrip(s.orientation.opposite, name(s.orientation.opposite), detail = if (s.thinking && engineSide == s.orientation.opposite) "thinking…" else "", toMove = s.view.turn == s.orientation.opposite) },
-        board = { ChessBoard(s.view, s.orientation, interactive = s.canMove, onMove = vm::playMove, prefs = s.board, onSwipe = vm::step) },
+        board = { ChessBoard(s.view, s.orientation, interactive = s.canMove, onMove = vm::playMove, highlights = s.hintSquares, prefs = s.board, onSwipe = vm::step) },
         bottom = { PlayerStrip(s.orientation, name(s.orientation), detail = if (s.thinking && engineSide == s.orientation) "thinking…" else s.result?.let { "Result $it" } ?: "", toMove = s.view.turn == s.orientation) },
         moveStrip = {
             MoveStrip(treeStrip(s.tree, s.current), onSelect = vm::goTo, empty = if (s.setup) "Set up a game below." else "Your game’s moves appear here.", leading = {
@@ -68,8 +69,10 @@ fun PlayScreen(vm: PlayViewModel, nav: LunaNavigator) {
                 onFlip = vm::flip,
                 menu = listOf(
                     MenuAction("New game…") { vm.backToSetup() },
+                    MenuAction("Hint", enabled = s.canMove) { vm.hint() },
                     MenuAction("Take back", enabled = !s.setup && !s.thinking && s.atLatest) { vm.takeBack() },
                     MenuAction("Resign", enabled = !s.setup && s.result == null) { vm.resign() },
+                    MenuAction("Review this game", enabled = !s.setup && s.tree.mainline.isNotEmpty() && !s.reviewing) { vm.reviewGame(nav::review) },
                     MenuAction("Analyze this position") { nav.analyze(s.view.fen) },
                     MenuAction("Game PGN…") { pgnOpen = true },
                 ),
@@ -77,10 +80,10 @@ fun PlayScreen(vm: PlayViewModel, nav: LunaNavigator) {
         },
         tools = {
             ToolSections(
-                sections = listOf(
-                    ToolSection("game", if (s.setup) "New game" else "Game") { GameSection(s, vm) },
-                    ToolSection("human", "Human move") {
-                        Muted("Maia’s most likely moves for a ${s.rating} player in this position.")
+                sections = listOfNotNull(
+                    ToolSection("game", if (s.setup) "New game" else "Game") { GameSection(s, vm, nav) },
+                    if (!vm.humanMoves) null else ToolSection("human", "Human move") {
+                        Muted("Maia’s most likely moves for a ${s.humanRating} player in this position.")
                         if (s.humanLoading) Muted("Comparing human preferences…")
                         s.human?.let { h ->
                             h.moves.forEach { m ->
@@ -108,14 +111,15 @@ fun PlayScreen(vm: PlayViewModel, nav: LunaNavigator) {
 }
 
 @Composable
-private fun GameSection(s: PlayState, vm: PlayViewModel) {
+private fun GameSection(s: PlayState, vm: PlayViewModel, nav: LunaNavigator) {
     if (s.setup) {
-        SectionTitle("Play against a human-like engine")
-        Muted("Luna replies with Maia-style moves at the rating you pick, so it plays like a person, not a perfect engine.")
+        SectionTitle("Play Stockfish")
+        Muted("Untimed. Pick a level: the lower ones use Stockfish’s skill levels, the higher ones a target Elo.")
         Text("You play", style = MaterialTheme.typography.labelLarge)
         ChoiceChips(listOf(Side.WHITE, Side.BLACK), s.userSide, { it.label }, vm::setSide)
-        Text("Opponent rating", style = MaterialTheme.typography.labelLarge)
-        ChoiceChips(Settings.HUMAN_RATINGS, s.rating, { it.toString() }, vm::setRating)
+        Text("Strength", style = MaterialTheme.typography.labelLarge)
+        ChoiceChips(PlayStrength.LADDER.indices.toList(), s.strengthLevel, { PlayStrength.LADDER[it].label }, vm::setStrength)
+        Muted(s.strength.let { st -> st.elo?.let { "Plays at about Elo $it." } ?: st.skill?.let { "Stockfish skill level $it of 20." } ?: "Full strength. Good luck." })
         Button(onClick = vm::newGame) { Text("Start game") }
     } else {
         Text(
@@ -128,10 +132,21 @@ private fun GameSection(s: PlayState, vm: PlayViewModel) {
             },
             fontWeight = FontWeight.SemiBold,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            OutlinedButton(onClick = vm::takeBack, enabled = !s.thinking && s.atLatest && s.current != MoveTree.ROOT) { Text("Take back") }
-            OutlinedButton(onClick = vm::resign, enabled = s.result == null) { Text("Resign") }
-            TextButton(onClick = vm::backToSetup) { Text("New game") }
+        s.hint?.let { Muted("Hint: $it") }
+        s.error?.let { ErrorText(it) }
+        if (s.result != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Button(onClick = { vm.reviewGame(nav::review) }, enabled = !s.reviewing && s.tree.mainline.isNotEmpty()) {
+                    Text(if (s.reviewing) "Saving…" else "Review this game")
+                }
+                TextButton(onClick = vm::backToSetup) { Text("New game") }
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(onClick = vm::hint, enabled = s.canMove) { Text("Hint") }
+                OutlinedButton(onClick = vm::takeBack, enabled = !s.thinking && s.atLatest && s.current != MoveTree.ROOT) { Text("Take back") }
+                OutlinedButton(onClick = vm::resign) { Text("Resign") }
+            }
         }
     }
 }
