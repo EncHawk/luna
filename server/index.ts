@@ -63,6 +63,7 @@ export async function startServer(config = loadConfig()) {
   try {
     server = Bun.serve({
       hostname: "127.0.0.1", port: config.PORT,
+      idleTimeout: 60, // SSE heartbeats run every 15s, beyond Bun's default 10s idle limit.
       routes: { ...routes, "/": frontend }, fetch: handler,
       development: process.env.NODE_ENV === "development" ? { hmr: true, console: true } : false,
     });

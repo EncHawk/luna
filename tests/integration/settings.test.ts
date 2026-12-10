@@ -76,3 +76,13 @@ test("a narrator setting change cancels an active explanation without claiming c
   const rest = []; while (true) { const next = await reader.next(); if (next.done) break; rest.push(next.value); }
   expect(rest.some(e => e.event === "done")).toBe(false); expect(rest.some(e => e.event === "error" && JSON.parse(e.data).error.code === "aborted")).toBe(true);
 });
+test("idle model progress SSE survives the server's idle limit and delivers a heartbeat", async () => {
+  const app = await launch(), controller = new AbortController();
+  const response = await fetch(new URL("/api/models/download/events", app.server.url), { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]), headers: { "X-Model-Manager": "1" } });
+  expect(response.status).toBe(200);
+  const reader = response.body!.getReader(); let text = "";
+  try {
+    while (!text.includes(": heartbeat")) { const { done, value } = await reader.read(); if (done) throw new Error("Idle SSE closed before its heartbeat"); text += new TextDecoder().decode(value); }
+    expect(text).toContain("event: progress"); expect(text).toContain(": heartbeat");
+  } finally { controller.abort(); try { await reader.cancel(); } catch {} try { reader.releaseLock(); } catch {} }
+}, 22000);
