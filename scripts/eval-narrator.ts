@@ -1,5 +1,5 @@
 import { cpus, platform, totalmem } from "node:os";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { explainRequestSchema, evidencePacketSchema } from "../shared/schemas";
 import type { EvidencePacket, ExplainRequest, NarrationEvent, NarrationMetrics, NarratorMode } from "../shared/types";
 import { loadConfig } from "../server/config";
@@ -51,7 +51,7 @@ export async function runEvaluation() {
   const candidateArg = args.indexOf("--model"), name = candidateArg < 0 ? undefined : args[candidateArg + 1];
   const entries = await readManifest(), entry = entries.find(e => e.name === name || e.file === name || resolve("models", e.file) === resolve(config.NARRATOR_MODEL_PATH));
   if (name && !entry) throw new Error("Unknown candidate model");
-  const runtime = new LlamaServer({ ...config, ...(entry ? { NARRATOR_MODEL_PATH: resolve("models", entry.file) } : {}) });
+  const runtime = new LlamaServer({ ...config, ...(entry ? { NARRATOR_MODEL_PATH: resolve(dirname(config.NARRATOR_MODEL_PATH), entry.file) } : {}) });
   const pool = new EnginePool([new UciProcess(config.STOCKFISH_PATH, { threads: 1, hashMb: config.ENGINE_HASH_MB, timeoutMs: config.ENGINE_TIMEOUT_MS })]);
   const analyzer = new Analyzer(pool, undefined, { depth: config.DEFAULT_DEPTH, multipv: config.DEFAULT_MULTIPV });
   const work: { request: ExplainRequest; packet?: EvidencePacket }[] = [];
