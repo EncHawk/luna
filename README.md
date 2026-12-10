@@ -100,6 +100,12 @@ The automated checks use fake runtimes; they establish deterministic behaviour, 
 
 Mobile-polished layouts are a v1 non-goal. Synthetic touch coverage does not claim physical-device testing. Fresh-clone validation results are recorded below after following this guide against the final merged branch.
 
+## Fresh-clone check (10 December 2026)
+
+Cloned this local repository into `/tmp/luna7-m9-fresh`, checked out `ao/stockfish/m9-polish` at `7eb2cee` (after the M7 merge), and followed the commands above. Bun 1.3.3 installed all **18 packages** from an existing local cache using `--frozen-lockfile --ignore-scripts --cache-dir /tmp/luna7-m9-package-cache`; no registry access or runtime/model download was used. `bun.lock` stayed unchanged (SHA-256 `65ddefdd87b9489460c6fc8d4c2ce7928ea2182a3e773f9eb684fc8cf938672e`), and the clone stayed clean with dependencies/config/data ignored.
+
+Typecheck, import boundaries/cycles, **514/514 tests (39 files)** and the 141-module frontend build passed in that clone. `cp .env.example .env` followed by `NARRATOR_MODE=template PORT=3039 bun run start` served the real app. Browser play applied e2–e4 with no engine, Settings remained usable, and Maia was hidden/unavailable. Health returned the expected 503 with the missing-Stockfish path; doctor exited 1 for precisely that required failure, with SQLite OK and narrator/Maia skipped. No real-engine/model acceptance is inferred from this check.
+
 ## Earlier milestone decisions
 
 The notes below preserve implementation history and original milestone validation. Their old setup/status statements describe that milestone; the guide above describes the integrated application.
