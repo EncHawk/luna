@@ -182,7 +182,7 @@ aside { min-width: 0; min-height: 0; padding: 0 6px 0 0; overflow: auto; overscr
 .pv-preview { overflow-wrap: anywhere; }
 .classification-counts { gap: 8px 16px; font-size: 12px; margin: 8px 0; }
 .eval-graph { max-height: 110px; }
-.status-bar { width: 100%; max-width: 1800px; flex: 0 0 auto; padding: 5px 24px; display: flex; justify-content: space-between; gap: 12px; font-size: 11px; line-height: 1.4; }
+.status-bar { width: 100%; max-width: 1800px; flex: 0 0 auto; padding: 2px 16px; display: flex; justify-content: space-between; gap: 12px; font-size: 10.5px; line-height: 1.35; }
 .status-bar details { margin: 0; }
 .status-bar summary { min-height: 0; padding: 0; }
 .status-bar details[open] { position: absolute; bottom: 0; right: 16px; max-width: 600px; padding: 12px; background: var(--panel); border: 1px solid var(--line); z-index: 10; }
@@ -214,7 +214,7 @@ aside { min-width: 0; min-height: 0; padding: 0 6px 0 0; overflow: auto; overscr
   .intro { margin: 6px 0; }
   .workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 1fr); gap: 10px; }
   .board-column, aside { width: auto; }
-  .status-bar { padding: 4px 12px; font-size: 10px; }
+  .status-bar { padding: 2px 12px; font-size: 10px; }
 }
 @media (max-width: 600px) {
   .brand { display: none; }

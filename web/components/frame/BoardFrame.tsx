@@ -6,10 +6,12 @@ import { AppHeader } from "../AppHeader";
 import { evalLabel } from "../EvalBar";
 
 /**
- * Shared board-page frame (analysis-board pattern): board with a thin eval bar and info strips on the
- * left, one tools column on the right whose move list is the only flexible scroll region, a control bar
- * pinned to the bottom of that column, and a single-open strip of secondary tabs below both. The frame
- * always fills the viewport; opening a tab shrinks the board instead of growing the page.
+ * Shared board-page frame (analysis-board pattern). The board is sized by the viewport HEIGHT, with a
+ * slim full-height eval bar and info strips; the [eval | board | tools] group is centred. The tools
+ * column holds the engine/quiz content (move list = the flexible scroll region), then a single-open
+ * tab strip whose open panel shares the column height, then the pinned control bar. On narrow
+ * viewports (frame.css container query) the tab strip falls back to a row under the board and opening
+ * a tab shrinks the board instead. The page itself never scrolls.
  */
 export interface FrameTab { id: string; label: string; content: ReactNode }
 export function BoardFrame({ page, title, notice, top, bottom, evalBar, board, tools, controls, tabs, openTab, onOpenTab, label }: {
@@ -31,9 +33,9 @@ export function BoardFrame({ page, title, notice, top, bottom, evalBar, board, t
       </section>
       <section className="frame-tools" aria-label="Tools">
         <div className="frame-tools-body">{tools}</div>
+        <UnderTabs tabs={tabs} open={open} onOpen={onOpenTab} />
         <div className="frame-controls">{controls}</div>
       </section>
-      <UnderTabs tabs={tabs} open={open} onOpen={onOpenTab} />
     </div></div>
   </main>;
 }
