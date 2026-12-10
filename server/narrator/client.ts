@@ -6,6 +6,7 @@ export interface ModelRuntime {
   ensureReady(signal: AbortSignal): Promise<void>;
   generate(messages: ChatMessage[], options: GenerationOptions, signal: AbortSignal): AsyncGenerator<string>;
   stop(): Promise<void>;
+  reconfigure?(modelPath: string): Promise<void>;
 }
 export function assertDirectLocalRequests() {
   // Bun 1.3.3 has no reliable per-request proxy bypass; fail closed before any fetch.

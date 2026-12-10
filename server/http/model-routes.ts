@@ -7,6 +7,7 @@ import type { Narrator } from "../narrator/explain";
 import type { SettingsService } from "../settings";
 import { readJson } from "./middleware";
 import { sse } from "./sse";
+import { cancelNarrations } from "./handlers/explain";
 
 export function requireLocalModelRequest(req: Request) {
   const url = new URL(req.url), origin = req.headers.get("origin"), host = req.headers.get("host");
@@ -33,6 +34,7 @@ export function modelRoutes(preferences: SettingsService, route: (method: string
     }),
     "/api/models/run": guarded("POST", async req => {
       if (!narrator || preferences.get().narratorMode === "template") throw new Error("Activate a model first");
+      if (narrator.runtime.state === "template" && narrator.runtime.reconfigure) { cancelNarrations(narrator); await narrator.runtime.reconfigure(preferences.modelPath()); }
       try { await narrator.runtime.ensureReady(req.signal); }
       catch (error) { return Response.json({ state: "template", error: error instanceof Error ? error.message : String(error) }); }
       return Response.json({ state: narrator.runtime.state, error: null });

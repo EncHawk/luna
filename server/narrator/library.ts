@@ -22,6 +22,7 @@ export class ModelLibrary {
   private controller: AbortController | undefined;
   private work: Promise<void> | undefined;
   private mutating = false;
+  private closed = false;
   private listeners = new Set<(status: DownloadStatus) => void>();
   status: DownloadStatus = { state: "idle", file: null, bytes: 0, total: 0, speed: 0, eta: null, error: null };
   constructor(directory: string, private readonly dependencies: { fetch?: typeof fetch; freeDisk?: (path: string) => Promise<number> } = {}) {
@@ -86,6 +87,7 @@ export class ModelLibrary {
     let record: RecordEntry | undefined;
     for (const file of Object.keys(this.records)) if (await realpath(this.path(file)).catch(() => "") === actual) { record = this.records[file]; break; }
     if (record && result.hash !== record.sha256) throw new Error("Model SHA-256 changed since import/install; reimport or reinstall before loading");
+    if (record) { const info = await this.regular(path); if (record.size !== info.size || record.mtime !== info.mtimeMs) { record.size = info.size; record.mtime = info.mtimeMs; await this.save(); } }
     if (!record && path.startsWith(this.directory + "/")) {
       const info = await this.regular(path), pinned = (await readManifest()).find(e => e.file === basename(path));
       this.records[basename(path)] = { source: pinned?.url ?? "Local file", license: pinned?.license ?? (await readGguf(path)).license, sha256: result.hash, verified: Boolean(pinned), size: info.size, mtime: info.mtimeMs, minLlamaCpp: result.minLlamaCpp }; await this.save();
@@ -93,6 +95,7 @@ export class ModelLibrary {
     return { ...result, minLlamaCpp: record?.minLlamaCpp ?? result.minLlamaCpp };
   }
   async importLocal(input: { path: string; mode: "reference" | "copy" }) {
+    if (this.closed) throw new Error("Model library is closed");
     if (this.work || this.mutating) throw new Error("Wait for the current model operation to finish");
     this.mutating = true;
     try {
@@ -125,6 +128,7 @@ export class ModelLibrary {
     } finally { this.mutating = false; }
   }
   async install(input: { source: "catalog"; file: string; acceptLicense: true } | { source: "hf"; repo: string; revision: string; path: string; acceptLicense: true }) {
+    if (this.closed) throw new Error("Model library is closed");
     if (this.work || this.mutating || this.transfer) throw new Error("Only one download at a time; resume or cancel the current download");
     if (input.acceptLicense !== true) throw new Error("Accept this model's licence before downloading");
     this.mutating = true;
@@ -142,11 +146,12 @@ export class ModelLibrary {
       }
       transfer = transferSchema.parse(transfer);
       if (await Bun.file(join(this.directory, transfer.file)).exists()) throw new Error("This model is already installed");
-      await this.disk(transfer.sizeBytes); this.transfer = transfer;
+      await this.disk(transfer.sizeBytes); if (this.closed) throw new Error("Model library is closed"); this.transfer = transfer;
       await this.writeJson(".narrator-download.json", transfer); this.begin(); return { ...this.status };
     } finally { this.mutating = false; }
   }
   private begin() {
+    if (this.closed) throw new Error("Model library is closed");
     const transfer = this.transfer!; const controller = new AbortController(); this.controller = controller;
     const started = performance.now(); let initial: number | null = null, lastNotice = 0;
     this.emit({ state: "downloading", file: transfer.file, bytes: 0, total: transfer.sizeBytes, speed: 0, eta: null, error: null });
@@ -169,6 +174,7 @@ export class ModelLibrary {
   }
   async pause() { this.controller?.abort(); await this.work; return { ...this.status }; }
   async resume() {
+    if (this.closed) throw new Error("Model library is closed");
     if (this.work || this.mutating || !this.transfer) throw new Error("No paused download to resume");
     this.mutating = true;
     try { const partial = await lstat(join(this.directory, this.transfer.file + ".part")).catch(() => null); await this.disk(Math.max(0, this.transfer.sizeBytes - (partial?.size ?? 0))); this.begin(); return { ...this.status }; }
@@ -182,5 +188,5 @@ export class ModelLibrary {
       this.transfer = null; await rm(join(this.directory, ".narrator-download.json"), { force: true }); this.emit({ state: "cancelled", speed: 0, eta: null }); return { ...this.status };
     } finally { this.mutating = false; }
   }
-  async close() { await this.pause(); this.listeners.clear(); }
+  async close() { this.closed = true; await this.pause(); this.listeners.clear(); }
 }

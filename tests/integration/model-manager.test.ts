@@ -85,8 +85,9 @@ async function runtimeFixture(scenario = "normal") {
   const f = await fixture(), binary = join(f.directory, "llama"), model = join(f.directory, "custom.gguf"); await writeFile(model, tinyGguf());
   await writeFile(binary, `#!/bin/sh\nexec '${process.execPath}' '${new URL("../fixtures/fake-llama.ts", import.meta.url).pathname}' --scenario '${scenario}' "$@"\n`); await chmod(binary, 0o755);
   const config = loadConfig({ NARRATOR_MODEL_PATH: model, LLAMA_SERVER_PATH: binary, NARRATOR_MODE: "model", NARRATOR_THREADS: "1", LOG_LEVEL: "error", DB_PATH: join(f.directory, "app.db") });
-  const runtime = new LlamaServer(config, { inspect: (path, signal) => f.library.inspect(path, signal), freeMemory: () => 10 * DISK_MARGIN, loadTimeoutMs: 1000 }); cleanup.push(() => runtime.close());
-  const narrator = new Narrator(config, runtime, verificationContext); return { ...f, config, runtime, narrator };
+  let inspector = f.library;
+  const runtime = new LlamaServer(config, { inspect: (path, signal) => inspector.inspect(path, signal), freeMemory: () => 10 * DISK_MARGIN, loadTimeoutMs: 1000 }); cleanup.push(() => runtime.close());
+  const narrator = new Narrator(config, runtime, verificationContext); return { ...f, config, runtime, narrator, useLibrary(library: ModelLibrary) { inspector = library; } };
 }
 test("arbitrary GGUF runs on fake llama with unchanged evidence/claim verification and template fallback", async () => {
   const f = await runtimeFixture(); await f.runtime.ensureReady(new AbortController().signal); expect(f.runtime.state).toBe("ready");
@@ -101,7 +102,7 @@ test("known architecture floor and insufficient RAM fail clearly before launchin
   const low = new LlamaServer(f.config, { freeMemory: () => 1 }); cleanup.push(() => low.close()); await expect(low.ensureReady(new AbortController().signal)).rejects.toThrow("Insufficient available RAM"); expect(low.state).toBe("template");
 });
 test("guarded HTTP routes expose installed/catalog, import, activate persist, run, SSE and deletion", async () => {
-  const f = await runtimeFixture(), db = openDatabase(f.config.DB_PATH); cleanup.push(() => db.close()); const settings = new SettingsService(db, f.config);
+  const f = await runtimeFixture(), db = openDatabase(f.config.DB_PATH); cleanup.push(() => db.close()); const settings = new SettingsService(db, f.config); f.useLibrary(settings.library);
   settings.apply = async (next) => { await f.runtime.reconfigure(settings.modelPath(next)); f.narrator.setMode(next.narratorMode); };
   cleanup.push(() => settings.library.close());
   const routes = modelRoutes(settings, (method, handler) => withRequestLog(req => method === req.method ? handler(req) : new Response(null, { status: 405 }), createLogger("error")), f.narrator);
@@ -110,6 +111,10 @@ test("guarded HTTP routes expose installed/catalog, import, activate persist, ru
   for (const headers of [{}, { "X-Model-Manager": "1", origin: "https://evil.test" }, { "X-Model-Manager": "1", host: "evil.test" }]) expect((await request("/import", { path: f.config.NARRATOR_MODEL_PATH, mode: "reference" }, headers)).status).toBe(400);
   const view = await (await request("")).json(); expect(view.installed[0]).toMatchObject({ file: "custom.gguf", architecture: "llama" }); expect(view.catalog).toHaveLength(6);
   const { file } = await (await request("/import", { path: f.config.NARRATOR_MODEL_PATH, mode: "reference" })).json(); expect((await request("/activate", { file })).status).toBe(200); expect(new SettingsService(db, f.config).modelPath()).toBe(settings.modelPath());
+  expect(await (await request("/run", {})).json()).toMatchObject({ state: "ready", error: null });
+  await f.runtime.reconfigure(settings.modelPath()); await writeFile(f.config.NARRATOR_MODEL_PATH, tinyGguf("llama", "Changed"));
+  expect(await (await request("/run", {})).json()).toMatchObject({ state: "template", error: expect.stringContaining("SHA-256 changed") });
+  await writeFile(f.config.NARRATOR_MODEL_PATH, tinyGguf());
   expect(await (await request("/run", {})).json()).toMatchObject({ state: "ready", error: null });
   const controller = new AbortController(), response = await fetch(new URL("/api/models/download/events", server.url), { signal: controller.signal, headers: { "X-Model-Manager": "1" } }), stream = readSse(response)[Symbol.asyncIterator](); expect((await stream.next()).value?.event).toBe("progress"); controller.abort(); await stream.return?.(undefined);
   expect((await request("/delete", { file })).status).toBe(400); await settings.update({ narratorMode: "template" }); expect((await request("/delete", { file })).status).toBe(200); expect(await Bun.file(f.config.NARRATOR_MODEL_PATH).exists()).toBe(true);

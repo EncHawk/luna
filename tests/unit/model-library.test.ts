@@ -70,3 +70,9 @@ test("downloader rejects symlink destinations and partials", async () => {
   const d = await dir(), outside = join(await dir(), "file"); await writeFile(outside, "outside"); await symlink(outside, join(d, "test.gguf.part"));
   await expect(downloadModel({ file: "test.gguf", sizeBytes: 10, url: "https://huggingface.co/a/b/resolve/main/test.gguf" }, d)).rejects.toThrow("symlinks"); expect(await Bun.file(outside).text()).toBe("outside");
 });
+test("a closed library cannot start or resume downloads", async () => {
+  let fetched = false;
+  const library = new ModelLibrary(await dir(), { fetch: (async () => { fetched = true; throw new Error("No network"); }) as unknown as typeof fetch }); await library.close();
+  await expect(library.install({ source: "catalog", file: "LFM2.5-350M-Q4_K_M.gguf", acceptLicense: true })).rejects.toThrow("closed");
+  await expect(library.resume()).rejects.toThrow("closed"); expect(fetched).toBe(false);
+});
