@@ -81,7 +81,7 @@ export const moveFactsSchema = z.object({
 });
 export const maiaRatingSchema = z.union(MAIA_RATINGS.map(rating => z.literal(rating)));
 export const humanLikeRequestSchema = z.object({ fen: z.string(), rating: maiaRatingSchema }).strict();
-export const humanLikeSchema = z.object({ rating: maiaRatingSchema, moves: z.array(z.object({ uci: uciMoveSchema, san: z.string(), prob: z.number().min(0).max(100) })).max(5), flags: z.array(z.enum(["hard_to_find", "popular_mistake"])) }).refine(value => value.moves.reduce((sum, move) => sum + move.prob, 0) <= 100, "Top-five probabilities must sum to at most 100");
+export const humanLikeSchema = z.object({ rating: maiaRatingSchema, engineBest: moveSchema.optional(), depth: z.number().int().nonnegative().optional(), moves: z.array(z.object({ uci: uciMoveSchema, san: z.string(), prob: z.number().min(0).max(100) })).max(5), flags: z.array(z.enum(["hard_to_find", "popular_mistake"])) }).refine(value => value.moves.reduce((sum, move) => sum + move.prob, 0) <= 100, "Top-five probabilities must sum to at most 100");
 export const evidencePacketSchema = z.object({
   position: z.object({ fen: z.string(), turn: colorSchema, moveNumber: z.number().int(), phase: z.enum(["opening", "middlegame", "endgame"]), pieces: z.object({ w: z.array(z.string()), b: z.array(z.string()) }) }),
   eval: scoreSchema.nullable(),

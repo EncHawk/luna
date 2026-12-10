@@ -52,6 +52,7 @@ test("flags use the full policy, actual after-move search and mover-relative sco
   for (const fen of [START_FEN, Position.fromFen(START_FEN).play("e2e4").fen()]) {
     const result = await service.humanMoves(fen, 1500);
     expect(result.flags.includes("hard_to_find")).toBe(Position.fromFen(fen).turn === "w"); expect(result.flags).toContain("popular_mistake");
+    if (Position.fromFen(fen).turn === "w") expect(result.moves.some(m => m.uci === result.engineBest?.uci)).toBe(false);
     expect(result.moves.every(move => Position.fromFen(fen).legalMoves().some(m => m.uci === move.uci && m.san === move.san))).toBe(true);
   }
 });
@@ -125,7 +126,7 @@ async function http(mode?: string) {
   const env = setup(mode);
   const sf = join(env.dir, "fake-stockfish"); writeFileSync(sf, `#!/bin/sh\nexec '${process.execPath}' '${stockfish}' evidence\n`); chmodSync(sf, 0o755);
   const config = mode ? env.config : loadConfig({ STOCKFISH_PATH: env.config.STOCKFISH_PATH, DB_PATH: env.config.DB_PATH, ENGINE_POOL_SIZE: "1", NARRATOR_MODE: "template", LOG_LEVEL: "error" });
-  const app = await startServer({ ...config, ...(mode ? { STOCKFISH_PATH: sf } : {}), PORT: 0 }); cleanups.push(() => app.close()); return app;
+  const app = await startServer({ ...config, ...(mode ? { STOCKFISH_PATH: sf } : {}), PORT: 0 }); cleanups.push(() => app.close()); return { ...app, log: env.log };
 }
 test("real HTTP without installed/configured lc0 reports unavailable and board still works", async () => {
   const { server } = await http(); const url = (path: string) => new URL(path, server.url);
@@ -141,6 +142,7 @@ test("HTTP humanlike contracts, flags, request ids and optional human narration"
   const query = new URLSearchParams({ fen: START_FEN, rating: "1500" }).toString();
   const response = await get(query); expect(response.headers.get("x-request-id")).toBeTruthy();
   const result = humanLikeSchema.parse(await response.json());
+  expect(result.engineBest?.san).toBe("a3"); expect(result.depth).toBe(18);
   expect(result.moves).toHaveLength(5); expect(result.flags).toEqual(["hard_to_find", "popular_mistake"]);
   expect((await get(query.replace("1500", "1200"))).status).toBe(400);
   expect((await get(query.replace("1500", "1900"))).status).toBe(503);
@@ -150,4 +152,22 @@ test("HTTP humanlike contracts, flags, request ids and optional human narration"
   const narration = await fetch(url("/api/explain"), { method: "POST", body: JSON.stringify({ fen: START_FEN, type: "human_vs_engine", level: "beginner", rating: 1500 }) });
   const text = await narration.text(); expect(text).toContain("event: done"); expect(text).toContain("Maia assigns e4");
   expect(text).toContain('"type":"human_move"'); expect(text).toContain('"status":"verified"');
+});
+
+test("few-legal-move policies still return a probability sum <=100 without inventing extra rows", async () => {
+  const { service } = await maia();
+  for (const fen of ["7k/8/6K1/8/8/8/8/8 b - - 0 1", "7k/8/5K2/8/8/8/8/8 b - - 0 1"]) {
+    const result = humanLikeSchema.parse(await service.humanMoves(fen, 1500));
+    expect(result.moves).toHaveLength(Position.fromFen(fen).legalMoves().length);
+    expect(result.moves.reduce((sum, move) => sum + move.prob, 0)).toBeLessThanOrEqual(100);
+  }
+});
+test("disconnecting an actual humanlike HTTP request aborts lc0 and drains the old bestmove", async () => {
+  const { server, maia, log } = await http("hang");
+  const controller = new AbortController();
+  const request = fetch(new URL(`/api/humanlike?${new URLSearchParams({ fen: START_FEN, rating: "1500" })}`, server.url), { signal: controller.signal }).catch(error => error);
+  await until(() => commands(log).includes("go nodes 1"));
+  controller.abort(); await request;
+  await until(() => commands(log).includes("stop\n"));
+  await Bun.sleep(40); expect(maia.health.available).toBe(true);
 });

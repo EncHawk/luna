@@ -109,3 +109,7 @@ progress { width: 100%; accent-color: #26845d; }
 .narration-text { line-height: 1.65; white-space: pre-wrap; }
 .claim-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .8rem; }
 .claim-chips button { text-align: left; white-space: normal; }
+.human-moves { list-style: none; padding: 0; margin: 18px 0; }
+.human-moves li { display: grid; grid-template-columns: 1fr auto; gap: 6px; padding: 9px 0; font-size: 12px; }
+.human-moves meter { grid-column: 1 / -1; width: 100%; accent-color: var(--arrow-human); }
+.human-flags p { border-left: 3px solid var(--arrow-human); padding: 8px 12px; font-size: 12px; }

@@ -187,7 +187,8 @@ export class Maia {
     const after = await this.analyzer.analyze(position.play(top.uci).fen(), opts);
     if (!root.score || !after.score) throw unavailable("comparison requires before/after engine scores");
     const loss = Math.max(0, forSide(root.score, position.turn).winPct - forSide(after.score, position.turn).winPct);
-    return { rating: rating as HumanLike["rating"], moves: policies.slice(0, 5).map(m => ({ ...m, prob: Math.floor(m.prob * 10000) / 10000 })), flags: humanFlags(root.lines[0]?.move.uci, policies, loss) };
+    return { rating: rating as HumanLike["rating"], ...(root.lines[0] ? { engineBest: root.lines[0].move, depth: root.depth } : {}),
+      moves: policies.slice(0, 5).map(m => ({ ...m, prob: Math.floor(m.prob * 10000) / 10000 })), flags: humanFlags(root.lines[0]?.move.uci, policies, loss) };
   }
   async close() {
     this.closed = true; this.waiter?.reject(aborted()); await this.dispose(); await this.tail;

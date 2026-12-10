@@ -1,3 +1,4 @@
+import { HumanVsEngine } from "./components/HumanVsEngine";
 import { TrainPage } from "./pages/TrainPage";
 import { ImportDialog } from "./components/ImportDialog";
 import { ReviewPage } from "./pages/ReviewPage";
@@ -80,6 +81,7 @@ function AnalyzeWorkspace() {
           {state.analysis.error && <p className="error" role="alert">{state.analysis.error} <button onClick={state.startAnalysis}>Retry analysis</button></p>}
           <div className="analysis-footer"><span>{state.analysis.nps ? `${state.analysis.nps.toLocaleString()} nodes/s` : "Evaluations for White"}</span><button className="small" onClick={state.analysis.status === "loading" ? state.stopAnalysis : state.startAnalysis}>{state.analysis.status === "loading" ? "Stop analysis" : "Analyze"}</button></div>
         </section>
+        <HumanVsEngine maia={state.health?.maia} fen={state.view?.fen} lines={state.analysis.lines} disabled={state.loading || !!preview} />
         <NarrationPanel played={state.cursor > 0 ? { fen: state.cursor === 1 ? state.initialFen : state.history[state.cursor - 2]!.fen, move: state.history[state.cursor - 1]!.uci } : undefined}
           fen={state.view?.fen} disabled={state.loading || !!preview} onHighlight={setHighlight} />
         <EvidenceDrawer state={state.evidence} disabled={!state.view || state.loading || !!preview} onOpen={() => void state.showEvidence()} onClose={state.closeEvidence} />
