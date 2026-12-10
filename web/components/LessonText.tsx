@@ -8,8 +8,8 @@ import type { Level } from "../../shared/types";
  * the space it has and packs as many whole sentences per page as fit, so roomy panels use fewer pages
  * and no page ever ends mid-sentence or leaves a line clipped.
  */
-const MAX_WORDS: Record<Level, number> = { beginner: 30, intermediate: 45, advanced: 60 };
-const MAX_CHARS: Record<Level, number> = { beginner: 220, intermediate: 330, advanced: 440 };
+export const MAX_WORDS: Record<Level, number> = { beginner: 40, intermediate: 65, advanced: 110 };
+export const MAX_CHARS: Record<Level, number> = { beginner: 280, intermediate: 450, advanced: 760 };
 
 /** Split prose into sentences, keeping terminal punctuation; decimals ("−0.5"), SAN ("Nf3+") and move numbers ("17... Qg5") stay intact. */
 export function lessonSentences(text: string): string[] {

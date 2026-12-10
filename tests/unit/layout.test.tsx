@@ -73,7 +73,7 @@ test("every board page uses the frame; quiz pages show engine lines only after t
 });
 test("lesson pages bound each explanation level and retain the complete text", () => {
   const text = Array.from({ length: 220 }, (_, i) => `word${i}`).join(" ");
-  for (const [level, size] of [["beginner", 30], ["intermediate", 45], ["advanced", 60]] as const) {
+  for (const [level, size] of [["beginner", 40], ["intermediate", 65], ["advanced", 110]] as const) {
     const pages = lessonPages(text, level);
     expect(pages.every(page => page.split(" ").length <= size)).toBe(true);
     expect(pages.join(" ")).toBe(text);
