@@ -26,7 +26,7 @@ test("graph keeps White orientation after either mover; points and moves are key
   const plies = [ply(0), ply(1)], points = graphPoints(plies, 2);
   expect(points.map(p => p.y)).toEqual([24, 24]); expect(points.map(p => p.x)).toEqual([300, 600]);
   const graph = renderToStaticMarkup(<EvalGraph plies={plies} total={2} selectedPly={1} onSelect={() => {}} />);
-  expect(graph).toContain('tabindex="0"'); expect(graph).toContain('aria-label="Ply 1, White 80 percent"');
+  expect(graph).toContain('tabindex="0"'); expect(graph).toContain('aria-valuetext="1. e4? · Mistake · 0.0"');
   const list = renderToStaticMarkup(<MoveList plies={game.plies} reviewed={plies} selectedPly={1} onSelect={() => {}} />);
   expect(list).toContain('aria-current="step"'); expect(list).toContain("e4?"); expect(list).toContain("mistake");
 });
