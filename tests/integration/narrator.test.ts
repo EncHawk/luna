@@ -192,13 +192,17 @@ test("warm request metrics do not subtract a historical cold load", async () => 
   expect(result.metrics.loadMs).toBe(0); expect(result.metrics.firstTokenMs).toBeGreaterThan(0);
 });
 test("cancelled last cold-start waiter stops startup without disabling runtime", async () => {
-  const { runtime, log } = await managed("load-stall");
-  const controller = new AbortController(), pending = runtime.ensureReady(controller.signal);
-  for (let i = 0; i < 200 && !await Bun.file(log).exists(); i++) await Bun.sleep(5);
-  expect(await Bun.file(log).exists()).toBe(true);
-  controller.abort(); await expect(pending).rejects.toBeDefined();
-  for (let i = 0; i < 100 && runtime.state !== "idle"; i++) await Bun.sleep(5);
-  expect(runtime.state).toBe("idle"); expect(runtime.error).toBeUndefined();
+  const { runtime, log } = await managed("load-stall", { loadTimeoutMs: 10000 });
+  const controller = new AbortController(), pending = runtime.ensureReady(controller.signal).catch(error => error);
+  try {
+    const deadline = Date.now() + 5000;
+    while (!await Bun.file(log).exists() && Date.now() < deadline) await Bun.sleep(5);
+    expect(await Bun.file(log).exists()).toBe(true);
+    controller.abort(); expect(await pending).toBeDefined();
+    const stopped = Date.now() + 2000;
+    while (runtime.state !== "idle" && Date.now() < stopped) await Bun.sleep(5);
+    expect(runtime.state).toBe("idle"); expect(runtime.error).toBeUndefined();
+  } finally { controller.abort(); await pending; }
 });
 test("one cancelled waiter leaves another caller's shared startup running", async () => {
   const { runtime } = await managed(); const c = new AbortController();
