@@ -10,6 +10,7 @@ import { openDatabase } from "../../server/db";
 import { cardsRepository } from "../../server/db/repos/cards";
 import { cardsFromReview } from "../../server/training/deck";
 import { reviewFixture } from "../fixtures/deck";
+import { warmUp } from "./warm";
 const dir = mkdtempSync(join(tmpdir(), "luna-browser-levels-"));
 function fixture(name: string, file: string, mode: string) {
   const binary = join(dir, name);
@@ -36,6 +37,7 @@ const server = Bun.serve({ hostname: "127.0.0.1", port: Number(process.env.LEVEL
   }
   return fetch(new Request(new URL(url.pathname + url.search, app.server.url), req));
 } });
+await warmUp(server.url, ["/", "/compact", "/compact-frame"]);
 console.log(`Open ${server.url} for production-App level persistence checks. All fixtures and data are in ${dir}.`);
 let closing = false;
 async function close() { if (closing) return; closing = true; await server.stop(true); await app.close(); rmSync(dir, { recursive: true, force: true }); }
