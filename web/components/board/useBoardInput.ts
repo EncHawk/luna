@@ -10,6 +10,10 @@ export function coordinatesToSquare(x: number, y: number, orientation: Color): S
   const file = Math.floor(x / 100), rank = Math.floor(y / 100);
   return `${String.fromCharCode(97 + (orientation === "w" ? file : 7 - file))}${orientation === "w" ? 8 - rank : rank + 1}` as Square;
 }
+/** Maps a pointer position to the 800x800 board space of an element's bounding box. */
+export function clientToBoard(clientX: number, clientY: number, bounds: { left: number; top: number; width: number; height: number }) {
+  return { x: (clientX - bounds.left) * 800 / bounds.width, y: (clientY - bounds.top) * 800 / bounds.height };
+}
 export function movesBetween(moves: Move[], from: Square, to: Square): Move[] {
   return moves.filter(move => move.from === from && move.to === to);
 }

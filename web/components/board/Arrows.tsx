@@ -1,14 +1,28 @@
 import { useId } from "react";
 import type { Color, Square } from "../../../shared/types";
+import type { Brush } from "./shapes";
 import { squareToCoordinates } from "./useBoardInput";
-export interface Arrow { from: Square; to: Square; kind?: "best" | "alt" | "threat" | "human" | "claim" }
+
+export type ArrowKind = "best" | "alt" | "threat" | "human" | "claim" | Brush;
+/** An arrow between two squares; from === to draws a circle on that square. `faded` is for engine hints. */
+export interface Arrow { from: Square; to: Square; kind?: ArrowKind; faded?: boolean }
+const KINDS: ArrowKind[] = ["best", "alt", "threat", "human", "claim", "green", "red", "blue", "yellow"];
+
 export function arrowCoordinates(arrow: Arrow, orientation: Color) {
   const from = squareToCoordinates(arrow.from, orientation), to = squareToCoordinates(arrow.to, orientation);
   return { x1: from.x + 50, y1: from.y + 50, x2: to.x + 50, y2: to.y + 50 };
 }
 export function Arrows({ arrows, orientation }: { arrows: Arrow[]; orientation: Color }) {
   const id = useId().replace(/:/g, "");
-  return <g pointerEvents="none" aria-hidden="true"><defs>{["best", "alt", "threat", "human", "claim"].map(kind => <marker key={kind} id={`${id}-${kind}`} markerWidth="3" markerHeight="3" refX="2.4" refY="1.5" orient="auto"><path d="M0,0 L3,1.5 L0,3 Z" fill={`var(--arrow-${kind})`} /></marker>)}</defs>
-    {arrows.map((arrow, i) => <line key={i} {...arrowCoordinates(arrow, orientation)} stroke={`var(--arrow-${arrow.kind ?? "best"})`} strokeWidth="16" opacity=".8" markerEnd={`url(#${id}-${arrow.kind ?? "best"})`} />)}
+  return <g className="board-arrows" pointerEvents="none" aria-hidden="true"><defs>{KINDS.map(kind => <marker key={kind} id={`${id}-${kind}`} markerWidth="3" markerHeight="3" refX="2.4" refY="1.5" orient="auto"><path d="M0,0 L3,1.5 L0,3 Z" fill={`var(--arrow-${kind})`} /></marker>)}</defs>
+    {arrows.map((arrow, i) => {
+      const kind = arrow.kind ?? "best", key = `${arrow.from}${arrow.to}${kind}${i}`;
+      if (arrow.from === arrow.to) {
+        const { x1, y1 } = arrowCoordinates(arrow, orientation);
+        return <circle key={key} data-shape={`${arrow.from}${kind}`} cx={x1} cy={y1} r="45" fill="none" stroke={`var(--arrow-${kind})`} strokeWidth="7" opacity=".85" />;
+      }
+      return <line key={key} data-shape={`${arrow.from}${arrow.to}${kind}`} {...arrowCoordinates(arrow, orientation)} stroke={`var(--arrow-${kind})`} strokeWidth={arrow.faded ? 13 : 16} strokeLinecap="round"
+        opacity={arrow.faded ? .55 : .8} markerEnd={`url(#${id}-${kind})`} />;
+    })}
   </g>;
 }
