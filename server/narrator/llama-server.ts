@@ -35,7 +35,7 @@ export class LlamaServer implements ModelRuntime {
   private active = 0;
   private waiters = 0;
   private closed = false;
-  constructor(readonly config: RuntimeConfig, private readonly dependencies: { manifest?: () => Promise<ModelEntry[]>; freeMemory?: () => number; loadTimeoutMs?: number } = {}) {}
+  constructor(public config: RuntimeConfig, private readonly dependencies: { manifest?: () => Promise<ModelEntry[]>; freeMemory?: () => number; loadTimeoutMs?: number } = {}) {}
   private touch() {
     clearTimeout(this.idle);
     if (!this.active && this.child) {
@@ -148,6 +148,11 @@ export class LlamaServer implements ModelRuntime {
     }
     await this.starting?.catch(() => {});
     if (this.state !== "template") this.state = "idle";
+  }
+  async reconfigure(modelPath: string) {
+    await this.stop();
+    this.config = { ...this.config, NARRATOR_MODEL_PATH: modelPath };
+    this.state = "idle"; this.error = undefined; this.modelHash = "unavailable"; this.crashes = 0;
   }
   async close() { this.closed = true; await this.stop(); }
 }

@@ -1,3 +1,5 @@
+import { SettingsService } from "./settings";
+import { cancelNarrations } from "./http/handlers/explain";
 import { ReviewJobs } from "./review/job";
 import { reviewsRepository } from "./db/repos/reviews";
 import { verificationContext } from "./facts/narration";
@@ -27,17 +29,29 @@ export async function startServer(config = loadConfig()) {
   let engineError: string | undefined;
   try { db = openDatabase(config.DB_PATH); }
   catch (error) { log.error("Database unavailable", { error: String(error) }); }
+  let preferences: SettingsService;
+  try { preferences = new SettingsService(db, config); } catch (error) { db?.close(); throw error; }
+  const saved = preferences.get();
+  const effectiveConfig = { ...config, NARRATOR_MODE: saved.narratorMode, NARRATOR_MODEL_PATH: preferences.modelPath() };
+  const analysisDefaults = { depth: saved.depth, multipv: saved.multipv };
   try { await engine.start(); }
   catch (error) {
     engineError = `${String(error)}; check STOCKFISH_PATH and run bun run doctor`;
     log.error("Stockfish unavailable", { error: engineError });
   }
-  const analyzer = new Analyzer(engine, db ? new AnalysisCache(cacheRepository(db)) : undefined, { depth: config.DEFAULT_DEPTH, multipv: config.DEFAULT_MULTIPV });
+  const analyzer = new Analyzer(engine, db ? new AnalysisCache(cacheRepository(db)) : undefined, analysisDefaults);
   const reviewJobs = db ? new ReviewJobs(analyzer, reviewsRepository(db)) : null;
-  const runtime = new LlamaServer(config);
-  const narrator = new Narrator(config, runtime, verificationContext);
-  if (config.NARRATOR_PRELOAD && config.NARRATOR_MODE !== "template") void runtime.ensureReady(new AbortController().signal).catch(error => log.warn("Narrator unavailable", { error: String(error) }));
-  const routes = createRoutes(config, engine, db, log, analyzer, engineError, reviewJobs, narrator);
+  const runtime = new LlamaServer(effectiveConfig);
+  const narrator = new Narrator(effectiveConfig, runtime, verificationContext);
+  preferences.apply = async (next, previous) => {
+    if (next.narratorMode !== previous.narratorMode || next.narratorModelFile !== previous.narratorModelFile) {
+      cancelNarrations(narrator); await runtime.reconfigure(preferences.modelPath(next)); narrator.setMode(next.narratorMode);
+      effectiveConfig.NARRATOR_MODE = next.narratorMode; effectiveConfig.NARRATOR_MODEL_PATH = preferences.modelPath(next);
+    }
+    analysisDefaults.depth = next.depth; analysisDefaults.multipv = next.multipv;
+  };
+  if (effectiveConfig.NARRATOR_PRELOAD && effectiveConfig.NARRATOR_MODE !== "template") void runtime.ensureReady(new AbortController().signal).catch(error => log.warn("Narrator unavailable", { error: String(error) }));
+  const routes = createRoutes(effectiveConfig, engine, db, log, analyzer, engineError, reviewJobs, narrator, preferences);
   const handler = withRequestLog((req: Request) => {
     return Response.json({ error: { code: "not_found", message: "Route not found", details: {} } }, { status: 404 });
   }, log);

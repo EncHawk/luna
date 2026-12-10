@@ -168,3 +168,22 @@ export const guessResultSchema = z.object({ rank: z.number().int().min(1).max(5)
   accepted: z.boolean(), move: moveSchema, bestMove: moveSchema, lines: z.array(lineSchema).max(5), explainRequest: explainRequestSchema,
 }).strict();
 export const socraticExplainSchema = socraticHandleSchema.extend({ level: reviewExplainRequestSchema.shape.level }).strict();
+
+export const settingsSchema = z.object({
+  defaultLevel: z.enum(["beginner", "intermediate", "advanced"]).default("intermediate"),
+  depth: z.number().int().min(8).max(30).default(18), multipv: z.number().int().min(1).max(5).default(3),
+  reviewDepth: z.number().int().min(10).max(24).default(16),
+  narratorMode: z.enum(["model", "hybrid", "template"]).default("model"),
+  narratorModelFile: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]*\.gguf$/).nullable().default(null),
+  humanRating: z.number().int().min(1100).max(1900).refine(n => (n - 1100) % 200 === 0, "Choose 1100, 1300, 1500, 1700 or 1900").default(1500),
+  showThreats: z.boolean().default(false), orientation: z.enum(["auto", "w", "b"]).default("auto"),
+  theme: z.enum(["system", "light", "dark"]).default("system"),
+}).strict();
+export const settingsUpdateSchema = z.object({
+  defaultLevel: settingsSchema.shape.defaultLevel.removeDefault().optional(), depth: settingsSchema.shape.depth.removeDefault().optional(),
+  multipv: settingsSchema.shape.multipv.removeDefault().optional(), reviewDepth: settingsSchema.shape.reviewDepth.removeDefault().optional(),
+  narratorMode: settingsSchema.shape.narratorMode.removeDefault().optional(), narratorModelFile: settingsSchema.shape.narratorModelFile.removeDefault().optional(),
+  humanRating: settingsSchema.shape.humanRating.removeDefault().optional(), showThreats: settingsSchema.shape.showThreats.removeDefault().optional(),
+  orientation: settingsSchema.shape.orientation.removeDefault().optional(), theme: settingsSchema.shape.theme.removeDefault().optional(),
+}).strict();
+export const modelChoiceSchema = z.object({ file: z.string(), name: z.string(), sizeBytes: z.number().positive(), installed: z.boolean(), minLlamaCpp: z.string(), license: z.string() });

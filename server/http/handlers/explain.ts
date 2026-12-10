@@ -9,6 +9,10 @@ import { sse } from "../sse";
 import { evidenceFor } from "./evidence";
 const activeClients = new WeakMap<Narrator, Map<string, AbortController>>();
 
+export function cancelNarrations(narrator: Narrator) {
+  for (const controller of activeClients.get(narrator)?.values() ?? []) controller.abort(new AppError("aborted", "Narrator settings changed"));
+}
+
 export async function explain(req: Request, analyzer: Analyzer, narrator: Narrator) {
   const input = await readJson(req, explainRequestSchema) as ExplainRequest;
   const position = Position.fromStrictFen(input.fen);

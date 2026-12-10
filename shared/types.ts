@@ -109,3 +109,6 @@ export type SocraticRound = z.infer<typeof socraticContracts.socraticRoundSchema
 export type SocraticHint = z.infer<typeof socraticContracts.socraticHintSchema>;
 export type HintClaim = z.infer<typeof socraticContracts.hintClaimSchema>;
 export type GuessResult = z.infer<typeof socraticContracts.guessResultSchema>;
+export type Settings = z.infer<typeof reviewContracts.settingsSchema>;
+export type ModelChoice = z.infer<typeof reviewContracts.modelChoiceSchema>;
+export type SettingsUpdate = z.infer<typeof reviewContracts.settingsUpdateSchema>;

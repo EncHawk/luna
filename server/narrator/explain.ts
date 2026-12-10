@@ -16,7 +16,8 @@ export function canonicalJson(value: unknown): string {
 }
 export class Narrator {
   private cache = new Map<string, Result>();
-  constructor(readonly config: NarratorConfig, readonly runtime: ModelRuntime, readonly context: (packet: EvidencePacket) => VerificationContext, private readonly timeoutMs = 45000) {}
+  constructor(public config: NarratorConfig, readonly runtime: ModelRuntime, readonly context: (packet: EvidencePacket) => VerificationContext, private readonly timeoutMs = 45000) {}
+  setMode(mode: NarratorMode) { this.config = { ...this.config, NARRATOR_MODE: mode }; }
   async *explain(packet: EvidencePacket, request: ExplainRequest, signal: AbortSignal): AsyncGenerator<NarrationEvent> {
     signal.throwIfAborted();
     const started = performance.now();

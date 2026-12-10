@@ -99,7 +99,7 @@ test("migration upgrades v1 without losing cache; restart marks interrupted jobs
   const dir = mkdtempSync(join(tmpdir(), "luna-review-migration-")), path = join(dir, "db"); cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
   const old = new Database(path); old.exec(await Bun.file(new URL("../../server/db/migrations/001_init.sql", import.meta.url)).text()); old.query("INSERT INTO analysis_cache VALUES ('key','fen','engine',16,3,'{}',0)").run(); old.close();
   const db = openDatabase(path); cleanup.push(() => db.close());
-  expect(db.query("SELECT value FROM meta WHERE key='schema_version'").get()).toEqual({ value: "3" }); expect(db.query("SELECT key FROM analysis_cache").get()).toEqual({ key: "key" });
+  expect(db.query("SELECT value FROM meta WHERE key='schema_version'").get()).toEqual({ value: "4" }); expect(db.query("SELECT key FROM analysis_cache").get()).toEqual({ key: "key" });
   const app = await launch(), { reviewId } = await (await app.request("/api/reviews", { pgn: "1.e4 *" })).json();
   await app.close(); const reopened = openDatabase(app.path); try { reopened.query("UPDATE reviews SET status='running' WHERE id=?").run(reviewId); expect(reviewsRepository(reopened).get(reviewId)).toMatchObject({ status: "failed", error: "Review interrupted by server restart" }); } finally { reopened.close(); }
 });

@@ -14,8 +14,8 @@ import { requireDatabase } from "./imports";
 export function requireJobs(jobs?: ReviewJobs | null): ReviewJobs {
   if (!jobs) throw new AppError("internal", "Review storage unavailable"); return jobs;
 }
-export async function startReview(req: Request, db: Database | null, jobs?: ReviewJobs | null) {
-  const runner = requireJobs(jobs), repository = gamesRepository(requireDatabase(db)), input = await readJson(req, reviewRequestSchema);
+export async function startReview(req: Request, db: Database | null, jobs?: ReviewJobs | null, reviewDepth = 16) {
+  const runner = requireJobs(jobs), repository = gamesRepository(requireDatabase(db)), input = await readJson(req, reviewRequestSchema.safeExtend({ depth: reviewRequestSchema.shape.depth.removeDefault().default(reviewDepth) }));
   let game;
   if (input.pgn) {
     const parsed = parsePgnText(input.pgn);
