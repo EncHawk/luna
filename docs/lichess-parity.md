@@ -21,18 +21,18 @@ Owners: **board** = luna-12 (`web/components/board/*`), **layout** = luna-10 (pa
 | Feature | Lichess | Ours | Owner |
 | --- | --- | --- | --- |
 | Click-click and drag-drop moves, touch | yes | have | board |
-| Drag ghost (piece follows pointer, faded origin) | yes | missing | board |
+| Drag ghost (piece follows pointer, faded origin) | yes | have | board |
 | Legal-move dots and capture rings | yes | have | board |
-| Last-move, check and selected-square highlights | yes | partial (flat check fill) | board |
-| Hover-target highlight while dragging | yes | missing | board |
-| Smooth piece animation, respects reduced motion | yes | missing | board |
-| Promotion picker overlaid on the board | yes | partial (modal dialog) | board |
-| Right-drag arrows, right-click circles, modifier colours, left-click clears | yes | missing | board |
-| Engine best-move arrow (toggle) | yes | partial (hover arrow only) | board (+ layout passes the move) |
+| Last-move, check and selected-square highlights | yes | have (radial check glow) | board |
+| Hover-target highlight while dragging | yes | have | board |
+| Smooth piece animation, respects reduced motion | yes | have | board |
+| Promotion picker overlaid on the board | yes | have | board |
+| Right-drag arrows, right-click circles, modifier colours, left-click clears | yes | have | board |
+| Engine best-move arrow (toggle) | yes | have (Settings + A; layout passes the move) | board |
 | Threat arrow | yes (X) | have (T) | board |
-| Coordinates inside / outside / off | yes | partial (inside only) | board |
-| Board colour themes, piece size | yes | missing | board |
-| Move / capture sounds (off by default here) | yes | missing (synthesised, no files) | board |
+| Coordinates inside / outside / off | yes | have | board |
+| Board colour themes, piece size | yes | have (own palettes, our pieces) | board |
+| Move / capture sounds (off by default here) | yes | have (Web Audio, no files) | board |
 | Premoves | play only | n/a in analysis | out |
 | Board orientation rules, flip | yes | have (being reworked) | layout |
 
@@ -41,25 +41,26 @@ Owners: **board** = luna-12 (`web/components/board/*`), **layout** = luna-10 (pa
 | Feature | Lichess | Ours | Owner |
 | --- | --- | --- | --- |
 | Left/Right one ply | yes | have (bug fix in progress) | layout |
-| Up/Down or Home/End first/last | yes | partial (Up/Down only) | board |
+| Up/Down or Home/End first/last | yes | have | board |
 | F flip | yes | have | — |
-| A best-move arrow, Space play best move | yes | missing | board |
+| A best-move arrow, Space play best move | yes | have | board |
 | L / Z engine toggles | yes | partial (E) | — |
-| Shortcut help | yes (?) | partial (status bar list) | board |
+| Shortcut help | yes (?) | have (status bar list, README) | board |
 | Scroll wheel over board steps moves | yes | missing | board |
 
 ## Analysis tree
 
 | Feature | Lichess | Ours | Owner |
 | --- | --- | --- | --- |
-| Variations: playing from an earlier ply branches, inline parenthesised side lines | yes | missing (truncates) | board (store) + layout (MoveList), design approval first |
-| Promote / delete variation | yes | missing | as above |
+| Variations: playing from an earlier ply branches, inline parenthesised side lines | yes | have in store + `moveListModel`; MoveList render pending | board (store) + layout (MoveList) |
+| Promote / delete variation | yes | have | board |
 | Move glyphs/annotations from review | yes | have (Review) | — |
-| Comments, NAG editing | yes | missing | out (v1) |
+| Comments, NAG editing (! ? !! ?? !? ?!) | yes | have (imported from PGN too) | board |
 | FEN input/copy, PGN import | yes | have | — |
-| PGN export of the tree | yes | missing | out (v1; follow-up) |
-| Opening name | yes | missing | out (needs opening DB) |
+| PGN export of the tree (copy, download), FEN copy | yes | have | board |
+| Review: explore side lines without touching the stored game | yes | missing (wired after BoardFrame lands) | board |
+| Opening name | yes | have when an optional local `data/openings.tsv` exists (not downloaded) | board |
 
 ## Out of scope (online-only)
 
-Opening explorer and tablebase lookups, cloud eval, multiplayer, studies sync, chat, broadcast, practice-with-computer servers.
+Opening explorer and tablebase lookups, cloud eval, multiplayer, studies sync, chat, broadcast, practice-with-computer servers. Guess, Socratic and Train boards stay quizzes: no variations there.
