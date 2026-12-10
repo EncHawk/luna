@@ -8,5 +8,7 @@ models/*.gguf
 .DS_Store
 
 models/*.part
+models/.narrator-*.json
+models/.narrator-*.json.tmp
 models/maia/*.pb
 models/maia/*.pb.gz

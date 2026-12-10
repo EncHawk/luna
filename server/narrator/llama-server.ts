@@ -1,8 +1,7 @@
 import { requireModelMemory } from "./memory";
 import { createServer } from "node:net";
-import { basename } from "node:path";
 import { assertDirectLocalRequests, LocalChatClient, type ChatMessage, type GenerationOptions, type ModelRuntime } from "./client";
-import { checkModelFile, llamaBuild, readManifest, type ModelEntry } from "./models";
+import { inspectModel, llamaBuild, type ModelEntry } from "./models";
 
 interface RuntimeConfig {
   LLAMA_SERVER_PATH: string; NARRATOR_MODEL_PATH: string; NARRATOR_CTX: number; NARRATOR_THREADS: number;
@@ -35,7 +34,7 @@ export class LlamaServer implements ModelRuntime {
   private active = 0;
   private waiters = 0;
   private closed = false;
-  constructor(public config: RuntimeConfig, private readonly dependencies: { manifest?: () => Promise<ModelEntry[]>; freeMemory?: () => number; loadTimeoutMs?: number } = {}) {}
+  constructor(public config: RuntimeConfig, private readonly dependencies: { manifest?: () => Promise<ModelEntry[]>; inspect?: (path: string, signal: AbortSignal) => Promise<{ hash: string; minLlamaCpp: string | null; architecture: string }>; freeMemory?: () => number; loadTimeoutMs?: number } = {}) {}
   private touch() {
     clearTimeout(this.idle);
     if (!this.active && this.child) {
@@ -80,7 +79,7 @@ export class LlamaServer implements ModelRuntime {
   private async startWithRecovery(signal: AbortSignal) {
     try { await this.start(signal); }
     catch (error) {
-      if (signal.aborted || this.crashes !== 1 || !(error instanceof Error) || error.message !== "Model server exited during load") throw error;
+      if (signal.aborted || this.crashes !== 1 || !(error instanceof Error) || !error.message.startsWith("Model server exited during load")) throw error;
       await this.start(signal);
     }
   }
@@ -90,20 +89,22 @@ export class LlamaServer implements ModelRuntime {
       assertDirectLocalRequests();
       const file = Bun.file(this.config.NARRATOR_MODEL_PATH);
       if (!await file.exists()) throw new Error(`Missing model: ${this.config.NARRATOR_MODEL_PATH}. Using template mode.`);
-      const entry = (await (this.dependencies.manifest ?? readManifest)()).find(e => e.file === basename(this.config.NARRATOR_MODEL_PATH));
-      if (!entry) throw new Error("No pinned manifest entry for model; using template mode");
       requireModelMemory(file.size, this.dependencies.freeMemory ? { availableBytes: this.dependencies.freeMemory(), method: "os.freemem" } : undefined);
-      this.modelHash = await checkModelFile(entry, this.config.NARRATOR_MODEL_PATH);
+      const model = await (this.dependencies.inspect ? this.dependencies.inspect(this.config.NARRATOR_MODEL_PATH, signal) : inspectModel(this.config.NARRATOR_MODEL_PATH, signal, this.dependencies.manifest));
+      this.modelHash = model.hash;
       signal.throwIfAborted();
       const version = Bun.spawn([this.config.LLAMA_SERVER_PATH, "--version"], { stdout: "pipe", stderr: "pipe" });
       const timer = setTimeout(() => version.kill("SIGKILL"), 15000);
       const [out, err, code] = await Promise.all([new Response(version.stdout).text(), new Response(version.stderr).text(), version.exited]).finally(() => clearTimeout(timer));
       this.version = (out + "\n" + err).split("\n").find(line => /^version:/i.test(line.trim()))?.trim() ?? null;
-      if (code !== 0 || llamaBuild(out + err) < Number(entry.minLlamaCpp.slice(1))) throw new Error(`Model requires llama.cpp ${entry.minLlamaCpp} or newer`);
+      if (code !== 0) throw new Error(`llama-server --version failed: ${err.slice(-1000)}`);
+      if (model.minLlamaCpp && llamaBuild(out + err) < Number(model.minLlamaCpp.slice(1))) throw new Error(`Model requires llama.cpp ${model.minLlamaCpp} or newer (${model.architecture})`);
       signal.throwIfAborted();
       const port = this.config.NARRATOR_PORT || await freePort();
       const args = [this.config.LLAMA_SERVER_PATH, "-m", this.config.NARRATOR_MODEL_PATH, "--offline", "--host", "127.0.0.1", "--port", String(port), "--ctx-size", String(this.config.NARRATOR_CTX), "--threads", String(this.config.NARRATOR_THREADS), "--parallel", "1", "--n-gpu-layers", String(this.config.NARRATOR_GPU_LAYERS)];
-      const child = Bun.spawn(args, { stdout: "ignore", stderr: "ignore" }); this.child = child;
+      const child = Bun.spawn(args, { stdout: "ignore", stderr: "pipe" }); this.child = child;
+      let loadError = "";
+      void (async () => { for await (const chunk of child.stderr) loadError = (loadError + new TextDecoder().decode(chunk)).slice(-8000); })().catch(() => {});
       void child.exited.then(() => {
         if (this.child !== child) return;
         this.child = undefined; this.client = undefined; clearInterval(this.memory); clearTimeout(this.idle);
@@ -114,7 +115,7 @@ export class LlamaServer implements ModelRuntime {
       const deadline = AbortSignal.any([signal, AbortSignal.timeout(this.dependencies.loadTimeoutMs ?? 120000)]);
       while (true) {
         deadline.throwIfAborted();
-        if (this.child !== child) throw new Error("Model server exited during load");
+        if (this.child !== child) throw new Error(`Model server exited during load (${model.architecture}, installed ${this.version ?? "unknown build"}). ${loadError.trim() || "No loader diagnostic."} ${model.minLlamaCpp ? `Needs ${model.minLlamaCpp} or newer.` : "Architecture minimum build is unknown; use a llama.cpp build supporting this architecture."}`);
         try {
           const response = await fetch(`${url}/health`, { signal: AbortSignal.any([deadline, AbortSignal.timeout(1000)]), redirect: "error" });
           if (response.ok && (await response.json()).status === "ok") break;
