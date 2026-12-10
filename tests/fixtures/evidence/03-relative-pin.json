@@ -1,0 +1,544 @@
+{
+  "position": {
+    "fen": "6k1/8/8/8/8/8/r2N3Q/6K1 w - - 0 1",
+    "turn": "w",
+    "moveNumber": 1,
+    "phase": "endgame",
+    "pieces": {
+      "w": [
+        "Kg1",
+        "Nd2",
+        "Qh2"
+      ],
+      "b": [
+        "Ra2",
+        "Kg8"
+      ]
+    }
+  },
+  "eval": {
+    "cp": 30,
+    "mate": null,
+    "winPct": 65,
+    "wdl": [
+      400,
+      500,
+      100
+    ]
+  },
+  "lines": [
+    {
+      "rank": 1,
+      "move": {
+        "uci": "d2b1",
+        "san": "Nb1",
+        "from": "d2",
+        "to": "b1",
+        "flags": []
+      },
+      "score": {
+        "cp": 30,
+        "mate": null,
+        "winPct": 65,
+        "wdl": [
+          400,
+          500,
+          100
+        ]
+      },
+      "pvSan": [
+        "Nb1",
+        "Rxh2",
+        "Kxh2"
+      ],
+      "pvUci": [
+        "d2b1",
+        "a2h2",
+        "g1h2"
+      ],
+      "materialAlongPv": [
+        7,
+        -2,
+        3
+      ]
+    },
+    {
+      "rank": 2,
+      "move": {
+        "uci": "d2b3",
+        "san": "Nb3",
+        "from": "d2",
+        "to": "b3",
+        "flags": []
+      },
+      "score": {
+        "cp": 20,
+        "mate": null,
+        "winPct": 65,
+        "wdl": [
+          400,
+          500,
+          100
+        ]
+      },
+      "pvSan": [
+        "Nb3",
+        "Rxh2",
+        "Kxh2"
+      ],
+      "pvUci": [
+        "d2b3",
+        "a2h2",
+        "g1h2"
+      ],
+      "materialAlongPv": [
+        7,
+        -2,
+        3
+      ]
+    },
+    {
+      "rank": 3,
+      "move": {
+        "uci": "d2c4",
+        "san": "Nc4",
+        "from": "d2",
+        "to": "c4",
+        "flags": []
+      },
+      "score": {
+        "cp": 10,
+        "mate": null,
+        "winPct": 65,
+        "wdl": [
+          400,
+          500,
+          100
+        ]
+      },
+      "pvSan": [
+        "Nc4",
+        "Rxh2",
+        "Kxh2"
+      ],
+      "pvUci": [
+        "d2c4",
+        "a2h2",
+        "g1h2"
+      ],
+      "materialAlongPv": [
+        7,
+        -2,
+        3
+      ]
+    }
+  ],
+  "facts": {
+    "w": [
+      {
+        "id": "f1",
+        "side": "w",
+        "squares": [
+          "d2",
+          "b1",
+          "h2",
+          "a2"
+        ],
+        "pieces": [
+          "Qh2",
+          "Ra2"
+        ],
+        "salience": 60,
+        "text": "Nb1 opens Q on h2 against R on a2.",
+        "type": "discovered",
+        "data": {
+          "move": {
+            "uci": "d2b1",
+            "san": "Nb1",
+            "from": "d2",
+            "to": "b1",
+            "flags": []
+          },
+          "mover": "d2",
+          "slider": "h2",
+          "target": "a2",
+          "isCheck": false
+        }
+      },
+      {
+        "id": "f2",
+        "side": "w",
+        "squares": [
+          "d2",
+          "b3",
+          "h2",
+          "a2"
+        ],
+        "pieces": [
+          "Qh2",
+          "Ra2"
+        ],
+        "salience": 60,
+        "text": "Nb3 opens Q on h2 against R on a2.",
+        "type": "discovered",
+        "data": {
+          "move": {
+            "uci": "d2b3",
+            "san": "Nb3",
+            "from": "d2",
+            "to": "b3",
+            "flags": []
+          },
+          "mover": "d2",
+          "slider": "h2",
+          "target": "a2",
+          "isCheck": false
+        }
+      },
+      {
+        "id": "f3",
+        "side": "w",
+        "squares": [
+          "d2",
+          "c4",
+          "h2",
+          "a2"
+        ],
+        "pieces": [
+          "Qh2",
+          "Ra2"
+        ],
+        "salience": 60,
+        "text": "Nc4 opens Q on h2 against R on a2.",
+        "type": "discovered",
+        "data": {
+          "move": {
+            "uci": "d2c4",
+            "san": "Nc4",
+            "from": "d2",
+            "to": "c4",
+            "flags": []
+          },
+          "mover": "d2",
+          "slider": "h2",
+          "target": "a2",
+          "isCheck": false
+        }
+      },
+      {
+        "id": "f4",
+        "side": "w",
+        "squares": [
+          "d2",
+          "e4",
+          "h2",
+          "a2"
+        ],
+        "pieces": [
+          "Qh2",
+          "Ra2"
+        ],
+        "salience": 60,
+        "text": "Ne4 opens Q on h2 against R on a2.",
+        "type": "discovered",
+        "data": {
+          "move": {
+            "uci": "d2e4",
+            "san": "Ne4",
+            "from": "d2",
+            "to": "e4",
+            "flags": []
+          },
+          "mover": "d2",
+          "slider": "h2",
+          "target": "a2",
+          "isCheck": false
+        }
+      },
+      {
+        "id": "f5",
+        "side": "w",
+        "squares": [
+          "d2",
+          "f1",
+          "h2",
+          "a2"
+        ],
+        "pieces": [
+          "Qh2",
+          "Ra2"
+        ],
+        "salience": 60,
+        "text": "Nf1 opens Q on h2 against R on a2.",
+        "type": "discovered",
+        "data": {
+          "move": {
+            "uci": "d2f1",
+            "san": "Nf1",
+            "from": "d2",
+            "to": "f1",
+            "flags": []
+          },
+          "mover": "d2",
+          "slider": "h2",
+          "target": "a2",
+          "isCheck": false
+        }
+      },
+      {
+        "id": "f6",
+        "side": "w",
+        "squares": [
+          "d2",
+          "f3",
+          "h2",
+          "a2"
+        ],
+        "pieces": [
+          "Qh2",
+          "Ra2"
+        ],
+        "salience": 60,
+        "text": "Nf3 opens Q on h2 against R on a2.",
+        "type": "discovered",
+        "data": {
+          "move": {
+            "uci": "d2f3",
+            "san": "Nf3",
+            "from": "d2",
+            "to": "f3",
+            "flags": []
+          },
+          "mover": "d2",
+          "slider": "h2",
+          "target": "a2",
+          "isCheck": false
+        }
+      },
+      {
+        "id": "f7",
+        "side": "w",
+        "squares": [],
+        "pieces": [],
+        "salience": 30,
+        "text": "White material balance is 7 pawns.",
+        "type": "material",
+        "data": {
+          "balance": 7,
+          "imbalance": []
+        }
+      },
+      {
+        "id": "f8",
+        "side": "w",
+        "squares": [],
+        "pieces": [],
+        "salience": 25,
+        "text": "White has 0 minor pieces on starting squares.",
+        "type": "development",
+        "data": {
+          "undeveloped": [],
+          "centre": []
+        }
+      },
+      {
+        "id": "f9",
+        "side": "w",
+        "squares": [
+          "g1"
+        ],
+        "pieces": [
+          "Kg1"
+        ],
+        "salience": 20,
+        "text": "White king on g1 has 0 shield pawns and 0 enemy attackers in its zone.",
+        "type": "king_safety",
+        "data": {
+          "king": "g1",
+          "shield": [],
+          "openFiles": [
+            {
+              "file": "f",
+              "kind": "open"
+            },
+            {
+              "file": "g",
+              "kind": "open"
+            },
+            {
+              "file": "h",
+              "kind": "open"
+            }
+          ],
+          "attackers": [],
+          "castled": true
+        }
+      }
+    ],
+    "b": [
+      {
+        "id": "f10",
+        "side": "b",
+        "squares": [
+          "a2",
+          "d2",
+          "h2"
+        ],
+        "pieces": [
+          "Ra2",
+          "Nd2",
+          "Qh2"
+        ],
+        "salience": 35,
+        "text": "Black R on a2 pins N on d2 to Q on h2.",
+        "type": "pin",
+        "data": {
+          "pinner": "a2",
+          "pinned": "d2",
+          "target": "h2",
+          "absolute": false
+        }
+      },
+      {
+        "id": "f11",
+        "side": "b",
+        "squares": [
+          "g8",
+          "h2"
+        ],
+        "pieces": [
+          "Kg8"
+        ],
+        "salience": 30,
+        "text": "Black king on g8 has 0 shield pawns and 1 enemy attackers in its zone.",
+        "type": "king_safety",
+        "data": {
+          "king": "g8",
+          "shield": [],
+          "openFiles": [
+            {
+              "file": "f",
+              "kind": "open"
+            },
+            {
+              "file": "g",
+              "kind": "open"
+            },
+            {
+              "file": "h",
+              "kind": "open"
+            }
+          ],
+          "attackers": [
+            "h2"
+          ],
+          "castled": true
+        }
+      },
+      {
+        "id": "f12",
+        "side": "b",
+        "squares": [],
+        "pieces": [],
+        "salience": 30,
+        "text": "Black material balance is -7 pawns (exchange up).",
+        "type": "material",
+        "data": {
+          "balance": -7,
+          "imbalance": [
+            "exchange up"
+          ]
+        }
+      },
+      {
+        "id": "f13",
+        "side": "b",
+        "squares": [
+          "a2"
+        ],
+        "pieces": [
+          "Ra2"
+        ],
+        "salience": 25,
+        "text": "Black R on a2: open file.",
+        "type": "activity",
+        "data": {
+          "piece": "r",
+          "square": "a2",
+          "kind": "open_file"
+        }
+      },
+      {
+        "id": "f14",
+        "side": "b",
+        "squares": [
+          "a2"
+        ],
+        "pieces": [
+          "Ra2"
+        ],
+        "salience": 25,
+        "text": "Black R on a2: seventh rank.",
+        "type": "activity",
+        "data": {
+          "piece": "r",
+          "square": "a2",
+          "kind": "seventh_rank"
+        }
+      },
+      {
+        "id": "f15",
+        "side": "b",
+        "squares": [],
+        "pieces": [],
+        "salience": 25,
+        "text": "Black has 0 minor pieces on starting squares.",
+        "type": "development",
+        "data": {
+          "undeveloped": [],
+          "centre": []
+        }
+      }
+    ]
+  },
+  "threats": {
+    "threatBefore": {
+      "kind": "before",
+      "fen": "6k1/8/8/8/8/8/r2N3Q/6K1 b - - 0 1",
+      "threatMove": {
+        "uci": "a2d2",
+        "san": "Rxd2",
+        "from": "a2",
+        "to": "d2",
+        "captured": "n",
+        "flags": [
+          "capture"
+        ]
+      },
+      "pvUci": [
+        "a2d2",
+        "h2d2",
+        "g8f7"
+      ],
+      "pvSan": [
+        "Rxd2",
+        "Qxd2",
+        "Kf7"
+      ],
+      "swingPct": 30,
+      "real": true
+    },
+    "threatAfter": {
+      "kind": "after",
+      "skipped": "no_move",
+      "real": false
+    }
+  },
+  "meta": {
+    "evidenceVersion": "evidence.v1",
+    "engine": "Fake Stockfish 17.1",
+    "depth": 18,
+    "multipv": 3,
+    "generatedAt": null
+  }
+}

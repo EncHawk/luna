@@ -53,10 +53,15 @@ data class Move(
     val check: Boolean = false,
     val mate: Boolean = false,
     val castle: Boolean = false,
+    /** The piece type taken by this move (a pawn for en passant), or null. */
+    val captured: PieceType? = null,
 )
 
-/** Engine score from White's point of view. */
-data class Score(val cp: Int?, val mate: Int?) {
+/** Win/draw/loss expectation in per mille from White's point of view (Stockfish `UCI_ShowWDL`). */
+data class Wdl(val win: Int, val draw: Int, val loss: Int)
+
+/** Engine score from White's point of view. [wdl] is set when the engine reports it. */
+data class Score(val cp: Int?, val mate: Int?, val wdl: Wdl? = null) {
     /** White's expected score in percent (0..100), the same logistic curve the web app uses. */
     val winPct: Double
         get() = when {
@@ -103,6 +108,10 @@ data class PositionView(
     val material: Material,
     val lastMove: Move? = null,
 ) {
+    /** Board as 8 FEN rank strings, rank 8 first (the desktop `PositionView.board` shape). */
+    val ranks: List<String>
+        get() = fen.substringBefore(' ').split('/')
+
     val kingInCheckSquare: Int?
         get() = if (!inCheck) null else board.indexOfFirst { it == Piece(turn, PieceType.KING) }.takeIf { it >= 0 }
 

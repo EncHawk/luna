@@ -9,10 +9,14 @@ import kotlinx.coroutines.flow.StateFlow
 interface DeckRepository {
     val stats: StateFlow<DeckStats>
 
-    /** Cards due now, soonest first. */
+    /** Cards due now, soonest first. Answers are withheld until [grade]. */
     suspend fun dueCards(): List<Card>
     suspend fun card(id: String): Card?
-    suspend fun grade(cardId: String, uci: String): CardGrade
+
+    /** Grades a guess: [elapsedMs] and [hintsUsed] feed the SM-2 quality like the desktop. */
+    suspend fun grade(cardId: String, uci: String, elapsedMs: Long = 0, hintsUsed: Int = 0): CardGrade
+
+    /** Cards from a finished review's mistakes and blunders, deduplicated by FEN (duplicates are [MakeCardsResult.skipped]). */
     suspend fun makeCardsFromReview(reviewId: String): MakeCardsResult
 }
 

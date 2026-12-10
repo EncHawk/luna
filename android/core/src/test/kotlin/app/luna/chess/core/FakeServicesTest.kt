@@ -57,10 +57,10 @@ class FakeServicesTest {
         val luna = FakeLuna(StandardTestDispatcher(testScheduler), backgroundScope, stepMillis = 1)
         val round = luna.socratic.start(SocraticSource.FromFen("6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1"))
         val hint = luna.socratic.hint(round.handleId)
-        assertEquals(80, hint.scoreCap)
+        assertEquals(90, hint.scoreCap)
         val result = luna.socratic.guess(round.handleId, "d1d8")
         assertEquals("Rd8#", result.bestMove.san)
         assertTrue(result.accepted)
-        assertEquals(80, result.score)
+        assertEquals(90, result.score)
     }
 }

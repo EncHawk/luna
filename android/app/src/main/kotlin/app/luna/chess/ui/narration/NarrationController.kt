@@ -21,8 +21,13 @@ data class NarrationUi(
     val status: String? = null,
     val notice: String? = null,
     val mode: NarratorMode? = null,
+    /** Why the mode used differs from the one requested (from the Done event). */
+    val reason: String? = null,
     val error: String? = null,
     val request: ExplainRequest? = null,
+    /** The evidence packet the narration was built from (also feeds the Evidence sheet). */
+    val evidence: EvidencePacket? = null,
+    val postCheck: NarrationEvent.PostCheck? = null,
 ) {
     val streaming: Boolean get() = status != null
 }
@@ -43,9 +48,11 @@ class NarrationController(private val narrator: Narrator, private val scope: Cor
                         is NarrationEvent.Status -> _state.update {
                             it.copy(status = e.message, notice = if (e.message.startsWith("Loading")) e.message else it.notice)
                         }
+                        is NarrationEvent.Evidence -> _state.update { it.copy(evidence = e.packet) }
                         is NarrationEvent.Claims -> _state.update { it.copy(claims = e.claims) }
                         is NarrationEvent.Token -> _state.update { it.copy(text = it.text + e.text) }
-                        is NarrationEvent.Done -> _state.update { it.copy(text = e.text, mode = e.mode, status = null) }
+                        is NarrationEvent.PostCheck -> _state.update { it.copy(postCheck = e) }
+                        is NarrationEvent.Done -> _state.update { it.copy(text = e.text, mode = e.mode, reason = e.reason, status = null) }
                         is NarrationEvent.Error -> _state.update { it.copy(error = e.message, status = null) }
                     }
                 }

@@ -1,0 +1,17 @@
+[
+  {"id":"01-start", "fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "move":"e2e4"},
+  {"id":"02-absolute-pin", "fen":"4r1k1/8/8/8/8/8/4N3/4K3 w - - 0 1"},
+  {"id":"03-relative-pin", "fen":"6k1/8/8/8/8/8/r2N3Q/6K1 w - - 0 1"},
+  {"id":"04-skewer", "fen":"6k1/8/8/8/8/8/r2Q3R/6K1 w - - 0 1"},
+  {"id":"05-fork", "fen":"4k3/1q3r2/8/8/2N5/8/8/4K3 w - - 0 1", "move":"c4d6"},
+  {"id":"06-discovered", "fen":"4k3/8/8/8/8/8/4B3/4R1K1 w - - 0 1", "move":"e2b5"},
+  {"id":"07-trapped", "fen":"n5k1/2p5/1pB5/8/8/8/8/4K3 w - - 0 1"},
+  {"id":"08-king-shield", "fen":"r4rk1/5ppp/8/8/8/8/5PPP/R4RK1 w - - 0 10"},
+  {"id":"09-pawn-structure", "fen":"4k3/8/8/2P5/P2P4/P7/8/4K3 w - - 0 25", "move":"d4d5"},
+  {"id":"10-outpost", "fen":"4k3/8/8/3N4/2P5/8/8/4K3 w - - 0 13"},
+  {"id":"11-in-check", "fen":"4r1k1/8/8/8/8/8/8/4K3 w - - 0 1", "move":"e1d1"},
+  {"id":"12-checkmate", "fen":"7k/6Q1/6K1/8/8/8/8/8 b - - 0 1"},
+  {"id":"13-stalemate", "fen":"7k/5Q2/6K1/8/8/8/8/8 b - - 0 1"},
+  {"id":"14-promotion", "fen":"4k3/P7/8/8/8/8/8/4K3 w - - 0 1", "move":"a7a8q"},
+  {"id":"15-en-passant", "fen":"4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1", "move":"e5d6"}
+]

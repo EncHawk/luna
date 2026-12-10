@@ -21,6 +21,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -99,6 +100,9 @@ fun LunaApp() {
     val engine by container.engine.status.collectAsStateWithLifecycle()
     val narrator by container.narrator.status.collectAsStateWithLifecycle()
     var statusOpen by remember { mutableStateOf(false) }
+    // PGN shared from another app: open the Import dialog, which takes it from the inbox.
+    val shared by container.inbox.pgn.collectAsStateWithLifecycle()
+    LaunchedEffect(shared) { if (shared != null && current.id != DestId.IMPORT) navigator.importGame() }
 
     Scaffold(
         topBar = {

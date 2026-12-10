@@ -11,22 +11,38 @@ import kotlinx.coroutines.flow.StateFlow
 
 /** Imported games and their engine reviews (games + reviews + review_plies tables in the web spec). */
 interface ReviewRepository {
+    /** Stored games, newest first (the Games tab). This also serves as the game library. */
     val games: StateFlow<List<GameSummary>>
 
+    /** Imports every game in PGN text (pasted, read from a SAF file, or received through the share sheet). */
     suspend fun importPgn(pgn: String, side: Side?): List<GameSummary>
+
+    /** Online imports (desktop parity). Hidden behind [Feature.NETWORK]; phone v1 has no INTERNET permission. */
     suspend fun importLichess(usernameOrUrl: String, max: Int, side: Side?): List<GameSummary>
     suspend fun importChessCom(username: String, year: Int, month: Int, side: Side?): List<GameSummary>
 
     suspend fun game(gameId: String): Game?
+    suspend fun deleteGame(gameId: String)
 
-    /** Starts (or reuses) a review of a game and returns the review id. */
-    suspend fun startReview(gameId: String): String
+    /**
+     * Starts (or reuses a matching) review of a game and returns the review id. Null options fall back to
+     * the settings (review depth, MultiPV, the game's side).
+     */
+    suspend fun startReview(gameId: String, options: ReviewOptions = ReviewOptions()): String
 
-    /** Live review state: emits as plies are analysed, completes when the review is done. */
+    /**
+     * Live review state: emits as plies are analysed and completes when the review is done. A review that
+     * was queued or running when the process died resumes when it is collected again.
+     */
     fun review(reviewId: String): Flow<Review>
+
+    /** The latest stored state of a review, without starting or resuming work. */
+    suspend fun getReview(reviewId: String): Review?
 
     suspend fun cancelReview(reviewId: String)
 }
+
+data class ReviewOptions(val depth: Int? = null, val multiPv: Int? = null, val side: Side? = null)
 
 enum class GameSource { PGN, LICHESS, CHESSCOM, SAMPLE }
 

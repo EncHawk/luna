@@ -1,0 +1,52 @@
+# `:core` contract for the ports
+
+luna-14 owns the names and signatures in `:core` (`app.luna.chess.core`). This page maps each need in SPEC-ANDROID §2.1.1 to the member that covers it. Real implementations replace the fakes in `AppContainer` and change no screen. `ContractTest` (in `:core`) runs these behaviours against the fakes, so a port can run the same assertions against its own class.
+
+## Interfaces
+
+| §2.1.1 need | Covered by |
+| --- | --- |
+| **ChessGame** | |
+| Strict and tolerant FEN import, canonical FEN, warnings, a named error reason | `parseFen(input, strict = false)`. It returns `FenResult.Ok(fen, warnings, warningCodes)` or `FenResult.Error(message, code)`. The codes are the desktop `FenError`/`FenWarning` strings in `FenCodes` (`field_count`, `bad_castling`, `removed_castling`, …) |
+| Legal moves with `uci`/`san`/flags/captured piece | `PositionView.legalMoves: List<Move>`. `Move` has `uci`, `san`, `from`, `to`, `promotion`, `capture`, `captured: PieceType?`, `check`, `mate` and `castle` |
+| `play(uci)` | `play(fen, uci): PositionView?` (null when illegal) |
+| Status (check, mate, stalemate, insufficient material, fifty-move) | `PositionView.inCheck` and `PositionView.status: GameStatus` |
+| Board as 8 rank strings | `PositionView.ranks` (derived from the FEN; `board: List<Piece?>` is also there) |
+| PGN import: plies, and the first game as a tree with side lines, comments and NAGs | `parsePgn(pgn)` gives headers and the mainline. `tree.PgnImporter.import(pgn, chessGame)` gives the full `MoveTree`, and it needs only this interface |
+| Tree edits and PGN export | `tree.MoveTree` (pure Kotlin, already in `:core`): `add`, `promote`, `deleteFrom`, `withComment`, `toggleNag` and `toPgn` |
+| **EngineAnalysis** | |
+| `analyze` as a Flow of progressive updates ending in a final result. Cancelling sends `stop` | `analyze(fen, depth, multiPv): Flow<AnalysisUpdate>`. The last update has `final = true`. Cancelling the collector stops the search |
+| Lines with SAN PVs, a White-POV score with WDL, nps | `AnalysisUpdate(depth, lines, nps, terminal, final)`. `Line.pvSan`/`pvUci`. `Score(cp, mate, wdl: Wdl?)` with per-mille W/D/L |
+| Threat probe for the side to move | `threat(fen): ThreatProbe` |
+| Engine health (name, version, state, busy) | `status: StateFlow<EngineStatus>` with `name`, `version`, `state`, `busy`, `poolSize`, `depth` and `error` |
+| Play: `bestMove(fen, strength)` with `UCI_Elo` 1320–3190 or `Skill Level` 0–20 and `go movetime` | `bestMove(fen, PlayStrength)`. `PlayStrength(label, elo?, skill?, movetimeMs)` validates the ranges. `PlayStrength.LADDER` is the list the Play screen offers |
+| (Maia, v1 dropped by D8) | `humanMoves(fen, rating)`. Report `maiaAvailable = false`; the screens then hide the section |
+| **Narrator** | |
+| `explain(request)` as a Flow of `status`, `evidence`, `claims`, `token`, `postcheck`, `done` (with the mode used) | `NarrationEvent.Status`, `Evidence(packet)`, `Claims`, `Token`, `PostCheck(passed, coverage, flagged)`, `Done(text, mode, reason)` and `Error` |
+| Request = FEN, question type, optional move or two moves, level | `ExplainRequest(fen, type, level, playedUci, secondUci, reviewId, ply, socraticHandle, rating)` |
+| Model state (none, loading, ready, template + reason) as a StateFlow | `status: StateFlow<NarratorStatus>` with `state: NarratorState` (`NONE`, `LOADING`, `READY`, `TEMPLATE`, `ERROR`) and `reason` |
+| **ReviewRepository** | |
+| Start a review (depth, multipv, side) as a Flow of progress and per-ply results | `startReview(gameId, ReviewOptions(depth, multiPv, side))` returns the id. `review(id): Flow<Review>` emits as plies finish |
+| Resume after process death | `review(id)` resumes a review that was queued or running when it is collected again |
+| Cancel; list and get with accuracy and per-class counts | `cancelReview(id)`, `getReview(id)`, `games` (each `GameSummary.reviewId`), `Review.accuracyWhite/Black`, `Review.counts` |
+| **DeckRepository** | |
+| Cards from a finished review, deduplicated by FEN | `makeCardsFromReview(reviewId): MakeCardsResult(created, skipped)` |
+| Due list with answers withheld | `dueCards()` (`Card` has no answer field) |
+| Grade (move, ms, hints) → correct, answer, new schedule | `grade(cardId, uci, elapsedMs, hintsUsed): CardGrade(correct, bestMove, accepted, playedMove, nextDueMillis, intervalDays)` |
+| Stats by tag and phase | `stats: StateFlow<DeckStats>` (`byTag`, `byPhase`, `recurringPattern`) |
+| **SettingsStore** | |
+| Every desktop key and range, the phone keys from §3.7, partial update | `Settings` holds every desktop key plus `engineThreads` (1–4), `engineHashMb` (16–128), `narratorIdleMinutes` (1–30), `quickReview` and `playLevel`. `update { it.copy(…) }` is the partial update, and implementations store `transform(old).clamped()` |
+
+## Proposed additions: decisions
+
+| Proposal | Decision |
+| --- | --- |
+| `SocraticTrainer` (start, hint, guess, reveal) | **Exists as `SocraticCoach`**: `start(SocraticSource)`, `hint(handle)` and `guess(handle, uci)`. `guess` returns the reveal (rank, loss, classification, score, best move, lines) in one call. Score caps match the desktop's `[100, 90, 70, 50]` |
+| `GameLibrary` | **Folded into `ReviewRepository`**: `games`, `importPgn` (paste, SAF file, share sheet), `game(id)` and `deleteGame(id)` |
+| `ModelStore` | **Added** as its own interface (the `:llm` side): `models: StateFlow<ModelLibrary>`, `refresh`, `runActiveModel`, `activate`, `acceptLicense`, `delete`, `verify` and `importLocal(uri, displayName)`. `NarratorModel` gains `verification`, `ramNeededBytes` and `licenseAccepted`. `ModelLibrary` gains `ramAvailableBytes` and `fits(model)`. The download members stay for desktop parity behind `Feature.NETWORK` and may throw `UnsupportedOperationException` on the phone |
+| `EvidenceSource` | **Kept in `Narrator`** as `evidence(fen)`, and also streamed as `NarrationEvent.Evidence` |
+| `FeatureGate` | **Added**: `FeatureGate.isEnabled(Feature)` with `AllEnabled` and `PhoneV1Features`. The features are `MODEL_NARRATION`, `DEEP_REVIEW`, `LARGE_DECK`, `UNLIMITED_SOCRATIC`, `NETWORK` and `HUMAN_MOVES`. Only `AppContainer` and ViewModel entry points read it |
+
+## Wiring
+
+`AppContainer` (`:app`, `di/AppContainer.kt`) exposes `chess`, `engine`, `narrator`, `models`, `reviews`, `deck`, `settings`, `socratic`, `features` and `inbox`. Replace one fake binding per integration milestone.

@@ -1,0 +1,1368 @@
+{
+  "classifyMove": [
+    {"loss":0,"best":false,"only":false,"result":"best"},
+    {"loss":0,"best":true,"only":false,"result":"best"},
+    {"loss":0,"best":false,"only":true,"result":"best"},
+    {"loss":0,"best":true,"only":true,"result":"only_move"},
+    {"loss":0.5,"best":false,"only":false,"result":"best"},
+    {"loss":0.5,"best":true,"only":false,"result":"best"},
+    {"loss":0.5,"best":false,"only":true,"result":"best"},
+    {"loss":0.5,"best":true,"only":true,"result":"only_move"},
+    {"loss":0.5001,"best":false,"only":false,"result":"good"},
+    {"loss":0.5001,"best":true,"only":false,"result":"best"},
+    {"loss":0.5001,"best":false,"only":true,"result":"good"},
+    {"loss":0.5001,"best":true,"only":true,"result":"only_move"},
+    {"loss":0.6,"best":false,"only":false,"result":"good"},
+    {"loss":0.6,"best":true,"only":false,"result":"best"},
+    {"loss":0.6,"best":false,"only":true,"result":"good"},
+    {"loss":0.6,"best":true,"only":true,"result":"only_move"},
+    {"loss":4.9,"best":false,"only":false,"result":"good"},
+    {"loss":4.9,"best":true,"only":false,"result":"best"},
+    {"loss":4.9,"best":false,"only":true,"result":"good"},
+    {"loss":4.9,"best":true,"only":true,"result":"only_move"},
+    {"loss":4.99,"best":false,"only":false,"result":"good"},
+    {"loss":4.99,"best":true,"only":false,"result":"best"},
+    {"loss":4.99,"best":false,"only":true,"result":"good"},
+    {"loss":4.99,"best":true,"only":true,"result":"only_move"},
+    {"loss":5,"best":false,"only":false,"result":"inaccuracy"},
+    {"loss":5,"best":true,"only":false,"result":"best"},
+    {"loss":5,"best":false,"only":true,"result":"inaccuracy"},
+    {"loss":5,"best":true,"only":true,"result":"only_move"},
+    {"loss":9.9,"best":false,"only":false,"result":"inaccuracy"},
+    {"loss":9.9,"best":true,"only":false,"result":"best"},
+    {"loss":9.9,"best":false,"only":true,"result":"inaccuracy"},
+    {"loss":9.9,"best":true,"only":true,"result":"only_move"},
+    {"loss":10,"best":false,"only":false,"result":"mistake"},
+    {"loss":10,"best":true,"only":false,"result":"best"},
+    {"loss":10,"best":false,"only":true,"result":"mistake"},
+    {"loss":10,"best":true,"only":true,"result":"only_move"},
+    {"loss":14.9,"best":false,"only":false,"result":"mistake"},
+    {"loss":14.9,"best":true,"only":false,"result":"best"},
+    {"loss":14.9,"best":false,"only":true,"result":"mistake"},
+    {"loss":14.9,"best":true,"only":true,"result":"only_move"},
+    {"loss":15,"best":false,"only":false,"result":"blunder"},
+    {"loss":15,"best":true,"only":false,"result":"best"},
+    {"loss":15,"best":false,"only":true,"result":"blunder"},
+    {"loss":15,"best":true,"only":true,"result":"only_move"},
+    {"loss":30,"best":false,"only":false,"result":"blunder"},
+    {"loss":30,"best":true,"only":false,"result":"best"},
+    {"loss":30,"best":false,"only":true,"result":"blunder"},
+    {"loss":30,"best":true,"only":true,"result":"only_move"},
+    {"loss":100,"best":false,"only":false,"result":"blunder"},
+    {"loss":100,"best":true,"only":false,"result":"best"},
+    {"loss":100,"best":false,"only":true,"result":"blunder"},
+    {"loss":100,"best":true,"only":true,"result":"only_move"}
+  ],
+  "classifyAnalysis": [
+    {
+      "name": "best not only (65.1)",
+      "before": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": {"cp":0,"mate":null,"winPct":80},
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":80},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":65.1},
+            "depth": 16,
+            "pvUci": ["a2a4"],
+            "pvSan": ["a4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"b1a3","san":"Na3","from":"b1","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":70},
+            "depth": 16,
+            "pvUci": ["b1a3"],
+            "pvSan": ["Na3"]
+          }
+        ]
+      },
+      "after": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": {"cp":0,"mate":null,"winPct":20},
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":20},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":15},
+            "depth": 16,
+            "pvUci": ["a2a4"],
+            "pvSan": ["a4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"b1a3","san":"Na3","from":"b1","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":10},
+            "depth": 16,
+            "pvUci": ["b1a3"],
+            "pvSan": ["Na3"]
+          }
+        ]
+      },
+      "played": "a2a3",
+      "color": "w",
+      "result": {"winBefore":80,"winAfter":20,"loss":60,"classification":"best","flags":[]}
+    },
+    {
+      "name": "only move at exact 15",
+      "before": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": {"cp":0,"mate":null,"winPct":80},
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":80},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":65},
+            "depth": 16,
+            "pvUci": ["a2a4"],
+            "pvSan": ["a4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"b1a3","san":"Na3","from":"b1","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":70},
+            "depth": 16,
+            "pvUci": ["b1a3"],
+            "pvSan": ["Na3"]
+          }
+        ]
+      },
+      "after": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": {"cp":0,"mate":null,"winPct":20},
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":20},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":15},
+            "depth": 16,
+            "pvUci": ["a2a4"],
+            "pvSan": ["a4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"b1a3","san":"Na3","from":"b1","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":10},
+            "depth": 16,
+            "pvUci": ["b1a3"],
+            "pvSan": ["Na3"]
+          }
+        ]
+      },
+      "played": "a2a3",
+      "color": "w",
+      "result": {"winBefore":80,"winAfter":20,"loss":60,"classification":"only_move","flags":[]}
+    },
+    {
+      "name": "blunder third",
+      "before": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": {"cp":0,"mate":null,"winPct":80},
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":80},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":65},
+            "depth": 16,
+            "pvUci": ["a2a4"],
+            "pvSan": ["a4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"b1a3","san":"Na3","from":"b1","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":70},
+            "depth": 16,
+            "pvUci": ["b1a3"],
+            "pvSan": ["Na3"]
+          }
+        ]
+      },
+      "after": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": {"cp":0,"mate":null,"winPct":20},
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":20},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":15},
+            "depth": 16,
+            "pvUci": ["a2a4"],
+            "pvSan": ["a4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"b1a3","san":"Na3","from":"b1","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":10},
+            "depth": 16,
+            "pvUci": ["b1a3"],
+            "pvSan": ["Na3"]
+          }
+        ]
+      },
+      "played": "b1a3",
+      "color": "w",
+      "result": {"winBefore":80,"winAfter":20,"loss":60,"classification":"blunder","flags":[]}
+    },
+    {
+      "name": "single line best",
+      "before": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": {"cp":0,"mate":null,"winPct":80},
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":80},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          }
+        ]
+      },
+      "after": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": {"cp":0,"mate":null,"winPct":20},
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":20},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":15},
+            "depth": 16,
+            "pvUci": ["a2a4"],
+            "pvSan": ["a4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"b1a3","san":"Na3","from":"b1","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":10},
+            "depth": 16,
+            "pvUci": ["b1a3"],
+            "pvSan": ["Na3"]
+          }
+        ]
+      },
+      "played": "a2a3",
+      "color": "w",
+      "result": {"winBefore":80,"winAfter":20,"loss":60,"classification":"best","flags":[]}
+    },
+    {
+      "name": "w mistake",
+      "before": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": {"cp":0,"mate":null,"winPct":80},
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":80},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":75},
+            "depth": 16,
+            "pvUci": ["a2a4"],
+            "pvSan": ["a4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"b1a3","san":"Na3","from":"b1","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":70},
+            "depth": 16,
+            "pvUci": ["b1a3"],
+            "pvSan": ["Na3"]
+          }
+        ]
+      },
+      "after": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": {"cp":0,"mate":null,"winPct":70},
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":70},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":65},
+            "depth": 16,
+            "pvUci": ["a2a4"],
+            "pvSan": ["a4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"b1a3","san":"Na3","from":"b1","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":60},
+            "depth": 16,
+            "pvUci": ["b1a3"],
+            "pvSan": ["Na3"]
+          }
+        ]
+      },
+      "played": "b1a3",
+      "color": "w",
+      "result": {"winBefore":80,"winAfter":70,"loss":10,"classification":"mistake","flags":[]}
+    },
+    {
+      "name": "w gain clamps",
+      "before": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": {"cp":0,"mate":null,"winPct":80},
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":80},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":75},
+            "depth": 16,
+            "pvUci": ["a2a4"],
+            "pvSan": ["a4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"b1a3","san":"Na3","from":"b1","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":70},
+            "depth": 16,
+            "pvUci": ["b1a3"],
+            "pvSan": ["Na3"]
+          }
+        ]
+      },
+      "after": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": {"cp":0,"mate":null,"winPct":90},
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":70},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":65},
+            "depth": 16,
+            "pvUci": ["a2a4"],
+            "pvSan": ["a4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"b1a3","san":"Na3","from":"b1","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":60},
+            "depth": 16,
+            "pvUci": ["b1a3"],
+            "pvSan": ["Na3"]
+          }
+        ]
+      },
+      "played": "b1a3",
+      "color": "w",
+      "result": {"winBefore":80,"winAfter":90,"loss":0,"classification":"best","flags":[]}
+    },
+    {
+      "name": "w missed mate",
+      "before": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": {"cp":null,"mate":3,"winPct":100},
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":80},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":75},
+            "depth": 16,
+            "pvUci": ["a2a4"],
+            "pvSan": ["a4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"b1a3","san":"Na3","from":"b1","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":70},
+            "depth": 16,
+            "pvUci": ["b1a3"],
+            "pvSan": ["Na3"]
+          }
+        ]
+      },
+      "after": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": {"cp":0,"mate":null,"winPct":90},
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":70},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":65},
+            "depth": 16,
+            "pvUci": ["a2a4"],
+            "pvSan": ["a4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"b1a3","san":"Na3","from":"b1","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":60},
+            "depth": 16,
+            "pvUci": ["b1a3"],
+            "pvSan": ["Na3"]
+          }
+        ]
+      },
+      "played": "b1a3",
+      "color": "w",
+      "result": {"winBefore":100,"winAfter":90,"loss":10,"classification":"mistake","flags":["missed_mate"]}
+    },
+    {
+      "name": "w still mating",
+      "before": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": {"cp":null,"mate":3,"winPct":100},
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":80},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":75},
+            "depth": 16,
+            "pvUci": ["a2a4"],
+            "pvSan": ["a4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"b1a3","san":"Na3","from":"b1","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":70},
+            "depth": 16,
+            "pvUci": ["b1a3"],
+            "pvSan": ["Na3"]
+          }
+        ]
+      },
+      "after": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": {"cp":null,"mate":8,"winPct":100},
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":70},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":65},
+            "depth": 16,
+            "pvUci": ["a2a4"],
+            "pvSan": ["a4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"b1a3","san":"Na3","from":"b1","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":60},
+            "depth": 16,
+            "pvUci": ["b1a3"],
+            "pvSan": ["Na3"]
+          }
+        ]
+      },
+      "played": "b1a3",
+      "color": "w",
+      "result": {"winBefore":100,"winAfter":100,"loss":0,"classification":"best","flags":[]}
+    },
+    {
+      "name": "w delivered mate",
+      "before": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": {"cp":null,"mate":3,"winPct":100},
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":80},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":75},
+            "depth": 16,
+            "pvUci": ["a2a4"],
+            "pvSan": ["a4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"b1a3","san":"Na3","from":"b1","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":70},
+            "depth": 16,
+            "pvUci": ["b1a3"],
+            "pvSan": ["Na3"]
+          }
+        ]
+      },
+      "after": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": {"cp":null,"mate":0,"winPct":100},
+        "terminal": "checkmate",
+        "winner": "w",
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":70},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":65},
+            "depth": 16,
+            "pvUci": ["a2a4"],
+            "pvSan": ["a4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"b1a3","san":"Na3","from":"b1","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":60},
+            "depth": 16,
+            "pvUci": ["b1a3"],
+            "pvSan": ["Na3"]
+          }
+        ]
+      },
+      "played": "b1a3",
+      "color": "w",
+      "result": {"winBefore":100,"winAfter":100,"loss":0,"classification":"best","flags":[]}
+    },
+    {
+      "name": "w was being mated",
+      "before": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": {"cp":null,"mate":-3,"winPct":100},
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":80},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":75},
+            "depth": 16,
+            "pvUci": ["a2a4"],
+            "pvSan": ["a4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"b1a3","san":"Na3","from":"b1","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":70},
+            "depth": 16,
+            "pvUci": ["b1a3"],
+            "pvSan": ["Na3"]
+          }
+        ]
+      },
+      "after": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": {"cp":0,"mate":null,"winPct":50},
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":70},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":65},
+            "depth": 16,
+            "pvUci": ["a2a4"],
+            "pvSan": ["a4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"b1a3","san":"Na3","from":"b1","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":60},
+            "depth": 16,
+            "pvUci": ["b1a3"],
+            "pvSan": ["Na3"]
+          }
+        ]
+      },
+      "played": "b1a3",
+      "color": "w",
+      "result": {"winBefore":100,"winAfter":50,"loss":50,"classification":"blunder","flags":[]}
+    },
+    {
+      "name": "b mistake",
+      "before": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": {"cp":0,"mate":null,"winPct":20},
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":20},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":15},
+            "depth": 16,
+            "pvUci": ["a2a4"],
+            "pvSan": ["a4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"b1a3","san":"Na3","from":"b1","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":10},
+            "depth": 16,
+            "pvUci": ["b1a3"],
+            "pvSan": ["Na3"]
+          }
+        ]
+      },
+      "after": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": {"cp":0,"mate":null,"winPct":30},
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":30},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":25},
+            "depth": 16,
+            "pvUci": ["a2a4"],
+            "pvSan": ["a4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"b1a3","san":"Na3","from":"b1","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":20},
+            "depth": 16,
+            "pvUci": ["b1a3"],
+            "pvSan": ["Na3"]
+          }
+        ]
+      },
+      "played": "b1a3",
+      "color": "b",
+      "result": {"winBefore":80,"winAfter":70,"loss":10,"classification":"mistake","flags":[]}
+    },
+    {
+      "name": "b gain clamps",
+      "before": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": {"cp":0,"mate":null,"winPct":20},
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":20},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":15},
+            "depth": 16,
+            "pvUci": ["a2a4"],
+            "pvSan": ["a4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"b1a3","san":"Na3","from":"b1","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":10},
+            "depth": 16,
+            "pvUci": ["b1a3"],
+            "pvSan": ["Na3"]
+          }
+        ]
+      },
+      "after": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": {"cp":0,"mate":null,"winPct":10},
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":30},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":25},
+            "depth": 16,
+            "pvUci": ["a2a4"],
+            "pvSan": ["a4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"b1a3","san":"Na3","from":"b1","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":20},
+            "depth": 16,
+            "pvUci": ["b1a3"],
+            "pvSan": ["Na3"]
+          }
+        ]
+      },
+      "played": "b1a3",
+      "color": "b",
+      "result": {"winBefore":80,"winAfter":90,"loss":0,"classification":"best","flags":[]}
+    },
+    {
+      "name": "b missed mate",
+      "before": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": {"cp":null,"mate":-3,"winPct":0},
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":20},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":15},
+            "depth": 16,
+            "pvUci": ["a2a4"],
+            "pvSan": ["a4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"b1a3","san":"Na3","from":"b1","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":10},
+            "depth": 16,
+            "pvUci": ["b1a3"],
+            "pvSan": ["Na3"]
+          }
+        ]
+      },
+      "after": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": {"cp":0,"mate":null,"winPct":10},
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":30},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":25},
+            "depth": 16,
+            "pvUci": ["a2a4"],
+            "pvSan": ["a4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"b1a3","san":"Na3","from":"b1","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":20},
+            "depth": 16,
+            "pvUci": ["b1a3"],
+            "pvSan": ["Na3"]
+          }
+        ]
+      },
+      "played": "b1a3",
+      "color": "b",
+      "result": {"winBefore":100,"winAfter":90,"loss":10,"classification":"mistake","flags":["missed_mate"]}
+    },
+    {
+      "name": "b still mating",
+      "before": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": {"cp":null,"mate":-3,"winPct":0},
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":20},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":15},
+            "depth": 16,
+            "pvUci": ["a2a4"],
+            "pvSan": ["a4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"b1a3","san":"Na3","from":"b1","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":10},
+            "depth": 16,
+            "pvUci": ["b1a3"],
+            "pvSan": ["Na3"]
+          }
+        ]
+      },
+      "after": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": {"cp":null,"mate":-8,"winPct":0},
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":30},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":25},
+            "depth": 16,
+            "pvUci": ["a2a4"],
+            "pvSan": ["a4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"b1a3","san":"Na3","from":"b1","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":20},
+            "depth": 16,
+            "pvUci": ["b1a3"],
+            "pvSan": ["Na3"]
+          }
+        ]
+      },
+      "played": "b1a3",
+      "color": "b",
+      "result": {"winBefore":100,"winAfter":100,"loss":0,"classification":"best","flags":[]}
+    },
+    {
+      "name": "b delivered mate",
+      "before": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": {"cp":null,"mate":-3,"winPct":0},
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":20},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":15},
+            "depth": 16,
+            "pvUci": ["a2a4"],
+            "pvSan": ["a4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"b1a3","san":"Na3","from":"b1","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":10},
+            "depth": 16,
+            "pvUci": ["b1a3"],
+            "pvSan": ["Na3"]
+          }
+        ]
+      },
+      "after": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": {"cp":null,"mate":0,"winPct":0},
+        "terminal": "checkmate",
+        "winner": "b",
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":30},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":25},
+            "depth": 16,
+            "pvUci": ["a2a4"],
+            "pvSan": ["a4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"b1a3","san":"Na3","from":"b1","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":20},
+            "depth": 16,
+            "pvUci": ["b1a3"],
+            "pvSan": ["Na3"]
+          }
+        ]
+      },
+      "played": "b1a3",
+      "color": "b",
+      "result": {"winBefore":100,"winAfter":100,"loss":0,"classification":"best","flags":[]}
+    },
+    {
+      "name": "b was being mated",
+      "before": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": {"cp":null,"mate":3,"winPct":0},
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":20},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":15},
+            "depth": 16,
+            "pvUci": ["a2a4"],
+            "pvSan": ["a4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"b1a3","san":"Na3","from":"b1","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":10},
+            "depth": 16,
+            "pvUci": ["b1a3"],
+            "pvSan": ["Na3"]
+          }
+        ]
+      },
+      "after": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": {"cp":0,"mate":null,"winPct":50},
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":30},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":25},
+            "depth": 16,
+            "pvUci": ["a2a4"],
+            "pvSan": ["a4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"b1a3","san":"Na3","from":"b1","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":20},
+            "depth": 16,
+            "pvUci": ["b1a3"],
+            "pvSan": ["Na3"]
+          }
+        ]
+      },
+      "played": "b1a3",
+      "color": "b",
+      "result": {"winBefore":100,"winAfter":50,"loss":50,"classification":"blunder","flags":[]}
+    },
+    {
+      "name": "missing score throws",
+      "before": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": null,
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":50},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":45},
+            "depth": 16,
+            "pvUci": ["a2a4"],
+            "pvSan": ["a4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"b1a3","san":"Na3","from":"b1","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":40},
+            "depth": 16,
+            "pvUci": ["b1a3"],
+            "pvSan": ["Na3"]
+          }
+        ]
+      },
+      "after": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "depth": 16,
+        "multipv": 3,
+        "engine": "fixture",
+        "score": {"cp":0,"mate":null,"winPct":50},
+        "terminal": null,
+        "winner": null,
+        "evidence": null,
+        "lines": [
+          {
+            "rank": 1,
+            "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":50},
+            "depth": 16,
+            "pvUci": ["a2a3"],
+            "pvSan": ["a3"]
+          },
+          {
+            "rank": 2,
+            "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":45},
+            "depth": 16,
+            "pvUci": ["a2a4"],
+            "pvSan": ["a4"]
+          },
+          {
+            "rank": 3,
+            "move": {"uci":"b1a3","san":"Na3","from":"b1","to":"a3","flags":[]},
+            "score": {"cp":0,"mate":null,"winPct":40},
+            "depth": 16,
+            "pvUci": ["b1a3"],
+            "pvSan": ["Na3"]
+          }
+        ]
+      },
+      "played": "a2a3",
+      "color": "w",
+      "error": {"name":"Error","message":"Classification requires two scores"}
+    }
+  ]
+}

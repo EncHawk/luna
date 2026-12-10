@@ -127,10 +127,12 @@ fun AnalyzeScreen(vm: AnalyzeViewModel, nav: LunaNavigator) {
         },
         tools = {
             ToolSections(
-                sections = listOf(
+                sections = listOfNotNull(
                     ToolSection(AnalyzeSections.ENGINE, "Engine") { EngineSection(s, vm) },
                     ToolSection(AnalyzeSections.THREATS, "Threats") { ThreatSection(s, vm) },
-                    ToolSection(AnalyzeSections.HUMAN, "Human move") { HumanSection(s, vm, engineStatus.maiaRatings, engineStatus.maiaAvailable) },
+                    // lc0/Maia is not in phone v1 (SPEC-ANDROID D8): the section only exists when it can work.
+                    if (!vm.humanMoves || !engineStatus.maiaAvailable) null
+                    else ToolSection(AnalyzeSections.HUMAN, "Human move") { HumanSection(s, vm, engineStatus.maiaRatings, engineStatus.maiaAvailable) },
                     ToolSection(AnalyzeSections.POSITION, "Position") { PositionSection(s, vm) },
                     ToolSection(AnalyzeSections.ANNOTATE, "Annotate") { AnnotateSection(s, vm) },
                     ToolSection(AnalyzeSections.MOVES, "Moves") { TreeMoves(s.tree, s.current, vm::goTo) },

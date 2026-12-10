@@ -11,11 +11,21 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.luna.chess.core.ChessGame
 import app.luna.chess.core.DeckRepository
 import app.luna.chess.core.EngineAnalysis
+import app.luna.chess.core.Feature
+import app.luna.chess.core.FeatureGate
+import app.luna.chess.core.ModelStore
 import app.luna.chess.core.Narrator
+import app.luna.chess.core.PhoneV1Features
+import app.luna.chess.core.ReviewOptions
 import app.luna.chess.core.ReviewRepository
+import app.luna.chess.core.Settings
+import app.luna.chess.core.model.Side
 import app.luna.chess.core.SettingsStore
 import app.luna.chess.core.SocraticCoach
 import app.luna.chess.core.fake.FakeLuna
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Service locator for the domain interfaces. Today every service is a fake from :core; later workers swap
@@ -25,16 +35,46 @@ interface AppContainer {
     val chess: ChessGame
     val engine: EngineAnalysis
     val narrator: Narrator
+    val models: ModelStore
     val reviews: ReviewRepository
     val deck: DeckRepository
     val settings: SettingsStore
     val socratic: SocraticCoach
+
+    /** Feature gating (SPEC-ANDROID 2.1): only navigation and ViewModel entry points ask it. */
+    val features: FeatureGate
+
+    /** PGN text received through the share sheet, waiting for the Import dialog. */
+    val inbox: SharedInbox
 }
 
-class FakeAppContainer(private val luna: FakeLuna = FakeLuna()) : AppContainer {
+fun AppContainer.enabled(feature: Feature) = features.isEnabled(feature)
+
+/** Review options from Settings: quick review trades depth and lines for heat and battery. */
+fun AppContainer.reviewOptions(side: Side? = null): ReviewOptions {
+    val s = settings.settings.value
+    return if (s.quickReview) ReviewOptions(depth = Settings.REVIEW_DEPTH_RANGE.first, multiPv = 1, side = side)
+    else ReviewOptions(depth = s.reviewDepth, multiPv = s.multiPv, side = side)
+}
+
+/** One pending shared PGN at a time; the Import dialog takes it. */
+class SharedInbox {
+    private val _pgn = MutableStateFlow<String?>(null)
+    val pgn: StateFlow<String?> = _pgn.asStateFlow()
+    fun put(text: String) { _pgn.value = text }
+    fun take(): String? = _pgn.value.also { _pgn.value = null }
+}
+
+/** Fakes for every service. The phone v1 feature set (no network, no Maia) is the default. */
+class FakeAppContainer(
+    private val luna: FakeLuna = FakeLuna(),
+    override val features: FeatureGate = PhoneV1Features,
+) : AppContainer {
+    override val inbox = SharedInbox()
     override val chess: ChessGame get() = luna.chess
     override val engine: EngineAnalysis get() = luna.engine
     override val narrator: Narrator get() = luna.narrator
+    override val models: ModelStore get() = luna.models
     override val reviews: ReviewRepository get() = luna.reviews
     override val deck: DeckRepository get() = luna.deck
     override val settings: SettingsStore get() = luna.settings

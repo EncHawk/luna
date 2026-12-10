@@ -79,14 +79,15 @@ class FakeDeckRepository internal constructor(
 
     internal fun answer(id: String): Move? { seed(); return entries[id]?.best }
 
-    override suspend fun grade(cardId: String, uci: String): CardGrade {
+    override suspend fun grade(cardId: String, uci: String, elapsedMs: Long, hintsUsed: Int): CardGrade {
         delay(stepMillis * 2)
         seed()
         val e = entries[cardId] ?: throw IllegalArgumentException("Unknown card")
         val view = chess.view(e.card.fen)
         val move = view.legalMoves.firstOrNull { it.uci == uci } ?: throw IllegalArgumentException("Illegal move")
         val correct = e.accepted.any { it.uci == uci }
-        val days = if (correct) (if (e.card.state == CardState.NEW) 1 else 3) else 0
+        // Like SM-2 quality: a hinted or slow answer counts as a weaker recall and comes back sooner.
+        val days = if (!correct) 0 else if (hintsUsed > 0 || elapsedMs > 60_000) 1 else if (e.card.state == CardState.NEW) 1 else 3
         val next = clock() + if (correct) days * 86_400_000L else 10 * 60_000L
         entries[cardId] = e.copy(card = e.card.copy(dueAtMillis = next, state = if (correct) CardState.REVIEW else CardState.LEARNING))
         refreshStats()

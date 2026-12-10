@@ -1,0 +1,610 @@
+{
+  "source": {
+    "file": "LFM2.5-350M-Q4_K_M.gguf",
+    "from": "gguf-header",
+    "architecture": "lfm2",
+    "name": "LFM2.5-350M",
+    "bosTokenId": 1,
+    "bosToken": "<|startoftext|>",
+    "eosTokenId": 7,
+    "eosToken": "<|im_end|>",
+    "addBosToken": true,
+    "chatTemplate": "{{- bos_token -}}\n{%- set keep_past_thinking = keep_past_thinking | default(false) -%}\n{%- set ns = namespace(system_prompt=\"\") -%}\n{%- if messages[0][\"role\"] == \"system\" -%}\n    {%- set sys_content = messages[0][\"content\"] -%}\n    {%- if sys_content is not string -%}\n        {%- for item in sys_content -%}\n            {%- if item[\"type\"] == \"text\" -%}\n                {%- set ns.system_prompt = ns.system_prompt + item[\"text\"] -%}\n            {%- endif -%}\n        {%- endfor -%}\n    {%- else -%}\n        {%- set ns.system_prompt = sys_content -%}\n    {%- endif -%}\n    {%- set messages = messages[1:] -%}\n{%- endif -%}\n{%- if tools -%}\n    {%- set ns.system_prompt = ns.system_prompt + (\"\\n\" if ns.system_prompt else \"\") + \"List of tools: [\" -%}\n    {%- for tool in tools -%}\n        {%- if tool is not string -%}\n            {%- set tool = tool | tojson -%}\n        {%- endif -%}\n        {%- set ns.system_prompt = ns.system_prompt + tool -%}\n        {%- if not loop.last -%}\n            {%- set ns.system_prompt = ns.system_prompt + \", \" -%}\n        {%- endif -%}\n    {%- endfor -%}\n    {%- set ns.system_prompt = ns.system_prompt + \"]\" -%}\n{%- endif -%}\n{%- if ns.system_prompt -%}\n    {{- \"<|im_start|>system\\n\" + ns.system_prompt + \"<|im_end|>\\n\" -}}\n{%- endif -%}\n{%- set ns.last_assistant_index = -1 -%}\n{%- for message in messages -%}\n    {%- if message[\"role\"] == \"assistant\" -%}\n        {%- set ns.last_assistant_index = loop.index0 -%}\n    {%- endif -%}\n{%- endfor -%}\n{%- for message in messages -%}\n    {{- \"<|im_start|>\" + message[\"role\"] + \"\\n\" -}}\n    {%- set content = message[\"content\"] -%}\n    {%- if content is not string -%}\n        {%- set ns.content = \"\" -%}\n        {%- for item in content -%}\n            {%- if item[\"type\"] == \"image\" -%}\n                {%- set ns.content = ns.content + \"<image>\" -%}\n            {%- elif item[\"type\"] == \"text\" -%}\n                {%- set ns.content = ns.content + item[\"text\"] -%}\n            {%- else -%}\n                {%- set ns.content = ns.content + item | tojson -%}\n            {%- endif -%}\n        {%- endfor -%}\n        {%- set content = ns.content -%}\n    {%- endif -%}\n    {%- if message[\"role\"] == \"assistant\" and not keep_past_thinking and loop.index0 != ns.last_assistant_index -%}\n        {%- if \"</think>\" in content -%}\n            {%- set content = content.split(\"</think>\")[-1] | trim -%}\n        {%- endif -%}\n    {%- endif -%}\n    {{- content + \"<|im_end|>\\n\" -}}\n{%- endfor -%}\n{%- if add_generation_prompt -%}\n    {{- \"<|im_start|>assistant\\n\" -}}\n{%- endif -%}",
+    "chatTemplateSha256": "013eed60546434b6967e3483153d8c5c37abcb1d667f8b1f914683f2a9411531"
+  },
+  "renderer": "LFM2 template restricted to string contents, no tools, add_generation_prompt=true (the last case has a trailing assistant turn and still appends the prompt)",
+  "conversations": [
+    {
+      "name": "brief-n001",
+      "messages": [
+        {
+          "role": "system",
+          "content": "narrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use."
+        },
+        {"role":"user","content":"Verified: White has 2 minor pieces on starting squares."},
+        {
+          "role": "assistant",
+          "content": "You still have two minor pieces on starting squares. Takeaway: consider bringing your pieces into play."
+        },
+        {"role":"user","content":"Verified: White material balance is 0 pawns."},
+        {
+          "role": "assistant",
+          "content": "The material balance is equal. Takeaway: compare the verified ideas before choosing your move."
+        },
+        {
+          "role": "user",
+          "content": "Task: why_mistake. Level: beginner. \nVerified claims:\nc1: Your move e4 is classified as blunder.\nc2: e4 allows a5.\nc3: a3 is the engine's first choice.\nc4: White material balance is 0 pawns.\nc5: Black material balance is 0 pawns.\nc6: White has 4 minor pieces on starting squares.\nSAN lines:\nL1: a3 a5 Ra2\nFact sentences:\nWhite material balance is 0 pawns.\nBlack material balance is 0 pawns.\nWhite has 4 minor pieces on starting squares.\nLimit: 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use."
+        }
+      ],
+      "rendered": "<|startoftext|><|im_start|>system\nnarrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use.<|im_end|>\n<|im_start|>user\nVerified: White has 2 minor pieces on starting squares.<|im_end|>\n<|im_start|>assistant\nYou still have two minor pieces on starting squares. Takeaway: consider bringing your pieces into play.<|im_end|>\n<|im_start|>user\nVerified: White material balance is 0 pawns.<|im_end|>\n<|im_start|>assistant\nThe material balance is equal. Takeaway: compare the verified ideas before choosing your move.<|im_end|>\n<|im_start|>user\nTask: why_mistake. Level: beginner. \nVerified claims:\nc1: Your move e4 is classified as blunder.\nc2: e4 allows a5.\nc3: a3 is the engine's first choice.\nc4: White material balance is 0 pawns.\nc5: Black material balance is 0 pawns.\nc6: White has 4 minor pieces on starting squares.\nSAN lines:\nL1: a3 a5 Ra2\nFact sentences:\nWhite material balance is 0 pawns.\nBlack material balance is 0 pawns.\nWhite has 4 minor pieces on starting squares.\nLimit: 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use.<|im_end|>\n<|im_start|>assistant\n"
+    },
+    {
+      "name": "brief-n011",
+      "messages": [
+        {
+          "role": "system",
+          "content": "narrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 150 words. Use tactical and positional terms without definitions."
+        },
+        {"role":"user","content":"Verified: White has 2 minor pieces on starting squares."},
+        {
+          "role": "assistant",
+          "content": "You can consider development with two minor pieces still on starting squares. Takeaway: consider improving their activity."
+        },
+        {"role":"user","content":"Verified: White material balance is 0 pawns."},
+        {
+          "role": "assistant",
+          "content": "Material is balanced. Takeaway: use the supplied positional facts to compare your options."
+        },
+        {
+          "role": "user",
+          "content": "Task: why_mistake. Level: intermediate. \nVerified claims:\nc1: Your move Kd1 is classified as best.\nc2: Kd1 allows Ra8.\nc3: Kd1 is the engine's first choice.\nc4: White king on e1 has 0 shield pawns and 1 enemy attackers in its zone.\nc5: White material balance is -5 pawns.\nc6: Black material balance is 5 pawns.\nSAN lines:\nL1: Kd1 Ra8 Kc1\nL2: Kd2 Ra8 Kc1\nFact sentences:\nWhite king on e1 has 0 shield pawns and 1 enemy attackers in its zone.\nWhite material balance is -5 pawns.\nBlack material balance is 5 pawns.\nLimit: 150 words. Use tactical and positional terms without definitions."
+        }
+      ],
+      "rendered": "<|startoftext|><|im_start|>system\nnarrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 150 words. Use tactical and positional terms without definitions.<|im_end|>\n<|im_start|>user\nVerified: White has 2 minor pieces on starting squares.<|im_end|>\n<|im_start|>assistant\nYou can consider development with two minor pieces still on starting squares. Takeaway: consider improving their activity.<|im_end|>\n<|im_start|>user\nVerified: White material balance is 0 pawns.<|im_end|>\n<|im_start|>assistant\nMaterial is balanced. Takeaway: use the supplied positional facts to compare your options.<|im_end|>\n<|im_start|>user\nTask: why_mistake. Level: intermediate. \nVerified claims:\nc1: Your move Kd1 is classified as best.\nc2: Kd1 allows Ra8.\nc3: Kd1 is the engine's first choice.\nc4: White king on e1 has 0 shield pawns and 1 enemy attackers in its zone.\nc5: White material balance is -5 pawns.\nc6: Black material balance is 5 pawns.\nSAN lines:\nL1: Kd1 Ra8 Kc1\nL2: Kd2 Ra8 Kc1\nFact sentences:\nWhite king on e1 has 0 shield pawns and 1 enemy attackers in its zone.\nWhite material balance is -5 pawns.\nBlack material balance is 5 pawns.\nLimit: 150 words. Use tactical and positional terms without definitions.<|im_end|>\n<|im_start|>assistant\n"
+    },
+    {
+      "name": "brief-n021",
+      "messages": [
+        {
+          "role": "system",
+          "content": "narrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 220 words. Structure, plans and supplied evaluation numbers are allowed."
+        },
+        {"role":"user","content":"Verified: White has 2 minor pieces on starting squares."},
+        {
+          "role": "assistant",
+          "content": "Two minor pieces remain on their starting squares. Takeaway: weigh development alongside the supplied continuation."
+        },
+        {"role":"user","content":"Verified: White material balance is 0 pawns."},
+        {
+          "role": "assistant",
+          "content": "The material balance is equal. Takeaway: assess the supplied structural facts alongside the engine line."
+        },
+        {
+          "role": "user",
+          "content": "Task: why_best. Level: advanced. \nVerified claims:\nc1: Qxa7 is the engine's first choice.\nc2: White queen on a6 loses 9 pawns by exchange.\nc3: Black rook on a7 is attacked and undefended.\nc6: b5 opens queen on c6 against queen on a6.\nSAN lines:\nL1: Qxa7 Qxc2 Qxb6\nL2: Qxb6 Rxa3 Rxa3\nL3: Qxc8 Rxa3 Rxa3\nFact sentences:\nWhite queen on a6 loses 9 pawns by exchange.\nBlack rook on a7 is attacked and undefended.\nb5 opens queen on c6 against queen on a6.\nLimit: 220 words. Structure, plans and supplied evaluation numbers are allowed."
+        }
+      ],
+      "rendered": "<|startoftext|><|im_start|>system\nnarrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 220 words. Structure, plans and supplied evaluation numbers are allowed.<|im_end|>\n<|im_start|>user\nVerified: White has 2 minor pieces on starting squares.<|im_end|>\n<|im_start|>assistant\nTwo minor pieces remain on their starting squares. Takeaway: weigh development alongside the supplied continuation.<|im_end|>\n<|im_start|>user\nVerified: White material balance is 0 pawns.<|im_end|>\n<|im_start|>assistant\nThe material balance is equal. Takeaway: assess the supplied structural facts alongside the engine line.<|im_end|>\n<|im_start|>user\nTask: why_best. Level: advanced. \nVerified claims:\nc1: Qxa7 is the engine's first choice.\nc2: White queen on a6 loses 9 pawns by exchange.\nc3: Black rook on a7 is attacked and undefended.\nc6: b5 opens queen on c6 against queen on a6.\nSAN lines:\nL1: Qxa7 Qxc2 Qxb6\nL2: Qxb6 Rxa3 Rxa3\nL3: Qxc8 Rxa3 Rxa3\nFact sentences:\nWhite queen on a6 loses 9 pawns by exchange.\nBlack rook on a7 is attacked and undefended.\nb5 opens queen on c6 against queen on a6.\nLimit: 220 words. Structure, plans and supplied evaluation numbers are allowed.<|im_end|>\n<|im_start|>assistant\n"
+    },
+    {
+      "name": "brief-n031",
+      "messages": [
+        {
+          "role": "system",
+          "content": "narrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use."
+        },
+        {"role":"user","content":"Verified: White has 2 minor pieces on starting squares."},
+        {
+          "role": "assistant",
+          "content": "You still have two minor pieces on starting squares. Takeaway: consider bringing your pieces into play."
+        },
+        {"role":"user","content":"Verified: White material balance is 0 pawns."},
+        {
+          "role": "assistant",
+          "content": "The material balance is equal. Takeaway: compare the verified ideas before choosing your move."
+        },
+        {
+          "role": "user",
+          "content": "Task: why_best. Level: beginner. \nVerified claims:\nc1: Rxg6 is the engine's first choice.\nc2: d3 opens bishop on c1 against pawn on h6.\nc3: c5 opens queen on d8 against pawn on a5.\nc4: c6 opens queen on d8 against pawn on a5.\nc5: e4 opens bishop on d6 against pawn on g3.\nc6: d4 opens bishop on c1 against pawn on h6.\nSAN lines:\nL1: Rxg6 fxg6 a6\nFact sentences:\nd3 opens bishop on c1 against pawn on h6.\nc5 opens queen on d8 against pawn on a5.\nc6 opens queen on d8 against pawn on a5.\nLimit: 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use."
+        }
+      ],
+      "rendered": "<|startoftext|><|im_start|>system\nnarrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use.<|im_end|>\n<|im_start|>user\nVerified: White has 2 minor pieces on starting squares.<|im_end|>\n<|im_start|>assistant\nYou still have two minor pieces on starting squares. Takeaway: consider bringing your pieces into play.<|im_end|>\n<|im_start|>user\nVerified: White material balance is 0 pawns.<|im_end|>\n<|im_start|>assistant\nThe material balance is equal. Takeaway: compare the verified ideas before choosing your move.<|im_end|>\n<|im_start|>user\nTask: why_best. Level: beginner. \nVerified claims:\nc1: Rxg6 is the engine's first choice.\nc2: d3 opens bishop on c1 against pawn on h6.\nc3: c5 opens queen on d8 against pawn on a5.\nc4: c6 opens queen on d8 against pawn on a5.\nc5: e4 opens bishop on d6 against pawn on g3.\nc6: d4 opens bishop on c1 against pawn on h6.\nSAN lines:\nL1: Rxg6 fxg6 a6\nFact sentences:\nd3 opens bishop on c1 against pawn on h6.\nc5 opens queen on d8 against pawn on a5.\nc6 opens queen on d8 against pawn on a5.\nLimit: 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use.<|im_end|>\n<|im_start|>assistant\n"
+    },
+    {
+      "name": "brief-n041",
+      "messages": [
+        {
+          "role": "system",
+          "content": "narrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 150 words. Use tactical and positional terms without definitions."
+        },
+        {"role":"user","content":"Verified: White has 2 minor pieces on starting squares."},
+        {
+          "role": "assistant",
+          "content": "You can consider development with two minor pieces still on starting squares. Takeaway: consider improving their activity."
+        },
+        {"role":"user","content":"Verified: White material balance is 0 pawns."},
+        {
+          "role": "assistant",
+          "content": "Material is balanced. Takeaway: use the supplied positional facts to compare your options."
+        },
+        {
+          "role": "user",
+          "content": "Task: why_best. Level: intermediate. \nVerified claims:\nc1: Qxc3 is the engine's first choice.\nc2: White queen on a1 is attacked and undefended.\nc3: Black bishop on f5 loses 3 pawns by exchange.\nc4: White bishop on a3 is attacked and undefended.\nc5: Bb6 opens rook on a8 against pawn on a5.\nc6: Bb8 opens rook on a8 against pawn on a5.\nSAN lines:\nL1: Qxc3 Bxd4 Qxc2\nL2: Nxc3 Bxd4 Nxb5\nFact sentences:\nWhite queen on a1 is attacked and undefended.\nBlack bishop on f5 loses 3 pawns by exchange.\nWhite bishop on a3 is attacked and undefended.\nLimit: 150 words. Use tactical and positional terms without definitions."
+        }
+      ],
+      "rendered": "<|startoftext|><|im_start|>system\nnarrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 150 words. Use tactical and positional terms without definitions.<|im_end|>\n<|im_start|>user\nVerified: White has 2 minor pieces on starting squares.<|im_end|>\n<|im_start|>assistant\nYou can consider development with two minor pieces still on starting squares. Takeaway: consider improving their activity.<|im_end|>\n<|im_start|>user\nVerified: White material balance is 0 pawns.<|im_end|>\n<|im_start|>assistant\nMaterial is balanced. Takeaway: use the supplied positional facts to compare your options.<|im_end|>\n<|im_start|>user\nTask: why_best. Level: intermediate. \nVerified claims:\nc1: Qxc3 is the engine's first choice.\nc2: White queen on a1 is attacked and undefended.\nc3: Black bishop on f5 loses 3 pawns by exchange.\nc4: White bishop on a3 is attacked and undefended.\nc5: Bb6 opens rook on a8 against pawn on a5.\nc6: Bb8 opens rook on a8 against pawn on a5.\nSAN lines:\nL1: Qxc3 Bxd4 Qxc2\nL2: Nxc3 Bxd4 Nxb5\nFact sentences:\nWhite queen on a1 is attacked and undefended.\nBlack bishop on f5 loses 3 pawns by exchange.\nWhite bishop on a3 is attacked and undefended.\nLimit: 150 words. Use tactical and positional terms without definitions.<|im_end|>\n<|im_start|>assistant\n"
+    },
+    {
+      "name": "brief-n051",
+      "messages": [
+        {
+          "role": "system",
+          "content": "narrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 220 words. Structure, plans and supplied evaluation numbers are allowed."
+        },
+        {"role":"user","content":"Verified: White has 2 minor pieces on starting squares."},
+        {
+          "role": "assistant",
+          "content": "Two minor pieces remain on their starting squares. Takeaway: weigh development alongside the supplied continuation."
+        },
+        {"role":"user","content":"Verified: White material balance is 0 pawns."},
+        {
+          "role": "assistant",
+          "content": "The material balance is equal. Takeaway: assess the supplied structural facts alongside the engine line."
+        },
+        {
+          "role": "user",
+          "content": "Task: why_best. Level: advanced. \nVerified claims:\nc1: Rxa6 is the engine's first choice.\nc2: Black queen on b2 is attacked and undefended.\nc3: White rook on a3 is attacked and undefended.\nc4: Black rook on a7 is attacked and undefended.\nc5: Black rook on h8 is attacked and undefended.\nSAN lines:\nL1: Rxa6 Rxa6 Bxb2\nL2: Bxa7 Qxa2 Rxa2\nL3: Bxb2 Bxe6 Rxa6\nFact sentences:\nBlack queen on b2 is attacked and undefended.\nWhite rook on a3 is attacked and undefended.\nBlack rook on a7 is attacked and undefended.\nLimit: 220 words. Structure, plans and supplied evaluation numbers are allowed."
+        }
+      ],
+      "rendered": "<|startoftext|><|im_start|>system\nnarrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 220 words. Structure, plans and supplied evaluation numbers are allowed.<|im_end|>\n<|im_start|>user\nVerified: White has 2 minor pieces on starting squares.<|im_end|>\n<|im_start|>assistant\nTwo minor pieces remain on their starting squares. Takeaway: weigh development alongside the supplied continuation.<|im_end|>\n<|im_start|>user\nVerified: White material balance is 0 pawns.<|im_end|>\n<|im_start|>assistant\nThe material balance is equal. Takeaway: assess the supplied structural facts alongside the engine line.<|im_end|>\n<|im_start|>user\nTask: why_best. Level: advanced. \nVerified claims:\nc1: Rxa6 is the engine's first choice.\nc2: Black queen on b2 is attacked and undefended.\nc3: White rook on a3 is attacked and undefended.\nc4: Black rook on a7 is attacked and undefended.\nc5: Black rook on h8 is attacked and undefended.\nSAN lines:\nL1: Rxa6 Rxa6 Bxb2\nL2: Bxa7 Qxa2 Rxa2\nL3: Bxb2 Bxe6 Rxa6\nFact sentences:\nBlack queen on b2 is attacked and undefended.\nWhite rook on a3 is attacked and undefended.\nBlack rook on a7 is attacked and undefended.\nLimit: 220 words. Structure, plans and supplied evaluation numbers are allowed.<|im_end|>\n<|im_start|>assistant\n"
+    },
+    {
+      "name": "brief-n061",
+      "messages": [
+        {
+          "role": "system",
+          "content": "narrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use."
+        },
+        {"role":"user","content":"Verified: White has 2 minor pieces on starting squares."},
+        {
+          "role": "assistant",
+          "content": "You still have two minor pieces on starting squares. Takeaway: consider bringing your pieces into play."
+        },
+        {"role":"user","content":"Verified: White material balance is 0 pawns."},
+        {
+          "role": "assistant",
+          "content": "The material balance is equal. Takeaway: compare the verified ideas before choosing your move."
+        },
+        {
+          "role": "user",
+          "content": "Task: why_best. Level: beginner. \nVerified claims:\nc1: Nxh3 is the engine's first choice.\nc2: Black queen on h3 loses 9 pawns by exchange.\nc3: Kf2 opens bishop on f1 against queen on h3.\nc4: Kh1 opens bishop on f1 against queen on h3.\nc5: White king on g2 has 1 shield pawns and 4 enemy attackers in its zone.\nc6: Black queen on h3 skewers king on g2 and bishop on f1.\nSAN lines:\nL1: Nxh3 Bxb2 Rxa6\nFact sentences:\nBlack queen on h3 loses 9 pawns by exchange.\nKf2 opens bishop on f1 against queen on h3.\nKh1 opens bishop on f1 against queen on h3.\nLimit: 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use."
+        }
+      ],
+      "rendered": "<|startoftext|><|im_start|>system\nnarrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use.<|im_end|>\n<|im_start|>user\nVerified: White has 2 minor pieces on starting squares.<|im_end|>\n<|im_start|>assistant\nYou still have two minor pieces on starting squares. Takeaway: consider bringing your pieces into play.<|im_end|>\n<|im_start|>user\nVerified: White material balance is 0 pawns.<|im_end|>\n<|im_start|>assistant\nThe material balance is equal. Takeaway: compare the verified ideas before choosing your move.<|im_end|>\n<|im_start|>user\nTask: why_best. Level: beginner. \nVerified claims:\nc1: Nxh3 is the engine's first choice.\nc2: Black queen on h3 loses 9 pawns by exchange.\nc3: Kf2 opens bishop on f1 against queen on h3.\nc4: Kh1 opens bishop on f1 against queen on h3.\nc5: White king on g2 has 1 shield pawns and 4 enemy attackers in its zone.\nc6: Black queen on h3 skewers king on g2 and bishop on f1.\nSAN lines:\nL1: Nxh3 Bxb2 Rxa6\nFact sentences:\nBlack queen on h3 loses 9 pawns by exchange.\nKf2 opens bishop on f1 against queen on h3.\nKh1 opens bishop on f1 against queen on h3.\nLimit: 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use.<|im_end|>\n<|im_start|>assistant\n"
+    },
+    {
+      "name": "brief-n071",
+      "messages": [
+        {
+          "role": "system",
+          "content": "narrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 150 words. Use tactical and positional terms without definitions."
+        },
+        {"role":"user","content":"Verified: White has 2 minor pieces on starting squares."},
+        {
+          "role": "assistant",
+          "content": "You can consider development with two minor pieces still on starting squares. Takeaway: consider improving their activity."
+        },
+        {"role":"user","content":"Verified: White material balance is 0 pawns."},
+        {
+          "role": "assistant",
+          "content": "Material is balanced. Takeaway: use the supplied positional facts to compare your options."
+        },
+        {
+          "role": "user",
+          "content": "Task: why_best. Level: intermediate. \nVerified claims:\nc1: Kxe1 is the engine's first choice.\nc2: White knight on b1 is attacked and undefended.\nc3: Black knight on e1 is attacked and undefended.\nc4: White knight on b1 has no material-safe escape.\nc5: White king on f1 has 0 shield pawns and 3 enemy attackers in its zone.\nc6: White pawn on b3 is attacked and undefended.\nSAN lines:\nL1: Kxe1 Rxb3 Rxa7\nL2: Kf2 Rxb3 Rxa7\nFact sentences:\nWhite knight on b1 is attacked and undefended.\nBlack knight on e1 is attacked and undefended.\nWhite knight on b1 has no material-safe escape.\nLimit: 150 words. Use tactical and positional terms without definitions."
+        }
+      ],
+      "rendered": "<|startoftext|><|im_start|>system\nnarrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 150 words. Use tactical and positional terms without definitions.<|im_end|>\n<|im_start|>user\nVerified: White has 2 minor pieces on starting squares.<|im_end|>\n<|im_start|>assistant\nYou can consider development with two minor pieces still on starting squares. Takeaway: consider improving their activity.<|im_end|>\n<|im_start|>user\nVerified: White material balance is 0 pawns.<|im_end|>\n<|im_start|>assistant\nMaterial is balanced. Takeaway: use the supplied positional facts to compare your options.<|im_end|>\n<|im_start|>user\nTask: why_best. Level: intermediate. \nVerified claims:\nc1: Kxe1 is the engine's first choice.\nc2: White knight on b1 is attacked and undefended.\nc3: Black knight on e1 is attacked and undefended.\nc4: White knight on b1 has no material-safe escape.\nc5: White king on f1 has 0 shield pawns and 3 enemy attackers in its zone.\nc6: White pawn on b3 is attacked and undefended.\nSAN lines:\nL1: Kxe1 Rxb3 Rxa7\nL2: Kf2 Rxb3 Rxa7\nFact sentences:\nWhite knight on b1 is attacked and undefended.\nBlack knight on e1 is attacked and undefended.\nWhite knight on b1 has no material-safe escape.\nLimit: 150 words. Use tactical and positional terms without definitions.<|im_end|>\n<|im_start|>assistant\n"
+    },
+    {
+      "name": "brief-n081",
+      "messages": [
+        {
+          "role": "system",
+          "content": "narrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 220 words. Structure, plans and supplied evaluation numbers are allowed."
+        },
+        {"role":"user","content":"Verified: White has 2 minor pieces on starting squares."},
+        {
+          "role": "assistant",
+          "content": "Two minor pieces remain on their starting squares. Takeaway: weigh development alongside the supplied continuation."
+        },
+        {"role":"user","content":"Verified: White material balance is 0 pawns."},
+        {
+          "role": "assistant",
+          "content": "The material balance is equal. Takeaway: assess the supplied structural facts alongside the engine line."
+        },
+        {
+          "role": "user",
+          "content": "Task: why_best. Level: advanced. \nVerified claims:\nc1: axb4 is the engine's first choice.\nc2: Black queen on b4 loses 9 pawns by exchange.\nc3: Qd5+ forks b7 and f7.\nc4: Qd6 forks d4 and d7.\nc5: Bh6 forks e3 and f8.\nc6: White bishop on g5 is attacked and undefended.\nSAN lines:\nL1: axb4 fxg5 Rxa4\nL2: Qxb5 Qxa3 Rxa3\nL3: Qxc7 Nxc7 axb4\nFact sentences:\nBlack queen on b4 loses 9 pawns by exchange.\nQd5+ forks b7 and f7.\nQd6 forks d4 and d7.\nLimit: 220 words. Structure, plans and supplied evaluation numbers are allowed."
+        }
+      ],
+      "rendered": "<|startoftext|><|im_start|>system\nnarrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 220 words. Structure, plans and supplied evaluation numbers are allowed.<|im_end|>\n<|im_start|>user\nVerified: White has 2 minor pieces on starting squares.<|im_end|>\n<|im_start|>assistant\nTwo minor pieces remain on their starting squares. Takeaway: weigh development alongside the supplied continuation.<|im_end|>\n<|im_start|>user\nVerified: White material balance is 0 pawns.<|im_end|>\n<|im_start|>assistant\nThe material balance is equal. Takeaway: assess the supplied structural facts alongside the engine line.<|im_end|>\n<|im_start|>user\nTask: why_best. Level: advanced. \nVerified claims:\nc1: axb4 is the engine's first choice.\nc2: Black queen on b4 loses 9 pawns by exchange.\nc3: Qd5+ forks b7 and f7.\nc4: Qd6 forks d4 and d7.\nc5: Bh6 forks e3 and f8.\nc6: White bishop on g5 is attacked and undefended.\nSAN lines:\nL1: axb4 fxg5 Rxa4\nL2: Qxb5 Qxa3 Rxa3\nL3: Qxc7 Nxc7 axb4\nFact sentences:\nBlack queen on b4 loses 9 pawns by exchange.\nQd5+ forks b7 and f7.\nQd6 forks d4 and d7.\nLimit: 220 words. Structure, plans and supplied evaluation numbers are allowed.<|im_end|>\n<|im_start|>assistant\n"
+    },
+    {
+      "name": "brief-n091",
+      "messages": [
+        {
+          "role": "system",
+          "content": "narrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use."
+        },
+        {"role":"user","content":"Verified: White has 2 minor pieces on starting squares."},
+        {
+          "role": "assistant",
+          "content": "You still have two minor pieces on starting squares. Takeaway: consider bringing your pieces into play."
+        },
+        {"role":"user","content":"Verified: White material balance is 0 pawns."},
+        {
+          "role": "assistant",
+          "content": "The material balance is equal. Takeaway: compare the verified ideas before choosing your move."
+        },
+        {
+          "role": "user",
+          "content": "Task: why_best. Level: beginner. \nVerified claims:\nc1: Qxb7 is the engine's first choice.\nc2: White queen on b4 loses 6 pawns by exchange.\nc3: Black queen on g3 loses 6 pawns by exchange.\nc4: White rook on h2 is attacked and undefended.\nc6: Nb8 opens rook on a8 against knight on a3.\nSAN lines:\nL1: Qxb7 Bxb7 dxe5\nFact sentences:\nWhite queen on b4 loses 6 pawns by exchange.\nBlack queen on g3 loses 6 pawns by exchange.\nWhite rook on h2 is attacked and undefended.\nLimit: 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use."
+        }
+      ],
+      "rendered": "<|startoftext|><|im_start|>system\nnarrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use.<|im_end|>\n<|im_start|>user\nVerified: White has 2 minor pieces on starting squares.<|im_end|>\n<|im_start|>assistant\nYou still have two minor pieces on starting squares. Takeaway: consider bringing your pieces into play.<|im_end|>\n<|im_start|>user\nVerified: White material balance is 0 pawns.<|im_end|>\n<|im_start|>assistant\nThe material balance is equal. Takeaway: compare the verified ideas before choosing your move.<|im_end|>\n<|im_start|>user\nTask: why_best. Level: beginner. \nVerified claims:\nc1: Qxb7 is the engine's first choice.\nc2: White queen on b4 loses 6 pawns by exchange.\nc3: Black queen on g3 loses 6 pawns by exchange.\nc4: White rook on h2 is attacked and undefended.\nc6: Nb8 opens rook on a8 against knight on a3.\nSAN lines:\nL1: Qxb7 Bxb7 dxe5\nFact sentences:\nWhite queen on b4 loses 6 pawns by exchange.\nBlack queen on g3 loses 6 pawns by exchange.\nWhite rook on h2 is attacked and undefended.\nLimit: 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use.<|im_end|>\n<|im_start|>assistant\n"
+    },
+    {
+      "name": "brief-n101",
+      "messages": [
+        {
+          "role": "system",
+          "content": "narrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 150 words. Use tactical and positional terms without definitions."
+        },
+        {"role":"user","content":"Verified: White has 2 minor pieces on starting squares."},
+        {
+          "role": "assistant",
+          "content": "You can consider development with two minor pieces still on starting squares. Takeaway: consider improving their activity."
+        },
+        {"role":"user","content":"Verified: White material balance is 0 pawns."},
+        {
+          "role": "assistant",
+          "content": "Material is balanced. Takeaway: use the supplied positional facts to compare your options."
+        },
+        {
+          "role": "user",
+          "content": "Task: why_best. Level: intermediate. \nVerified claims:\nc1: Bxh6 is the engine's first choice.\nc2: Ne5+ forks d3 and g4.\nc3: Kc4 opens queen on d1 against pawn on d4.\nc4: Ke4 opens queen on d1 against pawn on d4.\nc5: White king on d3 has 0 shield pawns and 4 enemy attackers in its zone.\nc6: White pawn on g4 is attacked and undefended.\nSAN lines:\nL1: Bxh6 Qxa3 Rxa3\nL2: Ra2 Qxa3 Rxa3\nFact sentences:\nNe5+ forks d3 and g4.\nKc4 opens queen on d1 against pawn on d4.\nKe4 opens queen on d1 against pawn on d4.\nLimit: 150 words. Use tactical and positional terms without definitions."
+        }
+      ],
+      "rendered": "<|startoftext|><|im_start|>system\nnarrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 150 words. Use tactical and positional terms without definitions.<|im_end|>\n<|im_start|>user\nVerified: White has 2 minor pieces on starting squares.<|im_end|>\n<|im_start|>assistant\nYou can consider development with two minor pieces still on starting squares. Takeaway: consider improving their activity.<|im_end|>\n<|im_start|>user\nVerified: White material balance is 0 pawns.<|im_end|>\n<|im_start|>assistant\nMaterial is balanced. Takeaway: use the supplied positional facts to compare your options.<|im_end|>\n<|im_start|>user\nTask: why_best. Level: intermediate. \nVerified claims:\nc1: Bxh6 is the engine's first choice.\nc2: Ne5+ forks d3 and g4.\nc3: Kc4 opens queen on d1 against pawn on d4.\nc4: Ke4 opens queen on d1 against pawn on d4.\nc5: White king on d3 has 0 shield pawns and 4 enemy attackers in its zone.\nc6: White pawn on g4 is attacked and undefended.\nSAN lines:\nL1: Bxh6 Qxa3 Rxa3\nL2: Ra2 Qxa3 Rxa3\nFact sentences:\nNe5+ forks d3 and g4.\nKc4 opens queen on d1 against pawn on d4.\nKe4 opens queen on d1 against pawn on d4.\nLimit: 150 words. Use tactical and positional terms without definitions.<|im_end|>\n<|im_start|>assistant\n"
+    },
+    {
+      "name": "brief-n111",
+      "messages": [
+        {
+          "role": "system",
+          "content": "narrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 220 words. Structure, plans and supplied evaluation numbers are allowed."
+        },
+        {"role":"user","content":"Verified: White has 2 minor pieces on starting squares."},
+        {
+          "role": "assistant",
+          "content": "Two minor pieces remain on their starting squares. Takeaway: weigh development alongside the supplied continuation."
+        },
+        {"role":"user","content":"Verified: White material balance is 0 pawns."},
+        {
+          "role": "assistant",
+          "content": "The material balance is equal. Takeaway: assess the supplied structural facts alongside the engine line."
+        },
+        {
+          "role": "user",
+          "content": "Task: why_best. Level: advanced. \nVerified claims:\nc1: Qxb4 is the engine's first choice.\nc2: White queen on c5 loses 7 pawns by exchange.\nc3: White rook on h3 loses 2 pawns by exchange.\nc4: Nd3+ forks f2 and c5.\nc5: Black bishop on b4 is attacked and undefended.\nc6: Black bishop on c6 is attacked and undefended.\nSAN lines:\nL1: Qxb4 Rxb3 Qxb3\nL2: Qxc3 Bxa3 Qxc6\nL3: Qxc6 Bxa3 Qxc3\nFact sentences:\nWhite queen on c5 loses 7 pawns by exchange.\nWhite rook on h3 loses 2 pawns by exchange.\nNd3+ forks f2 and c5.\nLimit: 220 words. Structure, plans and supplied evaluation numbers are allowed."
+        }
+      ],
+      "rendered": "<|startoftext|><|im_start|>system\nnarrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 220 words. Structure, plans and supplied evaluation numbers are allowed.<|im_end|>\n<|im_start|>user\nVerified: White has 2 minor pieces on starting squares.<|im_end|>\n<|im_start|>assistant\nTwo minor pieces remain on their starting squares. Takeaway: weigh development alongside the supplied continuation.<|im_end|>\n<|im_start|>user\nVerified: White material balance is 0 pawns.<|im_end|>\n<|im_start|>assistant\nThe material balance is equal. Takeaway: assess the supplied structural facts alongside the engine line.<|im_end|>\n<|im_start|>user\nTask: why_best. Level: advanced. \nVerified claims:\nc1: Qxb4 is the engine's first choice.\nc2: White queen on c5 loses 7 pawns by exchange.\nc3: White rook on h3 loses 2 pawns by exchange.\nc4: Nd3+ forks f2 and c5.\nc5: Black bishop on b4 is attacked and undefended.\nc6: Black bishop on c6 is attacked and undefended.\nSAN lines:\nL1: Qxb4 Rxb3 Qxb3\nL2: Qxc3 Bxa3 Qxc6\nL3: Qxc6 Bxa3 Qxc3\nFact sentences:\nWhite queen on c5 loses 7 pawns by exchange.\nWhite rook on h3 loses 2 pawns by exchange.\nNd3+ forks f2 and c5.\nLimit: 220 words. Structure, plans and supplied evaluation numbers are allowed.<|im_end|>\n<|im_start|>assistant\n"
+    },
+    {
+      "name": "brief-n121",
+      "messages": [
+        {
+          "role": "system",
+          "content": "narrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use."
+        },
+        {"role":"user","content":"Verified: White has 2 minor pieces on starting squares."},
+        {
+          "role": "assistant",
+          "content": "You still have two minor pieces on starting squares. Takeaway: consider bringing your pieces into play."
+        },
+        {"role":"user","content":"Verified: White material balance is 0 pawns."},
+        {
+          "role": "assistant",
+          "content": "The material balance is equal. Takeaway: compare the verified ideas before choosing your move."
+        },
+        {
+          "role": "user",
+          "content": "Task: why_best. Level: beginner. \nVerified claims:\nc1: bxc5 is the engine's first choice.\nc2: Nxg6+ forks h4 and h8.\nc3: Qxg5 forks h4 and g6.\nc4: Qxh4+ forks g5 and h8.\nc5: Black knight on g5 is attacked and undefended.\nSAN lines:\nL1: bxc5 bxc5 cxd5\nFact sentences:\nNxg6+ forks h4 and h8.\nQxg5 forks h4 and g6.\nQxh4+ forks g5 and h8.\nLimit: 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use."
+        }
+      ],
+      "rendered": "<|startoftext|><|im_start|>system\nnarrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use.<|im_end|>\n<|im_start|>user\nVerified: White has 2 minor pieces on starting squares.<|im_end|>\n<|im_start|>assistant\nYou still have two minor pieces on starting squares. Takeaway: consider bringing your pieces into play.<|im_end|>\n<|im_start|>user\nVerified: White material balance is 0 pawns.<|im_end|>\n<|im_start|>assistant\nThe material balance is equal. Takeaway: compare the verified ideas before choosing your move.<|im_end|>\n<|im_start|>user\nTask: why_best. Level: beginner. \nVerified claims:\nc1: bxc5 is the engine's first choice.\nc2: Nxg6+ forks h4 and h8.\nc3: Qxg5 forks h4 and g6.\nc4: Qxh4+ forks g5 and h8.\nc5: Black knight on g5 is attacked and undefended.\nSAN lines:\nL1: bxc5 bxc5 cxd5\nFact sentences:\nNxg6+ forks h4 and h8.\nQxg5 forks h4 and g6.\nQxh4+ forks g5 and h8.\nLimit: 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use.<|im_end|>\n<|im_start|>assistant\n"
+    },
+    {
+      "name": "brief-n131",
+      "messages": [
+        {
+          "role": "system",
+          "content": "narrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 150 words. Use tactical and positional terms without definitions."
+        },
+        {"role":"user","content":"Verified: White has 2 minor pieces on starting squares."},
+        {
+          "role": "assistant",
+          "content": "You can consider development with two minor pieces still on starting squares. Takeaway: consider improving their activity."
+        },
+        {"role":"user","content":"Verified: White material balance is 0 pawns."},
+        {
+          "role": "assistant",
+          "content": "Material is balanced. Takeaway: use the supplied positional facts to compare your options."
+        },
+        {
+          "role": "user",
+          "content": "Task: why_best. Level: intermediate. \nVerified claims:\nc1: gxh5 is the engine's first choice.\nc3: White pawn on g4 loses 1 pawns by exchange.\nc4: White king on d2 has 1 shield pawns and 2 enemy attackers in its zone.\nc5: White material balance is 0 pawns.\nc6: Black material balance is 0 pawns.\nSAN lines:\nL1: gxh5 Bxh3 Bxh3\nL2: a3 Bxg4 hxg4\nFact sentences:\nWhite pawn on g4 loses 1 pawns by exchange.\nWhite king on d2 has 1 shield pawns and 2 enemy attackers in its zone.\nWhite material balance is 0 pawns.\nLimit: 150 words. Use tactical and positional terms without definitions."
+        }
+      ],
+      "rendered": "<|startoftext|><|im_start|>system\nnarrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 150 words. Use tactical and positional terms without definitions.<|im_end|>\n<|im_start|>user\nVerified: White has 2 minor pieces on starting squares.<|im_end|>\n<|im_start|>assistant\nYou can consider development with two minor pieces still on starting squares. Takeaway: consider improving their activity.<|im_end|>\n<|im_start|>user\nVerified: White material balance is 0 pawns.<|im_end|>\n<|im_start|>assistant\nMaterial is balanced. Takeaway: use the supplied positional facts to compare your options.<|im_end|>\n<|im_start|>user\nTask: why_best. Level: intermediate. \nVerified claims:\nc1: gxh5 is the engine's first choice.\nc3: White pawn on g4 loses 1 pawns by exchange.\nc4: White king on d2 has 1 shield pawns and 2 enemy attackers in its zone.\nc5: White material balance is 0 pawns.\nc6: Black material balance is 0 pawns.\nSAN lines:\nL1: gxh5 Bxh3 Bxh3\nL2: a3 Bxg4 hxg4\nFact sentences:\nWhite pawn on g4 loses 1 pawns by exchange.\nWhite king on d2 has 1 shield pawns and 2 enemy attackers in its zone.\nWhite material balance is 0 pawns.\nLimit: 150 words. Use tactical and positional terms without definitions.<|im_end|>\n<|im_start|>assistant\n"
+    },
+    {
+      "name": "brief-n141",
+      "messages": [
+        {
+          "role": "system",
+          "content": "narrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 220 words. Structure, plans and supplied evaluation numbers are allowed."
+        },
+        {"role":"user","content":"Verified: White has 2 minor pieces on starting squares."},
+        {
+          "role": "assistant",
+          "content": "Two minor pieces remain on their starting squares. Takeaway: weigh development alongside the supplied continuation."
+        },
+        {"role":"user","content":"Verified: White material balance is 0 pawns."},
+        {
+          "role": "assistant",
+          "content": "The material balance is equal. Takeaway: assess the supplied structural facts alongside the engine line."
+        },
+        {
+          "role": "user",
+          "content": "Task: why_best. Level: advanced. \nVerified claims:\nc1: Nxa4 is the engine's first choice.\nc2: Black queen on a4 loses 6 pawns by exchange.\nc3: Qb3 opens rook on a8 against pawn on a2.\nc4: Qb4 opens rook on a8 against pawn on a2.\nc5: Qb5 opens rook on a8 against pawn on a2.\nc6: Qc2+ opens rook on a8 against pawn on a2.\nSAN lines:\nL1: Nxa4 Rxa4 Nxf4\nL2: Nxf4 Qxa2 Rxa2\nL3: a3 Qxa3 Nxf4\nFact sentences:\nBlack queen on a4 loses 6 pawns by exchange.\nQb3 opens rook on a8 against pawn on a2.\nQb4 opens rook on a8 against pawn on a2.\nLimit: 220 words. Structure, plans and supplied evaluation numbers are allowed."
+        }
+      ],
+      "rendered": "<|startoftext|><|im_start|>system\nnarrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 220 words. Structure, plans and supplied evaluation numbers are allowed.<|im_end|>\n<|im_start|>user\nVerified: White has 2 minor pieces on starting squares.<|im_end|>\n<|im_start|>assistant\nTwo minor pieces remain on their starting squares. Takeaway: weigh development alongside the supplied continuation.<|im_end|>\n<|im_start|>user\nVerified: White material balance is 0 pawns.<|im_end|>\n<|im_start|>assistant\nThe material balance is equal. Takeaway: assess the supplied structural facts alongside the engine line.<|im_end|>\n<|im_start|>user\nTask: why_best. Level: advanced. \nVerified claims:\nc1: Nxa4 is the engine's first choice.\nc2: Black queen on a4 loses 6 pawns by exchange.\nc3: Qb3 opens rook on a8 against pawn on a2.\nc4: Qb4 opens rook on a8 against pawn on a2.\nc5: Qb5 opens rook on a8 against pawn on a2.\nc6: Qc2+ opens rook on a8 against pawn on a2.\nSAN lines:\nL1: Nxa4 Rxa4 Nxf4\nL2: Nxf4 Qxa2 Rxa2\nL3: a3 Qxa3 Nxf4\nFact sentences:\nBlack queen on a4 loses 6 pawns by exchange.\nQb3 opens rook on a8 against pawn on a2.\nQb4 opens rook on a8 against pawn on a2.\nLimit: 220 words. Structure, plans and supplied evaluation numbers are allowed.<|im_end|>\n<|im_start|>assistant\n"
+    },
+    {
+      "name": "brief-n151",
+      "messages": [
+        {
+          "role": "system",
+          "content": "narrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use."
+        },
+        {"role":"user","content":"Verified: White has 2 minor pieces on starting squares."},
+        {
+          "role": "assistant",
+          "content": "You still have two minor pieces on starting squares. Takeaway: consider bringing your pieces into play."
+        },
+        {"role":"user","content":"Verified: White material balance is 0 pawns."},
+        {
+          "role": "assistant",
+          "content": "The material balance is equal. Takeaway: compare the verified ideas before choosing your move."
+        },
+        {
+          "role": "user",
+          "content": "Task: why_best. Level: beginner. \nVerified claims:\nc1: Rxd4 is the engine's first choice.\nc2: Black rook on g4 loses 4 pawns by exchange.\nc3: Bxf5+ forks g4 and c8.\nc4: Nf2 forks h1 and d3.\nc5: Qe6 forks c4 and g6.\nc6: Black knight on e4 loses 2 pawns by exchange.\nSAN lines:\nL1: Rxd4 Nxc4 Rxc4+\nFact sentences:\nBlack rook on g4 loses 4 pawns by exchange.\nBxf5+ forks g4 and c8.\nNf2 forks h1 and d3.\nLimit: 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use."
+        }
+      ],
+      "rendered": "<|startoftext|><|im_start|>system\nnarrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use.<|im_end|>\n<|im_start|>user\nVerified: White has 2 minor pieces on starting squares.<|im_end|>\n<|im_start|>assistant\nYou still have two minor pieces on starting squares. Takeaway: consider bringing your pieces into play.<|im_end|>\n<|im_start|>user\nVerified: White material balance is 0 pawns.<|im_end|>\n<|im_start|>assistant\nThe material balance is equal. Takeaway: compare the verified ideas before choosing your move.<|im_end|>\n<|im_start|>user\nTask: why_best. Level: beginner. \nVerified claims:\nc1: Rxd4 is the engine's first choice.\nc2: Black rook on g4 loses 4 pawns by exchange.\nc3: Bxf5+ forks g4 and c8.\nc4: Nf2 forks h1 and d3.\nc5: Qe6 forks c4 and g6.\nc6: Black knight on e4 loses 2 pawns by exchange.\nSAN lines:\nL1: Rxd4 Nxc4 Rxc4+\nFact sentences:\nBlack rook on g4 loses 4 pawns by exchange.\nBxf5+ forks g4 and c8.\nNf2 forks h1 and d3.\nLimit: 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use.<|im_end|>\n<|im_start|>assistant\n"
+    },
+    {
+      "name": "brief-n161",
+      "messages": [
+        {
+          "role": "system",
+          "content": "narrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 150 words. Use tactical and positional terms without definitions."
+        },
+        {"role":"user","content":"Verified: White has 2 minor pieces on starting squares."},
+        {
+          "role": "assistant",
+          "content": "You can consider development with two minor pieces still on starting squares. Takeaway: consider improving their activity."
+        },
+        {"role":"user","content":"Verified: White material balance is 0 pawns."},
+        {
+          "role": "assistant",
+          "content": "Material is balanced. Takeaway: use the supplied positional facts to compare your options."
+        },
+        {
+          "role": "user",
+          "content": "Task: why_best. Level: intermediate. \nVerified claims:\nc1: Qxd5 is the engine's first choice.\nc2: Nf5 forks d4 and e7.\nc3: Qe4 opens bishop on f8 against pawn on b4.\nc4: Qe5 opens bishop on f8 against pawn on b4.\nc5: Qe6 opens bishop on f8 against pawn on b4.\nc6: Qf7 opens bishop on f8 against pawn on b4.\nSAN lines:\nL1: Qxd5 Bxg4 Qxb5+\nL2: Qa1 Bxg4 Qxd4\nFact sentences:\nNf5 forks d4 and e7.\nQe4 opens bishop on f8 against pawn on b4.\nQe5 opens bishop on f8 against pawn on b4.\nLimit: 150 words. Use tactical and positional terms without definitions."
+        }
+      ],
+      "rendered": "<|startoftext|><|im_start|>system\nnarrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 150 words. Use tactical and positional terms without definitions.<|im_end|>\n<|im_start|>user\nVerified: White has 2 minor pieces on starting squares.<|im_end|>\n<|im_start|>assistant\nYou can consider development with two minor pieces still on starting squares. Takeaway: consider improving their activity.<|im_end|>\n<|im_start|>user\nVerified: White material balance is 0 pawns.<|im_end|>\n<|im_start|>assistant\nMaterial is balanced. Takeaway: use the supplied positional facts to compare your options.<|im_end|>\n<|im_start|>user\nTask: why_best. Level: intermediate. \nVerified claims:\nc1: Qxd5 is the engine's first choice.\nc2: Nf5 forks d4 and e7.\nc3: Qe4 opens bishop on f8 against pawn on b4.\nc4: Qe5 opens bishop on f8 against pawn on b4.\nc5: Qe6 opens bishop on f8 against pawn on b4.\nc6: Qf7 opens bishop on f8 against pawn on b4.\nSAN lines:\nL1: Qxd5 Bxg4 Qxb5+\nL2: Qa1 Bxg4 Qxd4\nFact sentences:\nNf5 forks d4 and e7.\nQe4 opens bishop on f8 against pawn on b4.\nQe5 opens bishop on f8 against pawn on b4.\nLimit: 150 words. Use tactical and positional terms without definitions.<|im_end|>\n<|im_start|>assistant\n"
+    },
+    {
+      "name": "brief-n171",
+      "messages": [
+        {
+          "role": "system",
+          "content": "narrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 220 words. Structure, plans and supplied evaluation numbers are allowed."
+        },
+        {"role":"user","content":"Verified: White has 2 minor pieces on starting squares."},
+        {
+          "role": "assistant",
+          "content": "Two minor pieces remain on their starting squares. Takeaway: weigh development alongside the supplied continuation."
+        },
+        {"role":"user","content":"Verified: White material balance is 0 pawns."},
+        {
+          "role": "assistant",
+          "content": "The material balance is equal. Takeaway: assess the supplied structural facts alongside the engine line."
+        },
+        {
+          "role": "user",
+          "content": "Task: why_best. Level: advanced. \nVerified claims:\nc1: Bxg5 is the engine's first choice.\nc2: White knight on c3 loses 2 pawns by exchange.\nc3: d5 opens bishop on e3 against pawn on a7.\nc4: White material balance is 0 pawns.\nc5: Black material balance is 0 pawns.\nc6: White has 2 minor pieces on starting squares.\nSAN lines:\nL1: Bxg5 bxc3 bxc3\nL2: Rb1 bxc3 bxc3\nL3: Rc1 bxc3 bxc3\nFact sentences:\nWhite knight on c3 loses 2 pawns by exchange.\nd5 opens bishop on e3 against pawn on a7.\nWhite material balance is 0 pawns.\nLimit: 220 words. Structure, plans and supplied evaluation numbers are allowed."
+        }
+      ],
+      "rendered": "<|startoftext|><|im_start|>system\nnarrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 220 words. Structure, plans and supplied evaluation numbers are allowed.<|im_end|>\n<|im_start|>user\nVerified: White has 2 minor pieces on starting squares.<|im_end|>\n<|im_start|>assistant\nTwo minor pieces remain on their starting squares. Takeaway: weigh development alongside the supplied continuation.<|im_end|>\n<|im_start|>user\nVerified: White material balance is 0 pawns.<|im_end|>\n<|im_start|>assistant\nThe material balance is equal. Takeaway: assess the supplied structural facts alongside the engine line.<|im_end|>\n<|im_start|>user\nTask: why_best. Level: advanced. \nVerified claims:\nc1: Bxg5 is the engine's first choice.\nc2: White knight on c3 loses 2 pawns by exchange.\nc3: d5 opens bishop on e3 against pawn on a7.\nc4: White material balance is 0 pawns.\nc5: Black material balance is 0 pawns.\nc6: White has 2 minor pieces on starting squares.\nSAN lines:\nL1: Bxg5 bxc3 bxc3\nL2: Rb1 bxc3 bxc3\nL3: Rc1 bxc3 bxc3\nFact sentences:\nWhite knight on c3 loses 2 pawns by exchange.\nd5 opens bishop on e3 against pawn on a7.\nWhite material balance is 0 pawns.\nLimit: 220 words. Structure, plans and supplied evaluation numbers are allowed.<|im_end|>\n<|im_start|>assistant\n"
+    },
+    {
+      "name": "brief-n181",
+      "messages": [
+        {
+          "role": "system",
+          "content": "narrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use."
+        },
+        {"role":"user","content":"Verified: White has 2 minor pieces on starting squares."},
+        {
+          "role": "assistant",
+          "content": "You still have two minor pieces on starting squares. Takeaway: consider bringing your pieces into play."
+        },
+        {"role":"user","content":"Verified: White material balance is 0 pawns."},
+        {
+          "role": "assistant",
+          "content": "The material balance is equal. Takeaway: compare the verified ideas before choosing your move."
+        },
+        {
+          "role": "user",
+          "content": "Task: why_best. Level: beginner. \nVerified claims:\nc1: Bxe3 is the engine's first choice.\nc2: White rook on f1 loses 5 pawns by exchange.\nc3: Black rook on e3 loses 2 pawns by exchange.\nc4: White rook on f1 has no material-safe escape.\nc5: Black king on f6 has 1 shield pawns and 3 enemy attackers in its zone.\nc6: Black rook on e3 skewers king on c3 and pawn on a3.\nSAN lines:\nL1: Bxe3 Bxb4+ axb4\nFact sentences:\nWhite rook on f1 loses 5 pawns by exchange.\nBlack rook on e3 loses 2 pawns by exchange.\nWhite rook on f1 has no material-safe escape.\nLimit: 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use."
+        }
+      ],
+      "rendered": "<|startoftext|><|im_start|>system\nnarrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use.<|im_end|>\n<|im_start|>user\nVerified: White has 2 minor pieces on starting squares.<|im_end|>\n<|im_start|>assistant\nYou still have two minor pieces on starting squares. Takeaway: consider bringing your pieces into play.<|im_end|>\n<|im_start|>user\nVerified: White material balance is 0 pawns.<|im_end|>\n<|im_start|>assistant\nThe material balance is equal. Takeaway: compare the verified ideas before choosing your move.<|im_end|>\n<|im_start|>user\nTask: why_best. Level: beginner. \nVerified claims:\nc1: Bxe3 is the engine's first choice.\nc2: White rook on f1 loses 5 pawns by exchange.\nc3: Black rook on e3 loses 2 pawns by exchange.\nc4: White rook on f1 has no material-safe escape.\nc5: Black king on f6 has 1 shield pawns and 3 enemy attackers in its zone.\nc6: Black rook on e3 skewers king on c3 and pawn on a3.\nSAN lines:\nL1: Bxe3 Bxb4+ axb4\nFact sentences:\nWhite rook on f1 loses 5 pawns by exchange.\nBlack rook on e3 loses 2 pawns by exchange.\nWhite rook on f1 has no material-safe escape.\nLimit: 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use.<|im_end|>\n<|im_start|>assistant\n"
+    },
+    {
+      "name": "brief-n191",
+      "messages": [
+        {
+          "role": "system",
+          "content": "narrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 150 words. Use tactical and positional terms without definitions."
+        },
+        {"role":"user","content":"Verified: White has 2 minor pieces on starting squares."},
+        {
+          "role": "assistant",
+          "content": "You can consider development with two minor pieces still on starting squares. Takeaway: consider improving their activity."
+        },
+        {"role":"user","content":"Verified: White material balance is 0 pawns."},
+        {
+          "role": "assistant",
+          "content": "Material is balanced. Takeaway: use the supplied positional facts to compare your options."
+        },
+        {
+          "role": "user",
+          "content": "Task: why_best. Level: intermediate. \nVerified claims:\nc1: gxh5 is the engine's first choice.\nc2: Nc5+ forks e6 and d7.\nc3: Ke7 opens queen on d7 against pawn on g4.\nc4: Kf7 opens queen on d7 against pawn on g4.\nc5: Black king on e6 has 1 shield pawns and 5 enemy attackers in its zone.\nc6: Nb2 opens queen on d2 against pawn on d5.\nSAN lines:\nL1: gxh5 Rxh5 Rxg7\nL2: Ra2 hxg4 Rxg4\nFact sentences:\nNc5+ forks e6 and d7.\nKe7 opens queen on d7 against pawn on g4.\nKf7 opens queen on d7 against pawn on g4.\nLimit: 150 words. Use tactical and positional terms without definitions."
+        }
+      ],
+      "rendered": "<|startoftext|><|im_start|>system\nnarrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 150 words. Use tactical and positional terms without definitions.<|im_end|>\n<|im_start|>user\nVerified: White has 2 minor pieces on starting squares.<|im_end|>\n<|im_start|>assistant\nYou can consider development with two minor pieces still on starting squares. Takeaway: consider improving their activity.<|im_end|>\n<|im_start|>user\nVerified: White material balance is 0 pawns.<|im_end|>\n<|im_start|>assistant\nMaterial is balanced. Takeaway: use the supplied positional facts to compare your options.<|im_end|>\n<|im_start|>user\nTask: why_best. Level: intermediate. \nVerified claims:\nc1: gxh5 is the engine's first choice.\nc2: Nc5+ forks e6 and d7.\nc3: Ke7 opens queen on d7 against pawn on g4.\nc4: Kf7 opens queen on d7 against pawn on g4.\nc5: Black king on e6 has 1 shield pawns and 5 enemy attackers in its zone.\nc6: Nb2 opens queen on d2 against pawn on d5.\nSAN lines:\nL1: gxh5 Rxh5 Rxg7\nL2: Ra2 hxg4 Rxg4\nFact sentences:\nNc5+ forks e6 and d7.\nKe7 opens queen on d7 against pawn on g4.\nKf7 opens queen on d7 against pawn on g4.\nLimit: 150 words. Use tactical and positional terms without definitions.<|im_end|>\n<|im_start|>assistant\n"
+    },
+    {
+      "name": "hybrid-beginner",
+      "messages": [
+        {
+          "role": "system",
+          "content": "narrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use."
+        },
+        {"role":"user","content":"Verified: White has 2 minor pieces on starting squares."},
+        {
+          "role": "assistant",
+          "content": "You still have two minor pieces on starting squares. Takeaway: consider bringing your pieces into play."
+        },
+        {"role":"user","content":"Verified: White material balance is 0 pawns."},
+        {
+          "role": "assistant",
+          "content": "The material balance is equal. Takeaway: compare the verified ideas before choosing your move."
+        },
+        {
+          "role": "user",
+          "content": "Write only a general lead-in and one takeaway, 40 words total. No chess facts, evaluations, moves, squares, tactics or outcomes. Suggest comparing the verified ideas before choosing a move."
+        }
+      ],
+      "rendered": "<|startoftext|><|im_start|>system\nnarrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use.<|im_end|>\n<|im_start|>user\nVerified: White has 2 minor pieces on starting squares.<|im_end|>\n<|im_start|>assistant\nYou still have two minor pieces on starting squares. Takeaway: consider bringing your pieces into play.<|im_end|>\n<|im_start|>user\nVerified: White material balance is 0 pawns.<|im_end|>\n<|im_start|>assistant\nThe material balance is equal. Takeaway: compare the verified ideas before choosing your move.<|im_end|>\n<|im_start|>user\nWrite only a general lead-in and one takeaway, 40 words total. No chess facts, evaluations, moves, squares, tactics or outcomes. Suggest comparing the verified ideas before choosing a move.<|im_end|>\n<|im_start|>assistant\n"
+    },
+    {
+      "name": "hybrid-intermediate",
+      "messages": [
+        {
+          "role": "system",
+          "content": "narrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 150 words. Use tactical and positional terms without definitions."
+        },
+        {"role":"user","content":"Verified: White has 2 minor pieces on starting squares."},
+        {
+          "role": "assistant",
+          "content": "You can consider development with two minor pieces still on starting squares. Takeaway: consider improving their activity."
+        },
+        {"role":"user","content":"Verified: White material balance is 0 pawns."},
+        {
+          "role": "assistant",
+          "content": "Material is balanced. Takeaway: use the supplied positional facts to compare your options."
+        },
+        {
+          "role": "user",
+          "content": "Write only a general lead-in and one takeaway, 40 words total. No chess facts, evaluations, moves, squares, tactics or outcomes. Suggest comparing the verified ideas before choosing a move."
+        }
+      ],
+      "rendered": "<|startoftext|><|im_start|>system\nnarrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 150 words. Use tactical and positional terms without definitions.<|im_end|>\n<|im_start|>user\nVerified: White has 2 minor pieces on starting squares.<|im_end|>\n<|im_start|>assistant\nYou can consider development with two minor pieces still on starting squares. Takeaway: consider improving their activity.<|im_end|>\n<|im_start|>user\nVerified: White material balance is 0 pawns.<|im_end|>\n<|im_start|>assistant\nMaterial is balanced. Takeaway: use the supplied positional facts to compare your options.<|im_end|>\n<|im_start|>user\nWrite only a general lead-in and one takeaway, 40 words total. No chess facts, evaluations, moves, squares, tactics or outcomes. Suggest comparing the verified ideas before choosing a move.<|im_end|>\n<|im_start|>assistant\n"
+    },
+    {
+      "name": "hybrid-advanced",
+      "messages": [
+        {
+          "role": "system",
+          "content": "narrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 220 words. Structure, plans and supplied evaluation numbers are allowed."
+        },
+        {"role":"user","content":"Verified: White has 2 minor pieces on starting squares."},
+        {
+          "role": "assistant",
+          "content": "Two minor pieces remain on their starting squares. Takeaway: weigh development alongside the supplied continuation."
+        },
+        {"role":"user","content":"Verified: White material balance is 0 pawns."},
+        {
+          "role": "assistant",
+          "content": "The material balance is equal. Takeaway: assess the supplied structural facts alongside the engine line."
+        },
+        {
+          "role": "user",
+          "content": "Write only a general lead-in and one takeaway, 40 words total. No chess facts, evaluations, moves, squares, tactics or outcomes. Suggest comparing the verified ideas before choosing a move."
+        }
+      ],
+      "rendered": "<|startoftext|><|im_start|>system\nnarrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 220 words. Structure, plans and supplied evaluation numbers are allowed.<|im_end|>\n<|im_start|>user\nVerified: White has 2 minor pieces on starting squares.<|im_end|>\n<|im_start|>assistant\nTwo minor pieces remain on their starting squares. Takeaway: weigh development alongside the supplied continuation.<|im_end|>\n<|im_start|>user\nVerified: White material balance is 0 pawns.<|im_end|>\n<|im_start|>assistant\nThe material balance is equal. Takeaway: assess the supplied structural facts alongside the engine line.<|im_end|>\n<|im_start|>user\nWrite only a general lead-in and one takeaway, 40 words total. No chess facts, evaluations, moves, squares, tactics or outcomes. Suggest comparing the verified ideas before choosing a move.<|im_end|>\n<|im_start|>assistant\n"
+    },
+    {
+      "name": "retry-with-flagged",
+      "messages": [
+        {
+          "role": "system",
+          "content": "narrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use."
+        },
+        {"role":"user","content":"Verified: White has 2 minor pieces on starting squares."},
+        {
+          "role": "assistant",
+          "content": "You still have two minor pieces on starting squares. Takeaway: consider bringing your pieces into play."
+        },
+        {"role":"user","content":"Verified: White material balance is 0 pawns."},
+        {
+          "role": "assistant",
+          "content": "The material balance is equal. Takeaway: compare the verified ideas before choosing your move."
+        },
+        {
+          "role": "user",
+          "content": "Task: why_mistake. Level: beginner. \nVerified claims:\nc1: Your move e4 is classified as blunder.\nc2: e4 allows a5.\nc3: a3 is the engine's first choice.\nc4: White material balance is 0 pawns.\nc5: Black material balance is 0 pawns.\nc6: White has 4 minor pieces on starting squares.\nSAN lines:\nL1: a3 a5 Ra2\nFact sentences:\nWhite material balance is 0 pawns.\nBlack material balance is 0 pawns.\nWhite has 4 minor pieces on starting squares.\nLimit: 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use.\nRemove these unsupported phrases and shorten if required:\nYour knight on h6 wins with Qh5#.\nWord limit exceeded"
+        }
+      ],
+      "rendered": "<|startoftext|><|im_start|>system\nnarrator.v1\nYou are the mouth of a local chess coach. Code supplies all chess judgement. Write only the verified claims in the brief; never add an evaluation, tactic, move, square, piece location or outcome. Use SAN exactly as supplied. Address the learner as you. Lead with the answer, explain one idea, then give one takeaway sentence. No emoji, scolding, filler praise or new claims. If no concrete tactic is verified, describe only the positional facts supplied. When the played move differs from the best, explain what it missed first.\nAt most 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use.<|im_end|>\n<|im_start|>user\nVerified: White has 2 minor pieces on starting squares.<|im_end|>\n<|im_start|>assistant\nYou still have two minor pieces on starting squares. Takeaway: consider bringing your pieces into play.<|im_end|>\n<|im_start|>user\nVerified: White material balance is 0 pawns.<|im_end|>\n<|im_start|>assistant\nThe material balance is equal. Takeaway: compare the verified ideas before choosing your move.<|im_end|>\n<|im_start|>user\nTask: why_mistake. Level: beginner. \nVerified claims:\nc1: Your move e4 is classified as blunder.\nc2: e4 allows a5.\nc3: a3 is the engine's first choice.\nc4: White material balance is 0 pawns.\nc5: Black material balance is 0 pawns.\nc6: White has 4 minor pieces on starting squares.\nSAN lines:\nL1: a3 a5 Ra2\nFact sentences:\nWhite material balance is 0 pawns.\nBlack material balance is 0 pawns.\nWhite has 4 minor pieces on starting squares.\nLimit: 90 words. Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use.\nRemove these unsupported phrases and shorten if required:\nYour knight on h6 wins with Qh5#.\nWord limit exceeded<|im_end|>\n<|im_start|>assistant\n"
+    },
+    {
+      "name": "no-system",
+      "messages": [{"role":"user","content":"Hello"}],
+      "rendered": "<|startoftext|><|im_start|>user\nHello<|im_end|>\n<|im_start|>assistant\n"
+    },
+    {
+      "name": "past-assistant-think",
+      "messages": [
+        {"role":"system","content":"S"},
+        {"role":"user","content":"Q1"},
+        {"role":"assistant","content":"<think>plan</think> A1"},
+        {"role":"user","content":"Q2"},
+        {"role":"assistant","content":"<think>keep</think> A2"}
+      ],
+      "rendered": "<|startoftext|><|im_start|>system\nS<|im_end|>\n<|im_start|>user\nQ1<|im_end|>\n<|im_start|>assistant\nA1<|im_end|>\n<|im_start|>user\nQ2<|im_end|>\n<|im_start|>assistant\n<think>keep</think> A2<|im_end|>\n<|im_start|>assistant\n"
+    }
+  ]
+}

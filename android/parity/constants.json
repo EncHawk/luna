@@ -1,0 +1,33 @@
+{
+  "START_FEN": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+  "PIECE_VALUES": {"p":1,"n":3,"b":3,"r":5,"q":9,"k":0},
+  "CLASSIFICATION_THRESHOLDS": {"best":0.5,"inaccuracy":5,"mistake":10,"blunder":15},
+  "SOCRATIC_SCORE_CAPS": [100,90,70,50],
+  "PROMPT_VERSION": "narrator.v1",
+  "levels": {
+    "beginner": {
+      "words": 90,
+      "lines": 1,
+      "plies": 4,
+      "style": "Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use."
+    },
+    "intermediate": {"words":150,"lines":2,"plies":8,"style":"Use tactical and positional terms without definitions."},
+    "advanced": {
+      "words": 220,
+      "lines": 3,
+      "plies": 8,
+      "style": "Structure, plans and supplied evaluation numbers are allowed."
+    }
+  },
+  "PGN_TREE_LIMITS": {"bytes":1048576,"nodes":5000,"depth":600},
+  "MOVE_NAGS": [1,2,3,4,5,6],
+  "NAG_NAMES": {
+    "1": "Good move",
+    "2": "Mistake",
+    "3": "Brilliant move",
+    "4": "Blunder",
+    "5": "Interesting move",
+    "6": "Dubious move"
+  },
+  "nagGlyphs": {"1":"!","2":"?","3":"!!","4":"??","5":"!?","6":"?!","7":"$7","10":"$10","14":"$14","255":"$255"}
+}

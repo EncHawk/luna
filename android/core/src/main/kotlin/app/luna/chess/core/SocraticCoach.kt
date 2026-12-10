@@ -10,12 +10,19 @@ import app.luna.chess.core.model.Move
  */
 interface SocraticCoach {
     suspend fun start(source: SocraticSource): SocraticRound
+
+    /** The next of three hints (each lowers the score cap). */
     suspend fun hint(handleId: String): Hint
+
+    /**
+     * Confirms the learner's (locked) guess and reveals the answer in one call: the result carries the
+     * rank, loss, classification, score, best move and lines (the desktop `guess` + `reveal`).
+     */
     suspend fun guess(handleId: String, uci: String): GuessResult
 
     companion object {
-        /** Score cap after 0, 1, 2 and 3 hints. */
-        val SCORE_CAPS = listOf(100, 80, 60, 40)
+        /** Score cap after 0, 1, 2 and 3 hints (desktop `SOCRATIC_SCORE_CAPS`). */
+        val SCORE_CAPS = listOf(100, 90, 70, 50)
     }
 }
 

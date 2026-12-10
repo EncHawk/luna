@@ -75,7 +75,11 @@ class TrainViewModel(private val c: AppContainer) : ViewModel() {
         }
     }
 
+    /** When the current card appeared; the grade sends the thinking time like the desktop deck. */
+    private var shownAtMillis = System.currentTimeMillis()
+
     private fun show(card: Card?) {
+        shownAtMillis = System.currentTimeMillis()
         linesJob?.cancel()
         narration.reset()
         val view = card?.let { c.chess.view(it.fen) }
@@ -94,7 +98,7 @@ class TrainViewModel(private val c: AppContainer) : ViewModel() {
         val guess = s.guess ?: return
         _state.update { it.copy(grading = true, error = null) }
         viewModelScope.launch {
-            runCatching { c.deck.grade(card.id, guess) }
+            runCatching { c.deck.grade(card.id, guess, elapsedMs = System.currentTimeMillis() - shownAtMillis, hintsUsed = 0) }
                 .onSuccess { g ->
                     _state.update { it.copy(grading = false, result = g, linesLoading = true) }
                     linesJob = viewModelScope.launch {

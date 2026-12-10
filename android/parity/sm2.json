@@ -1,0 +1,423 @@
+{
+  "initial": {"dueAt":1796904000000,"intervalDays":0,"ease":2.5,"reps":0,"lapses":0,"lastQuality":null},
+  "answerQuality": [
+    {"correct":false,"ms":0,"hintsUsed":1,"quality":1},
+    {"correct":true,"ms":1,"hintsUsed":1,"quality":3},
+    {"correct":true,"ms":4999,"hintsUsed":0,"quality":5},
+    {"correct":true,"ms":5000,"hintsUsed":0,"quality":4},
+    {"correct":true,"ms":60000,"hintsUsed":0,"quality":4},
+    {"correct":false,"ms":100,"hintsUsed":0,"quality":1},
+    {"correct":true,"ms":100,"hintsUsed":3,"quality":3}
+  ],
+  "single": [
+    {
+      "previous": {"dueAt":1796904000000,"intervalDays":0,"ease":2.5,"reps":0,"lapses":0,"lastQuality":null},
+      "quality": 0,
+      "now": 1796904000000,
+      "result": {
+        "dueAt": 1796990400000,
+        "intervalDays": 1,
+        "ease": 1.7000000000000002,
+        "reps": 0,
+        "lapses": 1,
+        "lastQuality": 0
+      }
+    },
+    {
+      "previous": {"dueAt":1796904000000,"intervalDays":0,"ease":2.5,"reps":0,"lapses":0,"lastQuality":null},
+      "quality": 1,
+      "now": 1796904000000,
+      "result": {"dueAt":1796990400000,"intervalDays":1,"ease":1.96,"reps":0,"lapses":1,"lastQuality":1}
+    },
+    {
+      "previous": {"dueAt":1796904000000,"intervalDays":0,"ease":2.5,"reps":0,"lapses":0,"lastQuality":null},
+      "quality": 2,
+      "now": 1796904000000,
+      "result": {"dueAt":1796990400000,"intervalDays":1,"ease":2.18,"reps":0,"lapses":1,"lastQuality":2}
+    },
+    {
+      "previous": {"dueAt":1796904000000,"intervalDays":0,"ease":2.5,"reps":0,"lapses":0,"lastQuality":null},
+      "quality": 3,
+      "now": 1796904000000,
+      "result": {
+        "dueAt": 1796990400000,
+        "intervalDays": 1,
+        "ease": 2.3600000000000003,
+        "reps": 1,
+        "lapses": 0,
+        "lastQuality": 3
+      }
+    },
+    {
+      "previous": {"dueAt":1796904000000,"intervalDays":0,"ease":2.5,"reps":0,"lapses":0,"lastQuality":null},
+      "quality": 4,
+      "now": 1796904000000,
+      "result": {"dueAt":1796990400000,"intervalDays":1,"ease":2.5,"reps":1,"lapses":0,"lastQuality":4}
+    },
+    {
+      "previous": {"dueAt":1796904000000,"intervalDays":0,"ease":2.5,"reps":0,"lapses":0,"lastQuality":null},
+      "quality": 5,
+      "now": 1796904000000,
+      "result": {"dueAt":1796990400000,"intervalDays":1,"ease":2.6,"reps":1,"lapses":0,"lastQuality":5}
+    }
+  ],
+  "sequences": [
+    {
+      "name": "learn-lapse-relearn",
+      "steps": [
+        {
+          "quality": 5,
+          "now": 1796904000000,
+          "result": {"dueAt":1796990400000,"intervalDays":1,"ease":2.6,"reps":1,"lapses":0,"lastQuality":5}
+        },
+        {
+          "quality": 5,
+          "now": 1796990400000,
+          "result": {"dueAt":1797508800000,"intervalDays":6,"ease":2.7,"reps":2,"lapses":0,"lastQuality":5}
+        },
+        {
+          "quality": 5,
+          "now": 1797508800000,
+          "result": {
+            "dueAt": 1798977600000,
+            "intervalDays": 17,
+            "ease": 2.8000000000000003,
+            "reps": 3,
+            "lapses": 0,
+            "lastQuality": 5
+          }
+        },
+        {
+          "quality": 1,
+          "now": 1798977600000,
+          "result": {
+            "dueAt": 1799064000000,
+            "intervalDays": 1,
+            "ease": 2.2600000000000002,
+            "reps": 0,
+            "lapses": 1,
+            "lastQuality": 1
+          }
+        },
+        {
+          "quality": 4,
+          "now": 1799064000000,
+          "result": {
+            "dueAt": 1799150400000,
+            "intervalDays": 1,
+            "ease": 2.2600000000000002,
+            "reps": 1,
+            "lapses": 1,
+            "lastQuality": 4
+          }
+        },
+        {
+          "quality": 4,
+          "now": 1799150400000,
+          "result": {
+            "dueAt": 1799668800000,
+            "intervalDays": 6,
+            "ease": 2.2600000000000002,
+            "reps": 2,
+            "lapses": 1,
+            "lastQuality": 4
+          }
+        }
+      ]
+    },
+    {
+      "name": "ease-floor",
+      "steps": [
+        {
+          "quality": 5,
+          "now": 1796904000000,
+          "result": {"dueAt":1796990400000,"intervalDays":1,"ease":2.6,"reps":1,"lapses":0,"lastQuality":5}
+        },
+        {
+          "quality": 5,
+          "now": 1796990400000,
+          "result": {"dueAt":1797508800000,"intervalDays":6,"ease":2.7,"reps":2,"lapses":0,"lastQuality":5}
+        },
+        {
+          "quality": 5,
+          "now": 1797508800000,
+          "result": {
+            "dueAt": 1798977600000,
+            "intervalDays": 17,
+            "ease": 2.8000000000000003,
+            "reps": 3,
+            "lapses": 0,
+            "lastQuality": 5
+          }
+        },
+        {
+          "quality": 1,
+          "now": 1798977600000,
+          "result": {
+            "dueAt": 1799064000000,
+            "intervalDays": 1,
+            "ease": 2.2600000000000002,
+            "reps": 0,
+            "lapses": 1,
+            "lastQuality": 1
+          }
+        },
+        {
+          "quality": 4,
+          "now": 1799064000000,
+          "result": {
+            "dueAt": 1799150400000,
+            "intervalDays": 1,
+            "ease": 2.2600000000000002,
+            "reps": 1,
+            "lapses": 1,
+            "lastQuality": 4
+          }
+        },
+        {
+          "quality": 4,
+          "now": 1799150400000,
+          "result": {
+            "dueAt": 1799668800000,
+            "intervalDays": 6,
+            "ease": 2.2600000000000002,
+            "reps": 2,
+            "lapses": 1,
+            "lastQuality": 4
+          }
+        },
+        {
+          "quality": 0,
+          "now": 1799668800000,
+          "result": {
+            "dueAt": 1799755200000,
+            "intervalDays": 1,
+            "ease": 1.4600000000000004,
+            "reps": 0,
+            "lapses": 2,
+            "lastQuality": 0
+          }
+        },
+        {
+          "quality": 0,
+          "now": 1799755200000,
+          "result": {"dueAt":1799841600000,"intervalDays":1,"ease":1.3,"reps":0,"lapses":3,"lastQuality":0}
+        },
+        {
+          "quality": 0,
+          "now": 1799841600000,
+          "result": {"dueAt":1799928000000,"intervalDays":1,"ease":1.3,"reps":0,"lapses":4,"lastQuality":0}
+        },
+        {
+          "quality": 0,
+          "now": 1799928000000,
+          "result": {"dueAt":1800014400000,"intervalDays":1,"ease":1.3,"reps":0,"lapses":5,"lastQuality":0}
+        },
+        {
+          "quality": 0,
+          "now": 1800014400000,
+          "result": {"dueAt":1800100800000,"intervalDays":1,"ease":1.3,"reps":0,"lapses":6,"lastQuality":0}
+        },
+        {
+          "quality": 0,
+          "now": 1800100800000,
+          "result": {"dueAt":1800187200000,"intervalDays":1,"ease":1.3,"reps":0,"lapses":7,"lastQuality":0}
+        },
+        {
+          "quality": 0,
+          "now": 1800187200000,
+          "result": {"dueAt":1800273600000,"intervalDays":1,"ease":1.3,"reps":0,"lapses":8,"lastQuality":0}
+        },
+        {
+          "quality": 0,
+          "now": 1800273600000,
+          "result": {"dueAt":1800360000000,"intervalDays":1,"ease":1.3,"reps":0,"lapses":9,"lastQuality":0}
+        },
+        {
+          "quality": 0,
+          "now": 1800360000000,
+          "result": {"dueAt":1800446400000,"intervalDays":1,"ease":1.3,"reps":0,"lapses":10,"lastQuality":0}
+        },
+        {
+          "quality": 0,
+          "now": 1800446400000,
+          "result": {"dueAt":1800532800000,"intervalDays":1,"ease":1.3,"reps":0,"lapses":11,"lastQuality":0}
+        },
+        {
+          "quality": 0,
+          "now": 1800532800000,
+          "result": {"dueAt":1800619200000,"intervalDays":1,"ease":1.3,"reps":0,"lapses":12,"lastQuality":0}
+        },
+        {
+          "quality": 0,
+          "now": 1800619200000,
+          "result": {"dueAt":1800705600000,"intervalDays":1,"ease":1.3,"reps":0,"lapses":13,"lastQuality":0}
+        },
+        {
+          "quality": 0,
+          "now": 1800705600000,
+          "result": {"dueAt":1800792000000,"intervalDays":1,"ease":1.3,"reps":0,"lapses":14,"lastQuality":0}
+        },
+        {
+          "quality": 0,
+          "now": 1800792000000,
+          "result": {"dueAt":1800878400000,"intervalDays":1,"ease":1.3,"reps":0,"lapses":15,"lastQuality":0}
+        },
+        {
+          "quality": 0,
+          "now": 1800878400000,
+          "result": {"dueAt":1800964800000,"intervalDays":1,"ease":1.3,"reps":0,"lapses":16,"lastQuality":0}
+        },
+        {
+          "quality": 0,
+          "now": 1800964800000,
+          "result": {"dueAt":1801051200000,"intervalDays":1,"ease":1.3,"reps":0,"lapses":17,"lastQuality":0}
+        },
+        {
+          "quality": 0,
+          "now": 1801051200000,
+          "result": {"dueAt":1801137600000,"intervalDays":1,"ease":1.3,"reps":0,"lapses":18,"lastQuality":0}
+        },
+        {
+          "quality": 0,
+          "now": 1801137600000,
+          "result": {"dueAt":1801224000000,"intervalDays":1,"ease":1.3,"reps":0,"lapses":19,"lastQuality":0}
+        },
+        {
+          "quality": 0,
+          "now": 1801224000000,
+          "result": {"dueAt":1801310400000,"intervalDays":1,"ease":1.3,"reps":0,"lapses":20,"lastQuality":0}
+        },
+        {
+          "quality": 0,
+          "now": 1801310400000,
+          "result": {"dueAt":1801396800000,"intervalDays":1,"ease":1.3,"reps":0,"lapses":21,"lastQuality":0}
+        }
+      ]
+    },
+    {
+      "name": "mixed",
+      "steps": [
+        {
+          "quality": 4,
+          "now": 1796904000000,
+          "result": {"dueAt":1796990400000,"intervalDays":1,"ease":2.5,"reps":1,"lapses":0,"lastQuality":4}
+        },
+        {
+          "quality": 3,
+          "now": 1796990400000,
+          "result": {
+            "dueAt": 1797508800000,
+            "intervalDays": 6,
+            "ease": 2.3600000000000003,
+            "reps": 2,
+            "lapses": 0,
+            "lastQuality": 3
+          }
+        },
+        {
+          "quality": 5,
+          "now": 1797508800000,
+          "result": {
+            "dueAt": 1798804800000,
+            "intervalDays": 15,
+            "ease": 2.4600000000000004,
+            "reps": 3,
+            "lapses": 0,
+            "lastQuality": 5
+          }
+        },
+        {
+          "quality": 2,
+          "now": 1798804800000,
+          "result": {
+            "dueAt": 1798891200000,
+            "intervalDays": 1,
+            "ease": 2.1400000000000006,
+            "reps": 0,
+            "lapses": 1,
+            "lastQuality": 2
+          }
+        },
+        {
+          "quality": 5,
+          "now": 1798891200000,
+          "result": {
+            "dueAt": 1798977600000,
+            "intervalDays": 1,
+            "ease": 2.2400000000000007,
+            "reps": 1,
+            "lapses": 1,
+            "lastQuality": 5
+          }
+        },
+        {
+          "quality": 5,
+          "now": 1798977600000,
+          "result": {
+            "dueAt": 1799496000000,
+            "intervalDays": 6,
+            "ease": 2.3400000000000007,
+            "reps": 2,
+            "lapses": 1,
+            "lastQuality": 5
+          }
+        },
+        {
+          "quality": 4,
+          "now": 1799496000000,
+          "result": {
+            "dueAt": 1800705600000,
+            "intervalDays": 14,
+            "ease": 2.3400000000000007,
+            "reps": 3,
+            "lapses": 1,
+            "lastQuality": 4
+          }
+        },
+        {
+          "quality": 0,
+          "now": 1800705600000,
+          "result": {
+            "dueAt": 1800792000000,
+            "intervalDays": 1,
+            "ease": 1.540000000000001,
+            "reps": 0,
+            "lapses": 2,
+            "lastQuality": 0
+          }
+        },
+        {
+          "quality": 3,
+          "now": 1800792000000,
+          "result": {
+            "dueAt": 1800878400000,
+            "intervalDays": 1,
+            "ease": 1.400000000000001,
+            "reps": 1,
+            "lapses": 2,
+            "lastQuality": 3
+          }
+        },
+        {
+          "quality": 5,
+          "now": 1800878400000,
+          "result": {
+            "dueAt": 1801396800000,
+            "intervalDays": 6,
+            "ease": 1.500000000000001,
+            "reps": 2,
+            "lapses": 2,
+            "lastQuality": 5
+          }
+        }
+      ]
+    }
+  ],
+  "invalid": [
+    {"quality":6,"error":{"name":"Error","message":"Quality must be an integer from 0 to 5"}},
+    {"quality":-1,"error":{"name":"Error","message":"Quality must be an integer from 0 to 5"}},
+    {"quality":2.5,"error":{"name":"Error","message":"Quality must be an integer from 0 to 5"}},
+    {"quality":null,"error":{"name":"Error","message":"Quality must be an integer from 0 to 5"}}
+  ]
+}

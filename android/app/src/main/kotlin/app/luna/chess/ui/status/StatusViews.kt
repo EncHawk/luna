@@ -62,9 +62,11 @@ fun StatusChip(engine: EngineStatus, narrator: NarratorStatus, onClick: () -> Un
 fun StatusSheet(engine: EngineStatus, narrator: NarratorStatus, onModels: () -> Unit, onHelp: () -> Unit, onDismiss: () -> Unit) {
     LunaSheet("Local services", onDismiss) {
         Text("${engine.name} ${engine.state.name.lowercase()} · ${engine.busy}/${engine.poolSize} engines busy · depth ${engine.depth}")
+        engine.version?.let { Muted(it) }
         engine.error?.let { Muted(it) }
         Text("Narrator ${narrator.mode.name.lowercase()} / ${narrator.state.name.lowercase()}${narrator.modelFile?.let { " · $it" } ?: ""}")
-        Text("Maia ${if (engine.maiaAvailable) "ready (${engine.maiaRatings.joinToString()})" else "unavailable"}")
+        narrator.reason?.let { Muted(it) }
+        if (engine.maiaAvailable) Text("Maia ready (${engine.maiaRatings.joinToString()})")
         Muted("Everything runs on this phone. Stockfish and the narrator model are local; nothing is sent to a server.")
         Row {
             TextButton(onClick = onModels) { Text("Narrator models") }

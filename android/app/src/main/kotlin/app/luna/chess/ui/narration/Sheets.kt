@@ -111,7 +111,11 @@ fun ExplanationBody(
             if (state.error != null) TextButton(onClick = onRetry) { Text("Retry explanation") }
         }
     }
-    state.mode?.let { Muted("Source: ${it.name.lowercase()} narration · runs on this phone") }
+    state.mode?.let { Muted("Source: ${it.name.lowercase()} narration · runs on this phone${state.reason?.let { r -> " · $r" } ?: ""}") }
+    state.postCheck?.let { pc ->
+        if (!pc.passed) ErrorText("Some sentences failed the final check and were left out.")
+        else pc.coverage?.let { Muted("Checked against the engine evidence · ${(it * 100).toInt()}% of claims covered") }
+    }
     state.error?.let { ErrorText(it) }
 }
 

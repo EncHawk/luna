@@ -1,0 +1,5 @@
+.opening-name { flex: 0 1 auto; min-width: 0; margin-left: auto; padding-left: 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; font-weight: 600; }
+.move-annotations, .pgn-tools { display: grid; gap: 6px; }
+.move-annotations textarea, .pgn-tools textarea { width: 100%; resize: vertical; font: inherit; }
+.nag-row button { min-width: 2.4em; font-weight: 700; }
+.nag-row button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }

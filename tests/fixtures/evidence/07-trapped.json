@@ -1,0 +1,501 @@
+{
+  "position": {
+    "fen": "n5k1/2p5/1pB5/8/8/8/8/4K3 w - - 0 1",
+    "turn": "w",
+    "moveNumber": 1,
+    "phase": "endgame",
+    "pieces": {
+      "w": [
+        "Ke1",
+        "Bc6"
+      ],
+      "b": [
+        "Pb6",
+        "Pc7",
+        "Na8",
+        "Kg8"
+      ]
+    }
+  },
+  "eval": {
+    "cp": 30,
+    "mate": null,
+    "winPct": 65,
+    "wdl": [
+      400,
+      500,
+      100
+    ]
+  },
+  "lines": [
+    {
+      "rank": 1,
+      "move": {
+        "uci": "c6a8",
+        "san": "Bxa8",
+        "from": "c6",
+        "to": "a8",
+        "captured": "n",
+        "flags": [
+          "capture"
+        ]
+      },
+      "score": {
+        "cp": 30,
+        "mate": null,
+        "winPct": 65,
+        "wdl": [
+          400,
+          500,
+          100
+        ]
+      },
+      "pvSan": [
+        "Bxa8",
+        "b5",
+        "Bb7"
+      ],
+      "pvUci": [
+        "c6a8",
+        "b6b5",
+        "a8b7"
+      ],
+      "materialAlongPv": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "rank": 2,
+      "move": {
+        "uci": "c6a4",
+        "san": "Ba4",
+        "from": "c6",
+        "to": "a4",
+        "flags": []
+      },
+      "score": {
+        "cp": 20,
+        "mate": null,
+        "winPct": 65,
+        "wdl": [
+          400,
+          500,
+          100
+        ]
+      },
+      "pvSan": [
+        "Ba4",
+        "b5",
+        "Bxb5"
+      ],
+      "pvUci": [
+        "c6a4",
+        "b6b5",
+        "a4b5"
+      ],
+      "materialAlongPv": [
+        -2,
+        -2,
+        -1
+      ]
+    },
+    {
+      "rank": 3,
+      "move": {
+        "uci": "c6b5",
+        "san": "Bb5",
+        "from": "c6",
+        "to": "b5",
+        "flags": []
+      },
+      "score": {
+        "cp": 10,
+        "mate": null,
+        "winPct": 65,
+        "wdl": [
+          400,
+          500,
+          100
+        ]
+      },
+      "pvSan": [
+        "Bb5",
+        "c5",
+        "Ba4"
+      ],
+      "pvUci": [
+        "c6b5",
+        "c7c5",
+        "b5a4"
+      ],
+      "materialAlongPv": [
+        -2,
+        -2,
+        -2
+      ]
+    }
+  ],
+  "facts": {
+    "w": [
+      {
+        "id": "f1",
+        "side": "w",
+        "squares": [
+          "c6",
+          "d5",
+          "a8",
+          "g8"
+        ],
+        "pieces": [
+          "Bd5",
+          "Na8",
+          "Kg8"
+        ],
+        "salience": 70,
+        "text": "Bd5+ forks a8 and g8.",
+        "type": "fork",
+        "data": {
+          "move": {
+            "uci": "c6d5",
+            "san": "Bd5+",
+            "from": "c6",
+            "to": "d5",
+            "flags": [
+              "check"
+            ]
+          },
+          "forker": "d5",
+          "targets": [
+            "a8",
+            "g8"
+          ]
+        }
+      },
+      {
+        "id": "f2",
+        "side": "w",
+        "squares": [],
+        "pieces": [],
+        "salience": 30,
+        "text": "White material balance is -2 pawns.",
+        "type": "material",
+        "data": {
+          "balance": -2,
+          "imbalance": []
+        }
+      },
+      {
+        "id": "f3",
+        "side": "w",
+        "squares": [],
+        "pieces": [],
+        "salience": 25,
+        "text": "White has 0 minor pieces on starting squares.",
+        "type": "development",
+        "data": {
+          "undeveloped": [],
+          "centre": []
+        }
+      },
+      {
+        "id": "f4",
+        "side": "w",
+        "squares": [
+          "e1"
+        ],
+        "pieces": [
+          "Ke1"
+        ],
+        "salience": 20,
+        "text": "White king on e1 has 0 shield pawns and 0 enemy attackers in its zone.",
+        "type": "king_safety",
+        "data": {
+          "king": "e1",
+          "shield": [],
+          "openFiles": [
+            {
+              "file": "d",
+              "kind": "open"
+            },
+            {
+              "file": "e",
+              "kind": "open"
+            },
+            {
+              "file": "f",
+              "kind": "open"
+            }
+          ],
+          "attackers": [],
+          "castled": false
+        }
+      }
+    ],
+    "b": [
+      {
+        "id": "f5",
+        "side": "b",
+        "squares": [
+          "a8"
+        ],
+        "pieces": [
+          "Na8"
+        ],
+        "salience": 64,
+        "text": "Black N on a8 is attacked and undefended.",
+        "type": "hanging",
+        "data": {
+          "square": "a8",
+          "piece": "n",
+          "attackers": [
+            "c6"
+          ],
+          "defenders": [],
+          "seeGain": 3
+        }
+      },
+      {
+        "id": "f6",
+        "side": "b",
+        "squares": [
+          "a8"
+        ],
+        "pieces": [
+          "Na8"
+        ],
+        "salience": 55,
+        "text": "Black N on a8 has no material-safe escape.",
+        "type": "trapped",
+        "data": {
+          "square": "a8",
+          "piece": "n",
+          "escapes": []
+        }
+      },
+      {
+        "id": "f7",
+        "side": "b",
+        "squares": [
+          "b6",
+          "b1"
+        ],
+        "pieces": [
+          "Pb6"
+        ],
+        "salience": 50,
+        "text": "Black pawn on b6 is 5 ranks from promotion.",
+        "type": "passed_race",
+        "data": {
+          "pawn": "b6",
+          "distance": 5,
+          "kingDistances": {
+            "w": 3,
+            "b": 7
+          }
+        }
+      },
+      {
+        "id": "f8",
+        "side": "b",
+        "squares": [
+          "c7",
+          "c1"
+        ],
+        "pieces": [
+          "Pc7"
+        ],
+        "salience": 50,
+        "text": "Black pawn on c7 is 6 ranks from promotion.",
+        "type": "passed_race",
+        "data": {
+          "pawn": "c7",
+          "distance": 6,
+          "kingDistances": {
+            "w": 2,
+            "b": 7
+          }
+        }
+      },
+      {
+        "id": "f9",
+        "side": "b",
+        "squares": [
+          "b6"
+        ],
+        "pieces": [
+          "Pb6"
+        ],
+        "salience": 45,
+        "text": "Black passed: b6.",
+        "type": "pawn_structure",
+        "data": {
+          "type": "passed",
+          "squares": [
+            "b6"
+          ]
+        }
+      },
+      {
+        "id": "f10",
+        "side": "b",
+        "squares": [
+          "c7"
+        ],
+        "pieces": [
+          "Pc7"
+        ],
+        "salience": 45,
+        "text": "Black passed: c7.",
+        "type": "pawn_structure",
+        "data": {
+          "type": "passed",
+          "squares": [
+            "c7"
+          ]
+        }
+      },
+      {
+        "id": "f11",
+        "side": "b",
+        "squares": [
+          "b6"
+        ],
+        "pieces": [
+          "Pb6"
+        ],
+        "salience": 45,
+        "text": "Black protected passed: b6.",
+        "type": "pawn_structure",
+        "data": {
+          "type": "protected_passed",
+          "squares": [
+            "b6"
+          ]
+        }
+      },
+      {
+        "id": "f12",
+        "side": "b",
+        "squares": [],
+        "pieces": [],
+        "salience": 30,
+        "text": "Black material balance is 2 pawns (2 extra pawn(s)).",
+        "type": "material",
+        "data": {
+          "balance": 2,
+          "imbalance": [
+            "2 extra pawn(s)"
+          ]
+        }
+      },
+      {
+        "id": "f13",
+        "side": "b",
+        "squares": [],
+        "pieces": [],
+        "salience": 25,
+        "text": "Black has 0 minor pieces on starting squares.",
+        "type": "development",
+        "data": {
+          "undeveloped": [],
+          "centre": []
+        }
+      },
+      {
+        "id": "f14",
+        "side": "b",
+        "squares": [
+          "g8"
+        ],
+        "pieces": [
+          "Kg8"
+        ],
+        "salience": 20,
+        "text": "Black king on g8 has 0 shield pawns and 0 enemy attackers in its zone.",
+        "type": "king_safety",
+        "data": {
+          "king": "g8",
+          "shield": [],
+          "openFiles": [
+            {
+              "file": "f",
+              "kind": "open"
+            },
+            {
+              "file": "g",
+              "kind": "open"
+            },
+            {
+              "file": "h",
+              "kind": "open"
+            }
+          ],
+          "attackers": [],
+          "castled": true
+        }
+      },
+      {
+        "id": "f15",
+        "side": "b",
+        "squares": [
+          "b6",
+          "c7"
+        ],
+        "pieces": [
+          "Pb6",
+          "Pc7"
+        ],
+        "salience": 20,
+        "text": "Black islands: 1.",
+        "type": "pawn_structure",
+        "data": {
+          "type": "islands",
+          "squares": [
+            "b6",
+            "c7"
+          ],
+          "count": 1
+        }
+      }
+    ]
+  },
+  "threats": {
+    "threatBefore": {
+      "kind": "before",
+      "fen": "n5k1/2p5/1pB5/8/8/8/8/4K3 b - - 0 1",
+      "threatMove": {
+        "uci": "b6b5",
+        "san": "b5",
+        "from": "b6",
+        "to": "b5",
+        "flags": []
+      },
+      "pvUci": [
+        "b6b5",
+        "c6a8",
+        "b5b4"
+      ],
+      "pvSan": [
+        "b5",
+        "Bxa8",
+        "b4"
+      ],
+      "swingPct": 30,
+      "real": true
+    },
+    "threatAfter": {
+      "kind": "after",
+      "skipped": "no_move",
+      "real": false
+    }
+  },
+  "meta": {
+    "evidenceVersion": "evidence.v1",
+    "engine": "Fake Stockfish 17.1",
+    "depth": 18,
+    "multipv": 3,
+    "generatedAt": null
+  }
+}
