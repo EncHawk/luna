@@ -19,7 +19,7 @@ export function SocraticPanel({ state }: { state: SocraticState }) {
       <p>Choose a move on the board, then confirm it. Your confirmed guess is locked.</p>
       <div className="button-row">{["Theme", "Piece", "Destination file"].map((label, index) => <button key={label} disabled={confirmed || !!busy || (hints.at(-1)?.level ?? 0) !== index} onClick={() => { setHintPage(null); void state.hint(); }}>Hint {index + 1}: {label} · cap {SOCRATIC_SCORE_CAPS[index + 1]}</button>)}</div>
       {hints.length > 0 && <div aria-label="Hints"><div className="button-row">{hints.map((hint, index) => <button key={hint.level} aria-pressed={(hintPage ?? hints.length - 1) === index} onClick={() => setHintPage(index)}>Read hint {hint.level}</button>)}</div>
-        <LessonText key={hintPage ?? hints.length - 1} text={hints[Math.min(hintPage ?? hints.length - 1, hints.length - 1)]!.text} level={level} /></div>}
+        <LessonText compact key={hintPage ?? hints.length - 1} text={hints[Math.min(hintPage ?? hints.length - 1, hints.length - 1)]!.text} level={level} /></div>}
       <label htmlFor="socratic-move">Your move <select id="socratic-move" value={guess ?? ""} disabled={confirmed || !!busy} onChange={e => state.choose(e.target.value)}><option value="" disabled>Choose legal SAN</option>{round?.position.legalMoves.map(m => <option key={m.uci} value={m.uci}>{m.san}</option>)}</select></label>
       <p aria-live="polite">{move ? `Your choice: ${move.san}` : "No move selected."}</p>
       <button className="primary" disabled={!guess || !!busy} onClick={() => void state.confirm()}>{confirmed ? "Retry scoring" : "Confirm"} {move?.san ?? "guess"}</button>

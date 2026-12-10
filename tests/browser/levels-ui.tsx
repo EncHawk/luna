@@ -9,7 +9,7 @@ const checks: string[] = JSON.parse(sessionStorage.getItem(key) ?? "[]");
 const pause = () => new Promise(resolve => setTimeout(resolve, 25));
 async function until(check: () => boolean, message: string) { const end = Date.now() + 10000; while (!check()) { if (Date.now() > end) throw new Error(message); await pause(); } }
 function levels() { return [...document.querySelectorAll<HTMLSelectElement>('select[aria-label="Explanation level"]')]; }
-function button(text: string) { const found = [...document.querySelectorAll<HTMLButtonElement>("button")].find(b => b.textContent === text); if (!found) throw new Error(`Missing ${text}`); found.click(); }
+function button(text: string) { const found = [...document.querySelectorAll<HTMLButtonElement>("button")].find(b => b.textContent === text || b.getAttribute("aria-label") === text); if (!found) throw new Error(`Missing ${text}`); found.click(); }
 function select(selector: string, value: string) { const element = document.querySelector<HTMLSelectElement>(selector)!; if (!element) throw new Error(`Missing ${selector}`); element.value = value; element.dispatchEvent(new Event("change", { bubbles: true })); }
 async function levelHere(name: string) { await until(() => levels().length > 0 && levels().every(s => s.value === "advanced" && !s.disabled), `${name}: level reset`); checks.push(name); }
 async function page(hash: string, heading: string) { location.hash = hash; await until(() => document.querySelector("main h1")?.textContent === heading, `Missing page ${heading}`); }
@@ -33,9 +33,9 @@ async function run() {
       select("#socratic-move", "a2a3"); await pause(); button("Confirm a3"); await levelHere("Guess reveal");
       await until(() => !!document.querySelector('[aria-label="Position explanation"] .narration-text'), "Missing reveal narration");
       const context = await (await fetch("/test/context")).json(); location.hash = `/review/${context.reviewId}`;
-      await until(() => [...document.querySelectorAll("button")].some(b => b.textContent === "Explain this move"), "Missing review page");
+      await until(() => [...document.querySelectorAll("button")].some(b => b.getAttribute("aria-label") === "Explain this move"), "Missing review page");
       await until(() => levels().length > 0, "Review narration not ready"); await levelHere("Review explain"); button("Next ply");
-      await until(() => ![...document.querySelectorAll<HTMLButtonElement>("button")].find(b => b.textContent === "Explain this move")?.disabled, "Review ply not selected"); button("Explain this move");
+      await until(() => ![...document.querySelectorAll<HTMLButtonElement>("button")].find(b => b.getAttribute("aria-label") === "Explain this move")?.disabled, "Review ply not selected"); button("Explain this move");
       await until(() => !!document.querySelector('[aria-label="Position explanation"] .narration-text'), "Missing review narration");
       await page("/train", "Your blunder deck."); await levelHere("Deck navigation");
       await until(() => !!document.querySelector('#deck-move option[value="a2a3"]'), "Missing due card"); select("#deck-move", "a2a3"); await pause(); button("Grade answer");

@@ -24,14 +24,14 @@ export function DeckPanel({ card, view, guess, result, stats, loading, grading, 
           </select><button className="primary" disabled={!guess || !view || grading}>{grading ? "Grading…" : "Grade answer"}</button>
         </form> : <div role="status" className="deck-result"><h3>{result.correct ? "Correct" : "Try this idea next time"}</h3>
           <p>Best move: <strong>{result.answer.bestMove.san}</strong></p><p>Accepted: {result.answer.accepted.map(m => m.san).join(", ")}</p>
-          <LessonText level={level} text={`In your game: ${result.answer.playedMove.san}. ${result.correct ? "You recalled an accepted move." : `Compare your move with ${result.answer.bestMove.san} and replay the position before the next attempt.`}`} /><p>Theme: {card.tags.map(tag => tag.replaceAll("_", " ")).join(", ")} · {card.phase}</p>
+          <LessonText compact level={level} text={`In your game: ${result.answer.playedMove.san}. ${result.correct ? "You recalled an accepted move." : `Compare your move with ${result.answer.bestMove.san} and replay the position before the next attempt.`}`} /><p>Theme: {card.tags.map(tag => tag.replaceAll("_", " ")).join(", ")} · {card.phase}</p>
           <p>Next due: <time dateTime={new Date(result.schedule.dueAt).toISOString()}>{new Date(result.schedule.dueAt).toLocaleString()}</time> · {result.schedule.intervalDays} day(s)</p>
           <button className="primary" onClick={next}>Next card</button>
         </div>}
       </>}
       {error && <p className="error" role="alert">{error} <button onClick={next}>Refresh deck</button></p>}
     </section>
-    {result && card && <NarrationPanel key={card.id} fen={card.fen} disabled={false} played={{ fen: card.fen, move: result.answer.playedMove.uci }} onHighlight={() => {}} />}
+    {result && card && <NarrationPanel compact key={card.id} fen={card.fen} disabled={false} played={{ fen: card.fen, move: result.answer.playedMove.uci }} onHighlight={() => {}} />}
     </div><div hidden={tab !== "patterns"}>{stats && <section className="panel" aria-label="Mistake themes"><h2>Your recurring pattern</h2><p>{stats.recurringPattern?.replaceAll("_", " ") ?? "No patterns yet"}</p><p>{stats.total} cards · {stats.newRemaining} new cards remaining today</p>
       <h3>Mistakes by theme</h3><div className="deck-stats">{Object.entries(stats.byTag).map(([tag, count]) => <div key={tag}><span>{tag.replaceAll("_", " ")}</span><meter min={0} max={Math.max(1, stats.total)} value={count} aria-label={tag.replaceAll("_", " ")} /><strong>{count}</strong></div>)}</div>
       <h3>Mistakes by phase</h3><div className="deck-stats">{Object.entries(stats.byPhase).map(([phase, count]) => <div key={phase}><span>{phase}</span><meter min={0} max={Math.max(1, stats.total)} value={count} aria-label={phase} /><strong>{count}</strong></div>)}</div>

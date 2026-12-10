@@ -1,3 +1,5 @@
+import compactPage from "./compact.html";
+import compactFrame from "./compact-frame.html";
 import page from "./levels.html";
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -22,6 +24,8 @@ const app = await startServer({ ...loadConfig({ STOCKFISH_PATH: stockfish, ENGIN
 const requests: { route: string; level: string }[] = [];
 const server = Bun.serve({ hostname: "127.0.0.1", port: Number(process.env.LEVEL_TEST_PORT ?? 3049), development: false, routes: {
   "/": page,
+  "/compact": compactPage,
+  "/compact-frame": compactFrame,
   "/test/context": () => Response.json({ reviewId: review.id }),
   "/test/requests": () => Response.json(requests),
   "/test/result": async req => { console.log(JSON.stringify(await req.json())); return Response.json({ ok: true }); },

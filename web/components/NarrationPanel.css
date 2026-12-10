@@ -1,0 +1,13 @@
+.panel.narration-compact { box-sizing: border-box; height: 240px; min-width: 0; padding: 8px; margin-bottom: 0; display: grid; grid-template-rows: 28px 28px minmax(0, 1fr); gap: 4px; overflow: visible; }
+.panel.narration-compact .panel-heading { gap: 6px; min-width: 0; }
+.panel.narration-compact .panel-heading h2 { font-size: 13px; margin: 0; }
+.panel.narration-compact .panel-heading label { font-size: 0; margin: 0 0 0 auto; }
+.panel.narration-compact .count { padding: 3px 5px; font-size: 10px; }
+.panel.narration-compact select { max-width: none; min-width: 0; width: auto; margin: 0; padding: 2px 4px; font-size: 12px; min-height: 26px; }
+.panel.narration-compact button { min-height: 24px; padding: 2px 5px; font-size: 12px; }
+.panel.narration-compact .button-row { gap: 4px; margin: 0; flex-wrap: nowrap; align-items: center; }
+.panel.narration-compact .narration-actions select { flex: 1; }
+.panel.narration-compact .narration-content, .panel.narration-compact .narration-detail { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
+.panel.narration-compact .lesson-text { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.panel.narration-compact .lesson-text p { font-size: 12px; line-height: 16px; margin: 0; overflow-wrap: anywhere; }
+.panel.narration-compact .button-row span { font-size: 11px; white-space: nowrap; }
