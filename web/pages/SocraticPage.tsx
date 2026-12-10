@@ -1,3 +1,6 @@
+import { AppHeader } from "../components/AppHeader";
+import { boardOrientation, useSettingsStore } from "../state/settings";
+import { useShortcuts } from "../hooks/shortcuts";
 import { useEffect, useState } from "react";
 import { START_FEN } from "../../shared/constants";
 import type { Claim, SocraticStart } from "../../shared/types";
@@ -7,6 +10,7 @@ import { SocraticPanel } from "../components/SocraticPanel";
 import { useSocraticStore } from "../state/socratic";
 import { useStore } from "../state/store";
 export function SocraticPage({ query = "" }: { query?: string }) {
+  const orientationPreference = useSettingsStore(s => s.settings.orientation);
   const params = new URLSearchParams(query), state = useSocraticStore();
   const [source, setSource] = useState<SocraticStart["source"]>(params.has("reviewId") ? "review" : params.has("cardId") ? "card" : "board");
   const [fen, setFen] = useState(params.get("fen") ?? useStore.getState().view?.fen ?? START_FEN);
@@ -15,17 +19,18 @@ export function SocraticPage({ query = "" }: { query?: string }) {
   const [highlight, setHighlight] = useState<Claim | null>(null);
   useEffect(() => { useSocraticStore.getState().stop(); return () => useSocraticStore.getState().stop(); }, []);
   useEffect(() => { setHighlight(null); }, [state.round?.handleId]);
-  const view = state.round?.position, turn = view?.turn ?? "w", orientation = flipped ? turn === "w" ? "b" : "w" : turn;
+  const view = state.round?.position, turn = view?.turn ?? "w", orientation = boardOrientation(orientationPreference, turn, flipped);
   const ownMove = view?.legalMoves.find(m => m.uci === state.guess);
   const hintSquares = state.status === "asking" ? state.hints.flatMap(h => h.highlight) : [];
-  return <main>
-    <header className="app-header"><a className="brand" href="#/analyze">♞ Talking Stockfish</a><a href="#/analyze">Analyze</a><a href="#/train">Blunder deck</a></header>
+  useShortcuts();
+  return <main id="main-content" tabIndex={-1}>
+    <AppHeader page="socratic" />
     <div className="intro"><span className="eyebrow">Think before the reveal</span><h1>Find your move.</h1><p>Three optional hints. One confirmed guess.</p></div>
     <div className="workspace"><section className="board-column" aria-label="Socratic position">
       {view ? <Board key={state.round!.handleId} board={view.board} legalMoves={view.legalMoves} turn={turn} orientation={orientation}
         highlights={highlight?.squares ?? hintSquares} interactive={state.status === "asking" && !state.busy && !state.confirmed} onMove={state.choose}
         arrows={highlight?.arrows ?? (state.result ? [{ from: state.result.bestMove.from, to: state.result.bestMove.to }] : ownMove ? [{ from: ownMove.from, to: ownMove.to }] : [])} /> : <div className="board-loading">Start a round to see your position.</div>}
-      <div className="board-toolbar"><button onClick={() => setFlipped(v => !v)}>Flip board</button>{view && <span>{turn === "w" ? "White" : "Black"} to move</span>}</div>
+      <div className="board-toolbar"><button data-flip-board aria-keyshortcuts="F" onClick={() => setFlipped(v => !v)}>Flip board</button>{view && <span>{turn === "w" ? "White" : "Black"} to move</span>}</div>
     </section><aside>
       {state.status === "idle" && <section className="panel" aria-label="Socratic source"><h2>Choose a position</h2>
         <form onSubmit={e => {

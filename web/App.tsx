@@ -1,3 +1,9 @@
+import { AppHeader } from "./components/AppHeader";
+import { SettingsPage } from "./pages/SettingsPage";
+import { StatusBar } from "./components/StatusBar";
+import { useSettingsStore } from "./state/settings";
+import { useShortcuts } from "./hooks/shortcuts";
+import { ThreatToggle, useThreat } from "./components/ThreatToggle";
 import { SocraticPage } from "./pages/SocraticPage";
 import { TrainPage } from "./pages/TrainPage";
 import { ImportDialog } from "./components/ImportDialog";
@@ -7,7 +13,7 @@ import { useReviewStore } from "./state/review";
 import type { Claim } from "../shared/types";
 import { NarrationPanel } from "./components/NarrationPanel";
 import { EvidenceDrawer } from "./components/EvidenceDrawer";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { EvalBar } from "./components/EvalBar";
 import { PvLines } from "./components/PvLines";
 import { Board } from "./components/board/Board";
@@ -15,7 +21,9 @@ import { FenInput } from "./components/FenInput";
 import { useStore } from "./state/store";
 
 function AnalyzeWorkspace() {
-  const state = useStore();
+  const state = useStore(), settings = useSettingsStore(s => s.settings);
+  const [threats, setThreats] = useState(settings.showThreats);
+  useEffect(() => setThreats(settings.showThreats), [settings.showThreats]);
   const [highlight, setHighlight] = useState<Claim | null>(null);
   const [moveText, setMoveText] = useState("");
   const [moveError, setMoveError] = useState("");
@@ -26,24 +34,24 @@ function AnalyzeWorkspace() {
     return () => useStore.getState().closeEvidence();
   }, []);
   useEffect(() => {
-    useStore.getState().startAnalysis();
+    if (state.analysisEnabled) useStore.getState().startAnalysis();
     return () => useStore.getState().stopAnalysis();
-  }, [state.view]);
-  useEffect(() => {
-    const key = (event: KeyboardEvent) => {
-      if (event.target instanceof HTMLElement && (event.target.matches("input, textarea, select") || event.target.isContentEditable)) return;
-      const current = useStore.getState();
-      if (event.key === "Escape") { current.exitPreview(); current.stopAnalysis(); current.closeEvidence(); }
-      if (current.preview && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
-        event.preventDefault(); void current.stepPreview(event.key === "ArrowLeft" ? -1 : 1);
-      }
-    };
-    window.addEventListener("keydown", key); return () => window.removeEventListener("keydown", key);
-  }, []);
+  }, [state.view, state.analysisEnabled, settings.depth, settings.multipv]);
+  useEffect(() => { if (state.view) useStore.setState({ orientation: settings.orientation === "auto" ? state.view.turn : settings.orientation }); }, [state.view?.turn, settings.orientation]);
+  const threat = useThreat(state.view?.fen, threats && !preview);
+  useShortcuts({
+    previous: () => { const s = useStore.getState(); if (s.preview) void s.stepPreview(-1); else void s.goTo(s.cursor - 1); },
+    next: () => { const s = useStore.getState(); if (s.preview) void s.stepPreview(1); else void s.goTo(s.cursor + 1); },
+    start: () => { const s = useStore.getState(); if (s.preview) void s.enterPreview(s.preview.line, 0); else void s.goTo(0); },
+    end: () => { const s = useStore.getState(); if (s.preview) void s.enterPreview(s.preview.line, s.preview.line.pvUci.length); else void s.goTo(s.history.length); },
+    engine: () => useStore.getState().setAnalysisEnabled(!useStore.getState().analysisEnabled),
+    threat: () => setThreats(value => !value),
+    escape: () => { const s = useStore.getState(); s.exitPreview(); s.stopAnalysis(); s.closeEvidence(); setThreats(false); },
+  });
   const status = !view ? "Loading position…" : view.status.checkmate ? "Checkmate" : view.status.stalemate ? "Stalemate" : view.status.insufficientMaterial ? "Insufficient material" : `${view.turn === "w" ? "White" : "Black"} to move${view.status.check ? " · Check" : ""}`;
   const last = preview ? preview.view?.lastMove : state.history[state.cursor - 1];
-  return <main>
-    <header className="app-header"><a className="brand" href="#/analyze"><span className="brand-mark">♞</span><span>Talking Stockfish<small>LOCAL CHESS WORKSPACE</small></span></a><a href="#/train">Train</a><button onClick={() => useReviewStore.getState().openImport()}>Import game</button></header>
+  return <main id="main-content" tabIndex={-1}>
+    <AppHeader page="analyze" />
     <div className="intro"><span className="eyebrow">The board is yours</span><h1>Explore a position.</h1><p>Play a move, import a position, and explore the engine’s ideas.</p></div>
     {state.health && !state.health.ok && <div className="offline" role="status"><span className="status-dot" />Stockfish offline. The board and FEN import are ready to use.<details><summary>Engine details</summary><p>{state.health.engine.error ?? "Run bun run doctor to check local services."}</p></details></div>}
     <div className="workspace">
@@ -55,7 +63,7 @@ function AnalyzeWorkspace() {
           {...(last ? { lastMove: last } : {})}
           {...(view.status.check ? { check: view.pieces.find(p => p.type === "k" && p.color === view.turn)!.sq } : {})}
           highlights={!preview ? highlight?.squares ?? [] : []}
-          arrows={!preview && highlight ? highlight.arrows : !preview && state.hover ? [{ from: state.hover.move.from, to: state.hover.move.to }] : []}
+          arrows={!preview ? [...(highlight?.arrows ?? (state.hover ? [{ from: state.hover.move.from, to: state.hover.move.to }] : [])), ...(threats && threat.probe?.real && threat.probe.threatMove ? [{ from: threat.probe.threatMove.from, to: threat.probe.threatMove.to, kind: "threat" as const }] : [])] : []}
           interactive={!state.loading && !preview} onMove={uci => { setMoveError(""); void state.playMove(uci); }} /> : <div className="board-loading">Loading board…</div>}
         </div>
         {preview && <div className="preview-controls" role="region" aria-label="PV preview">
@@ -64,7 +72,7 @@ function AnalyzeWorkspace() {
           {preview.error && <p className="error" role="alert">{preview.error}</p>}
         </div>}
         <div className="board-toolbar"><div className="button-row"><button onClick={() => void state.goTo(0)} disabled={state.loading || state.cursor === 0} aria-label="Go to start">⇤</button><button onClick={() => void state.goTo(state.cursor - 1)} disabled={state.loading || state.cursor === 0} aria-label="Previous move">←</button><button onClick={() => void state.goTo(state.cursor + 1)} disabled={state.loading || state.cursor === state.history.length} aria-label="Next move">→</button><button onClick={() => void state.goTo(state.history.length)} disabled={state.loading || state.cursor === state.history.length} aria-label="Go to end">⇥</button></div>
-          <div className="button-row"><button onClick={state.flip}>Flip board</button><button disabled={state.loading} onClick={() => void state.reset()}>Reset</button></div>
+          <div className="button-row"><button data-flip-board aria-keyshortcuts="F" onClick={state.flip}>Flip board</button><button disabled={state.loading} onClick={() => void state.reset()}>Reset</button></div>
         </div>
         <p className="board-hint">Click a piece, then a highlighted square. Or drag a piece.<br />Keyboard: arrow keys move focus; Enter selects a square.</p>
         <p className="sr-only" aria-live="polite">{last ? `${last.san} played. ${status}` : status}</p>
@@ -80,8 +88,9 @@ function AnalyzeWorkspace() {
             onPreview={line => void state.enterPreview(line)} onPlay={uci => void state.playMove(uci)} />
           {state.analysis.terminal && <p role="status">{state.analysis.terminal === "checkmate" ? "Checkmate" : "Stalemate"} · no engine search needed.</p>}
           {state.analysis.error && <p className="error" role="alert">{state.analysis.error} <button onClick={state.startAnalysis}>Retry analysis</button></p>}
-          <div className="analysis-footer"><span>{state.analysis.nps ? `${state.analysis.nps.toLocaleString()} nodes/s` : "Evaluations for White"}</span><button className="small" onClick={state.analysis.status === "loading" ? state.stopAnalysis : state.startAnalysis}>{state.analysis.status === "loading" ? "Stop analysis" : "Analyze"}</button></div>
+          <div className="analysis-footer"><span>{state.analysis.nps ? `${state.analysis.nps.toLocaleString()} nodes/s` : "Evaluations for White"}</span><button className="small" aria-keyshortcuts="E" onClick={() => { if (!state.analysisEnabled) state.setAnalysisEnabled(true); else if (state.analysis.status === "loading") state.setAnalysisEnabled(false); else state.startAnalysis(); }}>{!state.analysisEnabled ? "Enable analysis" : state.analysis.status === "loading" ? "Stop analysis" : "Analyze"}</button></div>
         </section>
+        <ThreatToggle enabled={threats} toggle={() => setThreats(value => !value)} {...threat} />
         <NarrationPanel played={state.cursor > 0 ? { fen: state.cursor === 1 ? state.initialFen : state.history[state.cursor - 2]!.fen, move: state.history[state.cursor - 1]!.uci } : undefined}
           fen={state.view?.fen} disabled={state.loading || !!preview} onHighlight={setHighlight} />
         <EvidenceDrawer state={state.evidence} disabled={!state.view || state.loading || !!preview} onOpen={() => void state.showEvidence()} onClose={state.closeEvidence} />
@@ -93,9 +102,9 @@ function AnalyzeWorkspace() {
             if (!move) { setMoveError("Choose a legal SAN or UCI move from this position."); return; }
             setMoveError(""); setMoveText(""); void state.playMove(move.uci);
           }}>
-            <label htmlFor="move-input">Play SAN or UCI</label><div className="button-row"><input id="move-input" disabled={!!preview || state.loading} value={moveText} onChange={e => setMoveText(e.target.value)} placeholder="e4 or e2e4" autoComplete="off" /><button disabled={state.loading || !view || !!preview} className="primary">Play</button></div>
+            <label htmlFor="move-input">Play SAN or UCI</label><div className="button-row"><input id="move-input" aria-invalid={!!moveError} aria-describedby={moveError ? "move-error" : undefined} disabled={!!preview || state.loading} value={moveText} onChange={e => setMoveText(e.target.value)} placeholder="e4 or e2e4" autoComplete="off" /><button disabled={state.loading || !view || !!preview} className="primary">Play</button></div>
           </form>
-          {moveError && <p role="alert" className="error">{moveError}</p>}
+          {moveError && <p id="move-error" role="alert" className="error">{moveError}</p>}
           {state.history.length ? <ol className="move-history" aria-label="Move history by ply">{state.history.map((move, index) => <li key={index}><button className={state.cursor === index + 1 ? "current" : ""} aria-current={state.cursor === index + 1 ? "step" : undefined} onClick={() => void state.goTo(index + 1)} disabled={state.loading}><span>Ply {index + 1}</span> {move.san}</button></li>)}</ol> : <p className="empty-state">Your moves will appear here.</p>}
           <div className="material"><span>Material</span><span>White <strong>{view?.material.white ?? "—"}</strong></span><span>Black <strong>{view?.material.black ?? "—"}</strong></span></div>
         </section>
@@ -106,8 +115,14 @@ function AnalyzeWorkspace() {
 }
 
 export function App() {
+  const focusFen = useRef(false);
   const [hash, setHash] = useState(() => window.location.hash);
   useEffect(() => { const update = () => setHash(window.location.hash); window.addEventListener("hashchange", update); return () => window.removeEventListener("hashchange", update); }, []);
+  useEffect(() => { const focus = () => { const field = document.getElementById("fen-input"); if (field) field.focus(); else { focusFen.current = true; window.location.hash = "/analyze"; } }; window.addEventListener("talking-stockfish:focus-fen", focus); return () => window.removeEventListener("talking-stockfish:focus-fen", focus); }, []);
+  const settings = useSettingsStore(s => s.settings);
+  useEffect(() => { void useSettingsStore.getState().load(); void useStore.getState().refreshHealth(); const timer = setInterval(() => void useStore.getState().refreshHealth(), 5000); return () => clearInterval(timer); }, []);
+  useEffect(() => { document.documentElement.dataset.theme = settings.theme; }, [settings.theme]);
+  useEffect(() => { const title = document.querySelector<HTMLElement>("main h1"); if (title) { title.tabIndex = -1; title.focus(); document.title = `${title.textContent} · Talking Stockfish`; } if (focusFen.current) { document.getElementById("fen-input")?.focus(); focusFen.current = false; } }, [hash]);
   const review = /^#\/review\/([^/]+)$/.exec(hash);
-  return <>{hash.startsWith("#/socratic") ? <SocraticPage key={hash} query={hash.split("?")[1] ?? ""} /> : hash === "#/train" ? <TrainPage /> : review ? <ReviewPage key={review[1]} id={decodeURIComponent(review[1]!)} /> : <AnalyzeWorkspace />}<ImportDialog /></>;
+  return <><a className="skip-link" href="#main-content" onClick={event => { event.preventDefault(); document.querySelector<HTMLElement>("main")?.focus(); }}>Skip to main content</a>{hash === "#/settings" ? <SettingsPage /> : hash.startsWith("#/socratic") ? <SocraticPage key={hash} query={hash.split("?")[1] ?? ""} /> : hash === "#/train" ? <TrainPage /> : review ? <ReviewPage key={review[1]} id={decodeURIComponent(review[1]!)} /> : <AnalyzeWorkspace />}<ImportDialog /><StatusBar /></>;
 }

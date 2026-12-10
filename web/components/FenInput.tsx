@@ -17,7 +17,7 @@ export function FenInput() {
     <p className="muted">Paste a FEN, piece placement, or Lichess analysis link.</p>
     <form onSubmit={e => { e.preventDefault(); setCopied(false); if (isPgnInput(input)) useReviewStore.getState().openPgn(input); else void setFromInput(input); }}>
       <label htmlFor="fen-input">FEN or analysis URL</label>
-      <textarea id="fen-input" value={input} onChange={e => setInput(e.target.value)} rows={3} placeholder="Paste a FEN, or type startpos" aria-invalid={!!importError} aria-describedby={importError ? "fen-error" : undefined}
+      <textarea aria-keyshortcuts="/" id="fen-input" value={input} onChange={e => setInput(e.target.value)} rows={3} placeholder="Paste a FEN, or type startpos" aria-invalid={!!importError} aria-describedby={importError ? "fen-error" : undefined}
         onPaste={e => { const text = e.clipboardData.getData("text"); if (isPgnInput(text)) { e.preventDefault(); useReviewStore.getState().openPgn(text); } }}
         onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
       <div className="button-row"><button className="primary" disabled={loading}>Load position</button>

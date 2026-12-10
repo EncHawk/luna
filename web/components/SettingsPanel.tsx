@@ -1,2 +1,26 @@
-// Layout stub; implemented in a later milestone (see SPEC.md).
-export {};
+import { useEffect, useState } from "react";
+import type { ModelChoice, Settings, SettingsUpdate } from "../../shared/types";
+export function SettingsPanel({ settings, models, saving, onSave }: { settings: Settings; models: ModelChoice[]; saving: boolean; onSave(patch: SettingsUpdate): Promise<boolean> }) {
+  const [draft, setDraft] = useState(settings);
+  useEffect(() => setDraft(settings), [settings]);
+  const field = <K extends keyof Settings>(key: K, value: Settings[K]) => setDraft(previous => ({ ...previous, [key]: value }));
+  return <form className="settings-form" onSubmit={event => {
+    event.preventDefault(); const patch = Object.fromEntries(Object.entries(draft).filter(([key, value]) => settings[key as keyof Settings] !== value)); void onSave(patch);
+  }}><fieldset disabled={saving}><legend>Analysis and learning</legend>
+    <label>Default explanation level<select value={draft.defaultLevel} onChange={e => field("defaultLevel", e.target.value as Settings["defaultLevel"])}><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></label>
+    <label>Analysis depth<input type="number" min={8} max={30} step={1} required value={draft.depth} onChange={e => field("depth", Number(e.target.value))} /></label>
+    <label>Candidate lines<input type="number" min={1} max={5} step={1} required value={draft.multipv} onChange={e => field("multipv", Number(e.target.value))} /></label>
+    <label>Review depth<input type="number" min={10} max={24} step={1} required value={draft.reviewDepth} onChange={e => field("reviewDepth", Number(e.target.value))} /></label>
+    <label className="checkbox-label"><input type="checkbox" checked={draft.showThreats} onChange={e => field("showThreats", e.target.checked)} />Show opponent threat arrows by default</label>
+  </fieldset><fieldset disabled={saving}><legend>Local narration</legend>
+    <label>Narrator mode<select value={draft.narratorMode} onChange={e => field("narratorMode", e.target.value as Settings["narratorMode"])}><option value="template">Template · no model required</option><option value="hybrid">Hybrid · verified sentences with a local model wrapper</option><option value="model">Model · local verified narration</option></select></label>
+    <label>Local model file<select aria-describedby="model-help" value={draft.narratorModelFile ?? ""} onChange={e => field("narratorModelFile", e.target.value || null)}><option value="">Use NARRATOR_MODEL_PATH from environment</option>{models.map(model => <option key={model.file} value={model.file} disabled={!model.installed}>{model.name} · {(model.sizeBytes / 1e9).toFixed(2)} GB · {model.installed ? "installed" : "not installed"}</option>)}</select></label>
+    <p id="model-help">Choose a smaller installed GGUF if needed. Files must be in the configured model directory and pinned manifest; size, hash and runtime compatibility are checked on load. Settings never downloads a model. Missing or unusable weights fall back to template narration. Changing mode/file cancels active explanations.</p>
+  </fieldset><fieldset disabled={saving}><legend>Board and appearance</legend>
+    <label>Board orientation<select value={draft.orientation} onChange={e => field("orientation", e.target.value as Settings["orientation"])}><option value="auto">Auto · follow side to move</option><option value="w">White at bottom</option><option value="b">Black at bottom</option></select></label>
+    <label>Theme<select value={draft.theme} onChange={e => field("theme", e.target.value as Settings["theme"])}><option value="system">Follow system</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  </fieldset><fieldset disabled={saving} aria-describedby="maia-settings-help"><legend>Human play · lc0 / Maia</legend>
+    <label>Human rating<select value={draft.humanRating} onChange={e => field("humanRating", Number(e.target.value))}>{[1100, 1300, 1500, 1700, 1900].map(rating => <option key={rating} value={rating}>{rating}</option>)}</select></label>
+    <p id="maia-settings-help">The optional human-play panel connects here when M7 is integrated. Configure LC0_PATH and MAIA_WEIGHTS_DIR in .env; installation is optional and never automatic.</p>
+  </fieldset><div className="button-row"><button className="primary" disabled={saving}>{saving ? "Saving settings…" : "Save settings"}</button><button type="button" disabled={saving} onClick={() => setDraft(settings)}>Discard edits</button></div></form>;
+}

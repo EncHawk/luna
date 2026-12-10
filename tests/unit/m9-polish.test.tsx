@@ -1,0 +1,63 @@
+import { afterEach, expect, spyOn, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { settingsSchema } from "../../shared/schemas";
+import type { Settings } from "../../shared/types";
+import { shortcutFor } from "../../web/hooks/shortcuts";
+import { boardOrientation, useSettingsStore } from "../../web/state/settings";
+import { settingsApi } from "../../web/api/settings";
+import { SettingsPanel } from "../../web/components/SettingsPanel";
+import { Board } from "../../web/components/board/Board";
+import { ThreatToggle } from "../../web/components/ThreatToggle";
+import { Position } from "../../server/chess/position";
+import { START_FEN } from "../../shared/constants";
+const defaults = settingsSchema.parse({}), mocks: { mockRestore(): void }[] = [];
+afterEach(() => { for (const mock of mocks.splice(0)) mock.mockRestore(); useSettingsStore.setState({ settings: defaults, models: [], loading: false, saving: false, loaded: false, error: null, message: "" }); });
+const key = (key: string, overrides = {}) => ({ key, altKey: false, ctrlKey: false, metaKey: false, ...overrides });
+for (const [input, action] of [["ArrowLeft", "previous"], ["ArrowRight", "next"], ["ArrowUp", "start"], ["ArrowDown", "end"], ["f", "flip"], ["F", "flip"], ["E", "engine"], ["x", "explain"], ["T", "threat"], ["/", "fen"], ["Escape", "escape"]] as const) test(`shortcut ${input} resolves to ${action}`, () => expect(shortcutFor(key(input!), false, false)).toBe(action));
+test("shortcuts respect typing, modal focus, browser modifiers and unknown keys", () => {
+  for (const input of ["ArrowLeft", "ArrowRight", "f", "e", "x", "t", "/"]) expect(shortcutFor(key(input), true, false)).toBeUndefined();
+  expect(shortcutFor(key("Escape"), true, false)).toBe("escape");
+  for (const input of ["Escape", "f", "/"]) expect(shortcutFor(key(input), false, true)).toBeUndefined();
+  for (const modifier of ["ctrlKey", "metaKey", "altKey"]) expect(shortcutFor(key("f", { [modifier]: true }), false, false)).toBeUndefined();
+  expect(shortcutFor(key("Enter"), false, false)).toBeUndefined();
+});
+test("orientation follows turn in auto mode and manual flipping works for every preference", () => {
+  for (const turn of ["w", "b"] as const) { expect(boardOrientation("auto", turn)).toBe(turn); expect(boardOrientation("auto", turn, true)).not.toBe(turn); expect(boardOrientation("w", turn)).toBe("w"); expect(boardOrientation("b", turn)).toBe("b"); }
+});
+test("settings API uses PUT and validates responses; a failed save preserves the confirmed state", async () => {
+  const fetcher = spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ ...defaults, theme: "dark" }))); mocks.push(fetcher);
+  expect(await settingsApi.update({ theme: "dark" })).toMatchObject({ theme: "dark" }); expect(fetcher.mock.calls[0]![1]).toMatchObject({ method: "PUT", body: '{"theme":"dark"}' });
+  const update = spyOn(settingsApi, "update").mockRejectedValue(new Error("Storage unavailable")); mocks.push(update);
+  expect(await useSettingsStore.getState().save({ theme: "dark" })).toBe(false); expect(useSettingsStore.getState().settings.theme).toBe("system"); expect(useSettingsStore.getState().error).toBe("Storage unavailable"); expect(useSettingsStore.getState().saving).toBe(false);
+  update.mockResolvedValue({ ...defaults, theme: "dark" }); expect(await useSettingsStore.getState().save({ theme: "dark" })).toBe(true); expect(useSettingsStore.getState().message).toBe("Settings saved.");
+});
+test("a late settings load cannot overwrite a newer successful save", async () => {
+  let resolve!: (value: Settings) => void;
+  mocks.push(spyOn(settingsApi, "get").mockImplementation(() => new Promise(r => { resolve = r; })), spyOn(settingsApi, "models").mockResolvedValue([]), spyOn(settingsApi, "update").mockResolvedValue({ ...defaults, depth: 24 }));
+  const loading = useSettingsStore.getState().load(); await useSettingsStore.getState().save({ depth: 24 }); resolve(defaults); await loading; expect(useSettingsStore.getState().settings.depth).toBe(24);
+});
+test("Settings exposes all preferences, local model availability and the reserved Maia section", () => {
+  const html = renderToStaticMarkup(<SettingsPanel settings={defaults} models={[{ file: "small.gguf", name: "Small", sizeBytes: 1000000000, installed: true, minLlamaCpp: "b8110", license: "test" }, { file: "large.gguf", name: "Large", sizeBytes: 2000000000, installed: false, minLlamaCpp: "b8110", license: "test" }]} saving={false} onSave={async () => true} />);
+  for (const label of ["Default explanation level", "Analysis depth", "Candidate lines", "Review depth", "Show opponent threat", "Narrator mode", "Local model file", "Board orientation", "Theme", "Human rating"]) expect(html).toContain(label);
+  expect(html).toContain('value="large.gguf" disabled'); expect(html).toContain("LC0_PATH"); expect(html).toContain("Settings never downloads");
+});
+test("board uses one keyboard tab stop, labels every square and threat status is explicit", () => {
+  const view = Position.fromStrictFen(START_FEN).view();
+  const html = renderToStaticMarkup(<Board board={view.board} legalMoves={view.legalMoves} turn={view.turn} orientation="w" interactive onMove={() => {}} />);
+  expect(html.match(/tabindex="0"/g)).toHaveLength(1); expect(html).toContain('aria-label="a1 white rook"'); expect(html.match(/role="button"/g)).toHaveLength(64);
+  const threat = renderToStaticMarkup(<ThreatToggle enabled toggle={() => {}} probe={{ kind: "before", real: false, skipped: "in_check" }} loading={false} error="" />);
+  expect(threat).toContain('aria-pressed="true"'); expect(threat).toContain("in check"); expect(threat).toContain('aria-keyshortcuts="T"');
+});
+function luminance(hex: string) {
+  const channels = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
+  return .2126 * channels[0]! + .7152 * channels[1]! + .0722 * channels[2]!;
+}
+function contrast(a: string, b: string) { const values = [luminance(a), luminance(b)].sort((a,b) => b-a); return (values[0]! + .05) / (values[1]! + .05); }
+test("both theme palettes meet 4.5:1 for text, muted text, primary buttons and error messages", async () => {
+  const css = await Bun.file(new URL("../../web/styles/tokens.css", import.meta.url)).text();
+  const blocks = [css.match(/:root \{([^}]+)/)![1]!, css.match(/:root\[data-theme="dark"\] \{([^}]+)/)![1]!];
+  for (const block of blocks) {
+    const colors = Object.fromEntries([...block.matchAll(/--([a-z-]+):\s*(#[a-f0-9]{3,6})/g)].map(m => [m[1]!, m[2]!.length === 4 ? '#' + [...m[2]!.slice(1)].map(c => c+c).join('') : m[2]!]));
+    for (const [fg, bg] of [["text", "bg"], ["text", "panel"], ["muted", "panel"], ["accent-text", "accent"], ["error", "panel"]]) expect(contrast(colors[fg!]!, colors[bg!]!)).toBeGreaterThanOrEqual(4.5);
+  }
+});

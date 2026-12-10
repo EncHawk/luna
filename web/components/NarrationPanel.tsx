@@ -1,11 +1,14 @@
+import { useSettingsStore } from "../state/settings";
 import { useEffect, useRef, useState } from "react";
 import type { Claim, Level, NarrationEvent, NarratorMode, QuestionType } from "../../shared/types";
 import { readSse } from "../api/stream";
 import { LevelSelect } from "./LevelSelect";
 export function NarrationPanel({ fen, disabled, onHighlight, played, review, socratic }: { fen: string | undefined; disabled: boolean; onHighlight: (claim: Claim | null) => void; played?: { fen: string; move: string } | undefined; review?: { id: string; ply: number } | undefined; socratic?: { handleId: string } | undefined }) {
-  const [level, setLevel] = useState<Level>("beginner"), [text, setText] = useState(""), [claims, setClaims] = useState<Claim[]>([]);
+  const defaultLevel = useSettingsStore(s => s.settings.defaultLevel);
+  const [level, setLevel] = useState<Level>(defaultLevel), [text, setText] = useState(""), [claims, setClaims] = useState<Claim[]>([]);
   const [status, setStatus] = useState(""), [mode, setMode] = useState<NarratorMode | null>(null), [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  useEffect(() => setLevel(defaultLevel), [defaultLevel]);
   const pending = useRef<AbortController | null>(null);
   const clientId = useRef(crypto.randomUUID());
   const lastRequest = useRef<QuestionType>("why_best");
@@ -47,7 +50,7 @@ export function NarrationPanel({ fen, disabled, onHighlight, played, review, soc
     <div className="panel-heading"><h2>Explanation</h2>{mode && <span className="count">{mode}</span>}</div>
     <LevelSelect value={level} onChange={setLevel} />
     <div className="button-row">
-      <button disabled={!fen || disabled} onClick={() => void start()}>{socratic ? "Explain reveal" : review ? "Explain this move" : "Explain this position"}</button>
+      <button data-explain-action aria-keyshortcuts="X" disabled={!fen || disabled} onClick={() => void start()}>{socratic ? "Explain reveal" : review ? "Explain this move" : "Explain this position"}</button>
       {!review && !socratic && <button disabled={!fen || disabled} onClick={() => void start("threat")}>What is threatened?</button>}
       {!review && !socratic && played && <button disabled={disabled} onClick={() => void start("why_mistake")}>Why was my move bad?</button>}
       {status && <button onClick={stop}>Stop explanation</button>}

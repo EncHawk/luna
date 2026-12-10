@@ -1,5 +1,5 @@
 import { Arrows, type Arrow } from "./Arrows";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import type { Color, Move, Square } from "../../../shared/types";
 import { Piece, pieceNames } from "./Piece";
 import { PromotionDialog } from "./PromotionDialog";
@@ -12,6 +12,7 @@ interface BoardProps {
   check?: Square; interactive: boolean; onMove: (uci: string) => void;
 }
 export function Board({ board, orientation, legalMoves, turn, lastMove, check, interactive, onMove, arrows = [], highlights = [] }: BoardProps) {
+  const [focused, setFocused] = useState<Square>(orientation === "w" ? "a1" : "h8");
   const input = useBoardInput(legalMoves, onMove);
   const svg = useRef<SVGSVGElement>(null);
   const squares = board.flatMap((rank, row) => [...rank].map((letter, file) => ({ letter, square: `${String.fromCharCode(97 + file)}${8 - row}` as Square, row, file })));
@@ -31,7 +32,7 @@ export function Board({ board, orientation, legalMoves, turn, lastMove, check, i
         const selected = input.selected === square;
         const last = lastMove && (lastMove.uci.slice(0, 2) === square || lastMove.uci.slice(2, 4) === square);
         const label = letter === "." ? `${square} empty` : `${square} ${letter === letter.toUpperCase() ? "white" : "black"} ${pieceNames[letter.toLowerCase()]}`;
-        return <g key={square} role="button" tabIndex={interactive ? 0 : -1} data-square={square} aria-label={label} aria-pressed={selected} aria-disabled={!interactive}
+        return <g key={square} role="button" tabIndex={interactive && square === focused ? 0 : -1} onFocus={() => setFocused(square)} data-square={square} aria-label={label} aria-pressed={selected} aria-disabled={!interactive}
           onPointerDown={e => {
             input.dragged.current = false;
             if (interactive && e.button === 0 && legalMoves.some(m => m.from === square)) {
@@ -45,7 +46,7 @@ export function Board({ board, orientation, legalMoves, turn, lastMove, check, i
             if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.activate(square); return; }
             const delta = ({ ArrowLeft: [-100, 0], ArrowRight: [100, 0], ArrowUp: [0, -100], ArrowDown: [0, 100] } as Record<string, number[]>)[e.key];
             if (delta) {
-              e.preventDefault();
+              e.preventDefault(); e.stopPropagation();
               const next = coordinatesToSquare(x + delta[0]!, y + delta[1]!, orientation);
               if (next) svg.current?.querySelector<SVGGElement>(`[data-square="${next}"]`)?.focus();
             }

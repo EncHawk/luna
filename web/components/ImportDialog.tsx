@@ -15,8 +15,12 @@ export function ImportDialog() {
     setPgn(await file.text()); setTab("pgn");
   }
   return <dialog ref={dialog} className="import-dialog" onCancel={close} onClose={close} aria-labelledby="import-title"><div className="panel-heading"><h2 id="import-title">Import a game</h2><button type="button" onClick={close} aria-label="Close import dialog">×</button></div>
-    <div className="button-row" role="tablist" aria-label="Import source">{(["pgn", "lichess", "chesscom"] as const).map(name => <button key={name} role="tab" aria-selected={tab === name} onClick={() => { setTab(name); setError(""); }}>{name === "pgn" ? "PGN" : name === "lichess" ? "Lichess" : "chess.com"}</button>)}</div>
-    <form onSubmit={async e => {
+    <div className="button-row" role="tablist" aria-label="Import source" onKeyDown={event => {
+      const names = ["pgn", "lichess", "chesscom"] as const, index = names.indexOf(tab);
+      const next = event.key === "ArrowRight" ? (index + 1) % 3 : event.key === "ArrowLeft" ? (index + 2) % 3 : event.key === "Home" ? 0 : event.key === "End" ? 2 : -1;
+      if (next >= 0) { event.preventDefault(); const name = names[next]!; setTab(name); document.getElementById(`import-tab-${name}`)?.focus(); }
+    }}>{(["pgn", "lichess", "chesscom"] as const).map(name => <button key={name} id={`import-tab-${name}`} role="tab" aria-controls="import-tab-panel" tabIndex={tab === name ? 0 : -1} aria-selected={tab === name} onClick={() => { setTab(name); setError(""); }}>{name === "pgn" ? "PGN" : name === "lichess" ? "Lichess" : "chess.com"}</button>)}</div>
+    <form role="tabpanel" id="import-tab-panel" aria-labelledby={`import-tab-${tab}`} onSubmit={async e => {
       e.preventDefault(); request.current?.abort(); const controller = new AbortController(); request.current = controller; setBusy(true); setError("");
       try {
         const color = side === "w" || side === "b" ? side : undefined;

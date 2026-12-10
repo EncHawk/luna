@@ -16,6 +16,8 @@ interface PositionState {
   analysis: AnalysisState;
   preview: Preview | null;
   hover: Line | null;
+  analysisEnabled: boolean;
+  setAnalysisEnabled: (enabled: boolean) => void;
   startAnalysis: () => void;
   stopAnalysis: () => void;
   enterPreview: (line: Line, ply?: number) => Promise<void>;
@@ -82,6 +84,8 @@ export const useStore = create<PositionState>((set, get) => {
         if (!controller.signal.aborted && evidencePending === controller) set({ evidence: { open: true, status: "error", packet: null, error: describe(error) } });
       }
     },
+    analysisEnabled: true,
+    setAnalysisEnabled: enabled => { set({ analysisEnabled: enabled }); if (!enabled) get().stopAnalysis(); },
     analysis: emptyAnalysis(), preview: null, hover: null,
     stopAnalysis: () => {
       clearTimeout(debounce); analysisPending?.abort(); analysisPending = null;
@@ -90,7 +94,7 @@ export const useStore = create<PositionState>((set, get) => {
     startAnalysis: () => {
       get().stopAnalysis();
       const fen = get().view?.fen;
-      if (!fen) return;
+      if (!fen || !get().analysisEnabled) return;
       const controller = new AbortController(); analysisPending = controller;
       set({ analysis: { ...emptyAnalysis(), status: "loading" } });
       debounce = setTimeout(() => { void (async () => {
