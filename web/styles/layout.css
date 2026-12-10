@@ -229,3 +229,42 @@ aside { min-width: 0; min-height: 0; padding: 0 6px 0 0; overflow: auto; overscr
 .learning-page .deck-result { margin-top: 8px; }
 .learning-page [aria-label="Mistake themes"] h3 { margin-top: 10px; font-size: 13px; }
 .learning-page .panel[aria-label="Socratic round"] > .small { margin-top: 8px; }
+
+/* Review feedback stays static; the moves get exactly the remaining space. */
+.review-page .intro { margin: 8px 0; }
+.review-page aside { display: flex; flex-direction: column; gap: 6px; overflow: hidden; padding: 0; }
+.review-page aside > :not(.moves-panel) { flex: 0 0 auto; }
+.review-page .review-result { font-size: 13px; line-height: 1.4; }
+.review-page .review-actions { flex-wrap: nowrap; gap: 12px; font-size: 12px; }
+.review-actions button { font-size: 12px; padding: 6px 9px; }
+.review-actions > a { min-height: 44px; white-space: nowrap; }
+.review-progress { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.review-progress progress { flex: 1; min-width: 30px; }
+.review-progress button { font-size: 12px; padding: 4px 8px; }
+.review-page .moves-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 0; padding: 8px; }
+.review-page .moves-panel h2 { margin-bottom: 4px; }
+.review-page .moves-panel .panel-heading { flex: 0 0 auto; }
+.review-page .review-moves { flex: 1; min-height: 0; max-height: none; margin: 6px 0 0; }
+.review-navigation { flex: 0 0 auto; justify-content: center; gap: 6px; }
+.review-navigation button, .review-navigation select { font-size: 12px; padding: 6px 8px; }
+.review-navigation select { max-width: 150px; }
+.review-overview { flex: 0 0 auto; width: 100%; font-size: 12px; }
+.review-overview summary { padding: 6px 0; }
+.review-overview .panel { padding: 6px; margin: 0; }
+.review-overview .panel h2, .review-overview .panel p { display: none; }
+.review-overview .eval-graph { display: block; height: 60px; }
+.review-overview .classification-counts { font-size: 11px; margin: 0 0 4px; }
+.review-page [aria-label="Position explanation"] { margin: 0; padding: 10px; font-size: 12px; }
+.review-page [aria-label="Position explanation"] h2 { margin-bottom: 4px; }
+.review-page [aria-label="Position explanation"] label { display: inline-flex; align-items: center; gap: 8px; margin: 0 8px 4px 0; font-size: 12px; }
+.review-page [aria-label="Position explanation"] select, .review-page [aria-label="Position explanation"] button { font-size: 12px; padding: 6px 8px; }
+.review-page [aria-label="Position explanation"] .narration-text { font-size: 13px; line-height: 1.4; margin: 6px 0; }
+.review-page [aria-label="Position explanation"] .claim-chips { margin-top: 4px; }
+.review-page [aria-label="Position explanation"] .button-row { gap: 6px; }
+@media (max-height: 650px) {
+  .review-page .review-actions { gap: 8px; }
+  .review-page [aria-label="Position explanation"] { padding: 8px; }
+  .review-page .moves-panel > h2 { font-size: 13px; }
+}
+
+.review-page [hidden], .learning-page [hidden] { display: none !important; }

@@ -15,9 +15,12 @@ export function useCurrentMove(cursor: number) {
     if (!container) return;
     const update = () => keepCurrentMoveVisible(container);
     update();
-    const observer = new ResizeObserver(update);
+    let frame = 0;
+    const resize = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(update); };
+    const observer = new ResizeObserver(resize);
     observer.observe(container);
-    return () => observer.disconnect();
+    window.addEventListener("resize", resize);
+    return () => { observer.disconnect(); window.removeEventListener("resize", resize); cancelAnimationFrame(frame); };
   }, [cursor]);
   return ref;
 }

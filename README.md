@@ -446,3 +446,11 @@ Browser checks used **no configured lc0 and no Stockfish** to prove the real hid
 Final M7 validation: **443 tests passed, 0 failed** across 34 files; `bun run typecheck`, import/cycle checks, `git diff --check` and the frontend browser bundle pass. No chessops appears in the browser bundle.
 
 </details>
+
+## Viewport layout
+
+Desktop views fill `100dvh` with no document/body scrolling. The square board sizes from the space left after the header and controls. Analyze uses a contained side panel for longer reading; Review keeps its result and paged explanation static and gives the remaining side-column space to moves. Review’s Overview disclosure contains accuracy and the graph, and a compact selector jumps to critical moments; game moves, history and PV lists have their own bounded scroll containers. Selecting a move or using the history shortcuts brings the current move into its list's view without scrolling the board. Settings scrolls inside its preferences region.
+
+Every board view reuses the M2 evaluation bar. Guess/Socratic and the blunder deck keep it **neutral (50%, no score)** before reveal. Socratic shows its scored line after confirmation; the deck requests an evaluation only after grading and stays neutral if the engine is unavailable. No pre-reveal analysis request is made by the deck.
+
+Teaching views use Result/Explanation, Card/Patterns and Summary/Verified details controls. Hints show one selected hint at a time. Long reveal narration and critique are paged without a scrollbar: beginner 30, intermediate 45, advanced 60 words per view (the narrator's total limits remain 90/150/220). Verified details show one claim at a time. Smaller desktop windows keep the same two-column composition and compact header; mobile polish remains a non-goal.

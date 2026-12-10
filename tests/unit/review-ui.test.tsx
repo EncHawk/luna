@@ -1,3 +1,4 @@
+import { ReviewPage } from "../../web/pages/ReviewPage";
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { isPgnInput } from "../../web/components/FenInput";
@@ -61,4 +62,15 @@ test("FEN entry detects pasted PGN and move lists without redirecting FEN inputs
   for (const input of ['[Event "Game"]', '1.e4 e5 *', '1. e4 e5', '12... Nf6 *', 'e4 e5 Nf3']) expect(isPgnInput(input)).toBe(true);
   for (const input of [START_FEN, "startpos", "https://lichess.org/analysis/standard/8", "4k3/8/8/8/8/8/8/4K3"]) expect(isPgnInput(input)).toBe(false);
   useReviewStore.getState().openPgn("1. e4 e5 *"); expect(useReviewStore.getState().importOpen).toBe(true); expect(useReviewStore.getState().pgnDraft).toBe("1. e4 e5 *"); useReviewStore.getState().closeImport();
+});
+
+test("Review keeps result and explanation ahead of the remaining-space move list", () => {
+  const plies = [ply(0), ply(1)];
+  useReviewStore.setState({ game, view: Position.fromStrictFen(game.plies[0]!.fenAfter).view(), selectedPly: 1, review: { ...empty, status: "done", plies } });
+  const html = renderToStaticMarkup(<ReviewPage id="r" />);
+  const result = html.indexOf('aria-label="Move result"'), explanation = html.indexOf('aria-label="Position explanation"'), moves = html.indexOf('aria-label="Game moves"');
+  expect(result).toBeGreaterThan(0); expect(explanation).toBeGreaterThan(result); expect(moves).toBeGreaterThan(explanation);
+  expect(html).toContain('class="button-row review-actions"');
+  expect(html).toContain('aria-label="Critical moments"');
+  expect(html).not.toContain('aria-label="Review progress"');
 });
