@@ -1,0 +1,145 @@
+# Luna for Android: screen map
+
+Every surface of the web app (`web/` at luna-12, hash routes in `App.tsx`) and where it lives in the native app. Package `app.luna.chess`, module `:app`. The navigation table is `nav/NavSpec.kt`. `NavSpecTest` checks that every destination is reachable and that the settings gear works from every tab.
+
+**Legend.** *Tab* is a bottom-bar destination. *Pushed* is a full screen with a back arrow. *Dialog* is a full-screen dialog destination. *Sheet* is a modal bottom sheet. *Section* is one of the collapsible tool sections under a board, and only one section is open at a time.
+
+## 1. Navigation frame
+
+| Web | Android | Where |
+| --- | --- | --- |
+| `AppHeader` (logo, page links, Import game button) | Top app bar on every screen: title, status chip, a context action (**Import** on Games), and the **settings gear** at the top right | `nav/LunaApp.kt` |
+| `AppHeader` page links | Bottom navigation bar with 5 tabs: **Analyze · Games · Learn · Train · Play** | `nav/LunaApp.kt`, `Tab` in `NavSpec.kt` |
+| `#/analyze` (the default route) | **Analyze** tab, start destination, route `analyze?fen={fen}` | `ui/analyze/AnalyzeScreen.kt` |
+| `#/review/:id` | **Review** pushed from Games, route `review/{reviewId}`. The Games tab stays selected | `ui/review/ReviewScreen.kt` |
+| `#/socratic?…` (query `fen`, `review`, `ply`, `card`) | **Learn** tab, route `learn?fen=&reviewId=&ply=&cardId=`. Starts a round on its own when it gets arguments | `ui/learn/LearnScreen.kt` |
+| `#/train` | **Train** tab | `ui/train/TrainScreen.kt` |
+| `#/settings` | **Settings**, pushed from the gear on any screen (not a tab) | `ui/settings/SettingsScreens.kt` |
+| (no web page; the web app lists games inside `ImportDialog`) | **Games** tab: list of stored games with players, result, plies and review status. Tapping a game starts or opens its review | `ui/games/GamesScreen.kt` |
+| (new on Android) | **Play** tab: play Stockfish at a chosen rating | `ui/play/PlayScreen.kt` |
+| `StatusBar` (engine, pool, Maia and narrator health) | **Status chip** in the top bar (engine state dot and narrator mode). Tapping it opens the **Status** sheet with full details | `ui/status/StatusViews.kt`, `StatusSheet` in `LunaApp.kt` |
+| `StatusBar` → "Keyboard shortcuts" | Settings → **Help & gestures** (pushed). Lists the touch equivalents of every shortcut (table in section 7) | `HelpScreen` |
+| "Skip to main content" link, focusing the page `h1` | Not needed: the top-bar title is the first TalkBack element on each screen | — |
+| `talking-stockfish:focus-fen` event | Analyze ⋮ → **Load FEN** opens the Position section with the FEN field | `AnalyzeScreen.kt` |
+
+## 2. Board frame (shared by Analyze, Review, Learn, Train and Play)
+
+| Web | Android | Where |
+| --- | --- | --- |
+| `frame/BoardFrame` | `BoardScreenLayout`: player strips, a full-width board with the eval bar beside it, a one-line move strip, a control bar, then the tools area filling the rest. The page never scrolls | `ui/common/BoardScreen.kt` |
+| `board/Board`, `Piece`, `SquareLayer`, `Arrows` | `ChessBoard` (Canvas). The pieces are our own geometric vectors, drawn in `PieceArt.kt`. Last-move, check, selection and legal-target highlights. Arrows for best move, threat, PV, claims and human moves | `ui/board/ChessBoard.kt`, `PieceArt.kt` |
+| `useBoardInput` (drag or click to move) | Tap a piece, then tap a target. A horizontal swipe on the board steps exactly **one ply** per gesture | `ChessBoard.kt` |
+| `useBoardMotion`, `animation.ts` | Slide animation on moves; turned off by Settings → Animate moves | `ChessBoard.kt` |
+| `board/PromotionDialog` | `PromotionDialog` (Q/R/B/N picker) | `ChessBoard.kt` |
+| `board/ExplainBadge` | "?" badge on the last move's destination square. Tapping it opens the **Explanation sheet** | `ChessBoard.kt` (`badgeSquare`) |
+| `board/BoardSettings` (theme, piece size, coordinates, best-move arrow, animation, sounds) | Settings → **Board** section | `SettingsScreen` |
+| `board/sounds.ts` | The sounds setting is stored. Sounds are not played yet (no audio assets shipped); see section 8 | — |
+| `board/prefs.ts`, `orientation.ts` | `BoardPrefs` and `OrientationPref` in `:core` `SettingsStore`. **The board never flips after a move.** Only the Flip button or the orientation setting changes it | `ChessBoard`, every ViewModel |
+| `EvalBar` | `EvalBar`, vertical, beside the board. It flips with the board | `ui/board/EvalViews.kt` |
+| `MoveList` | `MoveStrip`, a one-line horizontal `LazyRow` under the board that scrolls to the current move. Side lines are marked, and the full tree is in the **Moves** section | `BoardScreen.kt`, `TreeViews.kt` |
+| `frame/TreeMoveTable` | **Moves** section: `TreeMoves` (flowing main line with indented variations in parentheses, NAG glyphs, tap to jump) | `ui/common/TreeViews.kt` |
+| First, previous, next, last buttons and "More actions" | `ControlBar`: ⏮ ◀ ▶ ⏭, Flip, Info (opens the Explanation sheet) and the ⋮ overflow menu. ◀ and ▶ step one ply | `BoardScreen.kt` |
+| "More tools" and "Tools" disclosure | `ToolSections`: a chip row where only one section is open at a time | `BoardScreen.kt` |
+| `PvLines` | `PvLines`: rank, eval, bold first move, PV. Tapping a line previews it on the board, where ◀ and ▶ step the PV and ✕ exits. **Play** applies the first move | `BoardScreen.kt` |
+| `LevelSelect`, `SharedLevelSelect` | `LevelChips` (Beginner, Intermediate, Advanced) inside each explanation, shared through Settings | `BoardScreen.kt` |
+| `FenInput` | FEN field in the Position section (Analyze) and the FEN sections (Learn, Train). Tolerant parsing, warnings as a banner, errors under the field | `AnalyzeScreen.kt`, `LearnScreen.kt`, `TrainScreen.kt` |
+| `ThreatToggle` | **Threats** section switch, plus the ⋮ menu "Threat arrow" (a red arrow and summary) | `AnalyzeScreen.kt` |
+
+## 3. Analyze (`#/analyze`)
+
+| Web element | Android |
+| --- | --- |
+| Board, eval bar, engine header ("Engine details") | Board and eval bar. `EngineHeader` (depth, eval, engine name, a spinner while searching) sits at the top of the **Engine** section |
+| Engine lines | **Engine** section → `PvLines` and an on/off switch. ⋮ → "Analysis on/off" |
+| Threats (`ThreatToggle`) | **Threats** section |
+| `HumanVsEngine` (Maia probabilities, hard-to-find, popular mistake) | **Human move** section: a rating picker, move probability bars, and the "hard to find" and "popular mistake" flags |
+| "Play a move" field | **Moves** section → a SAN/UCI input field |
+| Annotate (move quality NAGs, comment, promote, delete), `AnalysisTools` | **Annotate** section: NAG chips (one quality NAG), comment field, **Promote variation**, **Delete from here** |
+| PGN and FEN (copy PGN, copy FEN, paste PGN) | **PGN tools sheet** (ModalBottomSheet), from ⋮ → "FEN & PGN": copy or share the PGN, copy the FEN, paste and load a PGN |
+| FEN input | **Position** section (Load FEN), material and opening name |
+| PV preview, "Exit (Esc)", previous and next PV move | Tap a line to preview it. The control bar steps through it and ✕ exits |
+| Play best (Space) | ⋮ → "Play best move" |
+| Reset board, Retry position | ⋮ → "Reset board"; retry buttons on errors |
+| Import game | ⋮ → "Import game" opens the **Import dialog** |
+| `NarrationPanel` (Explain, "What is threatened?", "Why was my move bad?", stop, retry, claim pages) | **Explanation sheet**: question buttons, level chips, streaming text with a status line, claim chips (tap one to highlight its squares and arrows on the board), Stop and Retry. Opened by the board badge or the Info button |
+| `LessonText` pagination | The sheet scrolls, so the text needs no pages. The word limits stay in the narrator |
+| `EvidenceDrawer` (position evidence, raw packet, retry) | **Evidence sheet** from ⋮ → "Evidence" or the sheet's Evidence button: facts grouped by kind, with the raw packet behind a toggle and a Retry button |
+| "Guess from this position" (deep link to Socratic) | ⋮ → "Guess from this position" opens **Learn** with `fen` |
+
+## 4. Review (`#/review/:id`)
+
+| Web element | Android |
+| --- | --- |
+| Progress bar, "Cancel review", "Retry review" | **Summary** section: progress bar, Cancel. ⋮ → "Cancel review". Retry on error |
+| Accuracy and counts per class | **Summary** (result line, accuracy for White and Black, inaccuracy, mistake and blunder counts) and the **Accuracy** section |
+| `EvalGraph` (tap to jump) | **Accuracy** section → `EvalGraph` (Canvas). Tapping or dragging jumps to the nearest ply, and a cursor marks the current ply |
+| Critical moments | **Critical moments** section. Tapping one jumps to it |
+| Move result (classification and best move) | Summary row for the selected ply: classification glyph and colour, played move vs best move |
+| Engine lines at the ply | **Engine lines** section. Tapping a line shows its arrow |
+| Exploring off the game and "Back to game" | Playing a different move on the board opens a **side line**. A "Back to game" banner returns to the game |
+| Make cards | Summary → "Make deck cards", or ⋮ → "Make cards" |
+| Train / Socratic links | ⋮ → "Open blunder deck" (Train), "Train this game", "Guess from this mistake" (Learn with `reviewId` and `ply`), "Analyze from here" (Analyze with `fen`) |
+| FEN and PGN fields | **PGN tools sheet** (⋮ → "FEN & PGN") |
+| Explain this move | Summary → "Explain" opens the **Explanation sheet** (`REVIEW_MOVE`) |
+
+## 5. Learn: Socratic (`#/socratic`)
+
+| Web element | Android |
+| --- | --- |
+| "Choose a position" (Socratic source: current position, a review, the deck, or a FEN) | Source chooser when idle: From a FEN, From my last review, From the blunder deck |
+| Start round, New round | "Start round" and "New round" buttons |
+| Round FEN | FEN field in the chooser |
+| Hint buttons with the score cap | Three hint buttons, each showing its remaining cap. Hint squares are highlighted on the board |
+| Pending guess, then confirm | The first move made on the board becomes the pending guess, shown with a Confirm button. Once confirmed it is locked |
+| Reveal (rank, loss, classification, score) | Reveal card with the best move's arrow |
+| `LessonTabs` (Result, Explanation), "Read the explanation" | Reveal card → "Read the explanation" opens the **Explanation sheet** (`SOCRATIC_REVEAL`) |
+
+## 6. Train (`#/train`)
+
+| Web element (`TrainPage`, `DeckPanel`) | Android |
+| --- | --- |
+| Due card, "find the best move" | **Card** section: prompt, guess on the board, then Grade |
+| Result and next due date | Result card after grading, with engine lines shown only after grading, and **Next card** |
+| "Read the explanation" | Opens the **Explanation sheet** (`WHY_MISTAKE`) |
+| Card list, "Refresh deck" | **Due list** section, where tapping a card opens it. ⋮ → "Refresh deck" |
+| "Your patterns": mistakes by theme and by phase, "Your recurring pattern" | **Patterns** section: bars by theme and by phase, and the recurring-pattern line |
+| Card FEN | **FEN** section (copy) |
+| Socratic practice on a card | ⋮ → "Practise this card with hints" opens **Learn** with `cardId` |
+
+## 7. Settings (`#/settings`), Import, Status, Help
+
+| Web | Android |
+| --- | --- |
+| `SettingsPage` and `SettingsPanel` → "Analysis and learning" (level, depth, MultiPV, review depth) | Settings → **Analysis and learning**. Sliders and chips, with values clamped to the web ranges |
+| → "Board and appearance", "Board display" | Settings → **Appearance** (theme mode) and **Board** (colours, piece size, coordinates, orientation, best-move arrow, animation, sounds) |
+| → "Human play · lc0 / Maia" | Settings → **Human play** (rating) |
+| → "Local narration" | Settings → **Narration** (mode) and the link **Narrator models** |
+| "Discard edits", "Retry settings" | Not needed: Android settings apply immediately (with clamping). There is a "Reset to defaults" action |
+| `NarratorModels` (Installed, delete with confirmation, Curated catalog with licence acceptance and Download, pause/resume/cancel, Install from Hugging Face with List GGUF files, Import local GGUF) | **Narrator models**, pushed from Settings (`settings/models`): every one of these, with the local import through the system file picker (SAF) |
+| `StatusBar` → Keyboard shortcuts | **Help & gestures**, pushed (`settings/help`) |
+| `ImportDialog` ("Import a game", source tabs PGN / Lichess / Chess.com / file, "Choose a game", close) | **Import dialog**: a full-screen dialog (`games/import`) opened by the Games **Import** FAB, the top-bar **+** action on Games, or Analyze ⋮ → "Import game". It has source chips (Paste PGN, File, Lichess, Chess.com), the fields for each source, a games picker, and **Review** of the chosen game |
+| `StatusBar` | **Status chip** in the top bar and the **Status sheet** |
+
+**Keyboard shortcuts (`hooks/shortcuts.ts`) and their touch equivalents**
+
+| Key | Web action | Android |
+| --- | --- | --- |
+| ← → | previous / next move | ◀ ▶ in the control bar, or swipe on the board (one ply) |
+| ↑ / Home, ↓ / End | start / end | ⏮ ⏭ |
+| A | best-move arrow | ⋮ → "Best-move arrow" (Analyze), and the Settings → Board switch |
+| Space | play best | ⋮ → "Play best move" |
+| F | flip | ⇅ Flip in the control bar |
+| E | engine on/off | ⋮ → "Analysis on/off" |
+| X | explain | Info button or the board badge |
+| T | threat | ⋮ → "Threat arrow" or the Threats section |
+| / | focus FEN | ⋮ → "Load FEN" |
+| Esc | close, exit preview | system Back, or ✕ in the preview |
+
+## 8. Known gaps and follow-ups
+
+- **Sounds:** the setting is stored but no audio is played yet. The sound assets have to be our own, and Lichess sounds are not allowed.
+- **Two-pane layout at 600 dp and above** (SPEC-ANDROID §4.1): this build is phone-portrait first. Wide windows still use the stacked layout, with the board capped by height.
+- **Diagnostics, Engine info, About and licences** (SPEC-ANDROID §4.2, the GPLv3 source offer): these are planned as Settings sub-screens once the real engine lands. Fakes are in use today.
+- **Maia/lc0** is dropped from v1 in SPEC-ANDROID (D8). The Human move section runs on the fake `humanMoves` and can be hidden through the planned `FeatureGate`.
+- **Play → "Review this game"** (SPEC-ANDROID §4.2): today Play offers "Analyze this position". Storing the game for review is planned for once `ReviewRepository` has a save-game call.
+- **Navigation library:** SPEC-ANDROID §3.8 suggests a hand-rolled sealed `Screen` state. This task asked for Navigation Compose, which is what it uses (no KSP or kapt, so no extra build heat).
