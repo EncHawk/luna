@@ -15,13 +15,14 @@ The Android app does what the desktop app does, with no server and no cloud: Sto
 | SDK levels | `minSdk 29`, `compileSdk 36`, `targetSdk 36` (platforms 35 and 36 are installed) |
 | ABI | `arm64-v8a` only for now |
 | Engine | Official Stockfish built **unmodified** with NDK 27.3, shipped as `libstockfish.so` (an executable), started as a child process and driven over UCI |
-| NNUE net | Built with `EXTRACXXFLAGS=-DNNUE_EMBEDDING_OFF`. The default net `nn-6abd563d6cfa.nnue` (138,360,528 bytes) ships as a separate file and is checked by its SHA-256 prefix |
+| NNUE net | Built with `EXTRACXXFLAGS=-DNNUE_EMBEDDING_OFF`. The default net `nn-6abd563d6cfa.nnue` (138,360,528 bytes) ships as a separate file, checked by its SHA-256 prefix. **On Play it ships in an install-time asset pack** (2.7) |
 | LLM | llama.cpp **b8855** (local copy, supports `lfm2`) built through CMake into a JNI library. Tokens stream into a Kotlin `Flow` |
-| Default model | `LFM2.5-350M-Q4_K_M.gguf` (229,312,224 bytes). **No Q4_0 download for now** (see 2.4) |
+| Default model | `LFM2.5-350M-Q4_K_M.gguf` (229,312,224 bytes), **never bundled**: the user imports it through the file picker. **No Q4_0 download** (see 2.4). Narrator defaults to `hybrid` |
 | Fallback | Template mode (code-written text) whenever the model is missing, RAM is short, the CPU lacks dotprod, the device is too hot, or loading fails |
-| Network | **No `INTERNET` permission.** Games arrive by paste, file picker or the Android share sheet. Models and the net are bundled or imported from files |
+| Network | **No `INTERNET` permission in v1 (settled, D6).** Games arrive by paste, file picker or the Android share sheet (including PGN shared from the Lichess and chess.com apps). The model is imported from a file. The net arrives with the app install |
 | Third-party code | Only AndroidX, Compose, kotlinx-coroutines and kotlinx-serialization at runtime. Stockfish and llama.cpp are native builds, not Kotlin dependencies |
 | Parity | Desktop TypeScript is the reference. A one-time export writes recorded inputs and expected outputs to JSON, and Kotlin tests on the host JVM must match them |
+| Distribution | **GPLv3, aiming for the Google Play Store (settled, D1).** Android App Bundle with the net in an install-time asset pack. 16 KB page-aligned native code |
 
 Section 6 lists the milestones and section 8 lists the decisions the user needs to make.
 
@@ -69,6 +70,9 @@ android/
   llm/     Android library: CMake + JNI shim over llama.cpp, LlamaRuntime (implements coach's
            ModelRuntime), CPU feature probe, chat formatting, prefix-state cache, model manager.
            Package app.luna.chess.llm
+  enginenet/ Asset-pack module (`com.android.asset-pack`), pack `engine_net`, install-time delivery:
+           only `assets/engine/nn-6abd563d6cfa.nnue`, cloned from the read-only checkout at build time
+           (never committed). See 2.7
   data/    Android library: SQLite (verbatim desktop migrations) and repositories. Implements
            ReviewRepository, DeckRepository, SettingsStore and the game library.
            Package app.luna.chess.data
@@ -102,7 +106,7 @@ luna-14 owns the names and signatures in `:core`. The ports adapt to them. Where
 | --- | --- | --- |
 | main app process | UI, ViewModels, `:coach`, engine client, SQLite | Coroutines. Cancellation replaces the desktop AbortSignal |
 | `libstockfish.so` child | Official Stockfish | 1 process by default (RAM, see 2.3). Killed when the app goes to the background for more than 60 s, restarted on demand |
-| LLM | llama.cpp via JNI | A8 loads it in process. Milestone A8b moves it into a `:llm` service process so a native crash or OOM kill falls back to template mode instead of killing the app (open decision D7) |
+| LLM | llama.cpp via JNI | A8 loads it in process. Milestone A8b moves it into a `:llm` service process so a native crash or OOM kill falls back to template mode instead of killing the app. Settled (D7): required before any public build |
 
 **In-process API replacing HTTP/SSE.** The `:core` interfaces replace the desktop HTTP endpoints. They use suspend functions and `Flow`s, and cancellation of a collector replaces the desktop AbortSignal. Event names and payloads stay the same as the desktop SSE events (`status`, `evidence`, `claims`, `token`, `postcheck`, `done`), so the narrator port is 1:1.
 
@@ -121,15 +125,18 @@ luna-14 owns the names and signatures in `:core`. The ports adapt to them. Where
    make strip ARCH=armv8-dotprod COMP=ndk
    ```
    `NDK` is `~/Library/Android/sdk/ndk/27.3.13750724`, which satisfies the "r27c or later" requirement. The output `stockfish` is copied to `build/jniLibs/arm64-v8a/libstockfish.so`. We expect about 1.5 to 3 MB without the embedded net; A5 measures it. `-j3` follows the heat rule in section 5.
-4. **Optional second build (open decision D4).** `ARCH=armv8` (no dotprod) produces `libstockfish_armv8.so` for pre-2018 cores (Cortex-A53/A73). The app picks the binary at runtime from `/proc/cpuinfo` `Features: … asimddp`. With the net outside the binary, the second build costs about 2 MB in the APK, not 138 MB.
+4. **No second build for now (settled, D4).** An `ARCH=armv8` build without dotprod (for pre-2018 Cortex-A53/A73 phones) is possible later. It would be picked at runtime from `/proc/cpuinfo` (`asimddp`) and cost only about 2 MB, since the net is outside the binary. v1 ships `armv8-dotprod` only. Play's device catalogue can exclude CPUs without dotprod if needed.
 5. **The "exec from nativeLibraryDir" trick.** Since `targetSdk 29`, apps may not execute files from their data directory (W^X). Files inside `nativeLibraryDir` can be executed. So:
    - name the executable `lib*.so` and put it in `jniLibs/arm64-v8a/`,
    - set `packaging { jniLibs { useLegacyPackaging = true } }` (the manifest's `extractNativeLibs=true`) so the installer extracts it,
    - set `packaging { jniLibs { keepDebugSymbols += "**/libstockfish*.so" } }` so AGP does not re-strip an already stripped executable,
    - start it with `ProcessBuilder(File(applicationInfo.nativeLibraryDir, "libstockfish.so").path).directory(engineDir)`.
-6. **The net.** We build with `NNUE_EMBEDDING_OFF` (a compile flag; no source change) instead of the default embedded build. The reasons are a 2 MB executable instead of about 140 MB, CPU variants that do not duplicate the net, faster relinks, and debug APKs that can leave the net out. Release builds ship the net as a compressed asset `assets/engine/nn-6abd563d6cfa.nnue`. On first launch, `EngineInstaller` streams it to `filesDir/engine/`, checks the SHA-256 prefix, and writes atomically (`.part`, then rename). Stockfish runs with `directory(filesDir/engine)`, and the app also sends `setoption name EvalFile value <absolute path>` before `isready`. The path is produced by our code, never by user text, which keeps the desktop injection guard intact. **Debug builds** leave the asset out by default (`-Pluna.bundleNet=false`). A developer pushes the net once with `adb push … /data/local/tmp/` and then copies it into the app with `run-as`. That keeps a 138 MB file out of every debug APK install.
+6. **The net.** We build with `NNUE_EMBEDDING_OFF` (a compile flag; no source change) instead of the default embedded build. The reasons are a 2 MB executable instead of about 140 MB, CPU variants that do not duplicate the net, faster relinks, and debug APKs without the net. **Play builds** ship it in the install-time asset pack `engine_net` (2.7), and plain `assembleDebug` APKs never contain asset packs. On first launch, `EngineInstaller` looks for the net in this order: `filesDir/engine/` (already installed), then `AssetManager` path `engine/nn-6abd563d6cfa.nnue` (the asset pack or a universal APK). It streams the file into `filesDir/engine/`, checks the SHA-256 prefix, and writes atomically (`.part`, then rename). Stockfish runs with `directory(filesDir/engine)`, and the app also sends `setoption name EvalFile value <absolute path>` before `isready`. The path is produced by our code, never by user text, which keeps the desktop injection guard intact. **For development**, a developer pushes the net once with `adb push … /data/local/tmp/` and copies it into the app with `adb shell run-as app.luna.chess cp …`. That keeps a 138 MB file out of every debug install. The copy costs a second 138 MB on the phone (the pack stays installed), because Stockfish reads the net by path and cannot read it from inside an APK split.
+
+   **16 KB pages.** Play requires native code in apps targeting Android 15+ to support 16 KB memory pages. The Stockfish build adds `EXTRALDFLAGS=-Wl,-z,max-page-size=16384` (a link flag; still no source change). A5 checks every `LOAD` segment with `llvm-readelf -l libstockfish.so` (alignment `0x4000`).
+
 7. **Engine options on phones.** Use `Threads` = min(2, big cores) for interactive analysis and 1 for evidence, Socratic and review searches. The desktop already requires `ENGINE_THREADS=1` for deterministic evidence, so `Threads` is set per job and is part of the cache identity, as on desktop. Use `Hash` = 32 MB (the desktop uses 64) and `UCI_ShowWDL true`. Analysis is depth-limited (default 18, Settings 8–30) and never infinite. It stops when the screen leaves the foreground or the board is idle for 2 minutes. **Play** uses the same process with `UCI_LimitStrength true` + `UCI_Elo` (1320–3190 in this Stockfish) or `Skill Level` (0–20), `Threads 1` and `go movetime`. These options are reset before the next analysis job, and they are part of the cache identity so play searches never enter the analysis cache.
-8. **Licence.** The Stockfish executable is GPLv3. The About screen shows the Stockfish version string, `SOURCE_COMMIT`, the GPLv3 text and a written source offer. The app is GPLv3 itself (open decision D1).
+8. **Licence (settled, D1).** The app is GPLv3, matching Stockfish. The About screen shows the Stockfish version string, `SOURCE_COMMIT`, the GPLv3 text, and a source offer that links to the app's published source and to the Stockfish source at that commit. The Play listing links the same source.
 
 ### 2.3 Memory budget on the phone
 
@@ -150,7 +157,7 @@ So the pool size on phones is **1 process** (`ENGINE_POOL_SIZE` = 1). A second p
 
 - A Gradle task copies (with `cp -c` clones) only `CMakeLists.txt`, `cmake/`, `ggml/`, `src/`, `include/`, `vendor/` (only what `src/` needs), `common/` (only if A8 decides it needs it), `LICENSE` and `licenses/` from `/Users/dilip/.unsloth/llama.cpp` into `llm/build/llama-src/`. Our `CMakeLists.txt` adds it with `add_subdirectory`. The source stays read-only. `build-info` is pinned to `b8855`.
 - CMake options: `BUILD_SHARED_LIBS=OFF`, `LLAMA_BUILD_TESTS/TOOLS/EXAMPLES/SERVER=OFF`, `LLAMA_BUILD_COMMON=OFF` (we format chat ourselves), `LLAMA_OPENSSL=OFF`, `GGML_NATIVE=OFF`, `GGML_LLAMAFILE=OFF`, `GGML_OPENMP=ON` (upstream Android example; A8 benchmarks OFF as well), `GGML_CPU_KLEIDIAI=OFF` at first (it downloads KleidiAI sources at configure time, so it needs a vendored copy and a separate decision).
-- CPU targeting. **Development builds** use one variant, `GGML_CPU_ARM_ARCH=armv8.2-a+dotprod`. That is one compile and covers essentially every 2019+ phone SoC (Cortex-A55/A75 and newer). **Release builds (open decision D5)** use `GGML_BACKEND_DL=ON` with `GGML_CPU_ALL_VARIANTS=ON`, which picks at runtime among `android_armv8.0_1 … android_armv9.2_2` and unlocks the i8mm 8x8 kernels on newer phones. It costs about 7 times the ggml-cpu compile time and a few MB of APK.
+- CPU targeting (settled, D5). Builds use one variant, `GGML_CPU_ARM_ARCH=armv8.2-a+dotprod`. That is one compile and covers essentially every 2019+ phone SoC (Cortex-A55/A75 and newer). `GGML_BACKEND_DL=ON` with `GGML_CPU_ALL_VARIANTS=ON` (runtime choice among `android_armv8.0_1 … android_armv9.2_2`, with i8mm 8x8 kernels on newer phones, about 7 times the ggml-cpu compile time) is studied only in A18. CMake also gets `-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON` for 16 KB page alignment, checked with `llvm-readelf -l`.
 - The JNI shim `llm/src/main/cpp/luna_llm.cpp` is ours (about 300 lines, MIT/GPL-compatible) and uses only `llama.h`: `nativeLoad(path, nCtx, nThreads) → handle`, `nativeTokenize`, `nativeEvalPrefix(handle, levelKey, tokens)`, `nativeGenerate(handle, tokens, maxTokens, temperature, seed, cancelFlagPtr, callback)`, `nativeUnload`, `nativeMemoryUsage`. A sampler chain (temperature + top-p, fixed seed for tests) is built per request.
 - **Streaming.** `LlamaRuntime.generate(messages, options): Flow<String>` is a `callbackFlow`. The native loop calls `callback.onToken(byte[])` for each token. Kotlin holds back incomplete UTF-8 sequences (a token piece can split a multibyte character) and emits only complete text. Cancelling the Flow sets a `std::atomic<bool>` that the loop checks before each decode, so it stops within one token. Generation runs on a dedicated single-thread dispatcher. The desktop 45 s timeout and 64,000-character cap are kept.
 - **Chat format.** `ChatFormatter` in Kotlin renders the LFM2 template (ChatML-style `<|im_start|>role … <|im_end|>`). A1 checks it against the GGUF's embedded `tokenizer.chat_template` with a fixture, and A8 checks it again on device. This avoids depending on `llama-common`.
@@ -167,7 +174,7 @@ So the pool size on phones is **1 process** (`ENGINE_POOL_SIZE` = 1). A second p
 
 **Targets to measure on a mid-range 2021+ device (estimates, not facts):** cold load under 3 s, time to first token under 1 s with a warm prefix, at least 20 tokens/s decode, a 150-token explanation under 8 s, and narrator peak RSS under 350 MB.
 
-**Narrator mode default.** Desktop has not yet passed the model harness (M4 is paused). So on Android the 350M model defaults to **`hybrid`** (code writes every fact, the model writes a 40-word lead-in and takeaway). `model` mode can be chosen in Settings, and becomes the default only after the desktop harness passes it (open decision D3).
+**Narrator mode default (settled, D3).** Desktop has not yet passed the model harness (M4 is paused). So on Android the 350M model defaults to **`hybrid`** (code writes every fact, the model writes a 40-word lead-in and takeaway). `model` mode can be chosen in Settings, and becomes the default only after the desktop harness passes it. **Process isolation (settled, D7):** A8b (the `:llm` service process) is required before any public build.
 
 **Template-only fallback.** `NarratorModeResolver` picks `template` for the request, and the stream reports it with a `status` event as on desktop, when any of these holds:
 
@@ -189,10 +196,24 @@ Template mode needs no native library at all, so the app works fully, with expla
 
 ### 2.6 Security and privacy
 
-- No `INTERNET` permission, so no position, game or explanation can leave the phone. This also removes the desktop proxy and port concerns.
+- No `INTERNET` permission (settled, D6), so no position, game or explanation can leave the phone. This also removes the desktop proxy and port concerns. Install-time asset packs need no permission and no Play library (2.7). A release-build check fails if the merged manifest declares `INTERNET`, including from a library.
 - The UCI injection guard is ported unchanged: only FENs re-serialized by our rules core and UCI moves matching `^[a-h][1-8][a-h][1-8][qrbn]?$` are written to stdin, plus the fixed option lines.
 - The trust boundary for imported PGN is unchanged. Headers, comments and names are shown but never placed in a prompt.
-- No exported components except the launcher activity and the share-target activity (`ACTION_SEND` with `text/plain`, `application/x-chess-pgn`, `application/vnd.chess-pgn`). No `allowBackup` of model files (exclude `filesDir/models` and `filesDir/engine`).
+- No exported components except the launcher activity and the share-target activity (`ACTION_SEND` with `text/plain`, `application/x-chess-pgn`, `application/vnd.chess-pgn`, plus `ACTION_VIEW` for `.pgn` files). PGN shared as text or a file by the Lichess or chess.com apps works. When an app shares **only a game link**, the app cannot fetch it (no network). It says so and suggests sharing or copying the PGN instead. No `allowBackup` of model files (exclude `filesDir/models` and `filesDir/engine`).
+
+### 2.7 Google Play packaging (settled, D1 + D6)
+
+| Option for the 138 MB net | Verdict |
+| --- | --- |
+| **Install-time asset pack** (`com.android.asset-pack` module `:enginenet`, pack `engine_net`, `deliveryType = "install-time"`) | **Chosen.** Play installs it with the app and the code reads it through the normal `AssetManager`. No Play Core library, **no `INTERNET` permission**, no download code. It keeps the base module small under any reading of Play's limits. Plain `assembleDebug` APKs leave it out automatically |
+| Compressed inside the base APK | Rejected. Base download size would depend on how well the net compresses. Older Play docs give a 200 MB base-module limit (the current App Bundle page, updated 2026-11-16, gives 4 GB for base + config APKs, and the FAQ gives 500 MB). This would leave little headroom under 200 MB and would put the net in every debug APK |
+| Fast-follow / on-demand asset pack | Rejected. The app would need the Play Asset Delivery library and download states, and the engine would be missing on first launch |
+
+- **Size check.** The base module (code, Compose, `libstockfish.so`, llama.cpp libraries, openings asset) is expected at 25–40 MB. The `engine_net` pack is about 138 MB before Play's compression. A17 records both from `bundletool`/Play Console output.
+- **Ownership.** `:enginenet` is a new module from the native lane. Adding `assetPacks += ":enginenet"` to `:app`'s build file is a one-line change agreed with luna-14.
+- **Local testing without Play.** `./gradlew :app:bundleRelease` builds the AAB. A universal APK that contains the pack comes from AGP's bundle-to-APK tasks, or from `bundletool build-apks --mode=universal` if needed (`bundletool` is a separate jar, so its download needs approval). Either can be installed with `adb install`.
+- **Play policy.** The Stockfish executable ships inside the app and is never downloaded, which is allowed: Play's rule targets code fetched from outside Play. The app collects and shares no data, so the Data safety form declares none.
+- **The LFM model is never bundled** in the AAB or any pack. Users import it through the file picker (A11), and the app works fully in template mode without it.
 
 ## 3. Port map (server/ and shared/ → Kotlin)
 
@@ -223,7 +244,7 @@ The general rule for chess logic: **port the behaviour, not the code.** chessops
 | `material.ts` | Port | `materialAlongPv` | Inside the golden packets |
 | `pgn.ts` | Port with our own lexer | Same lexical guard (complete SAN tokens), 1 MB and 50-game limits, `[FEN]`/`[SetUp]`, variant rejection, "stopped at ply N", variation-skip warnings, `dedupeKey` (SHA-1 over the same JSON array) | **`tests/fixtures/imports/lichess.pgn`**, the `pgn` fields of **`imports/chesscom.json`**, `tests/unit/pgn-import.test.ts` cases, all `invalid_pgn` reasons. Expected output: plies (uci, san, fenBefore, fenAfter), headers, warnings, dedupe keys |
 | `pgn-tree.ts` | Port | Side lines, comments (4,000 characters), NAGs 1–255 (max 8), node and depth limits, duplicate side lines | `tree-review` and `move-tree` cases, exported tree JSON |
-| `openings.ts` | Port (optional data) | TSV reader for the CC0 chess-openings dataset. **Nothing is bundled** unless decision D9 says so | `parseOpenings` on a 5-row inline TSV |
+| `openings.ts` | Port | TSV reader for the CC0 dataset, **vendored at `vendor/chess-openings/`** (settled, D9; commit `48a8c0e7` of lichess-org/chess-openings, 3,865 rows, CC0 1.0 `COPYING.txt`, provenance in `SOURCE.md`). Bundled as an asset in `:coach`/`:app`. The desktop loader takes about 2 s on the Mac to replay every line, which would be slower on a phone. So a JVM build step in `:coach` (light, no device) precomputes a compact table keyed by the first four FEN fields, and the app loads that in milliseconds | `parseOpenings` on a 5-row inline TSV; the precomputed table has 3,865 entries and matches the desktop `parseOpenings` map for every row |
 | `notation.ts` | Drop | Empty stub | — |
 
 ### 3.3 server/engine/
@@ -236,7 +257,7 @@ The general rule for chess logic: **port the behaviour, not the code.** chessops
 | `analyze.ts` | Port | Terminal short-circuit, cache, deepest complete MultiPV set, scores converted to White's view once, `analyzeStream` as a `Flow` conflated to at most 10 Hz, identity key including threads, hash and `exact` | `tests/integration/analysis.test.ts` expectations with the fake engine |
 | `probes.ts` | Port verbatim | `threatBefore`/`threatAfter`, skip reasons, 10-point rule, depth 14 | Probe results inside golden packets |
 | `cache.ts` | Port | Same key normalization (first four FEN fields, engine identity, multipv), slicing extra lines, depth ≥ requested | `pool-cache.test.ts` cache cases |
-| `maia.ts`, `maia-parser.ts` | **Drop (v1)** | lc0 is a second GPL engine plus weights. HumanVsEngine is hidden. Can return later as another executable using the same jniLibs trick (open decision D8) | — |
+| `maia.ts`, `maia-parser.ts` | **Drop (v1)** | lc0 is a second GPL engine plus weights. HumanVsEngine is hidden. Can return later as another executable using the same jniLibs trick (settled, D8: later, not v1) | — |
 
 ### 3.4 server/facts/
 
@@ -280,7 +301,7 @@ The general rule for chess logic: **port the behaviour, not the code.** chessops
 
 | Module | Decision | Notes |
 | --- | --- | --- |
-| `importers/lichess.ts`, `chesscom.ts`, `http.ts` | **Drop** (v1) | No `INTERNET` permission. Replaced by paste, a SAF `.pgn` file picker, and the **share sheet**, which receives PGN that any chess app shares as text or a file. Online import would be a separate decision (D6) |
+| `importers/lichess.ts`, `chesscom.ts`, `http.ts` | **Drop** (v1, settled D6) | No `INTERNET` permission. Replaced by paste, a SAF `.pgn` file picker, and the **share sheet**, which receives PGN that any chess app shares as text or a file, including the Lichess and chess.com apps. Shared links without PGN cannot be fetched (2.6) |
 | `db/index.ts`, `migrations/*.sql` | Port | SQL copied verbatim (2.5) |
 | `db/repos/*` | Port | Kotlin repositories (2.5) |
 | `http/*`, `sse.ts`, `middleware.ts`, `index.ts` | **Drop** | Replaced by `LunaCore` with suspend functions and Flows |
@@ -401,12 +422,12 @@ Suggested to luna-14: one `ViewModel` per destination, plus an `AppViewModel` fo
 | `android/**/build` (debug, net not bundled) | 0.3–0.6 GB | Dex, intermediates, APK of about 15–25 MB |
 | Stockfish build tree | about 0.03 GB | Source about 3 MB, the 138 MB net cloned at zero cost (`cp -c`), objects about 10 MB |
 | llama.cpp copy + `.cxx` (one CPU variant, Release) | 0.3–0.5 GB | Sources cloned at zero cost; objects and static libs |
-| llama.cpp `.cxx` with all CPU variants | +0.4–0.8 GB | Release builds only (D5) |
-| Release APK with the bundled net | +0.15–0.3 GB | Net compressed in the APK, plus intermediates |
+| llama.cpp `.cxx` with all CPU variants | +0.4–0.8 GB | Only for the A18 study (D5) |
+| Release AAB + universal APK with the `engine_net` asset pack | +0.15–0.3 GB | Net in the pack, plus intermediates (A17 only) |
 | Emulator | 0 | **Not used (settled).** All device testing is on the user's arm64 phone over USB |
 | **Total for A0 + the native and port milestones (one CPU variant)** | **about 2.5–3.5 GB** | Leaves about 7 GB free. Ask the user before anything that goes past 4 GB |
 
-Ways to free space if needed (user decision D10): remove NDK 27.0 and 27.1 (**4.8 GB**; the build only needs 27.3), the stale Gradle 8.9 caches, and `~/.gradle/caches/transforms-*` from old AGP versions.
+Ways to free space: **approved (D10)**, remove NDK 27.0 and 27.1 (**4.8 GB**; the build only needs 27.3) once the orchestrator confirms no heavy build is running. Later, if needed: prune the stale Gradle 8.9 caches and `~/.gradle/caches/transforms-*` from old AGP versions.
 
 ### 5.2 One heavy build at a time
 
@@ -498,8 +519,8 @@ Each step changes the `AppContainer` binding (and Gradle module dependencies) in
 
 | # | Deliverable | Depends on | Acceptance criteria |
 | --- | --- | --- | --- |
-| **A17** | Hardening and release config: R8, release signing config (no keys in git), bundled net, size report, large-screen pass, dark mode, accessibility pass (with luna-14) | I1–I6 | `assembleRelease` succeeds; APK size reported; cold start under 1.5 s on the user's phone |
-| **A18** | (optional) Performance study: `GGML_CPU_ALL_VARIANTS`, OpenMP on/off, Q4_0 versus Q4_K_M (only with D3 approval), second Stockfish variant | A8, I3 | A table of time to first token, tok/s, RSS and APK delta per option, plus a recommendation |
+| **A17** | Play release: R8, release signing config (no keys in git; Play App Signing), `:enginenet` install-time asset pack, `bundleRelease` AAB, size report (base module and pack), 16 KB alignment check of every `.so`, merged-manifest check for no `INTERNET`, Data safety answers (no data collected), About/source offer, large-screen pass, dark mode, accessibility pass (with luna-14). Requires A8b (D7) | I1–I6, A8b | `bundleRelease` succeeds; base module under 200 MB compressed, the strictest published limit (expected 25–40 MB); a universal APK with the pack installs over adb and the engine starts from the pack's net with no network; `llvm-readelf -l` shows `0x4000` alignment for every native library; cold start under 1.5 s on the user's phone |
+| **A18** | (optional) Performance study: `GGML_CPU_ALL_VARIANTS`, OpenMP on/off, Q4_0 versus Q4_K_M (only if A8 misses its targets, and the user approves the Q4_0 download), second Stockfish variant | A8, I3 | A table of time to first token, tok/s, RSS and APK delta per option, plus a recommendation |
 
 **Parallel lanes** (at most 3 Android workers at once because of heat, with the build lock shared):
 
@@ -520,32 +541,37 @@ So the first wave is **A0 (luna-14) + A1**, the second is **A2 + A5** (one heavy
 | The LFM2 hybrid architecture blocks partial KV reuse | State save and restore of the prefix per level (A8 must prove it); otherwise re-evaluate the prefix |
 | A native crash in llama.cpp kills the app | A8b's `:llm` process; template fallback |
 | The 350M model's prose fails the post-check often | Hybrid default, three attempts, template fallback, and the desktop harness decides the default (D3) |
-| Using a dev Stockfish (`feb944e2`) rather than a release | Pin the commit in `SOURCE_COMMIT` and the About screen; switching to a tagged release is a rebuild only (D4) |
+| Using a dev Stockfish (`feb944e2`) rather than a release | Settled (D4): keep it, pinned in `SOURCE_COMMIT` and the About screen; switching to a tagged release later is a rebuild only |
 | Android 16 ignores portrait locks on large screens | Two-pane layout from A11 |
 | Disk runs out on the Mac during builds | `heavy.sh` 6 GiB floor, net never in debug APKs, Gradle cache off, NDK cleanup (D10) |
 | The Mac overheats | One heavy step at a time, 3 Ninja/make jobs, 3 Gradle workers, thermal check before each heavy step |
 | The `:core` interfaces (written for fakes) miss something the real implementations need, such as cancellation, progressive analysis or event streams | 2.1.1 lists the needs up front; additions are agreed with luna-14 before each I-step; the screens only ever see `:core` |
-| LFM licence terms limit distribution in F-Droid or Play | Models are user-imported by default, and the app works with no model (D1, D6) |
+| LFM licence terms limit distribution on Play | The model is never bundled; users import it, and the app works fully with no model (D1, D6) |
+| Play rejects the app over native code (16 KB pages) or permissions | 16 KB link flags on both native builds, `llvm-readelf` check and a merged-manifest `INTERNET` check in A17 |
+| The net is stored twice on the phone (asset pack + `filesDir` copy, about 277 MB) | Accepted: Stockfish needs a file path. Revisit only if users complain about install size |
 
 ## 8. Decisions
 
-**Settled (Dec 10, 2026, through the orchestrator):**
+**Settled (Dec 10, 2026, by the user through the orchestrator):**
 
-- **D2 — JDK and dependencies:** JDK 17 via `brew install openjdk@17` and Gradle's AndroidX/Compose/Kotlin downloads are approved. The A0 worker (luna-14) does this.
-- **D11 — Test device:** the user's own arm64 phone over USB with `adb`. **No emulator.** A0 acceptance is `assembleDebug`, then `adb install` and launch when the phone is connected (6.1).
-- **Ownership:** luna-14 owns A0 and every screen (`:app`, `:core`, package `app.luna.chess`). The native and port work runs in `:coach`, `:engine`, `:llm` and `:data` behind the `:core` interfaces.
+| # | Decision | Where it shows up |
+| --- | --- | --- |
+| **D1** | **GPLv3, aiming for the Google Play Store.** The net ships in an install-time asset pack; the LFM model is never bundled and the user imports it | 0, 2.2 (items 6, 8), 2.7, A17 |
+| **D2** | JDK 17 via `brew install openjdk@17` and Gradle's AndroidX/Compose/Kotlin downloads are approved. The A0 worker (luna-14) does this | 1, 5.1, A0 |
+| **D3** | Narrator defaults to `hybrid` for LFM2.5-350M until the desktop harness passes `model`. No Q4_0 download unless A8 misses its targets | 2.4, A18 |
+| **D4** | Keep Stockfish dev `feb944e2`. No second non-dotprod binary for now | 2.2 (items 3, 4) |
+| **D5** | llama.cpp: a single `armv8.2-a+dotprod` CPU variant; all-variants is only studied in A18 | 2.4, A18 |
+| **D6** | **No `INTERNET` permission in v1.** Games arrive by paste, file picker or share sheet (including from the Lichess and chess.com apps); the model by file import. Install-time asset packs need no permission | 0, 2.6, 2.7, 3.7 |
+| **D7** | The LLM runs in a separate `:llm` process (A8b) before any public build | 2.1, 2.4, A8b, A17 |
+| **D8** | Maia / HumanVsEngine later, not in v1. The Play tab uses Stockfish `UCI_Elo` / `Skill Level` | 3.3, 4.2 |
+| **D9** | Opening names from the CC0 lichess-org/chess-openings data, **done**: vendored at `vendor/chess-openings/` (commit `48a8c0e7`, 3,865 rows, CC0 1.0 `COPYING.txt`, `SOURCE.md`), for both desktop and Android | 3.2 |
+| **D10** | Delete NDK 27.0.12077973 and 27.1.12297006 (4.8 GB), keeping 27.3. **Approved; runs only after the orchestrator confirms the heavy-build slot is free** (`df -h ~` is recorded before and after) | 5.1 |
+| **D11** | Testing is on the user's own arm64 phone over USB with `adb`. **No emulator.** A0 acceptance is `assembleDebug`, then `adb install` and launch when the phone is connected | 6 |
+| — | **Ownership:** luna-14 owns A0 and every screen (`:app`, `:core`, package `app.luna.chess`). The native and port work runs in `:coach`, `:engine`, `:llm`, `:data` and `:enginenet` behind the `:core` interfaces | 2.1, 6 |
 
 **Still open:**
 
 | # | Decision | Recommendation |
 | --- | --- | --- |
-| **D1** | Licence of the Android app and distribution channel: GPLv3 (matches Stockfish), sideload APK, F-Droid and/or Play? F-Droid rejects non-free assets (the LFM weights) and large APKs; Play's 200 MB base limit means the net or model would need asset packs | GPLv3. Sideloaded APK for now. Never bundle the LFM model in the APK |
-| **D3** | Default narrator mode on Android for LFM2.5-350M while desktop M4 acceptance is paused: `hybrid` or `model`? And should Q4_0 ever be benchmarked (a separate download of about 220 MB)? | `hybrid` until the desktop harness passes `model`. No Q4_0 unless A8 misses the targets |
-| **D4** | Stockfish source: keep the dev build `feb944e2` or check out a tagged release in the read-only checkout first? Also build the second non-dotprod binary for pre-2018 phones? | Keep `feb944e2` for development and decide at A17. Skip the armv8 variant until a user needs it |
-| **D5** | llama.cpp CPU variants for release: a single `armv8.2-a+dotprod`, or `GGML_CPU_ALL_VARIANTS` (more build time and disk, i8mm/SVE speedups) | Single variant until A18 measures the gain |
-| **D6** | How models and the net reach users with no network permission: bundled in the APK, imported from a file (SAF), or an optional download (which adds `INTERNET`)? And should online Lichess/chess.com import come back behind an opt-in? | Net bundled in release builds, model imported via SAF, no `INTERNET` permission in v1 |
-| **D7** | Run the LLM in a separate `:llm` process (crash isolation, A8b) or keep it in process | Separate process (A8b) before any public build |
-| **D8** | Bring back Maia / HumanVsEngine (lc0 executable + weights) in a later phase? | Later. Out of v1 |
-| **D9** | Bundle the CC0 chess-openings TSV for opening names (a few hundred KB)? | Yes, if the dataset's CC0 status is confirmed at A3 |
-| **D10** | Free Mac disk by deleting NDK 27.0.12077973 and 27.1.12297006 (4.8 GB), keeping 27.3 | Yes, before A5/A8 |
-| **D12** | Which desktop commit is the parity reference: local `main` (`c199cb4`) or `ao/stockfish/lichess-board-features` (`3a31990`)? | Whatever is merged to `main` when A1 starts; the SHA is recorded in `parity/MANIFEST.json` |
+| **D12** | Which desktop commit is the parity reference: local `main` (`c199cb4`) or `ao/stockfish/lichess-board-features` (`3a31990`)? The A1 worker on `ao/android/parity` needs this | Whatever is merged to `main` when A1 starts; the SHA is recorded in `parity/MANIFEST.json` |
+| **D13** | Play Console account, app name and listing text, and whether to show "Lichess"/"chess.com" by name anywhere (share-sheet help text). The app's own branding must not resemble either | Decide at A17. Refer to "other chess apps" in UI text |
