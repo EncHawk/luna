@@ -21,6 +21,7 @@ import { EvalBar } from "./components/EvalBar";
 import { PvLines } from "./components/PvLines";
 import { Board } from "./components/board/Board";
 import { FenInput } from "./components/FenInput";
+import { AnalysisTools } from "./components/AnalysisTools";
 import { useStore } from "./state/store";
 
 const ANALYZE_TABS = [["moves", "Engine & moves"], ["explain", "Explain"], ["tools", "Position tools"]] as const;
@@ -139,6 +140,7 @@ function AnalyzeWorkspace() {
         </div>
         <div id="analyze-tools" role="tabpanel" aria-labelledby="analyze-tools-tab" className="analyze-panel analyze-scroll" hidden={sideTab !== "tools"}>
           <FenInput />
+          <AnalysisTools />
           <HumanVsEngine maia={state.health?.maia} fen={state.view?.fen} lines={state.analysis.lines} disabled={state.loading || !!preview} paused={!state.analysisEnabled} />
           <p className="local-note">Positions stay on this machine. Engine lines are computed locally.</p>
         </div>

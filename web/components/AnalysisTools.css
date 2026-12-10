@@ -1,0 +1,6 @@
+.analysis-tools { display: grid; gap: 12px; }
+.opening-name { margin: 0; font-weight: 700; }
+.move-annotations, .pgn-tools { display: grid; gap: 6px; }
+.move-annotations textarea, .pgn-tools textarea { width: 100%; resize: vertical; font: inherit; }
+.nag-row button { min-width: 2.4em; font-weight: 700; }
+.nag-row button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
