@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { BoardSettingsFields } from "./board/BoardSettings";
 import type { ModelChoice, Settings, SettingsUpdate } from "../../shared/types";
 export function SettingsPanel({ settings, models, saving, onSave }: { settings: Settings; models: ModelChoice[]; saving: boolean; onSave(patch: SettingsUpdate): Promise<boolean> }) {
   const [draft, setDraft] = useState(settings);
@@ -22,5 +23,6 @@ export function SettingsPanel({ settings, models, saving, onSave }: { settings: 
   </fieldset><fieldset disabled={saving} aria-describedby="maia-settings-help"><legend>Human play · lc0 / Maia</legend>
     <label>Human rating<select value={draft.humanRating} onChange={e => field("humanRating", Number(e.target.value))}>{[1100, 1300, 1500, 1700, 1900].map(rating => <option key={rating} value={rating}>{rating}</option>)}</select></label>
     <p id="maia-settings-help">The Human versus engine panel uses this saved rating. Configure LC0_PATH (lc0 0.31.2+) and MAIA_WEIGHTS_DIR in .env, then restart the app. Use original Maia-1 maia-1100/1300/1500/1700/1900.pb.gz files; only installed ratings appear on Analyze. With no lc0 or weights the panel is hidden; service status below shows availability. Installation is optional and never automatic.</p>
-  </fieldset><div className="button-row"><button className="primary" disabled={saving}>{saving ? "Saving settings…" : "Save settings"}</button><button type="button" disabled={saving} onClick={() => setDraft(settings)}>Discard edits</button></div></form>;
+  </fieldset><fieldset disabled={saving}><legend>Board display</legend><BoardSettingsFields value={draft.board} onChange={board => field("board", board)} /></fieldset>
+  <div className="button-row"><button className="primary" disabled={saving}>{saving ? "Saving settings…" : "Save settings"}</button><button type="button" disabled={saving} onClick={() => setDraft(settings)}>Discard edits</button></div></form>;
 }
