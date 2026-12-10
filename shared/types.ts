@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type { colorSchema, pieceTypeSchema, squareSchema, moveSchema, positionViewSchema, positionRequestSchema, fenImportResultSchema, historyEntrySchema, healthSchema, scoreSchema, lineSchema, analysisResultSchema, analysisProgressSchema, analyzeRequestSchema, factSchema, probeResultSchema, probesSchema, moveFactsSchema, evidencePacketSchema, evidenceRequestSchema, classificationSchema, humanLikeSchema } from "./schemas";
+import type { colorSchema, pieceTypeSchema, squareSchema, moveSchema, positionViewSchema, positionRequestSchema, fenImportResultSchema, historyEntrySchema, moveNodeSchema, pgnTreeSchema, openingSchema, healthSchema, scoreSchema, lineSchema, analysisResultSchema, analysisProgressSchema, analyzeRequestSchema, factSchema, probeResultSchema, probesSchema, moveFactsSchema, evidencePacketSchema, evidenceRequestSchema, classificationSchema, humanLikeSchema } from "./schemas";
 
 export type Score = z.infer<typeof scoreSchema>;
 export type Line = z.infer<typeof lineSchema>;
@@ -19,6 +19,9 @@ export type PositionView = z.infer<typeof positionViewSchema>;
 export type PositionStatus = PositionView["status"];
 export type Material = PositionView["material"];
 export type HistoryEntry = z.infer<typeof historyEntrySchema>;
+export type MoveNode = z.infer<typeof moveNodeSchema>;
+export type PgnTree = z.infer<typeof pgnTreeSchema>;
+export type OpeningResult = z.infer<typeof openingSchema>;
 export type FenImportResult = z.infer<typeof fenImportResultSchema>;
 export type FenWarning = FenImportResult["warnings"][number];
 export type PositionRequest = z.infer<typeof positionRequestSchema>;

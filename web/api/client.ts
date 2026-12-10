@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { humanLikeSchema, evidencePacketSchema, fenImportResultSchema, healthSchema, positionViewSchema } from "../../shared/schemas";
+import { humanLikeSchema, evidencePacketSchema, fenImportResultSchema, healthSchema, openingSchema, pgnTreeSchema, positionViewSchema } from "../../shared/schemas";
 import type { EvidenceRequest, PositionRequest } from "../../shared/types";
 
 export class ApiFailure extends Error {
@@ -19,6 +19,8 @@ export const api = {
   evidence: (body: EvidenceRequest, signal?: AbortSignal) => request("/api/evidence", evidencePacketSchema, signal, body),
   position: (body: PositionRequest, signal?: AbortSignal) => request("/api/position", positionViewSchema, signal, body),
   importFen: (input: string, signal?: AbortSignal) => request("/api/import/fen", fenImportResultSchema, signal, { input }),
+  pgnTree: (pgn: string, signal?: AbortSignal) => request("/api/pgn/tree", pgnTreeSchema, signal, { pgn }),
+  opening: (fens: string[], signal?: AbortSignal) => request("/api/opening", openingSchema, signal, { fens }),
   // Health's 503 is a valid diagnostic response, so parse it too.
   health: async () => healthSchema.parse(await (await fetch("/api/health")).json()),
 };

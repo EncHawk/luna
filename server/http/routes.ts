@@ -18,6 +18,7 @@ import { health } from "./handlers/health";
 import { withRequestLog } from "./middleware";
 import type { createLogger } from "../log";
 import { position, importFen } from "./handlers/position";
+import { opening, pgnTree } from "./handlers/pgn-tree";
 
 export function createRoutes(config: Config, engine: EnginePool, db: Database | null, log: ReturnType<typeof createLogger>, analyzer: Analyzer, startupError?: string, reviewJobs?: ReviewJobs | null, narrator?: Narrator, maia?: Maia, preferences = new SettingsService(db, config)) {
   // Keep method errors inside the API's JSON and request-log contract.
@@ -37,5 +38,7 @@ export function createRoutes(config: Config, engine: EnginePool, db: Database | 
     "/api/analyze/stream": route("GET", req => analysisStream(req, analyzer)),
     "/api/position": route("POST", position),
     "/api/import/fen": route("POST", importFen),
+    "/api/pgn/tree": route("POST", pgnTree),
+    "/api/opening": route("POST", req => opening(req, config.DB_PATH)),
   };
 }

@@ -31,6 +31,16 @@ export const moveSchema = z.object({
 export const positionRequestSchema = z.object({ fen: z.string(), moves: z.array(uciMoveSchema).optional() }).strict();
 export const fenImportRequestSchema = z.object({ input: z.string() }).strict();
 export const historyEntrySchema = z.object({ uci: uciMoveSchema, san: z.string(), fen: z.string() });
+/** One move in the analysis tree. `id` is the uci path from the root joined by "." (deterministic); children[0] is the main continuation. */
+export const moveNodeSchema = z.object({
+  id: z.string(), uci: uciMoveSchema, san: z.string(), fen: z.string(),
+  comment: z.string().max(4000).optional(), nags: z.array(z.number().int().min(1).max(255)).max(8).optional(),
+  get children(): z.ZodArray<typeof moveNodeSchema> { return z.array(moveNodeSchema); },
+});
+export const pgnTreeRequestSchema = z.object({ pgn: z.string().min(1) }).strict();
+export const pgnTreeSchema = z.object({ initialFen: z.string(), headers: z.record(z.string(), z.string()), children: z.array(moveNodeSchema), warnings: z.array(z.string()) });
+export const openingRequestSchema = z.object({ fens: z.array(z.string()).max(600) }).strict();
+export const openingSchema = z.object({ opening: z.object({ eco: z.string(), name: z.string(), ply: z.number().int().nonnegative() }).nullable(), available: z.boolean() });
 export const positionViewSchema = z.object({
   fen: z.string(), turn: colorSchema, moveNumber: z.number().int().positive(),
   board: z.array(z.string().regex(/^[pnbrqkPNBRQK.]{8}$/)).length(8),
