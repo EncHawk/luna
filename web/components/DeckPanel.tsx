@@ -14,7 +14,7 @@ export function DeckPanel({ card, view, guess, result, stats, loading, grading, 
     <div hidden={tab !== "card"}>
     <section className="panel" aria-label="Blunder deck"><div className="panel-heading"><h2>Find the best move</h2><span className="count">{stats?.due ?? "—"} due</span></div>
       {loading ? <p role="status">Loading cards…</p> : !card ? <p role="status">No cards due. Make cards from a completed game review, or return when your next review is due.</p> : <>
-        <p>{view?.turn === "w" ? "White" : "Black"} to move. Choose on the board or in the move list, then grade your answer.</p>
+        {!result && <p>{view?.turn === "w" ? "White" : "Black"} to move. Choose on the board or in the move list, then grade your answer.</p>}
         {!result ? <form onSubmit={event => { event.preventDefault(); grade(); }}>
           <label htmlFor="deck-move">Your move</label><select id="deck-move" value={guess ?? ""} disabled={!view || grading} onChange={event => choose(event.target.value)}>
             <option value="" disabled>Choose a move</option>{view?.legalMoves.map(move => <option key={move.uci} value={move.uci}>{move.san} ({move.uci})</option>)}

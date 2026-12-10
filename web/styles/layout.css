@@ -268,3 +268,15 @@ aside { min-width: 0; min-height: 0; padding: 0 6px 0 0; overflow: auto; overscr
 }
 
 .review-page [hidden], .learning-page [hidden] { display: none !important; }
+
+.narration-compact .panel-heading { display: flex; align-items: center; flex-wrap: nowrap; gap: 8px; }
+.narration-compact .panel-heading h2 { flex: 1; min-width: 0; margin: 0; }
+.narration-compact .panel-heading > label { display: flex; flex: 0 0 auto; gap: 0; margin: 0; font-size: 0; }
+.narration-compact .panel-heading > label select { font-size: 12px; max-width: 132px; }
+.narration-compact .narration-actions { margin: 6px 0; }
+.narration-compact .narration-actions select { width: auto; flex: 1; min-width: 0; }
+.narration-compact .narration-content { height: 160px; min-height: 0; }
+.narration-compact .narration-text { font-size: 13px; line-height: 1.35; margin: 4px 0; }
+.narration-compact .lesson-text, .narration-compact .narration-detail { min-width: 0; }
+.narration-compact .narration-detail > .button-row { margin-top: 4px; }
+.review-page .narration-compact .narration-text, .learning-page .narration-compact .narration-text { font-size: 13px; line-height: 1.35; margin: 4px 0; }
