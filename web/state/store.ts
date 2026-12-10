@@ -53,11 +53,12 @@ interface PositionState {
   toggleNag: (path: string[], nag: number) => void;
   promoteVariation: (path: string[]) => void;
   deleteVariation: (path: string[]) => Promise<void>;
-  /** Replace the analysis with the first game of a PGN (side lines, comments and NAGs included). */
-  /** Returns an error message, or null when the tree was loaded. */
+  /** Replace the analysis with the first game of a PGN (side lines, comments and NAGs included); returns an error message or null. */
   loadPgn: (pgn: string) => Promise<string | null>;
   exportPgn: () => string;
   refreshOpening: () => Promise<void>;
+  /** Moves from the last requested cursor so fast or held arrow keys step exactly one ply each. */
+  step: (delta: number) => Promise<void>;
   flip: () => void;
   refreshHealth: () => Promise<void>;
 }
@@ -71,6 +72,7 @@ let debounce: ReturnType<typeof setTimeout> | undefined;
 let openingPending: AbortController | null = null, openingsAvailable = true;
 const lineState = (tree: MoveTree, line: string[]) => ({ tree, line, history: lineEntries(tree, line) });
 const fresh = () => ({ tree: EMPTY_TREE, line: [] as string[], history: [] as HistoryEntry[], cursor: 0, headers: {}, opening: null });
+let requestedCursor: number | null = null;
 const emptyAnalysis = (): AnalysisState => ({ status: "idle", lines: [], depth: 0, nps: 0, score: null, terminal: null, error: null });
 
 export const useStore = create<PositionState>((set, get) => {
@@ -86,7 +88,7 @@ export const useStore = create<PositionState>((set, get) => {
     } catch (error) {
       if (!controller.signal.aborted) set(importing ? { importError: describe(error) } : { error: describe(error) });
     } finally {
-      if (pending === controller) { pending = null; set({ loading: false }); }
+      if (pending === controller) { pending = null; requestedCursor = null; set({ loading: false }); }
     }
   };
   return {
@@ -181,15 +183,17 @@ export const useStore = create<PositionState>((set, get) => {
       const active = line[cursor] === uci ? line : [...path, ...mainContinuation(updated, path)];
       return { view: next, ...lineState(updated, active), cursor: path.length, warnings: [] };
     }),
+    step: delta => get().goTo((requestedCursor ?? get().cursor) + delta),
     goTo: cursor => load(async signal => {
       const { initialFen, history } = get();
-      const target = Math.max(0, Math.min(cursor, history.length));
+      const target = Math.max(0, Math.min(cursor, history.length)); requestedCursor = target;
       const view = await api.position({ fen: initialFen, moves: history.slice(0, target).map(m => m.uci) }, signal);
       return { view, cursor: target };
     }),
     goToNode: path => load(async signal => {
       const { initialFen, tree } = get();
       if (path.length && !nodeAt(tree, path)) return {};
+      requestedCursor = path.length;
       const view = await api.position({ fen: initialFen, moves: path }, signal);
       return { view, ...lineState(tree, [...path, ...mainContinuation(tree, path)]), cursor: path.length };
     }),

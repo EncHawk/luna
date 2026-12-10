@@ -201,7 +201,7 @@ export const settingsSchema = z.object({
   narratorMode: z.enum(["model", "hybrid", "template"]).default("model"),
   narratorModelFile: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]*\.gguf$/).nullable().default(null),
   humanRating: z.number().int().min(1100).max(1900).refine(n => (n - 1100) % 200 === 0, "Choose 1100, 1300, 1500, 1700 or 1900").default(1500),
-  showThreats: z.boolean().default(false), orientation: z.enum(["auto", "w", "b"]).default("auto"),
+  showThreats: z.boolean().default(false), orientation: z.preprocess(v => v === "auto" ? "w" : v, z.enum(["w", "b"])).default("w"),
   theme: z.enum(["system", "light", "dark"]).default("system"),
   board: boardPrefsSchema.prefault({}),
 }).strict();

@@ -8,8 +8,8 @@ export function keepCurrentMoveVisible(container: HTMLElement) {
   if (item.top < bounds.top) container.scrollTop += item.top - bounds.top;
   else if (item.bottom > bounds.bottom) container.scrollTop += item.bottom - bounds.bottom;
 }
-export function useCurrentMove(cursor: number) {
-  const ref = useRef<HTMLOListElement>(null);
+export function useCurrentMove<T extends HTMLElement = HTMLOListElement>(cursor: number) {
+  const ref = useRef<T>(null);
   useEffect(() => {
     const container = ref.current;
     if (!container) return;

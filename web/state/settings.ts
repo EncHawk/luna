@@ -27,6 +27,7 @@ export const useSettingsStore = create<{
     finally { if (revision === version) set({ saving: false }); }
   },
 }));
-export function boardOrientation(preference: Settings["orientation"], turn: "w" | "b", flipped = false): "w" | "b" {
-  const base = preference === "auto" ? turn : preference; return flipped ? base === "w" ? "b" : "w" : base;
+/** The preference alone decides orientation; the side to move never flips the board. */
+export function boardOrientation(preference: Settings["orientation"], flipped = false): "w" | "b" {
+  return flipped ? preference === "w" ? "b" : "w" : preference;
 }

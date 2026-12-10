@@ -277,29 +277,6 @@ aside { min-width: 0; min-height: 0; padding: 0 6px 0 0; overflow: auto; overscr
 .move-form .button-row input { flex: 1; min-width: 0; }
 .workspace .move-history { margin: 8px 0; }
 
-/* Analyze side column: tabbed like the teaching views; the move list takes the remaining height. */
-.analyze-page aside.analyze-side { display: flex; flex-direction: column; gap: 8px; overflow: hidden; padding: 0; }
-.analyze-tabs { flex: 0 0 auto; flex-wrap: nowrap; align-items: center; gap: 4px; margin: 0; }
-.analyze-tabs button { font-size: 12px; padding: 6px 9px; white-space: nowrap; }
-.analyze-tabs [aria-selected="true"] { border-color: var(--accent); background: var(--selected-bg); }
-.analyze-tabs .analyze-guess { margin-left: auto; font-size: 12px; white-space: nowrap; }
-.analyze-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
-.analyze-side .analyze-panel[hidden] { display: none; }
-.analyze-panel > * { flex: 0 0 auto; margin: 0; }
-.analyze-scroll { overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding-right: 6px; }
-.analyze-main { overflow: hidden; }
-.analyze-main .panel { padding: 10px 12px; }
-.analyze-main .pv-lines { max-height: min(210px, 28dvh); margin: 6px 0; padding: 0; }
-.analyze-main .pv-lines button { min-height: 30px; padding: 4px 10px; font-size: 12px; }
-.analyze-main .analysis-footer .small { min-height: 30px; padding: 4px 9px; font-size: 12px; }
-.analyze-main .analyze-moves { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-.analyze-moves .eyebrow { display: none; }
-.analyze-moves .move-form { margin-top: 6px; }
-.analyze-moves .move-form button, .analyze-moves .move-form input { min-height: 32px; padding: 4px 10px; }
-.analyze-moves .move-history { flex: 1 1 auto; min-height: 0; max-height: none; align-content: start; margin: 6px 0; }
-.analyze-moves .move-history button { padding: 6px 10px; }
-.analyze-moves .material { flex: 0 0 auto; padding-top: 6px; }
-
 /* Secondary controls share the compact side-column scale. */
 .deck-feedback > .button-row button, .lesson-tabs > .button-row button { font-size: 12px; padding: 6px 9px; }
 .review-page .moves-panel .panel-heading button { font-size: 12px; padding: 4px 8px; }
