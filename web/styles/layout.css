@@ -141,3 +141,10 @@ summary { min-height: 44px; padding: .6rem 0; }
 .human-moves li { display: grid; grid-template-columns: 1fr auto; gap: 6px; padding: 9px 0; font-size: 12px; }
 .human-moves meter { grid-column: 1 / -1; width: 100%; accent-color: var(--arrow-human); }
 .human-flags p { border-left: 3px solid var(--arrow-human); padding: 8px 12px; font-size: 12px; }
+.narrator-models { max-width: 62rem; margin-top: 3rem; }
+.narrator-models code, .model-list p { overflow-wrap: anywhere; }
+.model-list { list-style: none; padding: 0; display: grid; gap: 1rem; }
+.model-list li { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 1rem; }
+.model-list h4 { margin: 0; }
+.narrator-models form { display: grid; gap: 1rem; margin: 1rem 0; }
+.narrator-models input:not([type=checkbox]), .narrator-models select { display: block; width: 100%; margin: .5rem 0; }
