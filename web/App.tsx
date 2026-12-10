@@ -1,3 +1,4 @@
+import { useCurrentMove } from "./hooks/currentMove";
 import { AppHeader } from "./components/AppHeader";
 import { SettingsPage } from "./pages/SettingsPage";
 import { StatusBar } from "./components/StatusBar";
@@ -51,9 +52,10 @@ function AnalyzeWorkspace() {
     threat: () => setThreats(value => !value),
     escape: () => { const s = useStore.getState(); s.exitPreview(); s.stopAnalysis(); s.closeEvidence(); setThreats(false); },
   });
+  const moveScroll = useCurrentMove(state.cursor);
   const status = !view ? "Loading position…" : view.status.checkmate ? "Checkmate" : view.status.stalemate ? "Stalemate" : view.status.insufficientMaterial ? "Insufficient material" : `${view.turn === "w" ? "White" : "Black"} to move${view.status.check ? " · Check" : ""}`;
   const last = preview ? preview.view?.lastMove : state.history[state.cursor - 1];
-  return <main id="main-content" tabIndex={-1}>
+  return <main id="main-content" className="analyze-page" tabIndex={-1}>
     <AppHeader page="analyze" />
     <div className="intro"><span className="eyebrow">The board is yours</span><h1>Explore a position.</h1><p>Play a move, import a position, and explore the engine’s ideas.</p></div>
     {state.health && !state.health.ok && <div className="offline" role="status"><span className="status-dot" />Stockfish offline. The board and FEN import are ready to use.<details><summary>Engine details</summary><p>{state.health.engine.error ?? "Run bun run doctor to check local services."}</p></details></div>}
@@ -110,7 +112,7 @@ function AnalyzeWorkspace() {
             <label htmlFor="move-input">Play SAN or UCI</label><div className="button-row"><input id="move-input" aria-invalid={!!moveError} aria-describedby={moveError ? "move-error" : undefined} disabled={!!preview || state.loading} value={moveText} onChange={e => setMoveText(e.target.value)} placeholder="e4 or e2e4" autoComplete="off" /><button disabled={state.loading || !view || !!preview} className="primary">Play</button></div>
           </form>
           {moveError && <p id="move-error" role="alert" className="error">{moveError}</p>}
-          {state.history.length ? <ol className="move-history" aria-label="Move history by ply">{state.history.map((move, index) => <li key={index}><button className={state.cursor === index + 1 ? "current" : ""} aria-current={state.cursor === index + 1 ? "step" : undefined} onClick={() => void state.goTo(index + 1)} disabled={state.loading}><span>Ply {index + 1}</span> {move.san}</button></li>)}</ol> : <p className="empty-state">Your moves will appear here.</p>}
+          {state.history.length ? <ol ref={moveScroll} tabIndex={0} className="move-history" aria-label="Move history by ply">{state.history.map((move, index) => <li key={index}><button className={state.cursor === index + 1 ? "current" : ""} aria-current={state.cursor === index + 1 ? "step" : undefined} onClick={() => void state.goTo(index + 1)} disabled={state.loading}><span>Ply {index + 1}</span> {move.san}</button></li>)}</ol> : <p className="empty-state">Your moves will appear here.</p>}
           <div className="material"><span>Material</span><span>White <strong>{view?.material.white ?? "—"}</strong></span><span>Black <strong>{view?.material.black ?? "—"}</strong></span></div>
         </section>
         <p className="local-note">Positions stay on this machine. Engine lines are computed locally.</p>

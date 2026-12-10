@@ -141,3 +141,91 @@ summary { min-height: 44px; padding: .6rem 0; }
 .human-moves li { display: grid; grid-template-columns: 1fr auto; gap: 6px; padding: 9px 0; font-size: 12px; }
 .human-moves meter { grid-column: 1 / -1; width: 100%; accent-color: var(--arrow-human); }
 .human-flags p { border-left: 3px solid var(--arrow-human); padding: 8px 12px; font-size: 12px; }
+
+/* Viewport workspace: only explicitly bounded reading/move regions scroll. */
+html, body { width: 100%; height: 100%; overflow: hidden; }
+#root { height: 100dvh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+main { width: 100%; max-width: 1800px; margin: 0 auto; padding: 0 24px 12px; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.app-header { flex: 0 0 auto; padding: 10px 0; gap: 12px; flex-wrap: nowrap; }
+.app-header nav { flex-wrap: nowrap; gap: 4px; }
+.app-header nav a { padding: 4px 8px; }
+.intro { flex: 0 0 auto; margin: 12px 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; }
+.intro .eyebrow { margin: 0; }
+h1 { font-size: clamp(24px, 2.4vw, 34px); margin: 0; }
+.intro p { margin: 0; font-size: 12px; }
+.offline { margin-bottom: 8px; padding: 4px 10px; }
+.offline summary { min-height: 0; padding: 4px; }
+.workspace { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(300px, 1fr); gap: 20px; align-items: stretch; overflow: hidden; }
+.board-column { min-height: 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; overflow: hidden; }
+.board-heading, .board-column > h2 { width: 100%; margin: 0; font-size: 14px; flex: 0 0 auto; }
+.board-evaluation { min-height: 0; min-width: 0; width: 100%; flex: 1; justify-content: center; container-type: size; }
+.board-evaluation .board-shell, .board-evaluation .board-loading { flex: none; width: min(calc(100cqw - 40px), 100cqh); height: min(calc(100cqw - 40px), 100cqh); aspect-ratio: 1; }
+.board-evaluation .eval-bar { height: min(calc(100cqw - 40px), 100cqh); }
+.board-loading { min-width: 0; font-size: 13px; padding: 12px; text-align: center; }
+.board-toolbar { flex: 0 0 auto; width: 100%; margin: 0; gap: 8px; }
+.board-hint { flex: 0 0 auto; margin: 0; line-height: 1.4; }
+.board-hint br { display: none; }
+.preview-controls { flex: 0 0 auto; padding: 6px; margin: 0; width: 100%; }
+aside { min-width: 0; min-height: 0; padding: 0 6px 0 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.panel { padding: 14px; margin-bottom: 10px; }
+.panel h2 { font-size: 16px; }
+.panel p { margin-bottom: 8px; font-size: 13px; }
+.panel details { margin-top: 8px; }
+.panel select { max-width: 100%; }
+.panel label { margin: 8px 0; }
+.panel .eyebrow { margin-bottom: 4px; }
+.empty-state { padding: 8px 0; }
+.review-moves, .move-history, .pv-lines, .human-moves { position: relative; min-height: 0; max-height: min(240px, 32dvh); overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: 3px; }
+.review-moves { margin-bottom: 0; }
+.pv-lines { margin: 8px 0; }
+.pv-lines li { padding: 3px 0; }
+.pv-preview { overflow-wrap: anywhere; }
+.classification-counts { gap: 8px 16px; font-size: 12px; margin: 8px 0; }
+.eval-graph { max-height: 110px; }
+.status-bar { width: 100%; max-width: 1800px; flex: 0 0 auto; padding: 5px 24px; display: flex; justify-content: space-between; gap: 12px; font-size: 11px; line-height: 1.4; }
+.status-bar details { margin: 0; }
+.status-bar summary { min-height: 0; padding: 0; }
+.status-bar details[open] { position: absolute; bottom: 0; right: 16px; max-width: 600px; padding: 12px; background: var(--panel); border: 1px solid var(--line); z-index: 10; }
+.settings-content { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 6px 6px 0; }
+.settings-form { max-width: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.settings-form fieldset { min-width: 0; margin: 0; padding: 12px; }
+.settings-form label { font-size: 13px; }
+.settings-form input, .settings-form select { margin-top: 4px; }
+.settings-form > .button-row { grid-column: 1 / -1; position: sticky; bottom: 0; background: var(--bg); padding: 8px 0; }
+.learning-page aside { display: flex; flex-direction: column; gap: 8px; overflow: hidden; padding: 0; }
+.learning-page aside > a { font-size: 12px; flex-shrink: 0; }
+.learning-page .panel { padding: 12px; margin: 0; }
+.learning-page .panel p, .learning-page .panel li { font-size: 13px; line-height: 1.4; }
+.learning-page .panel h2, .learning-page .panel h3 { margin: 0 0 8px; }
+.learning-page .panel .button-row { gap: 4px; }
+.learning-page .panel button, .learning-page select { font-size: 12px; padding: 6px 9px; }
+.learning-page .panel ol { margin: 8px 0; padding-left: 20px; }
+.lesson-tabs { min-height: 0; }
+.lesson-tabs > .button-row { margin-bottom: 8px; }
+.lesson-tabs [hidden] { display: none; }
+.deck-stats { gap: 4px; font-size: 12px; }
+.deck-stats > div { gap: 8px; }
+@media (max-width: 1000px), (max-height: 650px) {
+  main { padding: 0 12px 6px; }
+  .app-header { padding: 4px 0; gap: 6px; }
+  .brand { font-size: 14px; gap: 5px; }
+  .brand small, .brand-mark, .intro .eyebrow, .intro p, .board-hint { display: none; }
+  .app-header nav a { font-size: 12px; padding: 4px; }
+  .intro { margin: 6px 0; }
+  .workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 1fr); gap: 10px; }
+  .board-column, aside { width: auto; }
+  .status-bar { padding: 4px 12px; font-size: 10px; }
+}
+@media (max-width: 600px) {
+  .brand { display: none; }
+  .workspace { grid-template-columns: minmax(0, .8fr) minmax(190px, 1fr); gap: 6px; }
+  .app-header nav { width: auto; }
+  .settings-form { grid-template-columns: 1fr; }
+  .board-toolbar button { min-width: 0; padding: 4px; font-size: 10px; }
+}
+.deck-feedback > .button-row { margin-bottom: 8px; }
+.lesson-pv { max-height: 48px; overflow: auto; font-size: 12px; overscroll-behavior: contain; }
+.learning-page .narration-text { overflow-wrap: anywhere; }
+.learning-page .deck-result { margin-top: 8px; }
+.learning-page [aria-label="Mistake themes"] h3 { margin-top: 10px; font-size: 13px; }
+.learning-page .panel[aria-label="Socratic round"] > .small { margin-top: 8px; }
