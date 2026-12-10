@@ -46,8 +46,8 @@ async function run() {
     for (const method of ["tap", "drag"] as const) await check(`touch ${method} promotion waits for a knight choice`, async () => {
       await mount("4k3/P7/8/8/8/8/8/4K3 w - - 0 1", "w"); if (method === "tap") { await tap("a7"); await tap("a8"); } else await drag("a7", "a8");
       assert(played.length === 0, "Promotion was played before selection");
-      const deadline = performance.now() + 2000; while (!document.querySelector("dialog[open]") && performance.now() < deadline) await frame();
-      const knight = document.querySelector<HTMLButtonElement>('[aria-label="Promote to knight"]'); assert(knight, "Promotion dialog missing");
+      const deadline = performance.now() + 2000; while (!document.querySelector(".promotion-picker") && performance.now() < deadline) await frame();
+      const knight = document.querySelector<HTMLButtonElement>('[aria-label="Promote to knight"]'); assert(knight, "On-board promotion picker missing");
       const rect = knight.getBoundingClientRect(); pointer(knight, "click", { group: knight as unknown as SVGGElement, x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
       await frame(); await pending; assert(Number(played.length) === 1 && played[0] === "a7a8n", "Expected knight underpromotion"); assert(view.pieces.some(p => p.sq === "a8" && p.type === "n"), "Backend did not apply promotion");
     });
