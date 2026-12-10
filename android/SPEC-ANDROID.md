@@ -11,13 +11,14 @@ The Android app does what the desktop app does, with no server and no cloud: Sto
 | Ownership | **luna-14 (branch `ao/android/ui`) owns A0 (Gradle/Compose skeleton, JDK install) and every screen**, in modules `:app` (Compose UI + navigation) and `:core` (pure-Kotlin domain interfaces with fake implementations). This spec plans the native and port work as new modules behind those interfaces |
 | Package | `app.luna.chess` (sub-packages `.core`, `.coach`, `.engine`, `.llm`, `.data`) |
 | Language / UI | Kotlin, Jetpack Compose, Material 3, single activity. Bottom bar (Analyze, Games → Review, Learn/Socratic, Train, Play) plus a top app bar whose settings gear opens Settings from anywhere. Lichess-mobile-style layout ideas only, with no copied code, assets or branding |
-| Settled | JDK 17 via `brew install openjdk@17` and Gradle's AndroidX/Compose/Kotlin downloads are **approved** (done by the A0 worker). Testing runs on the user's own arm64 phone over USB with `adb`. **No emulator** |
+| Settled | JDK 17 via `brew install openjdk@17` and Gradle's AndroidX/Compose/Kotlin downloads are **approved** (done by the A0 worker). Testing runs on the user's own arm64 phone over USB with `adb` (a **OnePlus with a Snapdragon SoC**; A19 reads the exact SoC over adb). **No emulator** |
 | SDK levels | `minSdk 29`, `compileSdk 36`, `targetSdk 36` (platforms 35 and 36 are installed) |
 | ABI | `arm64-v8a` only for now |
-| Engine | Official Stockfish built **unmodified** with NDK 27.3, shipped as `libstockfish.so` (an executable), started as a child process and driven over UCI |
+| Engine | Official Stockfish built **unmodified** with NDK 27.3 as `ARCH=arm64-universal` (runtime choice of the dotprod or plain NEON slice, D14), shipped as `libstockfish.so` (an executable), started as a child process and driven over UCI. **CPU only** (D13) |
 | NNUE net | Built with `EXTRACXXFLAGS=-DNNUE_EMBEDDING_OFF`. The default net `nn-6abd563d6cfa.nnue` (138,360,528 bytes) ships as a separate file, checked by its SHA-256 prefix. **On Play it ships in an install-time asset pack** (2.7) |
 | LLM | llama.cpp **b8855** (local copy, supports `lfm2`) built through CMake into a JNI library. Tokens stream into a Kotlin `Flow` |
-| Default model | `LFM2.5-350M-Q4_K_M.gguf` (229,312,224 bytes), **never bundled**: the user imports it through the file picker. **No Q4_0 download** (see 2.4). Narrator defaults to `hybrid` |
+| Default model | `LFM2.5-350M-Q4_K_M.gguf` (229,312,224 bytes), **never bundled**: the user imports it through the file picker. Q4_K_M for CPU and GPU; a second, user-imported **Q4_0** file only for the optional NPU path (D18, 2.4.1). The app never downloads models. Narrator defaults to `hybrid` |
+| Accelerators | **All optional.** The narrator tries `HTP` (Hexagon NPU) → `OPENCL` (Adreno GPU) → `CPU` → `TEMPLATE`, keeping the first backend that passes a golden probe (2.4.1). The app must run well on **any** arm64 phone (Snapdragon, Tensor, Dimensity, Exynos); non-Snapdragon phones simply start at `CPU`. Only system libraries are `dlopen`ed; no Qualcomm/vendor libraries are bundled (D17) |
 | Fallback | Template mode (code-written text) whenever the model is missing, RAM is short, the CPU lacks dotprod, the device is too hot, or loading fails |
 | Network | **No `INTERNET` permission in v1 (settled, D6).** Games arrive by paste, file picker or the Android share sheet (including PGN shared from the Lichess and chess.com apps). The model is imported from a file. The net arrives with the app install |
 | Third-party code | Only AndroidX, Compose, kotlinx-coroutines and kotlinx-serialization at runtime. Stockfish and llama.cpp are native builds, not Kotlin dependencies |
@@ -121,11 +122,12 @@ luna-14 owns the names and signatures in `:core`. The ports adapt to them. Where
 3. **Compile (task `:engine:buildStockfish`).** In `sf-src/src`:
    ```sh
    PATH="$NDK/toolchains/llvm/prebuilt/darwin-x86_64/bin:$PATH" \
-   make -j3 build ARCH=armv8-dotprod COMP=ndk EXTRACXXFLAGS=-DNNUE_EMBEDDING_OFF
-   make strip ARCH=armv8-dotprod COMP=ndk
+   make -j3 build ARCH=arm64-universal COMP=ndk EXTRACXXFLAGS=-DNNUE_EMBEDDING_OFF \
+        EXTRALDFLAGS=-Wl,-z,max-page-size=16384
+   make strip ARCH=arm64-universal COMP=ndk
    ```
-   `NDK` is `~/Library/Android/sdk/ndk/27.3.13750724`, which satisfies the "r27c or later" requirement. The output `stockfish` is copied to `build/jniLibs/arm64-v8a/libstockfish.so`. We expect about 1.5 to 3 MB without the embedded net; A5 measures it. `-j3` follows the heat rule in section 5.
-4. **No second build for now (settled, D4).** An `ARCH=armv8` build without dotprod (for pre-2018 Cortex-A53/A73 phones) is possible later. It would be picked at runtime from `/proc/cpuinfo` (`asimddp`) and cost only about 2 MB, since the net is outside the binary. v1 ships `armv8-dotprod` only. Play's device catalogue can exclude CPUs without dotprod if needed.
+   `NDK` is `~/Library/Android/sdk/ndk/27.3.13750724`, which satisfies the "r27c or later" requirement. The output `stockfish` is copied to `build/jniLibs/arm64-v8a/libstockfish.so`. We expect a few MB without the embedded net (two slices, not two copies of the net); A5 measures it. `-j3` follows the heat rule in section 5.
+4. **One universal binary (settled, D14; replaces D4's "maybe a second binary").** `ARCH=arm64-universal` builds a plain `armv8` NEON slice and an `armv8-dotprod` slice into one executable and picks one at runtime, so pre-dotprod phones (Cortex-A53/A73) also get a working engine and the app needs no `/proc/cpuinfo` switch for Stockfish. The universal target has its own net-embedding step (`universal/nnue_embed.cpp`, which also receives `EXTRACXXFLAGS`). **A5 (luna-17) verifies** that `COMP=ndk` + `NNUE_EMBEDDING_OFF` + the 16 KB link flag work with it, that `uci`/`bench` run on the phone, and that the checkout stays clean. If the universal target cannot build with the NDK, A5 falls back to `ARCH=armv8-dotprod` and reports it; no Stockfish source is changed either way. Never `profile-build` (D19).
 5. **The "exec from nativeLibraryDir" trick.** Since `targetSdk 29`, apps may not execute files from their data directory (W^X). Files inside `nativeLibraryDir` can be executed. So:
    - name the executable `lib*.so` and put it in `jniLibs/arm64-v8a/`,
    - set `packaging { jniLibs { useLegacyPackaging = true } }` (the manifest's `extractNativeLibs=true`) so the installer extracts it,
@@ -170,7 +172,7 @@ So the pool size on phones is **1 process** (`ENGINE_POOL_SIZE` = 1). A second p
 - An older argument said Q4_0 is the only format with ARM-repacked kernels (from the days of `Q4_0_4_4`/`Q4_0_4_8` files). That does not apply to b8855: Q4_K and Q6_K, which together make up every quantized tensor in our file, are repacked at load with dotprod and i8mm kernels as well.
 - Decode on a phone is limited by memory bandwidth, and Q4_0 and Q4_K are both 4.5 bits per weight. A Q4_0 file is smaller only where Q4_K_M uses Q6_K (11 tensors, probably including the 65,536 × 1,024 output and embedding matrix). We expect at most a single-digit-percent decode gain. Q4_0's simpler dequantization may speed up prefill somewhat, but prefix reuse already removes most of the prefill.
 - Q4_0 loses more quality than Q4_K_M at the same size, and a 350M model is the most sensitive to that. Every extra post-check regeneration costs a full generation, which is more than Q4_0 could save.
-- **Verdict:** keep Q4_K_M. A8 records load time, time to first token, tokens per second and peak RSS on a real device. Only if the targets below are missed should the user be asked to approve a Q4_0 file (about the same size, roughly 210–230 MB) for an A-bench comparison.
+- **Verdict:** keep Q4_K_M. A8 records load time, time to first token, tokens per second and peak RSS on a real device. Q4_0 enters only through the NPU path (D18): `ggml-hexagon` needs it, so A22 tests a user-imported Q4_0 file (about the same size, roughly 210–230 MB) on the desktop harness first and uses it for HTP only.
 
 **Targets to measure on a mid-range 2021+ device (estimates, not facts):** cold load under 3 s, time to first token under 1 s with a warm prefix, at least 20 tokens/s decode, a 150-token explanation under 8 s, and narrator peak RSS under 350 MB.
 
@@ -186,6 +188,25 @@ So the pool size on phones is **1 process** (`ENGINE_POOL_SIZE` = 1). A second p
 6. the user picks template mode.
 
 Template mode needs no native library at all, so the app works fully, with explanations, on any arm64 phone.
+
+#### 2.4.1 Optional accelerators: HTP → OpenCL → CPU → template (D13–D18)
+
+Background, sources and estimates are in `android/docs/NPU-RESEARCH.md` (merged from `ao/android/npu-research`). Summary of the settled plan:
+
+- **Stockfish stays on the CPU (D13).** Alpha-beta search needs one tiny NNUE eval at a time, and each NPU/GPU dispatch costs far more than a whole CPU eval. The effort goes into CPU tuning instead (A20: universal binary, `Threads`/`Hash` per device class, thermal thread drop, optional big-core affinity from our JNI code).
+- **The narrator may use an accelerator, but never depends on one.** The CPU path from A8 (Q4_K_M, one dotprod variant) is the baseline every phone gets. GPU and NPU are extra backends that only make prefill or decode faster on phones that have them.
+- **Backend chain**, built by `BackendSelector` in the `:llm` process (A23), first passing backend wins:
+  1. `HTP`: Hexagon NPU through llama.cpp `ggml-hexagon`, only on Snapdragon 8 Gen 2 or newer (HTP v73+), only if the A22 spike succeeds, and only with an imported **Q4_0** GGUF (D18);
+  2. `OPENCL`: Adreno GPU through llama.cpp `ggml-opencl`, only on Adreno 7xx/8xx, only if the A21 spike succeeds;
+  3. `CPU`: the A8 baseline (requires `asimddp`, as in the template rules above);
+  4. `TEMPLATE`: always available.
+- **Any phone (Tensor, Dimensity, Exynos, older Snapdragon).** Detection (A19 `DeviceProfile`) finds no `libcdsprpc.so` or no usable OpenCL device and the chain starts at `CPU`. Mali and Xclipse GPUs are not targeted (upstream `ggml-opencl` is tuned for Adreno); they may be tried later through the same probe, never assumed. CPU-only phones must meet the section 2.4 targets on their own; acceleration is a bonus, never a requirement.
+- **Golden probe.** Each candidate loads the model in the `:llm` process, runs a fixed 16-token prompt at temperature 0 and must reach ≥ 95% top-1 agreement with the CPU reference within 10 s. Results are stored per `(SOC_MODEL, Build.FINGERPRINT, backend, llama.cpp build)`. A crash or a timeout marks that backend bad until the next OTA or app update, and it is never retried in the same session. Because the probe runs in the `:llm` process (A8b), a vendor-driver crash kills only that process, and the next request falls back to the next backend.
+- **User control.** Settings → Diagnostics shows the chosen backend and offers "Accelerator: Auto / CPU only".
+- **Licensing (D17, option a).** The app `dlopen`s only the phone's own system libraries (`libOpenCL.so`, `libcdsprpc.so`), declared with `<uses-native-library android:required="false">`. It never bundles QNN or other Qualcomm/vendor libraries, so it stays GPLv3-clean and F-Droid-compatible. The A22 spike ships nothing proprietary; whether a Hexagon skel built with the SDK could ever ship in a release is a separate question for after A22 (see D17).
+- **Model format (D18).** Keep **Q4_K_M** for CPU and GPU (D3). `ggml-hexagon` repacks only Q4_0/Q8_0/MXFP4, so the HTP path needs a **second, user-imported Q4_0 file**. That file is tested for quality on the desktop harness first (same pass/fail bar as the Q4_K_M file), and HTP is offered only while a passing Q4_0 file is imported. Nothing is bundled or downloaded by the app (D1, D6).
+- **Build.** OpenCL (A21) adds `GGML_OPENCL=ON` behind a Gradle flag (`luna.llmOpenCl`), and Hexagon (A22) adds `GGML_HEXAGON=ON` behind `luna.llmHexagon`. Both are off by default until their spike passes, so the default build needs no new download.
+- **No on-device PGO (D19)** for Stockfish or llama.cpp.
 
 ### 2.5 Storage
 
@@ -425,9 +446,11 @@ Suggested to luna-14: one `ViewModel` per destination, plus an `AppViewModel` fo
 | llama.cpp `.cxx` with all CPU variants | +0.4–0.8 GB | Only for the A18 study (D5) |
 | Release AAB + universal APK with the `engine_net` asset pack | +0.15–0.3 GB | Net in the pack, plus intermediates (A17 only) |
 | Emulator | 0 | **Not used (settled).** All device testing is on the user's arm64 phone over USB |
-| **Total for A0 + the native and port milestones (one CPU variant)** | **about 2.5–3.5 GB** | Leaves about 7 GB free. Ask the user before anything that goes past 4 GB |
+| A21 OpenCL spike: Khronos OpenCL headers + ICD loader (Apache-2.0) and the extra `ggml-opencl` objects | +0.3–0.5 GB | Download **approved (D15) when A21 starts**; the worker reports the exact files and sizes first |
+| A22 Hexagon spike: toolchain image `ghcr.io/snapdragon-toolchain/arm64-android:v0.3` (named by llama.cpp b8855 `docs/backend/snapdragon/README.md`; contains NDK r28b, OpenCL SDK, Hexagon SDK 6.4.0.2 Community Edition, CMake) | **1.87 GiB compressed** (4 layers, `linux/amd64` only; read from registry metadata on 2026-12-11, nothing pulled). Unpacked size is not known; estimate 4–6 GiB, plus Docker Desktop's VM disk and about 0.5 GB of build output | Runs under x86-64 emulation on this Apple-Silicon Mac (slow, hot). **Needs the orchestrator's GO with the measured size first (D16)** |
+| **Total for A0 + the native and port milestones (one CPU variant)** | **about 2.5–3.5 GB** | With about 15 GiB free after D10, that leaves about 11 GiB. Ask the user before anything that goes past 4 GB (A22 always asks) |
 
-Ways to free space: **approved (D10)**, remove NDK 27.0 and 27.1 (**4.8 GB**; the build only needs 27.3) once the orchestrator confirms no heavy build is running. Later, if needed: prune the stale Gradle 8.9 caches and `~/.gradle/caches/transforms-*` from old AGP versions.
+Freeing space: **done (D10)**. NDK 27.0 and 27.1 (4.8 GB) were deleted on 2026-12-10, and 27.3.13750724 is kept; free space went from about 10 GiB to about 15 GiB. Later, if needed: prune the stale Gradle 8.9 caches and `~/.gradle/caches/transforms-*` from old AGP versions.
 
 ### 5.2 One heavy build at a time
 
@@ -461,7 +484,7 @@ android.enableJetifier=false
 - `abiFilters += "arm64-v8a"` everywhere, so there is no x86_64 or armv7 native work.
 - CMake: `arguments += listOf("-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_JOB_POOLS=compile=3", "-DCMAKE_JOB_POOL_COMPILE=compile")`. That caps Ninja at 3 compile jobs, and llama.cpp is built optimized even in debug variants (an unoptimized llama.cpp is useless and only costs time).
 - The native outputs of `:engine` and `:llm` are up-to-date checked from their inputs (copied source hash plus flags), so ordinary `assembleDebug` runs do not recompile C++.
-- Stockfish `make -j3`. Never `profile-build` (PGO runs the engine on the host, which needs an Android runner and causes heat).
+- Stockfish `make -j3`. Never `profile-build` (PGO runs the engine on the host, which needs an Android runner and causes heat), and no on-device PGO either (settled, D19).
 - No R8 or minify in debug. R8 is only in `assembleRelease` (A17).
 - Debug APKs leave out the net (`luna.bundleNet=false`) and never bundle a GGUF. Models and the net are pushed once to the phone (section 2.2, item 6).
 - `connectedAndroidTest` runs only selected classes (`-Pandroid.testInstrumentationRunnerArguments.class=…`).
@@ -520,7 +543,19 @@ Each step changes the `AppContainer` binding (and Gradle module dependencies) in
 | # | Deliverable | Depends on | Acceptance criteria |
 | --- | --- | --- | --- |
 | **A17** | Play release: R8, release signing config (no keys in git; Play App Signing), `:enginenet` install-time asset pack, `bundleRelease` AAB, size report (base module and pack), 16 KB alignment check of every `.so`, merged-manifest check for no `INTERNET`, Data safety answers (no data collected), About/source offer, large-screen pass, dark mode, accessibility pass (with luna-14). Requires A8b (D7) | I1–I6, A8b | `bundleRelease` succeeds; base module under 200 MB compressed, the strictest published limit (expected 25–40 MB); a universal APK with the pack installs over adb and the engine starts from the pack's net with no network; `llvm-readelf -l` shows `0x4000` alignment for every native library; cold start under 1.5 s on the user's phone |
-| **A18** | (optional) Performance study: `GGML_CPU_ALL_VARIANTS`, OpenMP on/off, Q4_0 versus Q4_K_M (only if A8 misses its targets, and the user approves the Q4_0 download), second Stockfish variant | A8, I3 | A table of time to first token, tok/s, RSS and APK delta per option, plus a recommendation |
+| **A18** | (optional) llama.cpp CPU performance study: `GGML_CPU_ALL_VARIANTS` (i8mm kernels), OpenMP on/off. The second Stockfish variant is gone (D14), and Q4_0 is evaluated only for HTP in A22 (D18) | A8, I3 | A table of time to first token, tok/s, RSS and APK delta per option, plus a recommendation |
+
+### 6.5 Acceleration and device tuning (settled D13–D19; details in `android/docs/NPU-RESEARCH.md` §4–5)
+
+Strict order for the LLM spikes: **A8 (CPU numbers on the phone) → A21 (Adreno OpenCL) → A22 (Hexagon NPU)**. A22 runs even if CPU/GPU already meet the targets (D16). Each spike is optional for the product: if it fails, the backend stays disabled, and the CPU path and template mode are unchanged.
+
+| # | Deliverable | Module | Depends on | Heavy | Acceptance criteria |
+| --- | --- | --- | --- | --- | --- |
+| **A19** | `DeviceProfile` collector (SoC, CPU features, core clusters, RAM/thermal, OpenCL device name, `libcdsprpc.so` presence, HTP arch guess) shown in Diagnostics, plus `tools/android-bench/` adb scripts (identification, SF and LLM runners, CSV output) | `:llm`/`:engine` + `tools/` | A0; A5 for SF steps; A8 for LLM steps | no | Identification output recorded for the user's OnePlus (exact SoC read via `getprop ro.soc.model`); Diagnostics shows SoC, HTP arch guess, OpenCL presence and core clusters; on a non-Snapdragon profile (fixture) the chain starts at `CPU`; scripts produce a CSV |
+| **A20** | Stockfish CPU tuning (D13): the `arm64-universal` binary from A5 (D14), bench SF-1…SF-4 from NPU-RESEARCH §4.2, `Threads`/`Hash` defaults per device class (from core clusters, not SoC names), thermal-headroom thread drop, optional big-core affinity experiment (C5) from our JNI code | `:engine` | A5, A19 | yes (one SF build at most) | Bench table for the user's phone; universal binary runs `uci`/`bench` on the device; defaults chosen from the data and documented per class (flagship / mid-range / little-core-heavy); no Stockfish source change (`git status` clean); no PGO (D19) |
+| **A21** | Adreno OpenCL spike (D15): llama.cpp b8855 `GGML_OPENCL=ON` behind `luna.llmOpenCl`, LLM-1/LLM-2/SYS-1 from NPU-RESEARCH §4.2. **The Khronos OpenCL headers + ICD loader download is approved when A21 starts**; report the exact files and sizes before fetching. Q4_K_M only (D18) | `:llm` | **A8 numbers from the phone**, A8b recommended, A19; phone must report an Adreno 7xx/8xx | yes | LFM2.5-350M runs with all layers on the GPU **from the app**, not only over adb; ≥ 95% top-1 agreement with CPU over 20 briefs at temperature 0; pp/tg and SYS-1 recorded next to the A8 CPU numbers; a forced driver failure falls back to CPU without an app crash; default build unchanged with the flag off |
+| **A22** | Hexagon NPU spike (D16, D17, D18): `GGML_HEXAGON=ON` behind `luna.llmHexagon`, LLM-3 + SYS-1 on a user-imported Q4_0 GGUF. **Step 1, before any download:** report exactly what is needed and its size. Known so far: llama.cpp b8855 docs use the prebuilt Docker toolchain `ghcr.io/snapdragon-toolchain/arm64-android:v0.3` (Docker Desktop 29.1.2 is installed), which bundles the Hexagon SDK 6.4.0.2 Community Edition, so **no Qualcomm-account SDK install** is needed; 1.87 GiB compressed, `linux/amd64` (emulated on this Mac). **Then wait for the orchestrator's GO** with the size. The Q4_0 file is the user's import, quality-tested on the desktop harness first. Never bundle QNN/vendor libraries; `dlopen` `libcdsprpc.so` only | `:llm` | A21 results, orchestrator GO; Snapdragon 8 Gen 2 or newer (HTP v73+) | yes (Docker, x86-64 emulation) | Size report delivered before any pull; the HTP session opens **inside the app** (unsigned PD) on the user's phone; LFM2.5 Q4_0 generates; agreement, speed and graph splits recorded (LFM2 `CONCAT` runs on the CPU); clean fallback when the session fails; nothing proprietary ends up in the APK (`unzip -l` check) |
+| **A23** | `BackendSelector` (2.4.1): ordered chain HTP → OpenCL → CPU → template, golden probe, crash marking per fingerprint, "Accelerator: Auto / CPU only" setting, thermal-aware `nThreads` | `:llm` | A8b, A19, and the A21/A22 outcomes (works with neither) | no (yes for device tests) | Killing the `:llm` process during a GPU/NPU probe marks that backend bad and the next request uses CPU; a phone with no `libOpenCL.so`/`libcdsprpc.so` (fixture profile) goes straight to CPU with no probe delay; the setting persists; template fallback unchanged |
 
 **Parallel lanes** (at most 3 Android workers at once because of heat, with the build lock shared):
 
@@ -529,6 +564,7 @@ Each step changes the `AppContainer` binding (and Gradle module dependencies) in
 - **Native lane:** A5 and A8 start once A0 has landed (they add modules to luna-14's Gradle build). Their builds take turns through the lock.
 - **Data lane:** A9 after A0 and A6's types, then A11.
 - **Integration:** I1 → I2 → I3 → (I4 → I5) ∥ I6, each when both its port and its screen exist.
+- **Acceleration lane:** A19 once A0 lands (its SF/LLM steps wait for A5/A8); A20 after A5 (luna-17 is building A5 with `arm64-universal` now); A8 → **A21 → A22** strictly in that order (A22 only after its size report gets a GO); A23 after A8b. All heavy steps share the build lock.
 
 So the first wave is **A0 (luna-14) + A1**, the second is **A2 + A5** (one heavy) alongside luna-14's screens, and the third is **A4 + A8 + A9**.
 
@@ -549,6 +585,9 @@ So the first wave is **A0 (luna-14) + A1**, the second is **A2 + A5** (one heavy
 | LFM licence terms limit distribution on Play | The model is never bundled; users import it, and the app works fully with no model (D1, D6) |
 | Play rejects the app over native code (16 KB pages) or permissions | 16 KB link flags on both native builds, `llvm-readelf` check and a merged-manifest `INTERNET` check in A17 |
 | The net is stored twice on the phone (asset pack + `filesDir` copy, about 277 MB) | Accepted: Stockfish needs a file path. Revisit only if users complain about install size |
+| GPU/NPU drivers differ by OEM firmware and crash or give wrong tokens; the plan overfits the user's Snapdragon phone | Every accelerator is optional and probe-gated in the `:llm` process, with crash marking per fingerprint (A23); the CPU path is the tested baseline and must meet the targets alone; non-Snapdragon phones start at `CPU` |
+| `arm64-universal` does not build with `COMP=ndk` or `NNUE_EMBEDDING_OFF` | A5 verifies; fallback is the single `armv8-dotprod` binary (earlier plan), still with no source change |
+| The A22 toolchain image is x86-64 only and runs emulated on Apple Silicon (slow, hot, multi-GB) | Size report first, orchestrator GO, one heavy step at a time under `heavy.sh`; the spike is dropped if it is impractical, with no effect on the product |
 
 ## 8. Decisions
 
@@ -558,20 +597,34 @@ So the first wave is **A0 (luna-14) + A1**, the second is **A2 + A5** (one heavy
 | --- | --- | --- |
 | **D1** | **GPLv3, aiming for the Google Play Store.** The net ships in an install-time asset pack; the LFM model is never bundled and the user imports it | 0, 2.2 (items 6, 8), 2.7, A17 |
 | **D2** | JDK 17 via `brew install openjdk@17` and Gradle's AndroidX/Compose/Kotlin downloads are approved. The A0 worker (luna-14) does this | 1, 5.1, A0 |
-| **D3** | Narrator defaults to `hybrid` for LFM2.5-350M until the desktop harness passes `model`. No Q4_0 download unless A8 misses its targets | 2.4, A18 |
-| **D4** | Keep Stockfish dev `feb944e2`. No second non-dotprod binary for now | 2.2 (items 3, 4) |
+| **D3** | Narrator defaults to `hybrid` for LFM2.5-350M until the desktop harness passes `model`. Q4_0 only for the NPU path, per D18 | 2.4, D18 |
+| **D4** | Keep Stockfish dev `feb944e2`. No second non-dotprod binary for now (the binary question is superseded by D14) | 2.2 (items 3, 4) |
 | **D5** | llama.cpp: a single `armv8.2-a+dotprod` CPU variant; all-variants is only studied in A18 | 2.4, A18 |
 | **D6** | **No `INTERNET` permission in v1.** Games arrive by paste, file picker or share sheet (including from the Lichess and chess.com apps); the model by file import. Install-time asset packs need no permission | 0, 2.6, 2.7, 3.7 |
 | **D7** | The LLM runs in a separate `:llm` process (A8b) before any public build | 2.1, 2.4, A8b, A17 |
 | **D8** | Maia / HumanVsEngine later, not in v1. The Play tab uses Stockfish `UCI_Elo` / `Skill Level` | 3.3, 4.2 |
 | **D9** | Opening names from the CC0 lichess-org/chess-openings data, **done**: vendored at `vendor/chess-openings/` (commit `48a8c0e7`, 3,865 rows, CC0 1.0 `COPYING.txt`, `SOURCE.md`), for both desktop and Android | 3.2 |
-| **D10** | Delete NDK 27.0.12077973 and 27.1.12297006 (4.8 GB), keeping 27.3. **Approved; runs only after the orchestrator confirms the heavy-build slot is free** (`df -h ~` is recorded before and after) | 5.1 |
+| **D10** | Delete NDK 27.0.12077973 and 27.1.12297006 (4.8 GB), keeping 27.3. **Done 2026-12-10** after the orchestrator's GO; free space went from about 10 GiB to about 15 GiB. Pin `ndkVersion = "27.3.13750724"` | 5.1 |
 | **D11** | Testing is on the user's own arm64 phone over USB with `adb`. **No emulator.** A0 acceptance is `assembleDebug`, then `adb install` and launch when the phone is connected | 6 |
 | — | **Ownership:** luna-14 owns A0 and every screen (`:app`, `:core`, package `app.luna.chess`). The native and port work runs in `:coach`, `:engine`, `:llm`, `:data` and `:enginenet` behind the `:core` interfaces | 2.1, 6 |
+
+**Settled (Dec 11, 2026, by the user through the orchestrator, on `android/docs/NPU-RESEARCH.md`):**
+
+| # | Decision | Where it shows up |
+| --- | --- | --- |
+| — | **Test phone:** the user's OnePlus with a Snapdragon SoC (exact SoC read over adb in A19). **Generalise:** every accelerator path is optional, and the app must run well on any arm64 phone (Tensor, Dimensity, Exynos) through the chain HTP → OpenCL GPU → CPU → template | 0, 2.4.1, A19, A23 |
+| **D13** | No NPU/GPU work for Stockfish; it stays on the CPU, and the effort goes to CPU tuning (A20) | 0, 2.4.1, A20 |
+| **D14** | Stockfish ships as one `ARCH=arm64-universal` binary (runtime dotprod dispatch), replacing D4's optional second binary. luna-17 is doing A5 with it | 0, 2.2 (items 3, 4), A5, A20 |
+| **D15** | Yes: run the Adreno OpenCL spike (A21) after A8 has CPU numbers from the phone. The small OpenCL headers/ICD loader download is approved when A21 starts | 2.4.1, 5.1, A21 |
+| **D16** | Yes: try the Hexagon NPU spike (A22), even if CPU/GPU meet the targets. Order A8 → A21 → A22. Before any download, A22 reports exactly what it needs and its size, then waits for the orchestrator's GO (llama.cpp's docs use a prebuilt Docker toolchain, `ghcr.io/snapdragon-toolchain/arm64-android:v0.3`, 1.87 GiB compressed; Docker Desktop 29.1.2 is installed) | 2.4.1, 5.1, A22 |
+| **D17** | Option (a): never bundle Qualcomm QNN/vendor libraries; only `dlopen` the phone's system libraries. The spike ships nothing proprietary | 2.4.1, A21, A22 |
+| **D18** | Keep Q4_K_M for CPU and GPU. For A22 only, the user may import a second Q4_0 file, quality-tested on the desktop harness first | 2.4, 2.4.1, A18, A22 |
+| **D19** | No on-device PGO (or host PGO) for now | 2.2 (item 4), 5.3, A20 |
 
 **Still open:**
 
 | # | Decision | Recommendation |
 | --- | --- | --- |
 | **D12** | Which desktop commit is the parity reference: local `main` (`c199cb4`) or `ao/stockfish/lichess-board-features` (`3a31990`)? The A1 worker on `ao/android/parity` needs this | Whatever is merged to `main` when A1 starts; the SHA is recorded in `parity/MANIFEST.json` |
-| **D13** | Play Console account, app name and listing text, and whether to show "Lichess"/"chess.com" by name anywhere (share-sheet help text). The app's own branding must not resemble either | Decide at A17. Refer to "other chess apps" in UI text |
+| **D20** | (Was D13 before the NPU decisions took D13–D19.) Play Console account, app name and listing text, and whether to show "Lichess"/"chess.com" by name anywhere (share-sheet help text). The app's own branding must not resemble either | Decide at A17. Refer to "other chess apps" in UI text |
+| **D21** | Whether a Hexagon skel built with the Hexagon SDK (Community Edition) may ever ship in a release build, under D17 and GPLv3. It only matters if A22 succeeds | Decide after A22, with the SDK licence text in hand; until then the HTP flag stays off in release builds |
