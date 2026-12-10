@@ -33,8 +33,8 @@ export function availableMemory(options: { platform?: string; vmStat?: () => str
 }
 
 export function requireModelMemory(modelBytes: number, memory = availableMemory()): AvailableMemory {
-  if (memory.availableBytes === null || !Number.isSafeInteger(memory.availableBytes) || memory.availableBytes < 0) throw new Error("Available RAM measurement failed; using template mode");
   const required = Math.ceil(modelBytes * 1.3);
-  if (memory.availableBytes < required) throw new Error(`Insufficient available RAM: ${memory.availableBytes} bytes via ${memory.method}; need ${required} (model size × 1.3); using template mode`);
+  if (memory.availableBytes === null || !Number.isSafeInteger(memory.availableBytes) || memory.availableBytes < 0) throw new Error(`Available RAM measurement failed via ${memory.method}; available memory unknown; need ${required} bytes (${(required / 1048576).toFixed(1)} MiB, model size × 1.3). Check system memory reporting or choose Template in Settings; retry after restarting the app.`);
+  if (memory.availableBytes < required) throw new Error(`Insufficient available RAM: ${memory.availableBytes} bytes (${(memory.availableBytes / 1048576).toFixed(1)} MiB) via ${memory.method}; need ${required} bytes (${(required / 1048576).toFixed(1)} MiB, model size × 1.3). Using template mode. Close memory-heavy apps or choose a smaller installed model in Settings, then restart the app to retry`);
   return memory;
 }

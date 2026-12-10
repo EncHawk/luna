@@ -39,3 +39,12 @@ test("the 1.3 memory factor is unchanged and enforced at its exact byte boundary
   expect(() => requireModelMemory(229312224, { availableBytes: 298105891, method: "vm_stat" })).toThrow("298105892");
   expect(requireModelMemory(229312224, { availableBytes: 298105892, method: "vm_stat" }).availableBytes).toBe(298105892);
 });
+
+test("low-memory diagnostics name the measurement, requirement and recovery action", () => {
+  try { requireModelMemory(229312224, { availableBytes: 134479872, method: "vm_stat" }); throw new Error("gate allowed load"); }
+  catch (error) {
+    const message = (error as Error).message;
+    for (const detail of ["134479872", "vm_stat", "298105892", "MiB", "smaller installed model", "restart"]) expect(message).toContain(detail);
+  }
+  expect(() => requireModelMemory(100, { availableBytes: null, method: "unavailable" })).toThrow("need 130 bytes");
+});

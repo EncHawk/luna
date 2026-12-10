@@ -25,10 +25,14 @@ export class Narrator {
     const claims = verifyClaims(selectClaims(packet, request), this.context(packet));
     const verified = claims.filter(c => c.status === "verified");
     for (const c of claims.filter(c => c.status === "dropped")) console.warn(JSON.stringify({ message: "Narration claim dropped", id: c.id, type: c.type, reason: c.reason }));
+    let loadError: string | undefined;
     if (this.config.NARRATOR_MODE !== "template" && this.runtime.state !== "ready" && this.runtime.state !== "template") {
       yield { event: "status", data: { state: "loading_model" } };
       try { await this.runtime.ensureReady(signal); }
-      catch (error) { signal.throwIfAborted(); yield { event: "status", data: { state: "template", message: error instanceof Error ? error.message : "Model unavailable; using template mode" } }; }
+      catch (error) { signal.throwIfAborted(); loadError = error instanceof Error ? error.message : "Model unavailable; using template mode"; }
+    }
+    if (this.config.NARRATOR_MODE !== "template" && (loadError || this.runtime.state === "template")) {
+      yield { event: "status", data: { state: "template", message: loadError ?? this.runtime.error ?? "Local model unavailable. Check Settings and restart the app to retry; using template mode." } };
     }
     const key = new Bun.CryptoHasher("sha1").update(canonicalJson({ packet, level: request.level, type: request.type, moves: request.moves, question: request.question, model: this.runtime.modelHash, mode: this.config.NARRATOR_MODE, prompt: PROMPT_VERSION, maxTokens: this.config.NARRATOR_MAX_TOKENS, temperature: this.config.NARRATOR_TEMPERATURE })).digest("hex");
     yield { event: "evidence", data: { lines: packet.lines.length, facts: allFacts(packet).length, threats: packet.threats } };
@@ -38,6 +42,7 @@ export class Narrator {
       yield { event: "token", data: { text: cached.text } }; yield { event: "postcheck", data: { ok: true, flagged: [] } };
       yield { event: "done", data: { mode: cached.mode, text: cached.text, metrics: cached.metrics, cached: true } }; return;
     }
+    let fallbackReason = "";
     let mode: NarratorMode = "template", text = "", firstToken: number | null = null;
     const metrics: NarrationMetrics = { selected: claims.length, verified: verified.length, attempts: 0, rawFlagged: false, coverage: false, firstTokenMs: null, elapsedMs: 0, completionTokens: 0, tokensPerSecond: null, peakMemoryBytes: null, loadMs: cold ? this.runtime.loadMs : 0, healthy: this.runtime.state === "ready" };
     const generate = async (hybrid: boolean): Promise<string | null> => {
@@ -63,8 +68,10 @@ export class Narrator {
           flagged = [...check.flagged, ...(wordCount(draft) > limit ? ["Word limit exceeded"] : []), ...(forbiddenHybrid ? ["Hybrid wrapper must not contain chess assertions"] : []), ...(!draft.trim() ? ["Empty model response"] : [])];
           if (!hybrid || this.config.NARRATOR_MODE === "hybrid") metrics.rawFlagged = flagged.length > 0;
           if (!flagged.length) return draft.trim();
+          fallbackReason = "Model prose did not pass evidence or length checks. Try another installed model in Settings or retry the explanation.";
         } catch (error) {
           signal.throwIfAborted(); errors++;
+          fallbackReason = `Local model request failed: ${error instanceof Error ? error.message : String(error)}. Check the local runtime in Settings and retry.`;
           if (errors >= 2) return null;
         } finally { clearTimeout(timer); controller.abort(); }
       }
@@ -77,6 +84,7 @@ export class Narrator {
         if (wrapper) { text = withinLimit(`${renderHybridNarration(verified, request.level)} ${wrapper}`, request.level); mode = "hybrid"; }
       }
     }
+    if (mode !== this.config.NARRATOR_MODE && fallbackReason) yield { event: "status", data: { state: mode, message: `${fallbackReason} Using ${mode} narration.` } };
     if (!text) text = renderTemplateNarration(packet, request.level, verified, request);
     // A final check covers template assembly too. Nothing unverified is streamed.
     const finalCheck = postCheck(text, packet, verified);

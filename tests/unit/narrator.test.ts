@@ -164,3 +164,14 @@ test("threat templates explain skip reasons and comparisons show requested lines
   const text = renderTemplateNarration(root, "advanced", verifyClaims(selectClaims(root, comparison), verificationContext(root)), comparison);
   expect(text).toContain("Line 2:"); expect(text).toContain("Line 3:"); expect(text).not.toContain("Line 1:");
 });
+
+test("cached template fallback keeps the runtime's actionable memory reason visible", async () => {
+  const reason = "Insufficient available RAM: 100 bytes via vm_stat; need 130 bytes. Choose a smaller installed model in Settings and restart.";
+  const runtime: ModelRuntime = { state: "template", error: reason, modelHash: "unavailable", loadMs: 0, peakMemoryBytes: null, async ensureReady() { throw new Error(reason); }, async *generate() { throw new Error("must not generate"); }, async stop() {} };
+  const narrator = new Narrator({ NARRATOR_MODE: "model", NARRATOR_MAX_TOKENS: 220, NARRATOR_TEMPERATURE: .3 }, runtime, verificationContext);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const events: NarrationEvent[] = []; for await (const event of narrator.explain(root, request, signal())) events.push(event);
+    expect(events).toContainEqual({ event: "status", data: { state: "template", message: reason } });
+    expect(events.at(-1)).toMatchObject({ event: "done", data: { mode: "template", cached: attempt === 1 } });
+  }
+});
