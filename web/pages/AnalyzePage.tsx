@@ -1,19 +1,22 @@
 import { useEffect, useState } from "react";
-import type { Claim } from "../../shared/types";
+import type { Claim, Square } from "../../shared/types";
+import { MoveAnnotations, OpeningName, PgnTools } from "../components/AnalysisTools";
 import { EvalBar } from "../components/EvalBar";
 import { EvidenceDrawer } from "../components/EvidenceDrawer";
 import { FenInput } from "../components/FenInput";
-import { BoardFrame, cellsFrom, ControlBar, EngineHeader, MoveTable, formatMoves, PlayerStrip, type FrameTab } from "../components/frame/BoardFrame";
+import { BoardFrame, ControlBar, EngineHeader, PlayerStrip, type FrameTab } from "../components/frame/BoardFrame";
+import { TreeMoveTable } from "../components/frame/TreeMoveTable";
 import { HumanVsEngine } from "../components/HumanVsEngine";
 import { NarrationPanel } from "../components/NarrationPanel";
 import { PvLines } from "../components/PvLines";
 import { ThreatToggle, useThreat } from "../components/ThreatToggle";
 import { Board } from "../components/board/Board";
-import { useShortcuts } from "../hooks/shortcuts";
+import { toggleBestMoveArrow, useShortcuts } from "../hooks/shortcuts";
 import { useBoardOrientation } from "../state/orientation";
 import { useReviewStore } from "../state/review";
 import { useSettingsStore } from "../state/settings";
 import { useStore } from "../state/store";
+import { moveListModel } from "../state/tree";
 
 export function AnalyzePage() {
   const state = useStore(), settings = useSettingsStore(s => s.settings);
@@ -49,29 +52,34 @@ export function AnalyzePage() {
     flip,
     explain: () => { setOpenTab("explain"); document.querySelector<HTMLButtonElement>("#under-explain [data-explain-action]")?.click(); },
     escape: () => { const s = useStore.getState(); s.exitPreview(); s.stopAnalysis(); s.closeEvidence(); setThreats(false); },
+    arrows: toggleBestMoveArrow,
+    playBest: () => { const s = useStore.getState(), uci = s.analysis.lines[0]?.pvUci[0]; if (uci && !s.preview && !s.loading) void s.playMove(uci); },
   });
+  const bestUci = state.analysis.lines[0]?.pvUci[0];
   const status = !view ? "Loading position…" : view.status.checkmate ? "Checkmate" : view.status.stalemate ? "Stalemate" : view.status.insufficientMaterial ? "Insufficient material" : `${view.turn === "w" ? "White" : "Black"} to move${view.status.check ? " · Check" : ""}`;
   const last = preview ? preview.view?.lastMove : state.history[state.cursor - 1];
   const engineToggle = () => { if (!state.analysisEnabled) state.setAnalysisEnabled(true); else if (state.analysis.status === "loading") state.setAnalysisEnabled(false); else state.startAnalysis(); };
   const strip = (color: "w" | "b") => <PlayerStrip color={color} name={color === "w" ? "White" : "Black"} toMove={view?.turn === color}
     detail={<>{color === view?.turn ? status.replace(/^(White|Black) to move( · )?/, "") : ""} Material {view?.material[color === "w" ? "white" : "black"] ?? "—"}</>} />;
-  const pgn = formatMoves(state.initialFen, state.history.map(m => m.san));
+  const rows = moveListModel(state.tree, state.line.slice(0, state.cursor), state.initialFen);
   const tabs: FrameTab[] = [
     { id: "explain", label: "Explanation", content: <NarrationPanel compact played={state.cursor > 0 ? { fen: state.cursor === 1 ? state.initialFen : state.history[state.cursor - 2]!.fen, move: state.history[state.cursor - 1]!.uci } : undefined} fen={state.view?.fen} disabled={state.loading || !!preview} onHighlight={setHighlight} /> },
     { id: "evidence", label: "Evidence", content: <EvidenceDrawer state={state.evidence} disabled={!state.view || state.loading || !!preview} onOpen={() => void state.showEvidence()} onClose={state.closeEvidence} /> },
     { id: "threat", label: "Threats", content: <ThreatToggle enabled={threats} toggle={() => setThreats(value => !value)} {...threat} /> },
     { id: "human", label: "Human move", content: <HumanVsEngine maia={state.health?.maia} fen={state.view?.fen} lines={state.analysis.lines} disabled={state.loading || !!preview} paused={!state.analysisEnabled} /> },
-    { id: "fen", label: "FEN & PGN", content: <div className="under-columns"><FenInput /><section className="panel" aria-label="Moves as text"><h2>Moves</h2><p className="pgn-text">{pgn || "No moves yet."}</p><p className="muted">Positions stay on this machine. Engine lines are computed locally.</p></section></div> },
+    { id: "fen", label: "FEN & PGN", content: <div className="under-columns"><FenInput /><section className="panel" aria-label="Annotate move"><h2>Annotate</h2><MoveAnnotations /></section>
+      <section className="panel" aria-label="PGN"><h2>PGN</h2><PgnTools /><p className="muted">Positions stay on this machine. Engine lines are computed locally.</p></section></div> },
   ];
   return <BoardFrame page="analyze" title="Explore a position." label="Position" openTab={openTab} onOpenTab={setOpenTab} tabs={tabs}
     notice={state.health && !state.health.ok && <div className="offline" role="status"><span className="status-dot" />Stockfish offline. The board and FEN import are ready to use.<details><summary>Engine details</summary><p>{state.health.engine.error ?? "Run bun run doctor to check local services."}</p></details></div>}
-    top={strip(orientation === "w" ? "b" : "w")} bottom={strip(orientation)}
+    top={<>{strip(orientation === "w" ? "b" : "w")}<OpeningName /></>} bottom={strip(orientation)}
     evalBar={<EvalBar score={state.analysis.score} orientation={orientation} loading={state.analysis.status === "loading"} />}
     board={view ? <Board board={view.board} orientation={orientation} legalMoves={view.legalMoves} turn={view.turn}
       {...(last ? { lastMove: last } : {})}
       {...(view.status.check ? { check: view.pieces.find(p => p.type === "k" && p.color === view.turn)!.sq } : {})}
       highlights={!preview ? highlight?.squares ?? [] : []}
       arrows={!preview ? [...(highlight?.arrows.map(arrow => ({ ...arrow, kind: "claim" as const })) ?? (state.hover ? [{ from: state.hover.move.from, to: state.hover.move.to }] : [])), ...(threats && threat.probe?.real && threat.probe.threatMove ? [{ from: threat.probe.threatMove.from, to: threat.probe.threatMove.to, kind: "threat" as const }] : [])] : []}
+      bestMove={!preview && bestUci ? { from: bestUci.slice(0, 2) as Square, to: bestUci.slice(2, 4) as Square } : null}
       interactive={!state.loading && !preview} onMove={uci => { setMoveError(""); void state.playMove(uci); }} /> : <div className="board-loading">Loading board…</div>}
     tools={<>
       <EngineHeader label="Evaluation for White" score={state.analysis.score} depth={state.analysisEnabled ? state.analysis.depth : null}
@@ -86,7 +94,7 @@ export function AnalyzePage() {
         <button disabled={preview.ply === 0} onClick={() => void state.stepPreview(-1)} aria-label="Previous PV move">←</button><button disabled={preview.ply === preview.line.pvUci.length} onClick={() => void state.stepPreview(1)} aria-label="Next PV move">→</button><button onClick={state.exitPreview}>Exit (Esc)</button>
         {preview.error && <p className="error" role="alert">{preview.error}</p>}
       </div>}
-      <MoveTable label="Move history by ply" moves={cellsFrom(state.initialFen, state.history.map(m => m.san))} selectedPly={state.cursor} onSelect={go} empty="Your moves will appear here." startLabel="Start position" />
+      <TreeMoveTable label="Move history by ply" rows={rows} atStart={state.cursor === 0} onSelect={path => void useStore.getState().goToNode(path)} onStart={() => go(0)} empty="Your moves will appear here." startLabel="Start position" />
       <form className="move-form" onSubmit={e => {
         e.preventDefault();
         const move = state.view?.legalMoves.find(m => m.uci === moveText.trim() || m.san === moveText.trim());

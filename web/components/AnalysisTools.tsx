@@ -15,7 +15,7 @@ function download(text: string, name: string) {
 /** Opening name (only when a local openings.tsv exists); renders nothing otherwise. */
 export function OpeningName() {
   const opening = useStore(s => s.opening);
-  return opening ? <p className="opening-name" aria-live="polite"><span className="muted">{opening.eco}</span> {opening.name}</p> : null;
+  return opening ? <span className="opening-name" title={`${opening.eco} ${opening.name}`}><span className="muted">{opening.eco}</span> {opening.name}</span> : null;
 }
 
 /** Annotate the current move: one quality NAG (!, ?, !!, ??, !?, ?!), a comment, and side-line actions. */
@@ -60,8 +60,4 @@ export function PgnTools() {
     {error && <p className="error" role="alert">{error}</p>}
     {message && <p role="status">{message}</p>}
   </section>;
-}
-
-export function AnalysisTools() {
-  return <div className="analysis-tools"><OpeningName /><MoveAnnotations /><PgnTools /></div>;
 }
