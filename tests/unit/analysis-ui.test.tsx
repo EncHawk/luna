@@ -81,7 +81,10 @@ test("eval and PV markup expose White scores, flip orientation and usable previe
   const bar = renderToStaticMarkup(<EvalBar score={line.score} orientation="b" loading={false} />);
   expect(bar).toContain('aria-valuenow="65"'); expect(bar).toContain("flipped"); expect(bar).toContain("height:65%");
   const rows = renderToStaticMarkup(<PvLines lines={[line]} loading={false} disabled={false} onHover={() => {}} onPreview={() => {}} onPlay={() => {}} />);
-  expect(rows).toContain("Preview line 1: e4 e5 Nf3"); expect(rows).toContain("Play e4"); expect(rows).toContain("<strong>e4</strong>");
+  expect(rows).toContain("Play e4 (line 1, +0.30: e4 e5 Nf3"); expect(rows).toContain("<strong>e4</strong>");
+  expect(rows).not.toContain("pv-play"); expect(rows.match(/<button/g)).toHaveLength(1);
+  const viewOnly = renderToStaticMarkup(<PvLines lines={[line]} loading={false} disabled={false} onHover={() => {}} onPreview={() => {}} />);
+  expect(viewOnly).toContain("Line 1, +0.30: e4 e5 Nf3"); expect(viewOnly).not.toContain("Play e4");
   expect(arrowCoordinates({ from: "e2", to: "e4" }, "w")).toEqual({ x1: 450, y1: 650, x2: 450, y2: 450 });
   expect(arrowCoordinates({ from: "e2", to: "e4" }, "b")).toEqual({ x1: 350, y1: 150, x2: 350, y2: 350 });
 });

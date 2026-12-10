@@ -21,15 +21,32 @@ test("viewport, board and explicit scroll-container contracts", () => {
   expect(css).toMatch(/\.settings-content\s*\{[^}]*overflow: auto/);
 });
 const frame = readFileSync(new URL("../../web/styles/frame.css", import.meta.url), "utf8");
-test("board frame: container-sized board, one flexible move list, fixed single-open underboard panel", () => {
-  expect(frame).toMatch(/\.frame-host\s*\{[^}]*min-height: 0[^}]*container-type: size/);
-  expect(frame).toMatch(/\.frame\s*\{[^}]*--board: max\(180px, min\(100cqw - var\(--tools-w\)[^;]*100cqh - var\(--tabbar\) - var\(--panel-h\)[^}]*height: 100cqh/);
-  expect(frame).toMatch(/--tools-w: clamp\(360px, 30cqw, 420px\)/);
-  expect(frame).toMatch(/\.frame\.tab-open\s*\{\s*--panel-h: clamp\(/);
-  expect(frame).toMatch(/\.frame-tools-body\s*\{[^}]*min-height: 0[^}]*overflow: hidden/);
+test("board frame: height-bound board, tabs inside the tools column, narrow fallback under the board", () => {
+  expect(frame).toMatch(/\.frame-host\s*\{[^}]*min-height: 0[^}]*container: frame \/ size/);
+  // Wide: the board edge is bound by the container HEIGHT (minus two strips), width only as a backstop.
+  expect(frame).toMatch(/\.frame\s*\{[^}]*--board: max\(200px, min\(100cqh - 2 \* var\(--strip\)[^;]*100cqw - 360px[^}]*height: 100cqh/);
+  expect(frame).toMatch(/--tools-w: clamp\(360px, 100cqw - var\(--board\)[^;]*, 440px\)/);
+  expect(frame).toMatch(/\.frame\s*\{[^}]*justify-content: center/);
+  expect(frame).toMatch(/\.frame:has\(\.board-shell\.coords-outside\)\s*\{\s*--coord-l: 16px; --coord-b: 18px;/);
+  // Slim eval bar = board height, number pinned to the bottom.
+  expect(frame).toMatch(/\.frame-stage \.eval-bar\s*\{[^}]*height: var\(--board\)/);
+  expect(frame).toMatch(/\.frame-stage \.eval-label, \.frame-stage \.eval-bar\.flipped \.eval-label\s*\{[^}]*top: auto; bottom: 2px/);
+  // Tools column: body (move list) keeps >= 30% and shares the height with the open panel.
+  expect(frame).toMatch(/\.frame-tools-body\s*\{[^}]*min-height: 30%[^}]*overflow: hidden/);
+  expect(frame).toMatch(/\.frame\.tab-open \.frame-tools-body\s*\{\s*flex: 1 1 0;/);
+  expect(frame).toMatch(/\.frame\.tab-open \.under-tabs\s*\{\s*flex: 1 1 0;/);
+  expect(frame).toMatch(/\.under-tab-panel\s*\{[^}]*flex: 1 1 0; min-height: 0[^}]*overflow: auto/);
   expect(frame).toMatch(/\.move-table-scroll\s*\{[^}]*flex: 1 1 auto[^}]*min-height: 0[^}]*overflow: auto/);
-  expect(frame).toMatch(/\.under-tab-panel\s*\{[^}]*height: var\(--panel-h\)[^}]*overflow: auto/);
   expect(frame).toMatch(/\.frame-menu-list\s*\{[^}]*position: absolute[^}]*bottom: calc\(100% \+ 6px\)/);
+  // Narrow fallback: tabs under board + tools; an open panel has a fixed height and shrinks the board.
+  const narrow = frame.slice(frame.indexOf("@container frame (max-width: 879px)"));
+  expect(narrow.length).toBeGreaterThan(40);
+  expect(narrow).toMatch(/100cqh - var\(--tabbar\) - var\(--panel-h\)/);
+  expect(narrow).toMatch(/grid-template-areas: "board body" "board controls" "tabs tabs"/);
+  expect(narrow).toMatch(/\.frame\.tab-open\s*\{\s*--panel-h: clamp\(/);
+  expect(narrow).toMatch(/\.under-tab-panel\s*\{[^}]*height: var\(--panel-h\)/);
+  const source = readFileSync(new URL("../../web/components/frame/BoardFrame.tsx", import.meta.url), "utf8");
+  expect(source).toMatch(/<section className="frame-tools"[^]*?<div className="frame-tools-body">[^]*?<UnderTabs[^]*?<div className="frame-controls">[^]*?<\/section>/);
 });
 test("move table pairs White and Black per row and interrupts the row for a comment", () => {
   const cells = cellsFrom(START_FEN, ["e4", "e5", "Nf3"]).map((cell, index) => index === 0 ? { ...cell, glyph: "?", comment: "Mistake. Best was d4." } : cell);
@@ -56,7 +73,7 @@ test("every board page uses the frame; quiz pages show engine lines only after t
 });
 test("lesson pages bound each explanation level and retain the complete text", () => {
   const text = Array.from({ length: 220 }, (_, i) => `word${i}`).join(" ");
-  for (const [level, size] of [["beginner", 30], ["intermediate", 45], ["advanced", 60]] as const) {
+  for (const [level, size] of [["beginner", 40], ["intermediate", 65], ["advanced", 110]] as const) {
     const pages = lessonPages(text, level);
     expect(pages.every(page => page.split(" ").length <= size)).toBe(true);
     expect(pages.join(" ")).toBe(text);

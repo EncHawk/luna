@@ -33,6 +33,21 @@ test("orientation is decided once per context, never by the move, and saved 'aut
   expect(settingsSchema.parse({}).orientation).toBe("w"); expect(settingsSchema.parse({ orientation: "auto" }).orientation).toBe("w");
   useFlipStore.getState().flip("review"); expect(useFlipStore.getState().flipped).toMatchObject({ review: true, analyze: false, quiz: false }); useFlipStore.getState().flip("review");
 });
+test("making moves never changes the board orientation in any context, flipped or not", () => {
+  let position = Position.fromStrictFen(START_FEN);
+  const quizTurn = position.turn; // quiz orientation is fixed from the quiz position, not the live turn
+  const expected = { analyze: "w", review: "b", quiz: quizTurn } as const;
+  for (const uci of ["e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "a7a6"]) {
+    position = position.play(uci);
+    expect(baseOrientation("analyze", { preference: "w", turn: position.turn })).toBe(expected.analyze);
+    expect(baseOrientation("review", { side: "b", turn: position.turn })).toBe(expected.review);
+    expect(baseOrientation("quiz", { turn: quizTurn })).toBe(expected.quiz);
+    for (const context of ["analyze", "review", "quiz"] as const) expect(applyFlip(expected[context], true)).not.toBe(expected[context]);
+  }
+  useFlipStore.getState().flip("analyze");
+  for (const _ of [1, 2, 3]) { position = position.play(position.view().legalMoves[0]!.uci); expect(applyFlip(baseOrientation("analyze", { preference: "w", turn: position.turn }), useFlipStore.getState().flipped.analyze)).toBe("b"); }
+  useFlipStore.getState().flip("analyze");
+});
 test("settings API uses PUT and validates responses; a failed save preserves the confirmed state", async () => {
   const fetcher = spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ ...defaults, theme: "dark" }))); mocks.push(fetcher);
   expect(await settingsApi.update({ theme: "dark" })).toMatchObject({ theme: "dark" }); expect(fetcher.mock.calls[0]![1]).toMatchObject({ method: "PUT", body: '{"theme":"dark"}' });
