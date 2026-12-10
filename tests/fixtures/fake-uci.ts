@@ -1,8 +1,10 @@
 import type { Position } from "../../server/chess/position";
 import { existsSync, writeFileSync, appendFileSync } from "node:fs";
+import { safeOutput } from "./safe-output";
 
 // A deliberately scripted test engine; proves application behavior, never real engine strength or performance.
-const [mode = "normal", logPath, markerPath] = process.argv.slice(2);
+const [mode = "normal", log, marker] = process.argv.slice(2);
+const logPath = safeOutput(log), markerPath = safeOutput(marker);
 const EvidencePosition = mode.startsWith("evidence") ? (await import("../../server/chess/position")).Position : undefined;
 let currentFen = "";
 let searches = 0, readyCount = 0, multipv = 3, black = false;

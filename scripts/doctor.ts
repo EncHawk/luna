@@ -1,7 +1,7 @@
 import { availableMemory, requireModelMemory } from "../server/narrator/memory";
 import type { AvailableMemory } from "../shared/types";
 import { SettingsService } from "../server/settings";
-import { checkModelFile, llamaBuild, readManifest } from "../server/narrator/models";
+import { inspectModel, llamaBuild } from "../server/narrator/models";
 import { Maia } from "../server/engine/maia";
 import { basename } from "node:path";
 import { loadConfig, type Config } from "../server/config";
@@ -23,15 +23,14 @@ async function binaryVersion(path: string): Promise<string> {
   } finally { clearTimeout(timer); }
 }
 
-async function checkModel(config: Config, memory: AvailableMemory): Promise<string> {
-  const manifest = await readManifest();
-  const entry = manifest.find(e => e.file === basename(config.NARRATOR_MODEL_PATH));
-  if (!entry) throw new Error(`No manifest entry for ${config.NARRATOR_MODEL_PATH}; select a pinned candidate`);
-  requireModelMemory(entry.sizeBytes, memory);
-  await checkModelFile(entry, config.NARRATOR_MODEL_PATH);
+async function checkModel(config: Config, memory: AvailableMemory, inspect = inspectModel): Promise<string> {
+  const file = Bun.file(config.NARRATOR_MODEL_PATH);
+  if (!await file.exists()) throw new Error(`Missing model: ${config.NARRATOR_MODEL_PATH}; install or import one in Settings > Narrator models`);
+  requireModelMemory(file.size, memory);
+  const model = await inspect(config.NARRATOR_MODEL_PATH);
   const version = await binaryVersion(config.LLAMA_SERVER_PATH);
-  if (llamaBuild(version) < Number(entry.minLlamaCpp.slice(1))) throw new Error(`Model requires ${entry.minLlamaCpp} or newer`);
-  return `${basename(entry.file)}: size and SHA-256 match; minimum ${entry.minLlamaCpp}`;
+  if (model.minLlamaCpp && llamaBuild(version) < Number(model.minLlamaCpp.slice(1))) throw new Error(`Model requires ${model.minLlamaCpp} or newer`);
+  return `${basename(config.NARRATOR_MODEL_PATH)}: SHA-256 ${model.hash}; ${model.architecture}; ${model.minLlamaCpp ? `minimum ${model.minLlamaCpp}` : "architecture build floor unknown; loader checks compatibility"}. Install/import/choose models in Settings; doctor never downloads.`;
 }
 
 export async function doctor(): Promise<number> {
@@ -46,11 +45,12 @@ export async function doctor(): Promise<number> {
     return Bun.version;
   });
   let config: Config;
+  let inspect = inspectModel;
   try { config = loadConfig(); console.log("[OK] Configuration: environment validated; host 127.0.0.1"); }
   catch (error) { console.log(`[FAIL] Configuration: ${String(error)}`); return 1; }
   await check("Database", () => {
     const db = openDatabase(config.DB_PATH);
-    try { const preferences = new SettingsService(db, config); config = { ...config, NARRATOR_MODE: preferences.get().narratorMode, NARRATOR_MODEL_PATH: preferences.modelPath() }; }
+    try { const preferences = new SettingsService(db, config); config = { ...config, NARRATOR_MODE: preferences.get().narratorMode, NARRATOR_MODEL_PATH: preferences.modelPath() }; inspect = path => preferences.library.inspect(path); }
     finally { db.close(); }
     return `${config.DB_PATH}: SQLite write and rollback succeeded; saved narrator preferences applied`;
   });
@@ -72,7 +72,7 @@ export async function doctor(): Promise<number> {
     console.log("[SKIP] Narrator: template mode; llama-server and model file are not required");
   } else {
     await check("llama-server", async () => `${await binaryVersion(config.LLAMA_SERVER_PATH)} (transport baseline b8110; see candidate compatibility notes)`);
-    await check("Narrator model", () => checkModel(config, memory));
+    await check("Narrator model", () => checkModel(config, memory, inspect));
   }
   if (!config.LC0_PATH && !config.MAIA_WEIGHTS_DIR) {
     console.log("[SKIP] Maia: optional; LC0_PATH and MAIA_WEIGHTS_DIR are unset");

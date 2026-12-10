@@ -16,7 +16,7 @@ async function launch(missing = false, badDb = false) {
   const dir = mkdtempSync(join(tmpdir(), "talking-stockfish-health-"));
   dirs.push(dir);
   const path = join(dir, "fake-stockfish");
-  await Bun.write(path, `#!${process.execPath}\n${await Bun.file(new URL("../fixtures/fake-uci.ts", import.meta.url)).text()}`);
+  await Bun.write(path, `#!/bin/sh\nexec '${process.execPath}' '${new URL("../fixtures/fake-uci.ts", import.meta.url).pathname}'\n`);
   chmodSync(path, 0o755);
   const app = await startServer({
     ...loadConfig({ ENGINE_POOL_SIZE: "1", STOCKFISH_PATH: missing ? join(dir, "missing") : path, DB_PATH: badDb ? dir : join(dir, "app.db"), NARRATOR_MODE: "template", LOG_LEVEL: "error" }),

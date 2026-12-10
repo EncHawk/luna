@@ -63,7 +63,7 @@ test("a late settings load cannot overwrite a newer successful save", async () =
 test("Settings exposes all preferences, local model availability and the Maia installation section", () => {
   const html = renderToStaticMarkup(<SettingsPanel settings={defaults} models={[{ file: "small.gguf", name: "Small", sizeBytes: 1000000000, installed: true, minLlamaCpp: "b8110", license: "test" }, { file: "large.gguf", name: "Large", sizeBytes: 2000000000, installed: false, minLlamaCpp: "b8110", license: "test" }]} saving={false} onSave={async () => true} />);
   for (const label of ["Default explanation level", "Analysis depth", "Candidate lines", "Review depth", "Show opponent threat", "Narrator mode", "Local model file", "Board orientation", "Theme", "Human rating"]) expect(html).toContain(label);
-  expect(html).toContain('value="large.gguf" disabled'); expect(html).toContain("LC0_PATH"); expect(html).toContain("Settings never downloads");
+  expect(html).toContain('value="large.gguf" disabled'); expect(html).toContain("LC0_PATH"); expect(html).toContain("install/import one in Narrator models");
 });
 test("board uses one keyboard tab stop, labels every square and threat status is explicit", () => {
   const view = Position.fromStrictFen(START_FEN).view();

@@ -46,6 +46,13 @@ test("aborted fetch publishes nothing", async () => {
   const d = dir(), c = new AbortController(); c.abort();
   await expect(fetchModel(entry, d, { signal: c.signal, fetch: response() })).rejects.toBeDefined(); expect(await Bun.file(join(d, "test.gguf")).exists()).toBe(false);
 });
+test("a native reader release failure after EOF does not discard hash-verified bytes", async () => {
+  const result = new Response(data), reader = result.body!.getReader();
+  Object.defineProperty(result.body, "getReader", { value: () => reader });
+  Object.defineProperty(reader, "releaseLock", { value: () => { throw new TypeError("native reader cleanup failure"); } });
+  const path = await fetchModel(entry, dir(), { fetch: (async () => result) as unknown as typeof fetch });
+  expect(await Bun.file(path).text()).toBe(data); expect(await checkModelFile(entry, path)).toBe(entry.sha256);
+});
 test("llama build parsing supports installed stdout and b-prefixed versions", () => {
   expect(llamaBuild("version: 8110 (237958db3)\nbuilt with AppleClang")).toBe(8110); expect(llamaBuild("llama.cpp b8110")).toBe(8110); expect(() => llamaBuild("unknown")).toThrow();
 });

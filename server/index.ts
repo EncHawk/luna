@@ -45,7 +45,7 @@ export async function startServer(config = loadConfig()) {
   await maia.start();
   if (maia.health.error) log.warn("Maia unavailable", { error: maia.health.error });
   const reviewJobs = db ? new ReviewJobs(analyzer, reviewsRepository(db)) : null;
-  const runtime = new LlamaServer(effectiveConfig);
+  const runtime = new LlamaServer(effectiveConfig, { inspect: (path, signal) => preferences.library.inspect(path, signal) });
   const narrator = new Narrator(effectiveConfig, runtime, verificationContext);
   preferences.apply = async (next, previous) => {
     if (next.narratorMode !== previous.narratorMode || next.narratorModelFile !== previous.narratorModelFile) {
@@ -63,16 +63,17 @@ export async function startServer(config = loadConfig()) {
   try {
     server = Bun.serve({
       hostname: "127.0.0.1", port: config.PORT,
+      idleTimeout: 60, // SSE heartbeats run every 15s, beyond Bun's default 10s idle limit.
       routes: { ...routes, "/": frontend }, fetch: handler,
       development: process.env.NODE_ENV === "development" ? { hmr: true, console: true } : false,
     });
   } catch (error) {
-    await reviewJobs?.close(); await runtime.close(); await maia.close(); await engine.kill(); db?.close(); throw error;
+    await preferences.library.close(); await reviewJobs?.close(); await runtime.close(); await maia.close(); await engine.kill(); db?.close(); throw error;
   }
   log.info("Server listening", { host: server.hostname, port: server.port, engine: engine.name });
   return {
     server, engine, maia,
-    async close() { await server.stop(true); await reviewJobs?.close(); await runtime.close(); await maia.close(); await engine.kill(); db?.close(); },
+    async close() { await server.stop(true); await preferences.library.close(); await reviewJobs?.close(); await runtime.close(); await maia.close(); await engine.kill(); db?.close(); },
   };
 }
 

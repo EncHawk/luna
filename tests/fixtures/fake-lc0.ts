@@ -1,8 +1,10 @@
 import { appendFileSync, readFileSync } from "node:fs";
 import { Position } from "../../server/chess/position";
+import { safeOutput } from "./safe-output";
 
 // Protocol fixture only. Never loads a network or estimates human chess skill.
-const [mode = "normal", logPath] = process.argv.slice(2);
+const [mode = "normal", log] = process.argv.slice(2);
+const logPath = safeOutput(log);
 if (logPath) appendFileSync(logPath, `argv ${JSON.stringify(process.argv.slice(4))}\n`);
 let fen = "", pending: ReturnType<typeof setTimeout> | undefined;
 const output = (line: string) => process.stdout.write(line + "\r\n");

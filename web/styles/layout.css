@@ -282,3 +282,13 @@ aside { min-width: 0; min-height: 0; padding: 0 6px 0 0; overflow: auto; overscr
 .review-page .moves-panel .panel-heading button { font-size: 12px; padding: 4px 8px; }
 .eval-label { font-size: 8px; white-space: nowrap; letter-spacing: -.02em; }
 @media (max-width: 1000px), (max-height: 650px) { .app-header nav button { font-size: 12px; padding: 4px 8px; } }
+
+/* Narrator model manager: lives inside the bounded settings scroll region. */
+.narrator-models { max-width: 62rem; margin-top: 3rem; }
+.narrator-models code, .model-list p { overflow-wrap: anywhere; }
+.model-list { list-style: none; padding: 0; display: grid; gap: 1rem; }
+.model-list li { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 1rem; }
+.model-list h4 { margin: 0; }
+.narrator-models form { display: grid; gap: 1rem; margin: 1rem 0; }
+.narrator-models input:not([type=checkbox]), .narrator-models select { display: block; width: 100%; margin: .5rem 0; }
+.settings-content .narrator-models { max-width: none; margin-top: 16px; }
