@@ -27,7 +27,7 @@ test("graph keeps White orientation after either mover; points and moves are key
   expect(points.map(p => p.y)).toEqual([24, 24]); expect(points.map(p => p.x)).toEqual([300, 600]);
   const graph = renderToStaticMarkup(<EvalGraph plies={plies} total={2} selectedPly={1} onSelect={() => {}} />);
   expect(graph).toContain('tabindex="0"'); expect(graph).toContain('aria-valuetext="1. e4? · Mistake · 0.0"');
-  const list = renderToStaticMarkup(<MoveList plies={game.plies} reviewed={plies} selectedPly={1} onSelect={() => {}} />);
+  const list = renderToStaticMarkup(<MoveList initialFen={game.initialFen} plies={game.plies} reviewed={plies} current={game.plies.slice(0, 1).map(p => p.uci)} onSelect={() => {}} onStart={() => {}} />);
   expect(list).toContain('aria-current="step"'); expect(list).toContain("e4?"); expect(list).toContain("mistake");
 });
 test("load applies progress and deduplicates replayed plies, then accepts server summary", async () => {
