@@ -1,24 +1,15 @@
-// :coach — pure Kotlin/JVM ports of the desktop chess and coaching logic (spec section 2.1).
-// No android.* imports. Drops into the root build with `include(":coach")`; the root build supplies the
-// Kotlin Gradle plugin version (for example `kotlin("jvm") version "2.1.20" apply false` or the catalog alias).
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
+// :coach — pure Kotlin/JVM ports of the desktop chess and coaching logic (spec section 2.1). No android.* imports.
 plugins {
-    kotlin("jvm")
-}
-
-java {
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
+    alias(libs.plugins.kotlin.jvm)
 }
 
 kotlin {
-    compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+    jvmToolchain(17)
 }
 
 dependencies {
-    // Test only (spec 3.8). Fixtures are read with a small in-test JSON reader, so no serialization library is needed yet.
-    testImplementation("junit:junit:4.13.2")
+    // Fixtures are read with a small in-test JSON reader, so no serialization library is needed yet.
+    testImplementation(libs.junit)
 }
 
 tasks.test {
