@@ -54,14 +54,29 @@ export function AnalyzePage() {
   const last = preview ? preview.view?.lastMove : state.history[state.cursor - 1];
   const engineToggle = () => { if (!state.analysisEnabled) state.setAnalysisEnabled(true); else if (state.analysis.status === "loading") state.setAnalysisEnabled(false); else state.startAnalysis(); };
   const strip = (color: "w" | "b") => <PlayerStrip color={color} name={color === "w" ? "White" : "Black"} toMove={view?.turn === color}
-    detail={<>{color === view?.turn ? status.replace(/^(White|Black) to move( · )?/, "") : ""} Material {view?.material[color === "w" ? "white" : "black"] ?? "—"}</>} />;
+    detail={color === view?.turn ? status.replace(/^(White|Black) to move( · )?/, "") : ""} />;
   const pgn = formatMoves(state.initialFen, state.history.map(m => m.san));
   const tabs: FrameTab[] = [
     { id: "explain", label: "Explanation", content: <NarrationPanel compact played={state.cursor > 0 ? { fen: state.cursor === 1 ? state.initialFen : state.history[state.cursor - 2]!.fen, move: state.history[state.cursor - 1]!.uci } : undefined} fen={state.view?.fen} disabled={state.loading || !!preview} onHighlight={setHighlight} /> },
     { id: "evidence", label: "Evidence", content: <EvidenceDrawer state={state.evidence} disabled={!state.view || state.loading || !!preview} onOpen={() => void state.showEvidence()} onClose={state.closeEvidence} /> },
     { id: "threat", label: "Threats", content: <ThreatToggle enabled={threats} toggle={() => setThreats(value => !value)} {...threat} /> },
     { id: "human", label: "Human move", content: <HumanVsEngine maia={state.health?.maia} fen={state.view?.fen} lines={state.analysis.lines} disabled={state.loading || !!preview} paused={!state.analysisEnabled} /> },
-    { id: "fen", label: "FEN & PGN", content: <div className="under-columns"><FenInput /><section className="panel" aria-label="Moves as text"><h2>Moves</h2><p className="pgn-text">{pgn || "No moves yet."}</p><p className="muted">Positions stay on this machine. Engine lines are computed locally.</p></section></div> },
+    { id: "fen", label: "Position tools", content: <div className="under-columns">
+      <section className="panel" aria-label="Play a move">
+        <form className="move-form" onSubmit={e => {
+          e.preventDefault();
+          const move = state.view?.legalMoves.find(m => m.uci === moveText.trim() || m.san === moveText.trim());
+          if (!move) { setMoveError("Choose a legal SAN or UCI move from this position."); return; }
+          setMoveError(""); setMoveText(""); void state.playMove(move.uci);
+        }}>
+          <label htmlFor="move-input">Play SAN or UCI</label><div className="button-row"><input id="move-input" aria-invalid={!!moveError} aria-describedby={moveError ? "move-error" : undefined} disabled={!!preview || state.loading} value={moveText} onChange={e => setMoveText(e.target.value)} placeholder="e4 or e2e4" autoComplete="off" /><button disabled={state.loading || !view || !!preview} className="primary">Play</button></div>
+        </form>
+        {moveError && <p id="move-error" role="alert" className="error">{moveError}</p>}
+        <dl className="material-row" aria-label="Material"><div><dt>White material</dt><dd>{view?.material.white ?? "—"}</dd></div><div><dt>Black material</dt><dd>{view?.material.black ?? "—"}</dd></div></dl>
+      </section>
+      <FenInput />
+      <section className="panel" aria-label="Moves as text"><h2>Moves</h2><p className="pgn-text">{pgn || "No moves yet."}</p><p className="muted">Positions stay on this machine. Engine lines are computed locally.</p></section>
+    </div> },
   ];
   return <BoardFrame page="analyze" title="Explore a position." label="Position" openTab={openTab} onOpenTab={setOpenTab} tabs={tabs}
     notice={state.health && !state.health.ok && <div className="offline" role="status"><span className="status-dot" />Stockfish offline. The board and FEN import are ready to use.<details><summary>Engine details</summary><p>{state.health.engine.error ?? "Run bun run doctor to check local services."}</p></details></div>}
@@ -77,8 +92,8 @@ export function AnalyzePage() {
       <EngineHeader label="Evaluation for White" score={state.analysis.score} depth={state.analysisEnabled ? state.analysis.depth : null}
         status={!state.analysisEnabled ? "Engine off" : state.analysis.status === "loading" ? "searching" : state.analysis.nps ? `${Math.round(state.analysis.nps / 1000)}k nodes/s` : undefined}
         toggle={{ enabled: state.analysisEnabled, onChange: () => state.setAnalysisEnabled(!state.analysisEnabled) }} />
-      <PvLines lines={state.analysis.lines} loading={state.analysis.status === "loading"} disabled={state.loading} onHover={state.setHover}
-        onPreview={line => void state.enterPreview(line)} onPlay={uci => void state.playMove(uci)} />
+      <PvLines lines={state.analysis.lines} loading={state.analysis.status === "loading"} disabled={state.loading || !!preview} onHover={state.setHover}
+        onPlay={uci => { state.setHover(null); void state.playMove(uci); }} />
       {state.analysis.terminal && <p role="status" className="tools-note">{state.analysis.terminal === "checkmate" ? "Checkmate" : "Stalemate"} · no engine search needed.</p>}
       {state.analysis.error && <p className="error tools-note" role="alert">{state.analysis.error} <button onClick={state.startAnalysis}>Retry</button></p>}
       {preview && <div className="preview-controls" role="region" aria-label="PV preview">
@@ -87,15 +102,6 @@ export function AnalyzePage() {
         {preview.error && <p className="error" role="alert">{preview.error}</p>}
       </div>}
       <MoveTable label="Move history by ply" moves={cellsFrom(state.initialFen, state.history.map(m => m.san))} selectedPly={state.cursor} onSelect={go} empty="Your moves will appear here." startLabel="Start position" />
-      <form className="move-form" onSubmit={e => {
-        e.preventDefault();
-        const move = state.view?.legalMoves.find(m => m.uci === moveText.trim() || m.san === moveText.trim());
-        if (!move) { setMoveError("Choose a legal SAN or UCI move from this position."); return; }
-        setMoveError(""); setMoveText(""); void state.playMove(move.uci);
-      }}>
-        <label htmlFor="move-input">Play SAN or UCI</label><div className="button-row"><input id="move-input" aria-invalid={!!moveError} aria-describedby={moveError ? "move-error" : undefined} disabled={!!preview || state.loading} value={moveText} onChange={e => setMoveText(e.target.value)} placeholder="e4 or e2e4" autoComplete="off" /><button disabled={state.loading || !view || !!preview} className="primary">Play</button></div>
-      </form>
-      {moveError && <p id="move-error" role="alert" className="error tools-note">{moveError}</p>}
       {view?.status.fiftyMove && <p className="notice tools-note">Fifty-move rule: the halfmove clock is at least 100.</p>}
       {state.error && <div className="error tools-note" role="alert">{state.error} <button onClick={() => go(state.cursor)}>Retry position</button></div>}
       <p className="sr-only" aria-live="polite">{last ? `${last.san} played. ${status}` : status}</p>
