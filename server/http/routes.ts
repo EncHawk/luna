@@ -27,7 +27,7 @@ export function createRoutes(config: Config, engine: EnginePool, db: Database | 
     ...gameRoutes(db, reviewJobs, route, narrator, () => preferences.get().reviewDepth),
     ...deckRoutes(db, reviewJobs, analyzer, route),
     ...socraticRoutes(db, reviewJobs, analyzer, narrator, route),
-    "/api/explain": route("POST", req => { if (!narrator) throw new Error("Narrator unavailable"); return explain(req, analyzer, narrator); }),
+    "/api/explain": route("POST", req => { if (!narrator) throw new Error("Narrator unavailable"); return explain(req, analyzer, narrator, preferences.get()); }),
     "/api/health": route("GET", () => health(config, engine, db, startupError, narrator?.runtime)),
     "/api/evidence": route("POST", req => evidence(req, analyzer)),
     "/api/analyze": route("POST", req => analyze(req, analyzer)),

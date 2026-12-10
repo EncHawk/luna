@@ -29,7 +29,7 @@ export function SocraticPage({ query = "" }: { query?: string }) {
     <div className="workspace"><section className="board-column" aria-label="Socratic position">
       {view ? <Board key={state.round!.handleId} board={view.board} legalMoves={view.legalMoves} turn={turn} orientation={orientation}
         highlights={highlight?.squares ?? hintSquares} interactive={state.status === "asking" && !state.busy && !state.confirmed} onMove={state.choose}
-        arrows={highlight?.arrows ?? (state.result ? [{ from: state.result.bestMove.from, to: state.result.bestMove.to }] : ownMove ? [{ from: ownMove.from, to: ownMove.to }] : [])} /> : <div className="board-loading">Start a round to see your position.</div>}
+        arrows={highlight?.arrows.map(arrow => ({ ...arrow, kind: "claim" as const })) ?? (state.result ? [{ from: state.result.bestMove.from, to: state.result.bestMove.to }] : ownMove ? [{ from: ownMove.from, to: ownMove.to }] : [])} /> : <div className="board-loading">Start a round to see your position.</div>}
       <div className="board-toolbar"><button data-flip-board aria-keyshortcuts="F" onClick={() => setFlipped(v => !v)}>Flip board</button>{view && <span>{turn === "w" ? "White" : "Black"} to move</span>}</div>
     </section><aside>
       {state.status === "idle" && <section className="panel" aria-label="Socratic source"><h2>Choose a position</h2>

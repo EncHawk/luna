@@ -4,7 +4,7 @@ import type { Claim, Level, NarrationEvent, NarratorMode, QuestionType } from ".
 import { readSse } from "../api/stream";
 import { LevelSelect } from "./LevelSelect";
 export function NarrationPanel({ fen, disabled, onHighlight, played, review, socratic }: { fen: string | undefined; disabled: boolean; onHighlight: (claim: Claim | null) => void; played?: { fen: string; move: string } | undefined; review?: { id: string; ply: number } | undefined; socratic?: { handleId: string } | undefined }) {
-  const defaultLevel = useSettingsStore(s => s.settings.defaultLevel);
+  const settings = useSettingsStore(s => s.settings), defaultLevel = settings.defaultLevel;
   const [level, setLevel] = useState<Level>(defaultLevel), [text, setText] = useState(""), [claims, setClaims] = useState<Claim[]>([]);
   const [status, setStatus] = useState(""), [mode, setMode] = useState<NarratorMode | null>(null), [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -25,7 +25,7 @@ export function NarrationPanel({ fen, disabled, onHighlight, played, review, soc
     setText(""); setClaims([]); setMode(null); setError(""); setNotice(""); setStatus("Building evidence…");
     try {
       const response = await fetch(socratic ? "/api/socratic/explain" : review ? `/api/reviews/${encodeURIComponent(review.id)}/explain` : "/api/explain", { method: "POST", headers: { "Content-Type": "application/json", "x-narration-client": clientId.current }, signal: controller.signal,
-        body: JSON.stringify(socratic ? { handleId: socratic.handleId, level } : review ? { ply: review.ply, level } : { fen: type === "why_mistake" && played ? played.fen : fen, level, type, ...(type === "why_mistake" && played ? { move: played.move } : {}) }) });
+        body: JSON.stringify(socratic ? { handleId: socratic.handleId, level } : review ? { ply: review.ply, level } : { depth: settings.depth, multipv: settings.multipv, fen: type === "why_mistake" && played ? played.fen : fen, level, type, ...(type === "why_mistake" && played ? { move: played.move } : {}) }) });
       if (!response.ok) { const body = await response.json(); throw new Error(body.error?.message ?? "Explanation failed"); }
       let done = false;
       for await (const item of readSse(response)) {

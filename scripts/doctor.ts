@@ -1,3 +1,4 @@
+import { SettingsService } from "../server/settings";
 import { checkModelFile, llamaBuild, readManifest } from "../server/narrator/models";
 import { readdir } from "node:fs/promises";
 import { basename } from "node:path";
@@ -31,7 +32,7 @@ async function checkModel(config: Config): Promise<string> {
 }
 
 export async function doctor(): Promise<number> {
-  console.log("Talking Stockfish doctor (M4)");
+  console.log("Talking Stockfish doctor");
   let failures = 0;
   const check = async (name: string, action: () => string | Promise<string>) => {
     try { console.log(`[OK] ${name}: ${await action()}`); }
@@ -44,6 +45,12 @@ export async function doctor(): Promise<number> {
   let config: Config;
   try { config = loadConfig(); console.log("[OK] Configuration: environment validated; host 127.0.0.1"); }
   catch (error) { console.log(`[FAIL] Configuration: ${String(error)}`); return 1; }
+  await check("Database", () => {
+    const db = openDatabase(config.DB_PATH);
+    try { const preferences = new SettingsService(db, config); config = { ...config, NARRATOR_MODE: preferences.get().narratorMode, NARRATOR_MODEL_PATH: preferences.modelPath() }; }
+    finally { db.close(); }
+    return `${config.DB_PATH}: SQLite write and rollback succeeded; saved narrator preferences applied`;
+  });
   await check("Stockfish", async () => {
     const engine = new UciProcess(config.STOCKFISH_PATH, { threads: config.ENGINE_THREADS, hashMb: config.ENGINE_HASH_MB, timeoutMs: config.ENGINE_TIMEOUT_MS });
     try {
@@ -73,11 +80,6 @@ export async function doctor(): Promise<number> {
       return `${version}; weights found (policy integration is M7)`;
     });
   }
-  await check("Database", () => {
-    const db = openDatabase(config.DB_PATH);
-    db.close();
-    return `${config.DB_PATH}: SQLite write and rollback succeeded`;
-  });
   console.log(failures ? `Doctor failed: ${failures} required check(s) failed.` : "Doctor passed: all required checks are green.");
   return failures ? 1 : 0;
 }

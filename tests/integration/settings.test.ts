@@ -29,7 +29,7 @@ test("settings partial PUT preserves other values, persists across restart and v
   const saved = await (await app.request("/api/settings", { humanRating: 1900 })).json(); expect(saved).toMatchObject({ depth: 12, theme: "light", defaultLevel: "advanced", humanRating: 1900 });
   for (const patch of [{ depth: 7 }, { depth: 31 }, { multipv: 0 }, { multipv: 6 }, { reviewDepth: 9 }, { reviewDepth: 25 }, { humanRating: 1200 }, { theme: "neon" }, { showThreats: 1 }, { defaultLevel: "expert" }, { orientation: "white" }, { narratorMode: "cloud" }, { narratorModelFile: "../model.gguf" }, { secret: true }]) expect((await app.request("/api/settings", patch)).status).toBe(400);
   expect(await (await app.request("/api/settings")).json()).toEqual(saved);
-  await app.close(); const db = openDatabase(app.path); try { expect(new SettingsService(db, app.config).get()).toEqual(saved); } finally { db.close(); }
+  await app.close(); const db = openDatabase(app.path); try { expect(new SettingsService(db, app.config).get()).toEqual(saved); expect(new SettingsService(db, { ...app.config, NARRATOR_MODE: "hybrid" }).get()).toMatchObject({ depth: 12, narratorMode: "hybrid" }); } finally { db.close(); }
 });
 test("saved defaults affect analysis and review depth, while narrator changes affect health and fallback", async () => {
   const app = await launch();
@@ -38,6 +38,9 @@ test("saved defaults affect analysis and review depth, while narrator changes af
   const analysis = await (await app.request("/api/analyze", { fen: START_FEN }, "POST")).json(); expect(analysis).toMatchObject({ depth: 10, multipv: 1 });
   const { reviewId } = await (await app.request("/api/reviews", { pgn: "1.e4 *" }, "POST")).json();
   for await (const e of readSse(await app.request(`/api/reviews/${reviewId}/events`))) if (e.event === "done") expect(JSON.parse(e.data)).toMatchObject({ depth: 12, multipv: 3, status: "done" });
+  const narration = spyOn(Narrator.prototype, "explain"); cleanup.push(() => narration.mockRestore());
+  for await (const _event of readSse(await app.request("/api/explain", { fen: START_FEN, type: "why_best", level: "beginner" }, "POST"))) {}
+  expect(narration.mock.calls[0]![0].meta).toMatchObject({ depth: 10, multipv: 1 });
   const events = []; for await (const e of readSse(await app.request(`/api/reviews/${reviewId}/explain`, { ply: 1, level: "beginner" }, "POST"))) events.push(e);
   expect(JSON.parse(events.find(e => e.event === "done")!.data)).toMatchObject({ mode: "template" });
   expect((await app.request("/api/settings", { narratorMode: "template" })).status).toBe(200);

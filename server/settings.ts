@@ -28,7 +28,7 @@ export class SettingsService {
         if (!choice?.installed) throw new AppError("bad_request", "Choose an installed GGUF from the pinned model manifest; follow the README to install one");
       }
       await this.apply(next, previous);
-      try { settingsRepository(this.db).save(next); }
+      try { settingsRepository(this.db).save(Object.fromEntries(Object.keys(patch).filter(key => patch[key as keyof Settings] !== undefined).map(key => [key, next[key as keyof Settings]]))); }
       catch (error) { await this.apply(previous, next); throw error; }
       this.current = next;
       return this.get();

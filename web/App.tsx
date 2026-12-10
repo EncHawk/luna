@@ -63,7 +63,7 @@ function AnalyzeWorkspace() {
           {...(last ? { lastMove: last } : {})}
           {...(view.status.check ? { check: view.pieces.find(p => p.type === "k" && p.color === view.turn)!.sq } : {})}
           highlights={!preview ? highlight?.squares ?? [] : []}
-          arrows={!preview ? [...(highlight?.arrows ?? (state.hover ? [{ from: state.hover.move.from, to: state.hover.move.to }] : [])), ...(threats && threat.probe?.real && threat.probe.threatMove ? [{ from: threat.probe.threatMove.from, to: threat.probe.threatMove.to, kind: "threat" as const }] : [])] : []}
+          arrows={!preview ? [...(highlight?.arrows.map(arrow => ({ ...arrow, kind: "claim" as const })) ?? (state.hover ? [{ from: state.hover.move.from, to: state.hover.move.to }] : [])), ...(threats && threat.probe?.real && threat.probe.threatMove ? [{ from: threat.probe.threatMove.from, to: threat.probe.threatMove.to, kind: "threat" as const }] : [])] : []}
           interactive={!state.loading && !preview} onMove={uci => { setMoveError(""); void state.playMove(uci); }} /> : <div className="board-loading">Loading board…</div>}
         </div>
         {preview && <div className="preview-controls" role="region" aria-label="PV preview">
@@ -122,7 +122,7 @@ export function App() {
   const settings = useSettingsStore(s => s.settings);
   useEffect(() => { void useSettingsStore.getState().load(); void useStore.getState().refreshHealth(); const timer = setInterval(() => void useStore.getState().refreshHealth(), 5000); return () => clearInterval(timer); }, []);
   useEffect(() => { document.documentElement.dataset.theme = settings.theme; }, [settings.theme]);
-  useEffect(() => { const title = document.querySelector<HTMLElement>("main h1"); if (title) { title.tabIndex = -1; title.focus(); document.title = `${title.textContent} · Talking Stockfish`; } if (focusFen.current) { document.getElementById("fen-input")?.focus(); focusFen.current = false; } }, [hash]);
+  useEffect(() => { const title = document.querySelector<HTMLElement>("main h1"); if (title) { title.tabIndex = -1; title.id = "page-title"; title.focus(); document.title = `${title.textContent} · Talking Stockfish`; } if (focusFen.current) { document.getElementById("fen-input")?.focus(); focusFen.current = false; } }, [hash]);
   const review = /^#\/review\/([^/]+)$/.exec(hash);
-  return <><a className="skip-link" href="#main-content" onClick={event => { event.preventDefault(); document.querySelector<HTMLElement>("main")?.focus(); }}>Skip to main content</a>{hash === "#/settings" ? <SettingsPage /> : hash.startsWith("#/socratic") ? <SocraticPage key={hash} query={hash.split("?")[1] ?? ""} /> : hash === "#/train" ? <TrainPage /> : review ? <ReviewPage key={review[1]} id={decodeURIComponent(review[1]!)} /> : <AnalyzeWorkspace />}<ImportDialog /><StatusBar /></>;
+  return <><a className="skip-link" href="#page-title" onClick={event => { event.preventDefault(); document.querySelector<HTMLElement>("main h1")?.focus(); }}>Skip to main content</a>{hash === "#/settings" ? <SettingsPage /> : hash.startsWith("#/socratic") ? <SocraticPage key={hash} query={hash.split("?")[1] ?? ""} /> : hash === "#/train" ? <TrainPage /> : review ? <ReviewPage key={review[1]} id={decodeURIComponent(review[1]!)} /> : <AnalyzeWorkspace />}<ImportDialog /><StatusBar /></>;
 }

@@ -1,3 +1,5 @@
+import { openDatabase } from "../../server/db";
+import { settingsRepository } from "../../server/db/repos/settings";
 import { expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -19,5 +21,14 @@ test("doctor fails clearly when Stockfish is missing without faking green", asyn
     expect(stdout).toContain("Doctor failed: 1 required check(s) failed.");
     expect(stdout).not.toContain("Doctor passed");
     expect(stderr).toBe("");
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("doctor follows persisted narrator preferences rather than stale environment defaults", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "luna-doctor-settings-")), path = join(dir, "app.db");
+  try {
+    const db = openDatabase(path); settingsRepository(db).save({ narratorMode: "template" }); db.close();
+    const child = Bun.spawn([process.execPath, "run", "scripts/doctor.ts"], { env: { PATH: process.env.PATH, STOCKFISH_PATH: join(dir, "missing-stockfish"), NARRATOR_MODE: "model", LLAMA_SERVER_PATH: join(dir, "missing-llama"), DB_PATH: path }, stdout: "pipe", stderr: "pipe" });
+    const output = await new Response(child.stdout).text(); expect(await child.exited).toBe(1); expect(output).toContain("[SKIP] Narrator: template mode"); expect(output).not.toContain("[FAIL] llama-server");
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
