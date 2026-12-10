@@ -1,3 +1,5 @@
+import { EvalBar } from "../components/EvalBar";
+import { LessonTabs } from "../components/LessonTabs";
 import { AppHeader } from "../components/AppHeader";
 import { boardOrientation, useSettingsStore } from "../state/settings";
 import { useShortcuts } from "../hooks/shortcuts";
@@ -23,13 +25,13 @@ export function SocraticPage({ query = "" }: { query?: string }) {
   const ownMove = view?.legalMoves.find(m => m.uci === state.guess);
   const hintSquares = state.status === "asking" ? state.hints.flatMap(h => h.highlight) : [];
   useShortcuts();
-  return <main id="main-content" tabIndex={-1}>
+  return <main className="learning-page" id="main-content" tabIndex={-1}>
     <AppHeader page="socratic" />
     <div className="intro"><span className="eyebrow">Think before the reveal</span><h1>Find your move.</h1><p>Three optional hints. One confirmed guess.</p></div>
     <div className="workspace"><section className="board-column" aria-label="Socratic position">
-      {view ? <Board key={state.round!.handleId} board={view.board} legalMoves={view.legalMoves} turn={turn} orientation={orientation}
+      <div className="board-evaluation"><EvalBar score={state.status === "revealed" ? state.result?.lines[0]?.score ?? null : null} orientation={orientation} loading={false} />{view ? <Board key={state.round!.handleId} board={view.board} legalMoves={view.legalMoves} turn={turn} orientation={orientation}
         highlights={highlight?.squares ?? hintSquares} interactive={state.status === "asking" && !state.busy && !state.confirmed} onMove={state.choose}
-        arrows={highlight?.arrows.map(arrow => ({ ...arrow, kind: "claim" as const })) ?? (state.result ? [{ from: state.result.bestMove.from, to: state.result.bestMove.to }] : ownMove ? [{ from: ownMove.from, to: ownMove.to }] : [])} /> : <div className="board-loading">Start a round to see your position.</div>}
+        arrows={highlight?.arrows.map(arrow => ({ ...arrow, kind: "claim" as const })) ?? (state.result ? [{ from: state.result.bestMove.from, to: state.result.bestMove.to }] : ownMove ? [{ from: ownMove.from, to: ownMove.to }] : [])} /> : <div className="board-loading">Start a round to see your position.</div>}</div>
       <div className="board-toolbar"><button data-flip-board aria-keyshortcuts="F" onClick={() => setFlipped(v => !v)}>Flip board</button>{view && <span>{turn === "w" ? "White" : "Black"} to move</span>}</div>
     </section><aside>
       {state.status === "idle" && <section className="panel" aria-label="Socratic source"><h2>Choose a position</h2>
@@ -45,8 +47,7 @@ export function SocraticPage({ query = "" }: { query?: string }) {
           <button className="primary">Start round</button>
         </form>
       </section>}
-      <SocraticPanel state={state} />
-      {state.status === "revealed" && state.round && <NarrationPanel fen={view?.fen} disabled={false} onHighlight={setHighlight} socratic={{ handleId: state.round.handleId }} />}
+      <LessonTabs key={state.round?.handleId ?? "idle"} summary={<SocraticPanel state={state} />} explanation={state.status === "revealed" && state.round ? <NarrationPanel fen={view?.fen} disabled={false} onHighlight={setHighlight} socratic={{ handleId: state.round.handleId }} /> : undefined} />
     </aside></div>
   </main>;
 }

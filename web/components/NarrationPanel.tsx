@@ -1,3 +1,4 @@
+import { LessonText } from "./LessonText";
 import { useSettingsStore } from "../state/settings";
 import { useEffect, useRef, useState } from "react";
 import type { Claim, Level, NarrationEvent, NarratorMode, QuestionType } from "../../shared/types";
@@ -7,13 +8,15 @@ export function NarrationPanel({ fen, disabled, onHighlight, played, review, soc
   const settings = useSettingsStore(s => s.settings), defaultLevel = settings.defaultLevel;
   const [level, setLevel] = useState<Level>(defaultLevel), [text, setText] = useState(""), [claims, setClaims] = useState<Claim[]>([]);
   const [status, setStatus] = useState(""), [mode, setMode] = useState<NarratorMode | null>(null), [error, setError] = useState("");
+  const [feedbackTab, setFeedbackTab] = useState("summary");
+  const [claimPage, setClaimPage] = useState(0);
   const [notice, setNotice] = useState("");
   useEffect(() => setLevel(defaultLevel), [defaultLevel]);
   const pending = useRef<AbortController | null>(null);
   const clientId = useRef(crypto.randomUUID());
   const lastRequest = useRef<QuestionType>("why_best");
   const stop = () => { pending.current?.abort(); pending.current = null; setStatus(""); onHighlight(null); };
-  useEffect(() => { stop(); setText(""); setClaims([]); setMode(null); setError(""); setNotice(""); return stop; }, [fen, level, disabled, review?.id, review?.ply, socratic?.handleId]);
+  useEffect(() => { stop(); setText(""); setClaims([]); setClaimPage(0); setMode(null); setError(""); setNotice(""); return stop; }, [fen, level, disabled, review?.id, review?.ply, socratic?.handleId]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") stop(); };
     window.addEventListener("keydown", key); return () => window.removeEventListener("keydown", key);
@@ -22,7 +25,7 @@ export function NarrationPanel({ fen, disabled, onHighlight, played, review, soc
     if (!fen) return; stop();
     lastRequest.current = type;
     const controller = new AbortController(); pending.current = controller;
-    setText(""); setClaims([]); setMode(null); setError(""); setNotice(""); setStatus("Building evidence…");
+    setText(""); setClaims([]); setClaimPage(0); setMode(null); setError(""); setNotice(""); setStatus("Building evidence…");
     try {
       const response = await fetch(socratic ? "/api/socratic/explain" : review ? `/api/reviews/${encodeURIComponent(review.id)}/explain` : "/api/explain", { method: "POST", headers: { "Content-Type": "application/json", "x-narration-client": clientId.current }, signal: controller.signal,
         body: JSON.stringify(socratic ? { handleId: socratic.handleId, level } : review ? { ply: review.ply, level } : { depth: settings.depth, multipv: settings.multipv, fen: type === "why_mistake" && played ? played.fen : fen, level, type, ...(type === "why_mistake" && played ? { move: played.move } : {}) }) });
@@ -57,8 +60,10 @@ export function NarrationPanel({ fen, disabled, onHighlight, played, review, soc
     </div>
     {status && <p role="status">{status}</p>}
     {notice && <p className="notice">{notice}</p>}
-    {text && <p className="narration-text">{text}{status && <span aria-hidden="true">▍</span>}</p>}
-    <div className="claim-chips" aria-label="Verified claims">{claims.filter(c => c.status !== "dropped").map(claim => <button className="small" key={claim.id} onMouseEnter={() => onHighlight(claim)} onMouseLeave={event => onHighlight(document.activeElement === event.currentTarget ? claim : null)} onFocus={() => onHighlight(claim)} onBlur={() => onHighlight(null)}>{claim.status === "principle" ? "Principle" : "Verified"}: {claim.text}</button>)}</div>
+    {socratic && <div className="button-row" aria-label="Explanation views"><button aria-pressed={feedbackTab === "summary"} onClick={() => setFeedbackTab("summary")}>Summary</button><button aria-pressed={feedbackTab === "claims"} onClick={() => setFeedbackTab("claims")}>Verified details</button></div>}
+    {text && (!socratic || feedbackTab === "summary") && (socratic ? <LessonText text={text} level={level} /> : <p className="narration-text">{text}{status && <span aria-hidden="true">▍</span>}</p>)}
+    <div className="claim-chips" hidden={!!socratic && feedbackTab !== "claims"} aria-label="Verified claims">{claims.filter(c => c.status !== "dropped").slice(socratic ? claimPage : 0, socratic ? claimPage + 1 : undefined).map(claim => <button className="small" key={claim.id} onMouseEnter={() => onHighlight(claim)} onMouseLeave={event => onHighlight(document.activeElement === event.currentTarget ? claim : null)} onFocus={() => onHighlight(claim)} onBlur={() => onHighlight(null)}>{claim.status === "principle" ? "Principle" : "Verified"}: {claim.text}</button>)}</div>
+    {socratic && feedbackTab === "claims" && claims.filter(c => c.status !== "dropped").length > 1 && <div className="button-row"><button disabled={claimPage === 0} onClick={() => setClaimPage(value => value - 1)}>Previous detail</button><button disabled={claimPage >= claims.filter(c => c.status !== "dropped").length - 1} onClick={() => setClaimPage(value => value + 1)}>Next detail</button></div>}
     {error && <p className="error" role="alert">{error} <button onClick={() => void start(lastRequest.current)}>Retry explanation</button></p>}
   </section>;
 }
