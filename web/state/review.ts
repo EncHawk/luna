@@ -3,9 +3,10 @@ import type { Game, PositionView, Review } from "../../shared/types";
 import { api } from "../api/client";
 import { reviewApi, reviewStreams } from "../api/review";
 let loading: AbortController | undefined, selection: AbortController | undefined;
+let requested: number | null = null;
 interface ReviewState {
   importOpen: boolean; pgnDraft: string | null; review: Review | null; game: Game | null; selectedPly: number; view: PositionView | null; error: string | null;
-  openImport(): void; openPgn(pgn: string): void; closeImport(): void; load(id: string): Promise<void>; select(ply: number): Promise<void>; stop(): void; cancel(): Promise<void>;
+  openImport(): void; openPgn(pgn: string): void; closeImport(): void; load(id: string): Promise<void>; select(ply: number): Promise<void>; step(delta: number): Promise<void>; stop(): void; cancel(): Promise<void>;
 }
 export const useReviewStore = create<ReviewState>((set, get) => ({
   importOpen: false, pgnDraft: null, review: null, game: null, selectedPly: 0, view: null, error: null,
@@ -30,14 +31,17 @@ export const useReviewStore = create<ReviewState>((set, get) => ({
       }
     } catch (error) { if (!controller.signal.aborted) set({ error: error instanceof Error ? error.message : String(error) }); }
   },
+  // Steps count from the last requested ply, so fast or held arrow keys move exactly one ply each.
+  step(delta) { const game = get().game; if (!game) return Promise.resolve(); return get().select(Math.max(0, Math.min(game.plies.length, (requested ?? get().selectedPly) + delta))); },
   async select(ply) {
     const game = get().game; if (!game) return;
     const entry = ply === 0 ? null : game.plies[ply - 1]; if (ply !== 0 && !entry) return;
-    selection?.abort(); const controller = new AbortController(); selection = controller;
+    selection?.abort(); const controller = new AbortController(); selection = controller; requested = ply;
     try {
       const view = await api.position({ fen: entry?.fenAfter ?? game.initialFen }, controller.signal);
       if (!controller.signal.aborted && get().game?.id === game.id) set({ selectedPly: ply, view });
     } catch (error) { if (!controller.signal.aborted) set({ error: String(error) }); }
+    finally { if (selection === controller) requested = null; }
   },
   stop() { loading?.abort(); selection?.abort(); },
   async cancel() {

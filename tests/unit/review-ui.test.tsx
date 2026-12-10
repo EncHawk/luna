@@ -62,3 +62,12 @@ test("FEN entry detects pasted PGN and move lists without redirecting FEN inputs
   for (const input of [START_FEN, "startpos", "https://lichess.org/analysis/standard/8", "4k3/8/8/8/8/8/8/4K3"]) expect(isPgnInput(input)).toBe(false);
   useReviewStore.getState().openPgn("1. e4 e5 *"); expect(useReviewStore.getState().importOpen).toBe(true); expect(useReviewStore.getState().pgnDraft).toBe("1. e4 e5 *"); useReviewStore.getState().closeImport();
 });
+test("held arrow keys step one ply each even while the previous position is still loading", async () => {
+  useReviewStore.setState({ game, review: empty, selectedPly: 0 });
+  const requests: string[] = [];
+  mocks.push(spyOn(api, "position").mockImplementation(async input => { requests.push(input.fen ?? ""); await Bun.sleep(5); return Position.fromStrictFen(input.fen ?? START_FEN).view(); }));
+  const first = useReviewStore.getState().step(1), second = useReviewStore.getState().step(1), third = useReviewStore.getState().step(1);
+  await Promise.all([first, second, third]);
+  expect(useReviewStore.getState().selectedPly).toBe(2); expect(requests).toEqual([game.plies[0]!.fenAfter, game.plies[1]!.fenAfter, game.plies[1]!.fenAfter]);
+  await useReviewStore.getState().step(-1); expect(useReviewStore.getState().selectedPly).toBe(1);
+});

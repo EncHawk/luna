@@ -38,6 +38,8 @@ interface PositionState {
   setFromInput: (input: string) => Promise<void>;
   playMove: (uci: string) => Promise<void>;
   goTo: (cursor: number) => Promise<void>;
+  /** Moves from the last requested cursor so fast or held arrow keys step exactly one ply each. */
+  step: (delta: number) => Promise<void>;
   flip: () => void;
   refreshHealth: () => Promise<void>;
 }
@@ -48,6 +50,7 @@ let evidencePending: AbortController | null = null;
 let pending: AbortController | null = null;
 let analysisPending: AbortController | null = null, previewPending: AbortController | null = null;
 let debounce: ReturnType<typeof setTimeout> | undefined;
+let requestedCursor: number | null = null;
 const emptyAnalysis = (): AnalysisState => ({ status: "idle", lines: [], depth: 0, nps: 0, score: null, terminal: null, error: null });
 
 export const useStore = create<PositionState>((set, get) => {
@@ -63,7 +66,7 @@ export const useStore = create<PositionState>((set, get) => {
     } catch (error) {
       if (!controller.signal.aborted) set(importing ? { importError: describe(error) } : { error: describe(error) });
     } finally {
-      if (pending === controller) { pending = null; set({ loading: false }); }
+      if (pending === controller) { pending = null; requestedCursor = null; set({ loading: false }); }
     }
   };
   return {
@@ -155,9 +158,10 @@ export const useStore = create<PositionState>((set, get) => {
       const updated = [...history.slice(0, cursor), ...next.history!];
       return { view: next, history: updated, cursor: updated.length, warnings: [] };
     }),
+    step: delta => get().goTo((requestedCursor ?? get().cursor) + delta),
     goTo: cursor => load(async signal => {
       const { initialFen, history } = get();
-      const target = Math.max(0, Math.min(cursor, history.length));
+      const target = Math.max(0, Math.min(cursor, history.length)); requestedCursor = target;
       const view = await api.position({ fen: initialFen, moves: history.slice(0, target).map(m => m.uci) }, signal);
       return { view, cursor: target };
     }),
