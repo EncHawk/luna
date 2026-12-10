@@ -18,9 +18,10 @@ afterEach(() => { useTrainStore.getState().stop(); useTrainStore.setState({ due:
 test("DeckPanel withholds result until grade; reveal includes answer, schedule, tags and theme dashboard", () => {
   const props = { card, view, guess: "e2e4", stats, loading: false, grading: false, error: null, choose() {}, grade() {}, next() {} };
   const before = renderToStaticMarkup(<DeckPanel {...props} result={null} />);
-  expect(before).not.toContain("Best move:"); expect(before).not.toContain("In your game:"); expect(before).not.toContain("Next due:"); expect(before).toContain("Grade answer");
+  expect(before).not.toContain("Best move:"); expect(before).not.toContain("In your game:"); expect(before).not.toContain("Next due:"); expect(before).toContain("Grade answer"); expect(before).not.toContain(">Explanation</button>");
   const after = renderToStaticMarkup(<DeckPanel {...props} result={result} />);
   expect(after).toContain("Best move:"); expect(after).toContain("<strong>e4</strong>"); expect(after).toContain("Next due:"); expect(after).toContain("Next card"); expect(after).toContain("Mistakes by phase"); expect(after).toContain("Your recurring pattern");
+  expect(after).toContain(">Explanation</button>"); expect(after).toMatch(/<div hidden="">\s*<section class="panel narration-compact"/);
 });
 test("Train store loads public card/board without analysis; grades once and refreshes stats", async () => {
   mocks.push(spyOn(deckApi, "due").mockResolvedValue([card]), spyOn(deckApi, "stats").mockResolvedValue(stats), spyOn(api, "position").mockResolvedValue(view));

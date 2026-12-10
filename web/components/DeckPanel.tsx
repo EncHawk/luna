@@ -10,9 +10,12 @@ export function DeckPanel({ card, view, guess, result, stats, loading, grading, 
   stats: DeckStats | null; loading: boolean; grading: boolean; error: string | null;
   choose(move: string): void; grade(): void; next(): void;
 }) {
-  const [tab, setTab] = useState("card");
+  const [selected, setTab] = useState("card");
   const level = useSettingsStore(s => s.settings.defaultLevel);
-  return <div className="deck-feedback"><div className="button-row" aria-label="Deck views">{["card", "patterns"].map(name => <button key={name} aria-pressed={tab === name} onClick={() => setTab(name)}>{name === "card" ? "Card & critique" : "Your patterns"}</button>)}</div>
+  // The explanation gets its own view so critique and narration both fit beside the board.
+  const explained = !!(result && card), tab = selected === "explanation" && !explained ? "card" : selected;
+  const labels: Record<string, string> = { card: "Card & critique", explanation: "Explanation", patterns: "Your patterns" };
+  return <div className="deck-feedback"><div className="button-row" aria-label="Deck views">{(explained ? ["card", "explanation", "patterns"] : ["card", "patterns"]).map(name => <button key={name} aria-pressed={tab === name} onClick={() => setTab(name)}>{labels[name]}</button>)}</div>
     <div hidden={tab !== "card"}>
     <section className="panel" aria-label="Blunder deck"><div className="panel-heading"><h2>Find the best move</h2><span className="count">{stats?.due ?? "—"} due</span></div>
       {!result && <SharedLevelSelect />}
@@ -31,8 +34,8 @@ export function DeckPanel({ card, view, guess, result, stats, loading, grading, 
       </>}
       {error && <p className="error" role="alert">{error} <button onClick={next}>Refresh deck</button></p>}
     </section>
-    {result && card && <NarrationPanel compact key={card.id} fen={card.fen} disabled={false} played={{ fen: card.fen, move: result.answer.playedMove.uci }} onHighlight={() => {}} />}
-    </div><div hidden={tab !== "patterns"}>{stats && <section className="panel" aria-label="Mistake themes"><h2>Your recurring pattern</h2><p>{stats.recurringPattern?.replaceAll("_", " ") ?? "No patterns yet"}</p><p>{stats.total} cards · {stats.newRemaining} new cards remaining today</p>
+    </div>{result && card && <div hidden={tab !== "explanation"}><NarrationPanel compact key={card.id} fen={card.fen} disabled={false} played={{ fen: card.fen, move: result.answer.playedMove.uci }} onHighlight={() => {}} /></div>}
+    <div hidden={tab !== "patterns"}>{stats && <section className="panel" aria-label="Mistake themes"><h2>Your recurring pattern</h2><p>{stats.recurringPattern?.replaceAll("_", " ") ?? "No patterns yet"}</p><p>{stats.total} cards · {stats.newRemaining} new cards remaining today</p>
       <h3>Mistakes by theme</h3><div className="deck-stats">{Object.entries(stats.byTag).map(([tag, count]) => <div key={tag}><span>{tag.replaceAll("_", " ")}</span><meter min={0} max={Math.max(1, stats.total)} value={count} aria-label={tag.replaceAll("_", " ")} /><strong>{count}</strong></div>)}</div>
       <h3>Mistakes by phase</h3><div className="deck-stats">{Object.entries(stats.byPhase).map(([phase, count]) => <div key={phase}><span>{phase}</span><meter min={0} max={Math.max(1, stats.total)} value={count} aria-label={phase} /><strong>{count}</strong></div>)}</div>
     </section>}</div>
