@@ -5,6 +5,8 @@ import { useSettingsStore } from "./state/settings";
 import { useShortcuts } from "./hooks/shortcuts";
 import { ThreatToggle, useThreat } from "./components/ThreatToggle";
 import { SocraticPage } from "./pages/SocraticPage";
+
+import { HumanVsEngine } from "./components/HumanVsEngine";
 import { TrainPage } from "./pages/TrainPage";
 import { ImportDialog } from "./components/ImportDialog";
 import { ReviewPage } from "./pages/ReviewPage";
@@ -91,6 +93,8 @@ function AnalyzeWorkspace() {
           <div className="analysis-footer"><span>{state.analysis.nps ? `${state.analysis.nps.toLocaleString()} nodes/s` : "Evaluations for White"}</span><button className="small" aria-keyshortcuts="E" onClick={() => { if (!state.analysisEnabled) state.setAnalysisEnabled(true); else if (state.analysis.status === "loading") state.setAnalysisEnabled(false); else state.startAnalysis(); }}>{!state.analysisEnabled ? "Enable analysis" : state.analysis.status === "loading" ? "Stop analysis" : "Analyze"}</button></div>
         </section>
         <ThreatToggle enabled={threats} toggle={() => setThreats(value => !value)} {...threat} />
+
+        <HumanVsEngine maia={state.health?.maia} fen={state.view?.fen} lines={state.analysis.lines} disabled={state.loading || !!preview} />
         <NarrationPanel played={state.cursor > 0 ? { fen: state.cursor === 1 ? state.initialFen : state.history[state.cursor - 2]!.fen, move: state.history[state.cursor - 1]!.uci } : undefined}
           fen={state.view?.fen} disabled={state.loading || !!preview} onHighlight={setHighlight} />
         <EvidenceDrawer state={state.evidence} disabled={!state.view || state.loading || !!preview} onOpen={() => void state.showEvidence()} onClose={state.closeEvidence} />

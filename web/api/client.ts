@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { evidencePacketSchema, fenImportResultSchema, healthSchema, positionViewSchema } from "../../shared/schemas";
+import { humanLikeSchema, evidencePacketSchema, fenImportResultSchema, healthSchema, positionViewSchema } from "../../shared/schemas";
 import type { EvidenceRequest, PositionRequest } from "../../shared/types";
 
 export class ApiFailure extends Error {
@@ -15,6 +15,7 @@ export async function request<T>(path: string, schema: z.ZodType<T>, signal?: Ab
   return schema.parse(data);
 }
 export const api = {
+  humanlike: (fen: string, rating: number, signal?: AbortSignal) => request(`/api/humanlike?${new URLSearchParams({ fen, rating: String(rating) })}`, humanLikeSchema, signal),
   evidence: (body: EvidenceRequest, signal?: AbortSignal) => request("/api/evidence", evidencePacketSchema, signal, body),
   position: (body: PositionRequest, signal?: AbortSignal) => request("/api/position", positionViewSchema, signal, body),
   importFen: (input: string, signal?: AbortSignal) => request("/api/import/fen", fenImportResultSchema, signal, { input }),

@@ -44,6 +44,12 @@ export function verificationContext(packet: EvidencePacket): VerificationContext
       let valid = false, text = "", squares: Square[] = [], arrows: Claim["arrows"] = [];
       const moveText = (uci: string) => p.legalMoves().find(m => m.uci === uci);
       switch (claim.type) {
+        case "human_move": {
+          const human = packet.humanlike, top = human?.moves[0], move = moveText(claim.params.move);
+          valid = claim.at === "root" && !!move && top?.uci === move.uci && human?.rating === claim.params.rating && top?.prob === claim.params.prob;
+          text = `At rating ${human?.rating}, Maia assigns ${move?.san} ${top?.prob.toFixed(2)} percent probability.`;
+          if (move) { squares = [move.from, move.to]; arrows = [{ from: move.from, to: move.to }]; } break;
+        }
         case "played_move": {
           const played = packet.playedMove, move = moveText(claim.params.move);
           const rank = packet.lines.find(l => l.move.uci === move?.uci)?.rank;
@@ -51,7 +57,7 @@ export function verificationContext(packet: EvidencePacket): VerificationContext
           const only = !!first && !!second && forSide(first.score, p.turn).winPct - forSide(second.score, p.turn).winPct >= 15;
           valid = claim.at === "root" && !!move && played?.move.uci === move.uci;
           const classification = played ? classifyMove(Math.max(0, played.winBefore - played.winAfter), rank === 1, only) : "good";
-          text = `Your move ${move?.san} is classified as ${classification.replaceAll("_", " ")}.`;
+          text = `${packet.humanlike?.moves[0]?.uci === move?.uci ? "The human-likely move" : "Your move"} ${move?.san} is classified as ${classification.replaceAll("_", " ")}.`;
           if (move) { squares = [move.from, move.to]; arrows = [{ from: move.from, to: move.to }]; } break;
         }
         case "compare_moves": {

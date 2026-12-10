@@ -1,5 +1,6 @@
 import { SettingsService } from "./settings";
 import { cancelNarrations } from "./http/handlers/explain";
+import { Maia } from "./engine/maia";
 import { ReviewJobs } from "./review/job";
 import { reviewsRepository } from "./db/repos/reviews";
 import { verificationContext } from "./facts/narration";
@@ -40,6 +41,9 @@ export async function startServer(config = loadConfig()) {
     log.error("Stockfish unavailable", { error: engineError });
   }
   const analyzer = new Analyzer(engine, db ? new AnalysisCache(cacheRepository(db)) : undefined, analysisDefaults);
+  const maia = new Maia(config, analyzer);
+  await maia.start();
+  if (maia.health.error) log.warn("Maia unavailable", { error: maia.health.error });
   const reviewJobs = db ? new ReviewJobs(analyzer, reviewsRepository(db)) : null;
   const runtime = new LlamaServer(effectiveConfig);
   const narrator = new Narrator(effectiveConfig, runtime, verificationContext);
@@ -51,7 +55,7 @@ export async function startServer(config = loadConfig()) {
     analysisDefaults.depth = next.depth; analysisDefaults.multipv = next.multipv;
   };
   if (effectiveConfig.NARRATOR_PRELOAD && effectiveConfig.NARRATOR_MODE !== "template") void runtime.ensureReady(new AbortController().signal).catch(error => log.warn("Narrator unavailable", { error: String(error) }));
-  const routes = createRoutes(effectiveConfig, engine, db, log, analyzer, engineError, reviewJobs, narrator, preferences);
+  const routes = createRoutes(effectiveConfig, engine, db, log, analyzer, engineError, reviewJobs, narrator, maia, preferences);
   const handler = withRequestLog((req: Request) => {
     return Response.json({ error: { code: "not_found", message: "Route not found", details: {} } }, { status: 404 });
   }, log);
@@ -63,12 +67,12 @@ export async function startServer(config = loadConfig()) {
       development: process.env.NODE_ENV === "development" ? { hmr: true, console: true } : false,
     });
   } catch (error) {
-    await reviewJobs?.close(); await runtime.close(); await engine.kill(); db?.close(); throw error;
+    await reviewJobs?.close(); await runtime.close(); await maia.close(); await engine.kill(); db?.close(); throw error;
   }
   log.info("Server listening", { host: server.hostname, port: server.port, engine: engine.name });
   return {
-    server, engine,
-    async close() { await server.stop(true); await reviewJobs?.close(); await runtime.close(); await engine.kill(); db?.close(); },
+    server, engine, maia,
+    async close() { await server.stop(true); await reviewJobs?.close(); await runtime.close(); await maia.close(); await engine.kill(); db?.close(); },
   };
 }
 

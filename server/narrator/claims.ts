@@ -4,7 +4,10 @@ export const allFacts = (p: EvidencePacket) => [...p.facts.w, ...p.facts.b].sort
 export function selectClaims(packet: EvidencePacket, request: ExplainRequest): Claim[] {
   const result: Claim[] = [];
   const add = (claim: Pick<Claim, "type" | "params">, at = "root", factId?: string) => result.push({ ...claim, id: `c${result.length + 1}`, at, ...(factId ? { factId } : {}), status: "dropped", text: "", squares: [], arrows: [] } as Claim);
-  if (request.type === "why_mistake" || request.type === "why_good") {
+  if (request.type === "human_vs_engine" && packet.humanlike?.moves[0]) {
+    const human = packet.humanlike.moves[0]; add({ type: "human_move", params: { move: human.uci, rating: packet.humanlike.rating, prob: human.prob } });
+  }
+  if (request.type === "why_mistake" || request.type === "why_good" || request.type === "human_vs_engine") {
     const p = packet.playedMove;
     if (p) add({ type: "played_move", params: { move: p.move.uci } });
     if (p?.facts.refutation) add({ type: "refutes", params: { played: p.move.uci, reply: p.facts.refutation.move.uci } });

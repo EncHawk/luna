@@ -8,3 +8,5 @@ models/*.gguf
 .DS_Store
 
 models/*.part
+models/maia/*.pb
+models/maia/*.pb.gz

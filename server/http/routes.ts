@@ -1,6 +1,8 @@
 import { SettingsService } from "../settings";
 import { settings } from "./handlers/settings";
 import { socraticRoutes } from "./socratic-routes";
+import type { Maia } from "../engine/maia";
+import { humanlike } from "./handlers/humanlike";
 import { gameRoutes } from "./game-routes";
 import { deckRoutes } from "./deck-routes";
 import type { ReviewJobs } from "../review/job";
@@ -17,7 +19,7 @@ import { withRequestLog } from "./middleware";
 import type { createLogger } from "../log";
 import { position, importFen } from "./handlers/position";
 
-export function createRoutes(config: Config, engine: EnginePool, db: Database | null, log: ReturnType<typeof createLogger>, analyzer: Analyzer, startupError?: string, reviewJobs?: ReviewJobs | null, narrator?: Narrator, preferences = new SettingsService(db, config)) {
+export function createRoutes(config: Config, engine: EnginePool, db: Database | null, log: ReturnType<typeof createLogger>, analyzer: Analyzer, startupError?: string, reviewJobs?: ReviewJobs | null, narrator?: Narrator, maia?: Maia, preferences = new SettingsService(db, config)) {
   // Keep method errors inside the API's JSON and request-log contract.
   const route = (method: string, handler: (req: Request) => Response | Promise<Response>) => withRequestLog(req =>
     method.split(", ").includes(req.method) ? handler(req) : Response.json({ error: { code: "bad_request", message: "Method not allowed", details: {} } }, { status: 405, headers: { Allow: method } }), log);
@@ -27,8 +29,9 @@ export function createRoutes(config: Config, engine: EnginePool, db: Database | 
     ...gameRoutes(db, reviewJobs, route, narrator, () => preferences.get().reviewDepth),
     ...deckRoutes(db, reviewJobs, analyzer, route),
     ...socraticRoutes(db, reviewJobs, analyzer, narrator, route),
-    "/api/explain": route("POST", req => { if (!narrator) throw new Error("Narrator unavailable"); return explain(req, analyzer, narrator, preferences.get()); }),
-    "/api/health": route("GET", () => health(config, engine, db, startupError, narrator?.runtime)),
+    "/api/explain": route("POST", req => { if (!narrator) throw new Error("Narrator unavailable"); return explain(req, analyzer, narrator, maia, preferences.get()); }),
+    "/api/health": route("GET", () => health(config, engine, db, startupError, narrator?.runtime, maia)),
+    "/api/humanlike": route("GET", req => humanlike(req, maia)),
     "/api/evidence": route("POST", req => evidence(req, analyzer)),
     "/api/analyze": route("POST", req => analyze(req, analyzer)),
     "/api/analyze/stream": route("GET", req => analysisStream(req, analyzer)),

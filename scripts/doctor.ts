@@ -1,6 +1,6 @@
 import { SettingsService } from "../server/settings";
 import { checkModelFile, llamaBuild, readManifest } from "../server/narrator/models";
-import { readdir } from "node:fs/promises";
+import { Maia } from "../server/engine/maia";
 import { basename } from "node:path";
 import { loadConfig, type Config } from "../server/config";
 import { UciProcess } from "../server/engine/uci-process";
@@ -74,10 +74,13 @@ export async function doctor(): Promise<number> {
   } else {
     await check("Maia", async () => {
       if (!config.LC0_PATH || !config.MAIA_WEIGHTS_DIR) throw new Error("Set both LC0_PATH and MAIA_WEIGHTS_DIR");
-      const version = await binaryVersion(config.LC0_PATH);
-      const files = await readdir(config.MAIA_WEIGHTS_DIR, { withFileTypes: true });
-      if (!files.some(f => f.isFile() && /\.(pb(?:\.gz)?|nnue)$/.test(f.name))) throw new Error(`No Maia weight files in ${config.MAIA_WEIGHTS_DIR}`);
-      return `${version}; weights found (policy integration is M7)`;
+      const maia = new Maia(config);
+      try {
+        await maia.start();
+        if (!maia.health.available) throw new Error(maia.health.error ?? "lc0 unavailable");
+        for (const rating of maia.health.ratings) await maia.policy(startFen, rating);
+        return `${maia.engineName}; VerboseMoveStats and complete go-nodes-1 policy checked for ${maia.health.ratings.join(", ")}`;
+      } finally { await maia.close(); }
     });
   }
   console.log(failures ? `Doctor failed: ${failures} required check(s) failed.` : "Doctor passed: all required checks are green.");

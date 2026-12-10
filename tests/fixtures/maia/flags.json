@@ -1,0 +1,6 @@
+[
+  {"bestProb": 9.99, "loss": 9.99, "flags": ["hard_to_find"]},
+  {"bestProb": 10, "loss": 10, "flags": ["popular_mistake"]},
+  {"bestProb": 0, "loss": 10.01, "flags": ["hard_to_find", "popular_mistake"]},
+  {"bestProb": 10.01, "loss": 0, "flags": []}
+]

@@ -136,3 +136,8 @@ main:focus { outline: none; }
 
 .app-header nav a, .button-row > a { min-height: 44px; display: inline-flex; align-items: center; }
 summary { min-height: 44px; padding: .6rem 0; }
+
+.human-moves { list-style: none; padding: 0; margin: 18px 0; }
+.human-moves li { display: grid; grid-template-columns: 1fr auto; gap: 6px; padding: 9px 0; font-size: 12px; }
+.human-moves meter { grid-column: 1 / -1; width: 100%; accent-color: var(--arrow-human); }
+.human-flags p { border-left: 3px solid var(--arrow-human); padding: 8px 12px; font-size: 12px; }
