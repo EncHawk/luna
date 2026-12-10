@@ -31,7 +31,7 @@ export function createRoutes(config: Config, engine: EnginePool, db: Database | 
     ...socraticRoutes(db, reviewJobs, analyzer, narrator, route),
     "/api/explain": route("POST", req => { if (!narrator) throw new Error("Narrator unavailable"); return explain(req, analyzer, narrator, maia, preferences.get()); }),
     "/api/health": route("GET", () => health(config, engine, db, startupError, narrator?.runtime, maia)),
-    "/api/humanlike": route("GET", req => humanlike(req, maia)),
+    "/api/humanlike": route("GET", req => humanlike(req, maia, preferences.get().humanRating)),
     "/api/evidence": route("POST", req => evidence(req, analyzer)),
     "/api/analyze": route("POST", req => analyze(req, analyzer)),
     "/api/analyze/stream": route("GET", req => analysisStream(req, analyzer)),

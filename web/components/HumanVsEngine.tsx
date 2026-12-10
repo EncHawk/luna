@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import type { Health, HumanLike, Line } from "../../shared/types";
+import { useSettingsStore } from "../state/settings";
 import { useHumanStore } from "../state/humanlike";
 
 export function HumanComparison({ data, best }: { data: HumanLike; best: Line | undefined }) {
@@ -17,22 +18,26 @@ export function HumanComparison({ data, best }: { data: HumanLike; best: Line | 
     </div>
   </>;
 }
-export function HumanVsEngine({ maia, fen, lines, disabled }: { maia: Health["maia"] | undefined; fen: string | undefined; lines: Line[]; disabled: boolean }) {
-  const state = useHumanStore();
-  const rating = maia?.ratings.includes(state.rating) ? state.rating : maia?.ratings[0];
+export function HumanVsEngine({ maia, fen, lines, disabled, paused = false }: { maia: Health["maia"] | undefined; fen: string | undefined; lines: Line[]; disabled: boolean; paused?: boolean }) {
+  const state = useHumanStore(), preferences = useSettingsStore();
+  const preferred = preferences.settings.humanRating;
+  const rating = maia?.ratings.includes(preferred) ? preferred : maia?.ratings[0];
   useEffect(() => {
-    if (maia?.available && fen && rating && !disabled) void useHumanStore.getState().load(fen, rating);
+    if (maia?.available && fen && rating && !disabled && !paused) void useHumanStore.getState().load(fen, rating);
     else useHumanStore.getState().cancel();
     return () => useHumanStore.getState().cancel();
-  }, [maia?.available, fen, rating, disabled]);
+  }, [maia?.available, fen, rating, disabled, paused]);
   if (!maia?.available) return null;
   const current = state.fen === fen && state.data?.rating === rating ? state.data : null;
   return <section className="panel" aria-label="Human versus engine">
     <div className="panel-heading"><h2>Human versus engine</h2><span className="count">Maia</span></div>
-    <label htmlFor="human-rating">Human rating</label><select id="human-rating" value={rating} disabled={!fen || disabled} onChange={e => state.selectRating(Number(e.target.value))}>{maia.ratings.map(value => <option key={value} value={value}>{value}</option>)}</select>
+    <label htmlFor="human-rating">Human rating</label><select id="human-rating" value={rating} disabled={!fen || disabled || preferences.saving} onChange={e => void preferences.save({ humanRating: Number(e.target.value) })}>{maia.ratings.map(value => <option key={value} value={value}>{value}</option>)}</select>
+    {rating !== preferred && <p role="status">Saved rating {preferred} is not installed; showing {rating}. Choose a rating to save a new default.</p>}
+    {preferences.error && <p role="alert" className="error">{preferences.error}</p>}
+    {paused && <p role="status">Automatic comparison paused. Press E on Analyze to resume.</p>}
     {state.loading && <p role="status">Comparing human preferences…</p>}
     {current && <HumanComparison data={current} best={lines[0]} />}
-    {state.error && <p className="error" role="alert">{state.error} <button disabled={!fen || disabled || !rating} onClick={() => { if (fen && rating) void state.load(fen, rating); }}>Retry comparison</button></p>}
+    {state.error && <p className="error" role="alert">{state.error} <button disabled={!fen || disabled || paused || !rating} onClick={() => { if (fen && rating) void state.load(fen, rating); }}>Retry comparison</button></p>}
     {disabled && <p className="muted">Return to the main position to compare moves.</p>}
   </section>;
 }

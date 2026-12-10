@@ -1,7 +1,7 @@
 import { AppHeader } from "./components/AppHeader";
 import { SettingsPage } from "./pages/SettingsPage";
 import { StatusBar } from "./components/StatusBar";
-import { useSettingsStore } from "./state/settings";
+import { boardOrientation, useSettingsStore } from "./state/settings";
 import { useShortcuts } from "./hooks/shortcuts";
 import { ThreatToggle, useThreat } from "./components/ThreatToggle";
 import { SocraticPage } from "./pages/SocraticPage";
@@ -24,6 +24,7 @@ import { useStore } from "./state/store";
 
 function AnalyzeWorkspace() {
   const state = useStore(), settings = useSettingsStore(s => s.settings);
+  const [flipped, setFlipped] = useState(false);
   const [threats, setThreats] = useState(settings.showThreats);
   useEffect(() => setThreats(settings.showThreats), [settings.showThreats]);
   const [highlight, setHighlight] = useState<Claim | null>(null);
@@ -39,7 +40,7 @@ function AnalyzeWorkspace() {
     if (state.analysisEnabled) useStore.getState().startAnalysis();
     return () => useStore.getState().stopAnalysis();
   }, [state.view, state.analysisEnabled, settings.depth, settings.multipv]);
-  useEffect(() => { if (state.view) useStore.setState({ orientation: settings.orientation === "auto" ? state.view.turn : settings.orientation }); }, [state.view?.turn, settings.orientation]);
+  useEffect(() => { if (state.view) useStore.setState({ orientation: boardOrientation(settings.orientation, state.view.turn, flipped) }); }, [state.view?.turn, settings.orientation, flipped]);
   const threat = useThreat(state.view?.fen, threats && !preview);
   useShortcuts({
     previous: () => { const s = useStore.getState(); if (s.preview) void s.stepPreview(-1); else void s.goTo(s.cursor - 1); },
@@ -74,7 +75,7 @@ function AnalyzeWorkspace() {
           {preview.error && <p className="error" role="alert">{preview.error}</p>}
         </div>}
         <div className="board-toolbar"><div className="button-row"><button onClick={() => void state.goTo(0)} disabled={state.loading || state.cursor === 0} aria-label="Go to start">⇤</button><button onClick={() => void state.goTo(state.cursor - 1)} disabled={state.loading || state.cursor === 0} aria-label="Previous move">←</button><button onClick={() => void state.goTo(state.cursor + 1)} disabled={state.loading || state.cursor === state.history.length} aria-label="Next move">→</button><button onClick={() => void state.goTo(state.history.length)} disabled={state.loading || state.cursor === state.history.length} aria-label="Go to end">⇥</button></div>
-          <div className="button-row"><button data-flip-board aria-keyshortcuts="F" onClick={state.flip}>Flip board</button><button disabled={state.loading} onClick={() => void state.reset()}>Reset</button></div>
+          <div className="button-row"><button data-flip-board aria-keyshortcuts="F" onClick={() => setFlipped(value => !value)}>Flip board</button><button disabled={state.loading} onClick={() => void state.reset()}>Reset</button></div>
         </div>
         <p className="board-hint">Click a piece, then a highlighted square. Or drag a piece.<br />Keyboard: arrow keys move focus; Enter selects a square.</p>
         <p className="sr-only" aria-live="polite">{last ? `${last.san} played. ${status}` : status}</p>
@@ -94,7 +95,7 @@ function AnalyzeWorkspace() {
         </section>
         <ThreatToggle enabled={threats} toggle={() => setThreats(value => !value)} {...threat} />
 
-        <HumanVsEngine maia={state.health?.maia} fen={state.view?.fen} lines={state.analysis.lines} disabled={state.loading || !!preview} />
+        <HumanVsEngine maia={state.health?.maia} fen={state.view?.fen} lines={state.analysis.lines} disabled={state.loading || !!preview} paused={!state.analysisEnabled} />
         <NarrationPanel played={state.cursor > 0 ? { fen: state.cursor === 1 ? state.initialFen : state.history[state.cursor - 2]!.fen, move: state.history[state.cursor - 1]!.uci } : undefined}
           fen={state.view?.fen} disabled={state.loading || !!preview} onHighlight={setHighlight} />
         <EvidenceDrawer state={state.evidence} disabled={!state.view || state.loading || !!preview} onOpen={() => void state.showEvidence()} onClose={state.closeEvidence} />

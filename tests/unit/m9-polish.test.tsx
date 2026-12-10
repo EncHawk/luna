@@ -36,7 +36,7 @@ test("a late settings load cannot overwrite a newer successful save", async () =
   mocks.push(spyOn(settingsApi, "get").mockImplementation(() => new Promise(r => { resolve = r; })), spyOn(settingsApi, "models").mockResolvedValue([]), spyOn(settingsApi, "update").mockResolvedValue({ ...defaults, depth: 24 }));
   const loading = useSettingsStore.getState().load(); await useSettingsStore.getState().save({ depth: 24 }); resolve(defaults); await loading; expect(useSettingsStore.getState().settings.depth).toBe(24);
 });
-test("Settings exposes all preferences, local model availability and the reserved Maia section", () => {
+test("Settings exposes all preferences, local model availability and the Maia installation section", () => {
   const html = renderToStaticMarkup(<SettingsPanel settings={defaults} models={[{ file: "small.gguf", name: "Small", sizeBytes: 1000000000, installed: true, minLlamaCpp: "b8110", license: "test" }, { file: "large.gguf", name: "Large", sizeBytes: 2000000000, installed: false, minLlamaCpp: "b8110", license: "test" }]} saving={false} onSave={async () => true} />);
   for (const label of ["Default explanation level", "Analysis depth", "Candidate lines", "Review depth", "Show opponent threat", "Narrator mode", "Local model file", "Board orientation", "Theme", "Human rating"]) expect(html).toContain(label);
   expect(html).toContain('value="large.gguf" disabled'); expect(html).toContain("LC0_PATH"); expect(html).toContain("Settings never downloads");

@@ -33,7 +33,7 @@ export function ReviewPage({ id }: { id: string }) {
         try { const result = await deckApi.fromReview(id); setCardMessage(`${result.created} cards created · ${result.skipped} already in your deck`); }
         catch (error) { setCardMessage(error instanceof Error ? error.message : String(error)); }
         finally { setMakingCards(false); }
-      }}>{makingCards ? "Making cards…" : "Make cards"}</button><a href="#/train">Open blunder deck</a><button disabled title="Available in M6">Train on this game</button></div>
+      }}>{makingCards ? "Making cards…" : "Make cards"}</button><a href="#/train">Open blunder deck</a>{review?.status === "done" ? <a href={`#/socratic?reviewId=${encodeURIComponent(id)}`}>Train on this game</a> : <span className="muted">Finish review to train on this game</span>}</div>
       <NarrationPanel fen={selected?.fenBefore} disabled={!selected || review?.id !== id} review={{ id, ply: state.selectedPly }} onHighlight={setHighlight} />
       {cardMessage && <p role="status">{cardMessage}</p>}
     </section><aside>{review && <><section className="panel"><h2>Accuracy</h2><p>White {review.accuracy.white?.toFixed(1) ?? "—"}% · Black {review.accuracy.black?.toFixed(1) ?? "—"}%</p><dl className="classification-counts">{Object.entries(review.counts).map(([name, count]) => <div key={name}><dt>{name.replace("_", " ")}</dt><dd>{count}</dd></div>)}</dl></section>

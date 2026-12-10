@@ -21,6 +21,6 @@ export function SettingsPanel({ settings, models, saving, onSave }: { settings: 
     <label>Theme<select value={draft.theme} onChange={e => field("theme", e.target.value as Settings["theme"])}><option value="system">Follow system</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
   </fieldset><fieldset disabled={saving} aria-describedby="maia-settings-help"><legend>Human play · lc0 / Maia</legend>
     <label>Human rating<select value={draft.humanRating} onChange={e => field("humanRating", Number(e.target.value))}>{[1100, 1300, 1500, 1700, 1900].map(rating => <option key={rating} value={rating}>{rating}</option>)}</select></label>
-    <p id="maia-settings-help">The optional human-play panel connects here when M7 is integrated. Configure LC0_PATH and MAIA_WEIGHTS_DIR in .env; installation is optional and never automatic.</p>
+    <p id="maia-settings-help">The Human versus engine panel uses this saved rating. Configure LC0_PATH (lc0 0.31.2+) and MAIA_WEIGHTS_DIR in .env, then restart the app. Use original Maia-1 maia-1100/1300/1500/1700/1900.pb.gz files; only installed ratings appear on Analyze. With no lc0 or weights the panel is hidden; service status below shows availability. Installation is optional and never automatic.</p>
   </fieldset><div className="button-row"><button className="primary" disabled={saving}>{saving ? "Saving settings…" : "Save settings"}</button><button type="button" disabled={saving} onClick={() => setDraft(settings)}>Discard edits</button></div></form>;
 }

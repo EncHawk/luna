@@ -74,3 +74,11 @@ test("human comparison API failure exposes retry state without stale probabiliti
   expect(useHumanStore.getState().error).toBe("lc0 offline"); expect(useHumanStore.getState().data).toBeNull();
   expect(useHumanStore.getState().loading).toBe(false);
 });
+
+
+test("default Maia rating is selected, missing weights announce fallback, and E pause is accessible", () => {
+  const render = (ratings: number[]) => renderToStaticMarkup(<HumanVsEngine maia={{ available: true, ratings }} fen={START_FEN} lines={[]} disabled={false} paused />);
+  expect(render([1100, 1500])).toContain('value="1500" selected=""');
+  const fallback = render([1100]); expect(fallback).toContain("Saved rating 1500 is not installed; showing 1100");
+  expect(fallback).toContain("Automatic comparison paused"); expect(fallback).toContain('role="status"');
+});

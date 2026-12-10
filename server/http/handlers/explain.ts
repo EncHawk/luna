@@ -14,7 +14,7 @@ export function cancelNarrations(narrator: Narrator) {
   for (const controller of activeClients.get(narrator)?.values() ?? []) controller.abort(new AppError("aborted", "Narrator settings changed"));
 }
 
-export async function explain(req: Request, analyzer: Analyzer, narrator: Narrator, maia?: Maia, defaults?: { depth: number; multipv: number }) {
+export async function explain(req: Request, analyzer: Analyzer, narrator: Narrator, maia?: Maia, defaults?: { depth: number; multipv: number; humanRating?: number }) {
   const input = await readJson(req, explainRequestSchema) as ExplainRequest;
   const position = Position.fromStrictFen(input.fen);
   if (input.move) position.play(input.move);
@@ -22,7 +22,7 @@ export async function explain(req: Request, analyzer: Analyzer, narrator: Narrat
   if (input.type === "human_vs_engine" && !maia?.health.available) throw new AppError("engine_unavailable", "Human comparison requires configured lc0 and Maia weights");
   const depth = input.depth ?? defaults?.depth, multipv = input.multipv ?? defaults?.multipv;
   return narrate(req, narrator, input, async signal => {
-    const human = input.type === "human_vs_engine" ? await maia!.humanMoves(position.fen(), input.rating ?? 1500, signal,
+    const human = input.type === "human_vs_engine" ? await maia!.humanMoves(position.fen(), input.rating ?? defaults?.humanRating ?? 1500, signal,
       { ...(depth === undefined ? {} : { depth }), ...(multipv === undefined ? {} : { multipv }) }) : undefined;
     const played = human?.moves[0]?.uci ?? input.move;
     const packet = await evidenceFor({ fen: position.fen(), ...(played ? { move: played } : {}), ...(depth === undefined ? {} : { depth }), multipv: input.type === "compare" ? 5 : multipv ?? 3 }, analyzer, signal);

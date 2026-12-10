@@ -171,3 +171,15 @@ test("disconnecting an actual humanlike HTTP request aborts lc0 and drains the o
   await until(() => commands(log).includes("stop\n"));
   await Bun.sleep(40); expect(maia.health.available).toBe(true);
 });
+
+
+test("saved human rating supplies omitted HTTP comparison and verified narration defaults", async () => {
+  const { server } = await http("normal"), url = (path: string) => new URL(path, server.url);
+  const changed = await fetch(url("/api/settings"), { method: "PUT", body: JSON.stringify({ humanRating: 1100, depth: 10, multipv: 1 }) });
+  expect(changed.status).toBe(200);
+  expect(await (await fetch(url(`/api/humanlike?${new URLSearchParams({ fen: START_FEN })}`))).json()).toMatchObject({ rating: 1100 });
+  const narration = await fetch(url("/api/explain"), { method: "POST", body: JSON.stringify({ fen: START_FEN, type: "human_vs_engine", level: "beginner" }) });
+  const text = await narration.text(); expect(text).toContain("event: done"); expect(text).toContain('"rating":1100'); expect(text).toContain('"status":"verified"');
+  // An explicit supported rating still overrides the saved preference.
+  expect(await (await fetch(url(`/api/humanlike?${new URLSearchParams({ fen: START_FEN, rating: "1500" })}`))).json()).toMatchObject({ rating: 1500 });
+});
