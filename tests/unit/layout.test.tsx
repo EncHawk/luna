@@ -15,7 +15,7 @@ test("viewport, board and explicit scroll-container contracts", () => {
   expect(css).toMatch(/\.review-page aside\s*\{[^}]*overflow: hidden/);
   expect(css).toMatch(/\.review-page \.moves-panel\s*\{[^}]*flex: 1[^}]*min-height: 0/);
   expect(css).toMatch(/\.review-page \.review-moves\s*\{[^}]*flex: 1[^}]*max-height: none/);
-  expect(css).toMatch(/\.narration-compact \.narration-content\s*\{[^}]*height: 160px/);
+  expect(css).toMatch(/\.workspace \.panel\.narration-compact\s*\{[^}]*height: 240px/);
   expect(css).toMatch(/\.settings-content\s*\{[^}]*overflow: auto/);
 });
 test("lesson pages bound each explanation level and retain the complete text", () => {

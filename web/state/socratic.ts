@@ -1,3 +1,4 @@
+import { useSettingsStore } from "./settings";
 import { create } from "zustand";
 import type { GuessResult, SocraticHint, SocraticRound, SocraticStart } from "../../shared/types";
 import { socraticApi } from "../api/socratic";
@@ -23,7 +24,8 @@ export const useSocraticStore = create<SocraticState>((set, get) => ({
     const { round, status, hints, busy, confirmed } = get(); if (!round || status !== "asking" || (hints.at(-1)?.level ?? 0) >= 3 || busy || confirmed) return;
     const controller = new AbortController(); pending = controller; set({ busy: "hint", error: null });
     try {
-      const hint = await socraticApi.hint(round.handleId, controller.signal);
+      const preferences = useSettingsStore.getState();
+      const hint = await socraticApi.hint(round.handleId, controller.signal, preferences.loaded ? preferences.settings.defaultLevel : undefined);
       if (!controller.signal.aborted && pending === controller) set({ hints: [...get().hints, hint], busy: null });
     } catch (e) { if (!controller.signal.aborted && pending === controller) set({ busy: null, error: message(e) }); }
   },

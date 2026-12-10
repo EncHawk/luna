@@ -43,7 +43,7 @@ export function ReviewPage({ id }: { id: string }) {
         catch (error) { setCardMessage(error instanceof Error ? error.message : String(error)); }
         finally { setMakingCards(false); }
       }}>{makingCards ? "Making cards…" : "Make cards"}</button><a href="#/train">Open deck</a>{review?.status === "done" && <a href={`#/socratic?reviewId=${encodeURIComponent(id)}`}>Train game</a>}{selected && ["mistake", "blunder"].includes(selected.classification) && <a href={`#/socratic?reviewId=${encodeURIComponent(id)}&ply=${selected.ply}`}>Guess move</a>}</div>
-      <NarrationPanel fen={selected?.fenBefore} disabled={!selected || review?.id !== id} review={{ id, ply: state.selectedPly }} onHighlight={setHighlight} />
+      <NarrationPanel compact fen={selected?.fenBefore} disabled={!selected || review?.id !== id} review={{ id, ply: state.selectedPly }} onHighlight={setHighlight} />
       {cardMessage && <p role="status">{cardMessage}</p>}
       {game && <MoveList plies={game.plies} reviewed={review?.plies ?? []} selectedPly={state.selectedPly} onSelect={ply => void state.select(ply)} />}
     </aside></div></main>;

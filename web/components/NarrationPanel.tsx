@@ -1,34 +1,34 @@
+import "./NarrationPanel.css";
 import { LessonText } from "./LessonText";
 import { useSettingsStore } from "../state/settings";
 import { useEffect, useRef, useState } from "react";
-import type { Claim, Level, NarrationEvent, NarratorMode, QuestionType } from "../../shared/types";
+import type { Claim, NarrationEvent, NarratorMode, QuestionType } from "../../shared/types";
 import { readSse } from "../api/stream";
-import { LevelSelect } from "./LevelSelect";
-export function NarrationPanel({ fen, disabled, onHighlight, played, review, socratic }: { fen: string | undefined; disabled: boolean; onHighlight: (claim: Claim | null) => void; played?: { fen: string; move: string } | undefined; review?: { id: string; ply: number } | undefined; socratic?: { handleId: string } | undefined }) {
-  const settings = useSettingsStore(s => s.settings), defaultLevel = settings.defaultLevel;
-  const [level, setLevel] = useState<Level>(defaultLevel), [text, setText] = useState(""), [claims, setClaims] = useState<Claim[]>([]);
+import { LevelSelect, SharedLevelSelect } from "./LevelSelect";
+export function NarrationPanel({ fen, disabled, onHighlight, played, review, socratic, human, compact = false }: { fen: string | undefined; disabled: boolean; onHighlight: (claim: Claim | null) => void; played?: { fen: string; move: string } | undefined; review?: { id: string; ply: number } | undefined; socratic?: { handleId: string } | undefined; human?: { rating: number } | undefined; compact?: boolean }) {
+  const preferences = useSettingsStore(), settings = preferences.settings, level = settings.defaultLevel;
+  const [text, setText] = useState(""), [claims, setClaims] = useState<Claim[]>([]);
   const [status, setStatus] = useState(""), [mode, setMode] = useState<NarratorMode | null>(null), [error, setError] = useState("");
   const [feedbackTab, setFeedbackTab] = useState("summary");
   const [claimPage, setClaimPage] = useState(0);
   const [notice, setNotice] = useState("");
-  useEffect(() => setLevel(defaultLevel), [defaultLevel]);
   const pending = useRef<AbortController | null>(null);
   const clientId = useRef(crypto.randomUUID());
   const lastRequest = useRef<QuestionType>("why_best");
   const stop = () => { pending.current?.abort(); pending.current = null; setStatus(""); onHighlight(null); };
-  useEffect(() => { stop(); setText(""); setClaims([]); setClaimPage(0); setMode(null); setError(""); setNotice(""); return stop; }, [fen, level, disabled, review?.id, review?.ply, socratic?.handleId]);
+  useEffect(() => { stop(); setText(""); setClaims([]); setClaimPage(0); setFeedbackTab("summary"); setMode(null); setError(""); setNotice(""); return stop; }, [fen, level, disabled, review?.id, review?.ply, socratic?.handleId, human?.rating]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") stop(); };
     window.addEventListener("keydown", key); return () => window.removeEventListener("keydown", key);
   }, []);
   const start = async (type: QuestionType = "why_best") => {
-    if (!fen) return; stop();
+    if (!fen || disabled || !preferences.loaded || preferences.saving) return; stop();
     lastRequest.current = type;
     const controller = new AbortController(); pending.current = controller;
-    setText(""); setClaims([]); setClaimPage(0); setMode(null); setError(""); setNotice(""); setStatus("Building evidence…");
+    setText(""); setClaims([]); setClaimPage(0); setFeedbackTab("summary"); setMode(null); setError(""); setNotice(""); setStatus("Building evidence…");
     try {
       const response = await fetch(socratic ? "/api/socratic/explain" : review ? `/api/reviews/${encodeURIComponent(review.id)}/explain` : "/api/explain", { method: "POST", headers: { "Content-Type": "application/json", "x-narration-client": clientId.current }, signal: controller.signal,
-        body: JSON.stringify(socratic ? { handleId: socratic.handleId, level } : review ? { ply: review.ply, level } : { depth: settings.depth, multipv: settings.multipv, fen: type === "why_mistake" && played ? played.fen : fen, level, type, ...(type === "why_mistake" && played ? { move: played.move } : {}) }) });
+        body: JSON.stringify(socratic ? { handleId: socratic.handleId, level } : review ? { ply: review.ply, level } : { depth: settings.depth, multipv: settings.multipv, fen: type === "why_mistake" && played ? played.fen : fen, level, type: human ? "human_vs_engine" : type, ...(human ? { rating: human.rating } : {}), ...(type === "why_mistake" && played ? { move: played.move } : {}) }) });
       if (!response.ok) { const body = await response.json(); throw new Error(body.error?.message ?? "Explanation failed"); }
       let done = false;
       for await (const item of readSse(response)) {
@@ -38,32 +38,50 @@ export function NarrationPanel({ fen, disabled, onHighlight, played, review, soc
         const event = { event: item.event, data } as NarrationEvent;
         if (event.event === "status") {
           setStatus(event.data.message ?? (event.data.state === "loading_model" ? "Loading local model…" : event.data.state));
-          if (event.data.message) setNotice(event.data.message);
+          if (event.data.message) { setNotice(event.data.message); if (compact) setFeedbackTab("notice"); }
         }
         if (event.event === "claims") { setClaims(event.data.claims); setStatus("Checking explanation…"); }
         if (event.event === "token") setText(previous => previous + event.data.text);
         if (event.event === "done") { setMode(event.data.mode); setText(event.data.text); setStatus(""); done = true; }
       }
       if (!done) throw new Error("Explanation stream ended before its result");
-    } catch (e) { if (!controller.signal.aborted && pending.current === controller) setError(e instanceof Error ? e.message : "Explanation failed"); }
+    } catch (e) { if (!controller.signal.aborted && pending.current === controller) { setError(e instanceof Error ? e.message : "Explanation failed"); if (compact) setFeedbackTab("notice"); } }
     finally { if (pending.current === controller) { pending.current = null; setStatus(""); } }
   };
-  useEffect(() => { if (socratic) void start(); }, [socratic?.handleId, level]);
-  return <section className="panel" aria-label="Position explanation">
-    <div className="panel-heading"><h2>Explanation</h2>{mode && <span className="count">{mode}</span>}</div>
-    <LevelSelect value={level} onChange={setLevel} />
-    <div className="button-row">
-      <button data-explain-action aria-keyshortcuts="X" disabled={!fen || disabled} onClick={() => void start()}>{socratic ? "Explain reveal" : review ? "Explain this move" : "Explain this position"}</button>
-      {!review && !socratic && <button disabled={!fen || disabled} onClick={() => void start("threat")}>What is threatened?</button>}
-      {!review && !socratic && played && <button disabled={disabled} onClick={() => void start("why_mistake")}>Why was my move bad?</button>}
-      {status && <button onClick={stop}>Stop explanation</button>}
+  useEffect(() => { if (socratic) void start(); }, [socratic?.handleId, level, preferences.loaded, preferences.saving]);
+  useEffect(() => { if (compact && preferences.error) setFeedbackTab("notice"); }, [compact, preferences.error]);
+  const visibleClaims = claims.filter(c => c.status !== "dropped"), claim = visibleClaims[claimPage];
+  const unavailable = !fen || disabled || !preferences.loaded || preferences.saving;
+  const action = human ? "Explain human comparison" : socratic ? "Explain reveal" : review ? "Explain this move" : "Explain this position";
+  const diagnostics = [preferences.error, notice, error].filter(Boolean).join(" ");
+  const secondary = !human && !review && !socratic;
+  const actions = <>
+    {secondary && <button disabled={unavailable} onClick={() => void start("threat")}>What is threatened?</button>}
+    {secondary && played && <button disabled={unavailable} onClick={() => void start("why_mistake")}>Why was my move bad?</button>}
+  </>;
+  const primary = <button data-explain-action={human ? undefined : ""} aria-keyshortcuts={human ? undefined : "X"} aria-label={compact && status ? "Stop explanation" : action} disabled={!status && unavailable} onClick={() => status && compact ? stop() : void start()}>{compact ? status ? "Stop" : "Explain" : action}</button>;
+  return <section className={compact ? "panel narration-compact" : "panel"} aria-label={human ? "Human comparison explanation" : "Position explanation"}>
+    <div className="panel-heading"><h2>{human ? "Human explanation" : "Explanation"}</h2>{compact && <LevelSelect value={level} disabled={!preferences.loaded || preferences.saving} onChange={defaultLevel => void preferences.save({ defaultLevel })} />}{(mode || compact) && <span className="count" aria-label={mode ? `Source: ${mode}` : "No narration result yet"}>{mode ?? "—"}</span>}</div>
+    {!compact && <SharedLevelSelect />}
+    <div className="button-row narration-actions">{primary}
+      {compact ? <select aria-label="Explanation view" value={feedbackTab} onChange={e => { setFeedbackTab(e.target.value); onHighlight(null); }}>
+        <option value="summary">Summary</option><option value="claims">Verified details</option>{secondary && <option value="actions">More actions</option>}<option value="notice">{diagnostics ? "Fallback / error details" : "Status"}</option>
+      </select> : <>{actions}{status && <button onClick={stop}>Stop explanation</button>}</>}
     </div>
-    {status && <p role="status">{status}</p>}
-    {notice && <p className="notice">{notice}</p>}
-    {socratic && <div className="button-row" aria-label="Explanation views"><button aria-pressed={feedbackTab === "summary"} onClick={() => setFeedbackTab("summary")}>Summary</button><button aria-pressed={feedbackTab === "claims"} onClick={() => setFeedbackTab("claims")}>Verified details</button></div>}
-    {text && (!socratic || feedbackTab === "summary") && (socratic ? <LessonText text={text} level={level} /> : <p className="narration-text">{text}{status && <span aria-hidden="true">▍</span>}</p>)}
-    <div className="claim-chips" hidden={!!socratic && feedbackTab !== "claims"} aria-label="Verified claims">{claims.filter(c => c.status !== "dropped").slice(socratic ? claimPage : 0, socratic ? claimPage + 1 : undefined).map(claim => <button className="small" key={claim.id} onMouseEnter={() => onHighlight(claim)} onMouseLeave={event => onHighlight(document.activeElement === event.currentTarget ? claim : null)} onFocus={() => onHighlight(claim)} onBlur={() => onHighlight(null)}>{claim.status === "principle" ? "Principle" : "Verified"}: {claim.text}</button>)}</div>
-    {socratic && feedbackTab === "claims" && claims.filter(c => c.status !== "dropped").length > 1 && <div className="button-row"><button disabled={claimPage === 0} onClick={() => setClaimPage(value => value - 1)}>Previous detail</button><button disabled={claimPage >= claims.filter(c => c.status !== "dropped").length - 1} onClick={() => setClaimPage(value => value + 1)}>Next detail</button></div>}
-    {error && <p className="error" role="alert">{error} <button onClick={() => void start(lastRequest.current)}>Retry explanation</button></p>}
+    {compact ? <div className="narration-content">
+      {feedbackTab === "summary" && <LessonText key={`${level}:${text}`} text={text || (status ? "Working on your explanation…" : "Choose Explain to hear the verified ideas.")} level={level} compact />}
+      {feedbackTab === "claims" && <div className="narration-detail" tabIndex={0} onMouseEnter={() => onHighlight(claim ?? null)} onMouseLeave={() => onHighlight(null)} onFocus={() => onHighlight(claim ?? null)} onBlur={() => onHighlight(null)} aria-label="Verified claims">
+        <LessonText key={`${level}:${claim?.id}`} text={claim ? `${claim.status === "principle" ? "Principle" : "Verified"}: ${claim.text}` : "No verified details yet."} level={level} compact />
+        {visibleClaims.length > 1 && <div className="button-row" aria-label="Claim pages"><button disabled={claimPage === 0} onClick={() => setClaimPage(value => value - 1)}>Previous detail</button><span>{claimPage + 1} / {visibleClaims.length}</span><button disabled={claimPage >= visibleClaims.length - 1} onClick={() => setClaimPage(value => value + 1)}>Next detail</button></div>}
+      </div>}
+      {feedbackTab === "actions" && <div className="button-row">{actions}</div>}
+      {feedbackTab === "notice" && <><LessonText key={diagnostics} text={diagnostics || status || "No runtime warnings."} level={level} compact />{error && <button disabled={unavailable} onClick={() => void start(lastRequest.current)}>Retry explanation</button>}</>}
+    </div> : <>
+      {status && <p role="status">{status}</p>}
+      {notice && <p className="notice">{notice}</p>}
+      {text && <p className="narration-text">{text}{status && <span aria-hidden="true">▍</span>}</p>}
+      <div className="claim-chips" aria-label="Verified claims">{visibleClaims.map(claim => <button className="small" key={claim.id} onMouseEnter={() => onHighlight(claim)} onMouseLeave={event => onHighlight(document.activeElement === event.currentTarget ? claim : null)} onFocus={() => onHighlight(claim)} onBlur={() => onHighlight(null)}>{claim.status === "principle" ? "Principle" : "Verified"}: {claim.text}</button>)}</div>
+      {error && <p className="error" role="alert">{error} <button onClick={() => void start(lastRequest.current)}>Retry explanation</button></p>}
+    </>}
   </section>;
 }

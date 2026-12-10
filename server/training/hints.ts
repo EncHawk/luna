@@ -1,7 +1,7 @@
 import { SOCRATIC_SCORE_CAPS } from "../../shared/constants";
 import { moveAccuracy } from "../../shared/winprob";
 import { AppError } from "../../shared/errors";
-import type { Claim, EvidencePacket, SocraticHint } from "../../shared/types";
+import type { Claim, EvidencePacket, Level, SocraticHint } from "../../shared/types";
 import { Position } from "../chess/position";
 import { verificationContext } from "../facts/narration";
 import { verifyClaims } from "../narrator/verify";
@@ -9,7 +9,7 @@ import { verifyClaims } from "../narrator/verify";
 function verified(packet: EvidencePacket, claim: Pick<Claim, "type" | "params">) {
   return verifyClaims([{ ...claim, id: "hint", at: "root", text: "", squares: [], arrows: [], status: "dropped" } as Claim], verificationContext(packet))[0]?.status === "verified";
 }
-export function nextHint(packet: EvidencePacket, level: number): SocraticHint {
+export function nextHint(packet: EvidencePacket, level: number, explanationLevel: Level = "intermediate"): SocraticHint {
   const position = Position.fromStrictFen(packet.position.fen);
   const candidate = packet.lines.find(l => l.rank === 1)?.move;
   const best = position.legalMoves().find(move => move.uci === candidate?.uci);
@@ -33,6 +33,11 @@ export function nextHint(packet: EvidencePacket, level: number): SocraticHint {
     const file = best.to[0] as "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h";
     hint = { level, text: `Consider the ${file}-file.`, highlight: [], scoreCap: 50, claims: [{ type: "destination_file", file, status: "verified" }] };
   } else throw new AppError("bad_request", "All three hints have been used");
+  if (explanationLevel === "beginner") {
+    hint.text = hint.text.replace("threatens mate", "threatens checkmate (an attack on your king with no escape)").replace("Something of yours is hanging.", "One of your pieces can be captured without a safe reply.").replace("Look for a check.", "Look for a check: an attack on the enemy king.").replace("Consider the piece on", "Look for a move by your piece on").replace(/Consider the ([a-h])-file\./, "Look for a move into the $1-file (the column labelled $1).");
+  } else if (explanationLevel === "advanced") {
+    hint.text = hint.text.replace("Something of yours is hanging.", "Check your loose material.").replace("Look for a move that attacks two targets at once.", "Look for a fork.").replace("Compare your pieces and your opponent's threats before choosing a move.", "Assess piece activity and prophylaxis.").replace("Consider the piece on", "Candidate origin:").replace("Consider the", "Candidate file:");
+  }
   // Check the entire public payload, including claim parameters and highlights.
   if (JSON.stringify(hint).toLowerCase().includes(best.to)) throw new Error("Hint would reveal the destination square");
   return hint;

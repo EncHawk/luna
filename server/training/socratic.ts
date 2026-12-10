@@ -14,7 +14,7 @@ interface Round {
 }
 export class SocraticRounds {
   private rounds = new Map<string, Round>();
-  constructor(private readonly analyzer: Analyzer, private readonly options: { now?: () => number; ttlMs?: number; limit?: number } = {}) {}
+  constructor(private readonly analyzer: Analyzer, private readonly options: { now?: () => number; ttlMs?: number; limit?: number; defaultLevel?: () => Level } = {}) {}
   private now() { return (this.options.now ?? Date.now)(); }
   private expiry() { return this.now() + (this.options.ttlMs ?? 30 * 60000); }
   private prune() { for (const [id, r] of this.rounds) if (!r.busy && r.expiresAt <= this.now()) this.rounds.delete(id); }
@@ -47,11 +47,11 @@ export class SocraticRounds {
     signal.throwIfAborted(); round.analysis = analysis; round.packet = packet;
     return { analysis, packet };
   }
-  async nextHint(id: string, signal: AbortSignal): Promise<SocraticHint> {
+  async nextHint(id: string, signal: AbortSignal, level: Level = this.options.defaultLevel?.() ?? "intermediate"): Promise<SocraticHint> {
     return this.operate(id, signal, async round => {
       if (round.result || round.guess) throw new AppError("bad_request", "This round already has a confirmed guess");
       if (round.hintsUsed >= 3) throw new AppError("bad_request", "All three hints have been used");
-      const { packet } = await this.prepare(round, signal), hint = nextHint(packet, round.hintsUsed + 1);
+      const { packet } = await this.prepare(round, signal), hint = nextHint(packet, round.hintsUsed + 1, level);
       signal.throwIfAborted(); round.hintsUsed++; return hint;
     });
   }
@@ -76,7 +76,7 @@ export class SocraticRounds {
       const result: GuessResult = { rank: line?.rank ?? null, loss: played.loss, classification: played.classification, accuracy,
         score: socraticScore(played.loss, round.hintsUsed), hintsUsed: round.hintsUsed, scoreCap: SOCRATIC_SCORE_CAPS[round.hintsUsed]!,
         accepted, move, bestMove: best.move, lines: analysis.lines,
-        explainRequest: { fen: round.position.fen(), move: uci, type: accepted ? "why_best" : "why_mistake", level: "beginner", depth: 18, multipv: 5 } };
+        explainRequest: { fen: round.position.fen(), move: uci, type: accepted ? "why_best" : "why_mistake", level: this.options.defaultLevel?.() ?? "intermediate", depth: 18, multipv: 5 } };
       signal.throwIfAborted(); round.reveal = reveal; round.result = result;
       return structuredClone(result);
     });

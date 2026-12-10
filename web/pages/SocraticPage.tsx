@@ -47,7 +47,7 @@ export function SocraticPage({ query = "" }: { query?: string }) {
           <button className="primary">Start round</button>
         </form>
       </section>}
-      <LessonTabs key={state.round?.handleId ?? "idle"} summary={<SocraticPanel state={state} />} explanation={state.status === "revealed" && state.round ? <NarrationPanel fen={view?.fen} disabled={false} onHighlight={setHighlight} socratic={{ handleId: state.round.handleId }} /> : undefined} />
+      <LessonTabs key={state.round?.handleId ?? "idle"} summary={<SocraticPanel state={state} />} explanation={state.status === "revealed" && state.round ? <NarrationPanel compact fen={view?.fen} disabled={false} onHighlight={setHighlight} socratic={{ handleId: state.round.handleId }} /> : undefined} />
     </aside></div>
   </main>;
 }

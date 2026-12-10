@@ -254,29 +254,18 @@ aside { min-width: 0; min-height: 0; padding: 0 6px 0 0; overflow: auto; overscr
 .review-overview .panel h2, .review-overview .panel p { display: none; }
 .review-overview .eval-graph { display: block; height: 60px; }
 .review-overview .classification-counts { font-size: 11px; margin: 0 0 4px; }
-.review-page [aria-label="Position explanation"] { margin: 0; padding: 10px; font-size: 12px; }
-.review-page [aria-label="Position explanation"] h2 { margin-bottom: 4px; }
-.review-page [aria-label="Position explanation"] label { display: inline-flex; align-items: center; gap: 8px; margin: 0 8px 4px 0; font-size: 12px; }
-.review-page [aria-label="Position explanation"] select, .review-page [aria-label="Position explanation"] button { font-size: 12px; padding: 6px 8px; }
-.review-page [aria-label="Position explanation"] .narration-text { font-size: 13px; line-height: 1.4; margin: 6px 0; }
-.review-page [aria-label="Position explanation"] .claim-chips { margin-top: 4px; }
-.review-page [aria-label="Position explanation"] .button-row { gap: 6px; }
+.review-page [aria-label="Position explanation"] { margin: 0; }
 @media (max-height: 650px) {
   .review-page .review-actions { gap: 8px; }
-  .review-page [aria-label="Position explanation"] { padding: 8px; }
   .review-page .moves-panel > h2 { font-size: 13px; }
 }
 
 .review-page [hidden], .learning-page [hidden] { display: none !important; }
 
-.narration-compact .panel-heading { display: flex; align-items: center; flex-wrap: nowrap; gap: 8px; }
-.narration-compact .panel-heading h2 { flex: 1; min-width: 0; margin: 0; }
-.narration-compact .panel-heading > label { display: flex; flex: 0 0 auto; gap: 0; margin: 0; font-size: 0; }
-.narration-compact .panel-heading > label select { font-size: 12px; max-width: 132px; }
-.narration-compact .narration-actions { margin: 6px 0; }
-.narration-compact .narration-actions select { width: auto; flex: 1; min-width: 0; }
-.narration-compact .narration-content { height: 160px; min-height: 0; }
-.narration-compact .narration-text { font-size: 13px; line-height: 1.35; margin: 4px 0; }
-.narration-compact .lesson-text, .narration-compact .narration-detail { min-width: 0; }
-.narration-compact .narration-detail > .button-row { margin-top: 4px; }
-.review-page .narration-compact .narration-text, .learning-page .narration-compact .narration-text { font-size: 13px; line-height: 1.35; margin: 4px 0; }
+/* Preserve the shared 240px compact panel against broader workspace controls. */
+.workspace .panel.narration-compact { height: 240px; padding: 8px; margin: 0; }
+.workspace .panel.narration-compact button { min-height: 24px; padding: 2px 5px; font-size: 12px; }
+.workspace .panel.narration-compact select { min-height: 26px; padding: 2px 4px; font-size: 12px; }
+.workspace .panel.narration-compact .button-row { margin: 0; gap: 4px; }
+.workspace .panel.narration-compact .narration-text { font-size: 12px; line-height: 16px; margin: 0; }
+.board-shell { position: relative; }

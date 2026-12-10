@@ -1,7 +1,7 @@
 import type { Database } from "bun:sqlite";
 import { AppError } from "../../../shared/errors";
-import { socraticExplainSchema, socraticGuessSchema, socraticHandleSchema, socraticStartSchema } from "../../../shared/schemas";
-import type { SocraticStart } from "../../../shared/types";
+import { socraticExplainSchema, socraticGuessSchema, socraticHintRequestSchema, socraticStartSchema } from "../../../shared/schemas";
+import type { Level, SocraticStart } from "../../../shared/types";
 import { cardsRepository } from "../../db/repos/cards";
 import type { Narrator } from "../../narrator/explain";
 import type { ReviewJobs } from "../../review/job";
@@ -30,16 +30,16 @@ export async function startSocratic(req: Request, rounds: SocraticRounds, db: Da
   req.signal.throwIfAborted();
   return Response.json(rounds.startSocratic(sourceFen(input, db, jobs)));
 }
-export async function hint(req: Request, rounds: SocraticRounds) {
-  const { handleId } = await readJson(req, socraticHandleSchema);
-  return Response.json(await rounds.nextHint(handleId, req.signal));
+export async function hint(req: Request, rounds: SocraticRounds, defaultLevel: Level = "intermediate") {
+  const { handleId, explanationLevel } = await readJson(req, socraticHintRequestSchema);
+  return Response.json(await rounds.nextHint(handleId, req.signal, explanationLevel ?? defaultLevel));
 }
 export async function guess(req: Request, rounds: SocraticRounds) {
   const { handleId, move } = await readJson(req, socraticGuessSchema);
   return Response.json(await rounds.scoreGuess(handleId, move, req.signal));
 }
-export async function explainSocratic(req: Request, rounds: SocraticRounds, narrator?: Narrator) {
-  const input = await readJson(req, socraticExplainSchema);
+export async function explainSocratic(req: Request, rounds: SocraticRounds, narrator?: Narrator, defaultLevel: Level = "intermediate") {
+  const input = await readJson(req, socraticExplainSchema.extend({ level: socraticExplainSchema.shape.level.default(defaultLevel) }));
   if (!narrator) throw new AppError("internal", "Narrator unavailable");
   const reveal = rounds.reveal(input.handleId, input.level);
   return narrate(req, narrator, reveal.request, async signal => { signal.throwIfAborted(); return reveal.packet; });

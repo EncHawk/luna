@@ -58,3 +58,16 @@ test("hint origin/destination come from legal replay rather than packet move met
   packet.lines[0]!.move.from = "h8"; packet.lines[0]!.move.to = "h1";
   expect(nextHint(packet, 2).highlight).toEqual([actual]);
 });
+
+test("hint style follows the explanation preference without changing caps or leaking answers", async () => {
+  const packet = evidencePacketSchema.parse(await Bun.file(new URL("../fixtures/evidence/01-start.json", import.meta.url)).json());
+  for (const step of [1, 2, 3]) {
+    const hints = (["beginner", "intermediate", "advanced"] as const).map(level => nextHint(packet, step, level));
+    expect(new Set(hints.map(h => h.text)).size).toBeGreaterThan(1);
+    for (const hint of hints) {
+      expect(hint.scoreCap).toBe([90, 70, 50][step - 1]!);
+      expect(JSON.stringify(hint)).not.toContain(packet.lines[0]!.move.to);
+      expect(hint.claims).toEqual(hints[0]!.claims);
+    }
+  }
+});

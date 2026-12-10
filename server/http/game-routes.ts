@@ -1,3 +1,4 @@
+import type { Level } from "../../shared/types";
 import type { Database } from "bun:sqlite";
 import type { ReviewJobs } from "../review/job";
 import type { Narrator } from "../narrator/explain";
@@ -6,7 +7,7 @@ import { importGames, requireDatabase } from "./handlers/imports";
 import { listGames, oneGame } from "./handlers/games";
 import { explainReview, requireJobs, reviewEvents, startReview } from "./handlers/review";
 
-export function gameRoutes(db: Database | null, jobs: ReviewJobs | null | undefined, route: (methods: string, handler: (req: Request) => Response | Promise<Response>) => (req: Request) => Promise<Response>, narrator?: Narrator, reviewDepth?: () => number) {
+export function gameRoutes(db: Database | null, jobs: ReviewJobs | null | undefined, route: (methods: string, handler: (req: Request) => Response | Promise<Response>) => (req: Request) => Promise<Response>, narrator?: Narrator, reviewDepth?: () => number, defaultLevel?: () => Level) {
   const id = (req: Request) => decodeURIComponent(new URL(req.url).pathname.split("/")[3]!);
   return {
     "/api/import/pgn": route("POST", req => importGames(req, db, "pgn")),
@@ -25,6 +26,6 @@ export function gameRoutes(db: Database | null, jobs: ReviewJobs | null | undefi
     "/api/reviews/:id": route("GET", req => Response.json(requireJobs(jobs).storage.get(id(req)))),
     "/api/reviews/:id/events": route("GET", req => reviewEvents(req, id(req), jobs)),
     "/api/reviews/:id/cancel": route("POST", async req => { await requireJobs(jobs).cancel(id(req)); return Response.json({ ok: true }); }),
-    "/api/reviews/:id/explain": route("POST", req => explainReview(req, id(req), jobs, narrator)),
+    "/api/reviews/:id/explain": route("POST", req => explainReview(req, id(req), jobs, narrator, defaultLevel?.())),
   };
 }

@@ -62,6 +62,8 @@ Set `LC0_PATH=/absolute/path/to/lc0` and `MAIA_WEIGHTS_DIR=./models/maia`; resta
 
 ## Settings and everyday use
 
+The explanation-level selectors save immediately to the same local Settings preference. Your choice follows Analyze, Review, Guess hints/reveal, deck explanations and human-comparison narration across position changes, navigation and reloads. A failed save shows an error and keeps the last confirmed level.
+
 Open **Settings** to edit every shared preference: explanation level, analysis depth/MultiPV, review depth, narrator mode/file, human rating, threat visibility, board orientation and theme. Save persists only changed keys to local SQLite. Those saved keys override environment defaults on future starts; untouched keys continue following `.env`. Binary paths, directories, resource/port limits and logging remain startup environment settings. Selecting the empty model-file option returns to `NARRATOR_MODEL_PATH`. Changing narrator mode/file cancels active explanations, stops the old runtime and reloads lazily. Depth/MultiPV apply to new analysis and narration; review depth applies to new jobs. Existing stored review evidence stays reproducible.
 
 Theme offers **System**, **Light** and **Dark**; System follows OS changes. Auto orientation follows the side to move; White/Black fix a preferred side and F temporarily reverses that preference. Settings/shortcuts never reveal answers in Guess or the deck. Human rating is shared with Analyze's selector; E also pauses its automatic comparison requests. Threat probes and human probabilities appear only on Analyze, preserving learning-mode boundaries.
@@ -87,6 +89,7 @@ Configuration is validated at startup and HTTP bodies at the boundary. `HOST` is
 
 The automated checks use fake runtimes; they establish deterministic behaviour, not real chess/model quality. Desktop browser checks cover the final M7 merge as well.
 
+- [x] Narration level navigation/reload regression: run `bun run tests/browser/levels.ts`, open its printed loopback URL, and require `Level checks passed: 13/13`. Uses the production App, temporary SQLite and temporary fake-engine wrappers; Ctrl-C stops both test servers and all child processes.
 - [x] Settings save/reload, partial updates, validation and failed-save preservation; saved defaults affect actual requests.
 - [x] Light/dark themes inspected; System CSS, contrast and reduced-motion rules checked.
 - [x] Keyboard-only board/SAN, history/PV navigation, F/E/X/T/Slash/Esc, typing guards and training answer boundaries.
@@ -453,4 +456,4 @@ Desktop views fill `100dvh` with no document/body scrolling. The square board si
 
 Every board view reuses the M2 evaluation bar. Guess/Socratic and the blunder deck keep it **neutral (50%, no score)** before reveal. Socratic shows its scored line after confirmation; the deck requests an evaluation only after grading and stays neutral if the engine is unavailable. No pre-reveal analysis request is made by the deck.
 
-Teaching views use Result/Explanation, Card/Patterns and Summary/Verified details controls. Hints show one selected hint at a time. Long reveal narration and critique are paged without a scrollbar: beginner 30, intermediate 45, advanced 60 words per view (the narrator's total limits remain 90/150/220). Verified details show one claim at a time. Smaller desktop windows keep the same two-column composition and compact header; mobile polish remains a non-goal.
+Teaching views use Result/Explanation, Card/Patterns and Summary/Verified details controls. Hints show one selected hint at a time. Long reveal narration and critique are paged without a scrollbar: compact narration uses beginner 10, intermediate 15, advanced 20 words per view, with additional character limits; other teaching text uses 30/45/60 words (the narrator's total limits remain 90/150/220). Verified details show one claim at a time. Smaller desktop windows keep the same two-column composition and compact header; mobile polish remains a non-goal.

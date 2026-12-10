@@ -77,6 +77,7 @@ test("three failed drafts fall to hybrid verified sentences and a factual-free w
   const wrapper = "Focus on the verified ideas. Takeaway: compare the options before choosing your move.";
   const s = stub(["Qh5# wins on h6.", "Qh5# wins on h6.", "Qh5# wins on h6.", wrapper]);
   const result = await collect(narratorFor(s.runtime));
+  expect(result.events).toContainEqual({ event: "status", data: { state: "hybrid", message: expect.stringContaining("did not pass evidence or length checks") } });
   expect(result.mode).toBe("hybrid"); expect(result.text).toContain(wrapper); expect(result.text).toContain("engine's first choice"); expect(s.calls).toBe(4);
 });
 test("hybrid gives the model no packet and rejects invented factual wrappers", async () => {
