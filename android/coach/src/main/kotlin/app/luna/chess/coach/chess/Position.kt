@@ -30,6 +30,8 @@ class Position private constructor(private val state: ChessState) {
         fun canonicalEngineFen(text: String): String = Fen.serialize(Fen.read(text, loose = false).state)
 
         fun start(): Position = fromStrictFen(Constants.START_FEN)
+
+        private val SAN_REGEX = Regex("([NBRQK])?([a-h])?([1-8])?[-x]?([a-h][1-8])(?:=?([nbrqkNBRQK]))?[+#]?")
     }
 
     val turn: Color get() = if (state.turn == WHITE) Color.WHITE else Color.BLACK
@@ -130,6 +132,49 @@ class Position private constructor(private val state: ChessState) {
     internal fun playRaw(raw: Int): Position = Position(state.copy().also { it.play(raw) })
 
     internal fun rawLegalMoves(): IntArray = rawMoves
+
+    /**
+     * Reads a SAN token the way the desktop PGN importer does (chessops `parseSan`): `=` and `x` are optional, the
+     * promotion letter may be lower case, check marks are ignored, castling is exactly `O-O`/`O-O-O` (optionally with
+     * `+`/`#`). Returns the UCI of the unique legal move, or null when the token is illegal or ambiguous.
+     */
+    fun parseSan(san: String): String? {
+        val match = SAN_REGEX.matchEntire(san)
+        if (match == null) {
+            val kingSide = when (san) {
+                "O-O", "O-O+", "O-O#" -> true
+                "O-O-O", "O-O-O+", "O-O-O#" -> false
+                else -> return null
+            }
+            val raw = rawMoves.firstOrNull { Moves.isCastle(it) && (Moves.to(it) > Moves.from(it)) == kingSide } ?: return null
+            return Moves.uci(raw)
+        }
+        val (roleText, fileText, rankText, toText, promoText) = match.destructured
+        val role = if (roleText.isEmpty()) PAWN else ChessState.roleFromChar(roleText[0])
+        val to = ChessState.parseSquare(toText)
+        val promotion = if (promoText.isEmpty()) 0 else ChessState.roleFromChar(promoText[0])
+        val backrank = to < 8 || to >= 56
+        if ((promotion != 0) != (role == PAWN && backrank)) return null
+        if (promotion == KING) return null
+        val file = when {
+            fileText.isNotEmpty() -> fileText[0] - 'a'
+            role == PAWN -> to and 7
+            else -> -1
+        }
+        val rank = if (rankText.isNotEmpty()) rankText[0] - '1' else -1
+        var from = -1
+        for (raw in rawMoves) {
+            if (Moves.isCastle(raw) || Moves.to(raw) != to) continue
+            val f = Moves.from(raw)
+            if (roleOf(state.board[f]) != role) continue
+            if (file >= 0 && (f and 7) != file) continue
+            if (rank >= 0 && (f shr 3) != rank) continue
+            if (from >= 0 && from != f) return null // ambiguous
+            from = f
+        }
+        if (from < 0) return null
+        return squareName(from) + squareName(to) + (if (promotion != 0) roleChar(promotion).toString() else "")
+    }
 
     /** Static exchange evaluation of a legal move, in pawns. */
     fun see(move: String): Int {

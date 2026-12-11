@@ -37,7 +37,7 @@
     "move-tree": {"files":1,"cases":52},
     "narration": {"files":200,"cases":200},
     "narrator-events": {"files":1,"cases":30},
-    "openings": {"files":1,"cases":5},
+    "openings": {"files":2,"cases":3870},
     "perft": {"files":1,"cases":22},
     "pgn": {"files":3,"cases":45},
     "prompts": {"files":1,"cases":26},
@@ -1660,6 +1660,13 @@
       "cases": 30,
       "bytes": 331258,
       "sha256": "7f085a7c59f85bd29a13af745dcbe573371aac776e8d273812c62fbd98996cbe"
+    },
+    {
+      "file": "openings-table.json",
+      "area": "openings",
+      "cases": 3865,
+      "bytes": 574010,
+      "sha256": "a752810e52a1703285703df779a8f24a35c90ebba30ace99aefdb5ebaccb5694"
     },
     {
       "file": "openings.json",
