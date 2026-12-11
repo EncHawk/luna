@@ -15,7 +15,7 @@ export function observation(input: { id: string; chapterId: string | null; fen: 
   if (opponent && !book && !input.preparedMoves.has(move.uci)) flags.push("unpreparedSurprise");
   if (!opponent && verdict && ["mistake", "blunder"].includes(verdict.classification)) flags.push("engineMistake");
   const best = before?.lines[0], accepted = before && best ? before.lines.filter(line => forSide(best.score, position.turn).winPct - forSide(line.score, position.turn).winPct <= 2).map(line => line.move.uci) : [];
-  return { id: input.id, chapterId: input.chapterId, fen: position.fen(), move: move.uci, source: input.source, side: input.side, sourceId: input.sourceId, classification: verdict?.classification ?? null, loss: verdict?.loss ?? null, flags, book, repertoire, createdAt: input.now ?? Date.now(), ...(best ? { bestMove: best.move.uci, accepted, depth: before!.depth } : {}) };
+  return { id: input.id, chapterId: input.chapterId, fen: position.fen(), move: move.uci, san: move.san, source: input.source, side: input.side, sourceId: input.sourceId, classification: verdict?.classification ?? null, loss: verdict?.loss ?? null, flags, book, repertoire, createdAt: input.now ?? Date.now(), ...(best ? { bestMove: best.move.uci, accepted, depth: before!.depth } : {}) };
 }
 
 export function assessObservation(item: PrepObservation, before: AnalysisResult, after: AnalysisResult): PrepObservation {

@@ -17,18 +17,19 @@ export function TreeMoveTable({ rows, atStart, onSelect, onStart, label, empty, 
   const scroll = useRef<HTMLDivElement>(null);
   const current = rows.flatMap(row => row.kind === "moves" ? [row.white, row.black] : row.lines.flat().map(t => t.kind === "move" ? t.cell : null)).find(c => c?.current)?.path.join(".") ?? "";
   useEffect(() => { if (scroll.current) keepCurrentMoveVisible(scroll.current); }, [current, rows.length]);
+  const accessible = (cell: Cell) => `${cell.number ?? Math.ceil(cell.ply / 2)}. ${(cell.color ?? (cell.ply % 2 ? "w" : "b")) === "w" ? "White" : "Black"} ${cell.san}`;
   const text = (cell: Cell, extra?: CellDecoration) => <>{cell.san}{cell.nags.join("")}{extra?.glyph}{cell.hasComment && <span className="sr-only"> (commented)</span>}{extra?.srText && <span className="sr-only"> {extra.srText}</span>}</>;
   const mainCell = (cell: Cell | null) => {
     if (!cell) return <td className="move-empty">…</td>;
     const extra = decorate?.(cell);
-    return <td><button type="button" className={`move-cell ${extra?.tone ?? ""}${cell.onPath && !cell.current ? " on-path" : ""}`} aria-current={cell.current ? "step" : undefined} title={extra?.title} onClick={() => onSelect(cell.path)}>{text(cell, extra)}</button></td>;
+    return <td><button type="button" className={`move-cell ${extra?.tone ?? ""}${cell.onPath && !cell.current ? " on-path" : ""}`} aria-label={accessible(cell)} aria-current={cell.current ? "step" : undefined} title={extra?.title} onClick={() => onSelect(cell.path)}>{text(cell, extra)}</button></td>;
   };
   const token = (t: Token, key: number): ReactNode => {
     if (t.kind === "open") return <span key={key} className="variation-paren" aria-hidden="true">(</span>;
     if (t.kind === "close") return <span key={key} className="variation-paren" aria-hidden="true">)</span>;
     if (t.kind === "comment") return <em key={key} className="move-note">{t.text}</em>;
     const extra = decorate?.(t.cell);
-    return <button key={key} type="button" className={`variation-move ${extra?.tone ?? ""}${t.cell.onPath && !t.cell.current ? " on-path" : ""}`} aria-current={t.cell.current ? "step" : undefined} title={extra?.title}
+    return <button key={key} type="button" className={`variation-move ${extra?.tone ?? ""}${t.cell.onPath && !t.cell.current ? " on-path" : ""}`} aria-label={accessible(t.cell)} aria-current={t.cell.current ? "step" : undefined} title={extra?.title}
       onClick={() => onSelect(t.cell.path)}>{t.label && <span className="variation-number">{t.label}</span>}{text(t.cell, extra)}</button>;
   };
   return <div ref={scroll} className="move-table-scroll" tabIndex={0} aria-label={label}>

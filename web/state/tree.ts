@@ -6,7 +6,7 @@ import type { MoveNode } from "../../shared/types";
 export * from "../../shared/move-tree";
 
 /** One move. `path` is the uci path to pass to goToNode; `ply` is its depth from the start position (1-based). */
-export interface Cell { path: string[]; san: string; ply: number; current: boolean; onPath: boolean; nags: string[]; hasComment: boolean }
+export interface Cell { number?: number; color?: "w" | "b"; path: string[]; san: string; ply: number; current: boolean; onPath: boolean; nags: string[]; hasComment: boolean }
 export type Token =
   | { kind: "move"; cell: Cell; label?: string }
   | { kind: "open" } | { kind: "close" }
@@ -16,8 +16,9 @@ export type Row =
   | { kind: "variations"; lines: Token[][] };
 
 const startsWith = (path: readonly string[], prefix: readonly string[]) => prefix.length <= path.length && prefix.every((uci, i) => path[i] === uci);
-function cell(node: MoveNode, path: string[], current: readonly string[]): Cell {
-  return { path, san: node.san, ply: path.length, current: path.length === current.length && startsWith(current, path), onPath: startsWith(current, path),
+function cell(node: MoveNode, path: string[], current: readonly string[], initialFen: string): Cell {
+  const move = moveNumber(initialFen, path.length);
+  return { number: move.number, color: move.white ? "w" : "b", path, san: node.san, ply: path.length, current: path.length === current.length && startsWith(current, path), onPath: startsWith(current, path),
     nags: (node.nags ?? []).map(nagGlyph), hasComment: !!node.comment };
 }
 
@@ -26,7 +27,7 @@ function sequence(nodes: MoveNode[], parent: string[], current: readonly string[
   let force = true;
   while (nodes[0]) {
     const main = nodes[0], path = [...parent, main.uci], { number, white } = moveNumber(initialFen, path.length);
-    out.push({ kind: "move", cell: cell(main, path, current), ...(white ? { label: `${number}.` } : force ? { label: `${number}...` } : {}) });
+    out.push({ kind: "move", cell: cell(main, path, current, initialFen), ...(white ? { label: `${number}.` } : force ? { label: `${number}...` } : {}) });
     force = false;
     if (main.comment) { out.push({ kind: "comment", text: main.comment, path }); force = true; }
     for (const alt of nodes.slice(1)) { out.push({ kind: "open" }); sequence([alt], parent, current, initialFen, out); out.push({ kind: "close" }); force = true; }
@@ -38,7 +39,7 @@ export function moveListModel(tree: MoveTree, current: readonly string[], initia
   const rows: Row[] = [];
   let nodes = tree.children, parent: string[] = [], open: Extract<Row, { kind: "moves" }> | null = null;
   while (nodes[0]) {
-    const main = nodes[0], path = [...parent, main.uci], { number, white } = moveNumber(initialFen, path.length), here = cell(main, path, current);
+    const main = nodes[0], path = [...parent, main.uci], { number, white } = moveNumber(initialFen, path.length), here = cell(main, path, current, initialFen);
     if (white) { open = { kind: "moves", number, white: here, black: null }; rows.push(open); }
     else if (open && open.number === number && !open.black) { open.black = here; open = null; }
     else { rows.push({ kind: "moves", number, white: null, black: here }); open = null; }

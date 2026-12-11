@@ -31,6 +31,14 @@ export type ExploreOptions = z.infer<typeof exploreOptionsSchema>;
 export interface PrepInsight { id: string; kind: "critical" | "novelty" | "surprise" | "trap" | "evalSwing" | "structure" | "plan"; fen: string; text: string; squares: Square[]; source: "board" | "engine" | "heuristic"; moveRefs?: MoveRef[] }
 export interface ExploredPosition { path: string[]; analysis: AnalysisResult; insights: PrepInsight[]; narration: { title: string; text: string; moveRefs: MoveRef[]; score: Score | null }[] }
 export interface Exploration { id: string; chapterId: string; initialFen: string; options: ExploreOptions; frontier: { path: string[]; ply: number; heuristic?: boolean }[]; visited: string[]; results: ExploredPosition[]; status: "running" | "paused" | "complete"; elapsedMs: number }
-export interface PrepObservation { id: string; chapterId: string | null; fen: string; move: string; source: "practice" | "game"; side?: Color | null; sourceId: string; classification: Classification | null; loss: number | null; flags: ("leftTheory" | "repertoireDeviation" | "engineMistake" | "unpreparedSurprise")[]; book: boolean; repertoire: boolean; createdAt: number; bestMove?: string; accepted?: string[]; depth?: number }
+export interface PrepObservation { id: string; chapterId: string | null; fen: string; move: string; san?: string; source: "practice" | "game"; side?: Color | null; sourceId: string; classification: Classification | null; loss: number | null; flags: ("leftTheory" | "repertoireDeviation" | "engineMistake" | "unpreparedSurprise")[]; book: boolean; repertoire: boolean; createdAt: number; bestMove?: string; accepted?: string[]; depth?: number }
 export interface PrepMemory { fen: string; seenCount: number; errorCount: number; lastSeen: number; recentLoss: number | null; previousLoss: number | null; trend: "improving" | "worsening" | "steady" | "unknown"; flags: PrepObservation["flags"]; observation: PrepObservation }
 export const prepFen = (fen: string) => fen.split(" ").slice(0, 4).join(" ");
+
+/** UI-free lookup for memory navigation; nodes already carry replay-verified positions. */
+export function findChapterPosition(chapter: Pick<Chapter, "initialFen" | "children">, fen: string): string[] | null {
+  const key = prepFen(fen); if (prepFen(chapter.initialFen) === key) return [];
+  const stack = chapter.children.map(node => ({ node, path: [node.uci] }));
+  while (stack.length) { const entry = stack.pop()!; if (prepFen(entry.node.fen) === key) return entry.path; for (const node of entry.node.children) stack.push({ node, path: [...entry.path, node.uci] }); }
+  return null;
+}

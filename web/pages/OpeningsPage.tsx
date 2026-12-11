@@ -1,107 +1,192 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { AnalysisResult } from "../../shared/types";
 import { START_FEN } from "../../shared/constants";
-import { openingTree, searchOpenings, type OpeningLine, type PrepEvent, type PrepNarration, type PrepResult } from "../../shared/openings";
+import { exploreOptionsSchema, prepFen, type Chapter, type Exploration, type ExploredPosition, type ExploreOptions, type PrepInsight, type PrepMemory, type PrepObservation, type PrepShape, type Study, findChapterPosition } from "../../shared/prep";
+import { searchOpenings, type OpeningLine } from "../../shared/openings";
+import type { AnalysisResult, Color, PositionView, Square } from "../../shared/types";
+import { addLine, adoptPath, deleteNode, lineEntries, mainContinuation, nodeAt, promoteNode, setComment, setNodeShapes, toggleNag } from "../../shared/move-tree";
+import { prepRequest } from "../api/prep";
 import { readSse } from "../api/stream";
 import { Board } from "../components/board/Board";
-import { MoveRefDelegate } from "../components/board/MoveRefDelegate";
 import { hoverLine } from "../components/board/moveHover";
-import { BoardFrame, ControlBar, EngineHeader, MoveTable, PlayerStrip, cellsFrom } from "../components/frame/BoardFrame";
-import { EvalBar } from "../components/EvalBar";
-import { MoveText } from "../components/MoveText";
-import { useShortcuts } from "../hooks/shortcuts";
+import { EvalBar, evalLabel } from "../components/EvalBar";
+import { BoardFrame, ControlBar, EngineHeader, PlayerStrip } from "../components/frame/BoardFrame";
+import { TreeMoveTable } from "../components/frame/TreeMoveTable";
+import { AnnotationEditor, ExploreFields, MemoryPosition, PrepNarration } from "../components/prep/PrepPanels";
+import { moveListModel } from "../state/tree";
 import { boardOrientation, useSettingsStore } from "../state/settings";
+import { useShortcuts } from "../hooks/shortcuts";
 import "../styles/openings.css";
 
-function PrepText({ narration, orientation }: { narration: PrepNarration; orientation: "w" | "b" }) {
-  return <MoveRefDelegate moveRefs={narration.moveRefs} orientation={orientation}><p className="narration-text"><MoveText {...narration} /></p></MoveRefDelegate>;
-}
+type StudyContents = { study: Study; chapters: Chapter[] };
+type TheoryView = { known: boolean; names: { eco: string; name: string }[]; moves: { uci: string; san: string; names: string[] }[] };
+type PositionResult = { view: PositionView; history: { uci: string; san: string; fen: string }[]; theory: TheoryView; insights: PrepInsight[] };
+type Assessment = { observation: PrepObservation; chapter: Chapter; view: PositionView; analysis: AnalysisResult | null; afterAnalysis: AnalysisResult | null; narration: { text: string; moveRefs: import("../../shared/types").MoveRef[] } | null; notice: string };
+const storedOptions = () => { try { return exploreOptionsSchema.parse(JSON.parse(localStorage.getItem("prep-studio:options") ?? "{}")); } catch { return exploreOptionsSchema.parse({}); } };
 export function OpeningsPage() {
-  const preferences = useSettingsStore(), settings = preferences.settings;
+  const settings = useSettingsStore(s => s.settings), [flipped, setFlipped] = useState(false), orientation = boardOrientation(settings.orientation, flipped);
+  const [studies, setStudies] = useState<Study[]>([]), [studyId, setStudyId] = useState("");
+  const [chapters, setChapters] = useState<Chapter[]>([]), [chapter, setChapter] = useState<Chapter | null>(null), [path, setPath] = useState<string[]>([]);
   const [catalog, setCatalog] = useState<OpeningLine[]>([]), [query, setQuery] = useState("");
-  const [line, setLine] = useState<OpeningLine | null>(null), [ply, setPly] = useState(0);
-  const [openTab, setOpenTab] = useState<string | null>("browse"), [flipped, setFlipped] = useState(false);
-  const [analyses, setAnalyses] = useState<Record<number, AnalysisResult>>({});
-  const [results, setResults] = useState<Record<number, PrepResult>>({});
-  const [progress, setProgress] = useState<Record<number, { depth: number; stage: string }>>({});
-  const [error, setError] = useState(""), [busy, setBusy] = useState(false), [paused, setPaused] = useState(false), [retry, setRetry] = useState(0);
-  const pending = useRef<AbortController | null>(null), search = useRef<HTMLInputElement>(null);
-  const orientation = boardOrientation(settings.orientation, flipped);
+  const [position, setPosition] = useState<PositionResult | null>(null), [positionLoading, setPositionLoading] = useState(false);
+  const [jobs, setJobs] = useState<Exploration[]>([]), [job, setJob] = useState<Exploration | null>(null), [assessment, setAssessment] = useState<Assessment | null>(null);
+  const [memory, setMemory] = useState<PrepMemory[]>([]), [options, setOptions] = useState<ExploreOptions>(storedOptions);
+  const [openTab, setOpenTab] = useState<string | null>("studies"), [busy, setBusy] = useState(""), [dirty, setDirty] = useState(false), [error, setError] = useState(""), [notice, setNotice] = useState("");
+  const [newStudy, setNewStudy] = useState("My preparation"), [newChapter, setNewChapter] = useState("New chapter"), [pgn, setPgn] = useState(""), [san, setSan] = useState("");
+  const [highlight, setHighlight] = useState<Square[]>([]), [progress, setProgress] = useState(""), [scanSide, setScanSide] = useState<Color>("w");
+  const current = useRef(chapter), dirtyRef = useRef(dirty), pending = useRef<AbortController | null>(null), search = useRef<HTMLInputElement>(null), saving = useRef<Promise<Chapter> | null>(null);
+  current.current = chapter; dirtyRef.current = dirty;
+  const stop = () => { pending.current?.abort(); pending.current = null; setBusy(""); setJob(old => old?.status === "running" ? { ...old, status: "paused" } : old); setJobs(old => old.map(item => item.status === "running" ? { ...item, status: "paused" } : item)); };
+  const update = (next: Chapter) => { current.current = next; dirtyRef.current = true; setChapter(next); setDirty(true); };
+  const replace = (next: Chapter) => { current.current = next; dirtyRef.current = false; setChapter(next); setDirty(false); setChapters(old => old.map(item => item.id === next.id ? next : item)); };
+  const save = async () => {
+    if (saving.current) await saving.current;
+    const value = current.current; if (!value || !dirtyRef.current) return value;
+    const { id, ...body } = value, work = prepRequest<Chapter>(`chapters/${id}`, body, "PUT"); saving.current = work;
+    try {
+      const saved = await work;
+      if (current.current?.id === value.id) {
+        if (current.current === value) replace(saved);
+        else { const latest = { ...current.current, revision: saved.revision }; current.current = latest; setChapter(latest); }
+      }
+      setError(""); setNotice("Chapter saved locally."); return current.current;
+    } finally { if (saving.current === work) saving.current = null; }
+  };
+  const refreshMemory = async () => setMemory(await prepRequest<PrepMemory[]>("memory"));
+  const loadChapter = async (next: Chapter) => {
+    const signal = pending.current?.signal; await save(); if (signal?.aborted) return; replace(next); setPath([]); setPosition(null); setAssessment(null); setJob(null); setJobs([]); setScanSide(next.repertoire ?? "w");
+    const snapshots = await prepRequest<Exploration[]>(`explorations?chapterId=${encodeURIComponent(next.id)}`, undefined, "GET", signal); if (current.current?.id === next.id) { setJobs(snapshots); setJob(snapshots[0] ?? null); }
+  };
+  const loadStudy = async (id: string, chooseId?: string) => {
+    const signal = pending.current?.signal, value = await prepRequest<StudyContents>(`studies/${id}`, undefined, "GET", signal); if (signal?.aborted) return; setStudyId(id); setChapters(value.chapters);
+    const next = value.chapters.find(c => c.id === chooseId) ?? value.chapters[0];
+    if (next) await loadChapter(next); else { await save(); current.current = null; setChapter(null); setPath([]); setJob(null); setJobs([]); setPosition(null); }
+  };
+  const act = async (label: string, action: (signal: AbortSignal) => Promise<void>) => {
+    stop(); const controller = new AbortController(); pending.current = controller; setBusy(label); setError("");
+    try { await action(controller.signal); }
+    catch (e) { if (!controller.signal.aborted) setError(e instanceof Error ? e.message : String(e)); else setNotice("Stopped. Completed work remains saved locally."); }
+    finally { if (pending.current === controller) { pending.current = null; setBusy(""); } }
+  };
   useEffect(() => {
     const controller = new AbortController();
-    void fetch("/api/openings", { signal: controller.signal }).then(async response => {
-      if (!response.ok) throw new Error("Could not load the local opening database");
-      const value = await response.json(); if (!controller.signal.aborted) setCatalog(value.lines);
-    }).catch(error => { if (!controller.signal.aborted) setError(String(error)); });
-    return () => controller.abort();
-  }, []);
-  useEffect(() => { setResults({}); setAnalyses({}); setProgress({}); }, [line, settings.prepDepth, settings.prepMovetime, settings.multipv]);
-  useEffect(() => {
-    if (!line || !preferences.loaded || paused) { setBusy(false); return; }
-    const controller = new AbortController(); pending.current = controller;
-    setBusy(true); setError("");
     void (async () => {
       try {
-        const response = await fetch("/api/openings/prep", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: line.id, ply }), signal: controller.signal });
-        if (!response.ok) { const value = await response.json(); throw new Error(value.error?.message ?? "Prep analysis failed"); }
-        for await (const item of readSse(response)) {
-          if (controller.signal.aborted) return;
-          const data = JSON.parse(item.data);
-          if (item.event === "error") throw new Error(data.error?.message ?? "Prep analysis failed");
-          if (item.event !== "prep") continue;
-          const event = data as PrepEvent;
-          if (event.kind === "analysis") setAnalyses(previous => ({ ...previous, [event.ply]: event.analysis }));
-          if (event.kind === "result") setResults(previous => ({ ...previous, [event.ply]: event.result }));
-          if (event.kind === "working") setProgress(previous => ({ ...previous, [event.ply]: { depth: 0, stage: event.stage } }));
-          if (event.kind === "progress") setProgress(previous => ({ ...previous, [event.ply]: { depth: event.progress.depth, stage: previous[event.ply]?.stage ?? "Position" } }));
-        }
-      } catch (error) { if (!controller.signal.aborted) setError(error instanceof Error ? error.message : String(error)); }
-      finally { if (pending.current === controller) { setBusy(false); pending.current = null; } }
+        const [items, openings] = await Promise.all([prepRequest<Study[]>("studies", undefined, "GET", controller.signal), fetch("/api/openings", { signal: controller.signal }).then(async r => { if (!r.ok) throw new Error("Opening catalog unavailable"); return r.json() as Promise<{ lines: OpeningLine[] }>; })]);
+        if (controller.signal.aborted) return; setStudies(items); setCatalog(openings.lines); if (items[0]) await loadStudy(items[0].id); await refreshMemory();
+      } catch (e) { if (!controller.signal.aborted) setError(String(e)); }
     })();
-    return () => { controller.abort(); if (pending.current === controller) pending.current = null; };
-  }, [line, ply, preferences.loaded, settings.prepDepth, settings.prepMovetime, settings.multipv, paused, retry]);
-  const tree = useMemo(() => openingTree(catalog), [catalog]);
-  const frames = useMemo(() => hoverLine(START_FEN, line?.uci ?? []).frames, [line]);
-  const frame = frames[ply] ?? frames[0]!, result = results[ply], currentAnalysis = result?.analysis ?? analyses[ply];
-  let node = tree;
-  for (const move of line?.uci.slice(0, ply) ?? []) node = node.children.get(move) ?? node;
+    return () => { controller.abort(); pending.current?.abort(); if (current.current && dirtyRef.current) void save().catch(() => {}); };
+  }, []);
+  useEffect(() => { try { localStorage.setItem("prep-studio:options", JSON.stringify(options)); } catch {} }, [options]);
+  useEffect(() => {
+    if (!chapter) return; const controller = new AbortController(); setPositionLoading(true);
+    void prepRequest<PositionResult>("position", { fen: chapter.initialFen, moves: path }, "POST", controller.signal).then(value => { if (!controller.signal.aborted) setPosition(value); }).catch(e => { if (!controller.signal.aborted) setError(String(e)); }).finally(() => { if (!controller.signal.aborted) setPositionLoading(false); });
+    return () => controller.abort();
+  }, [chapter?.id, chapter?.initialFen, path.join(".")]);
+  useEffect(() => {
+    if (!dirty || busy) return; const timer = setTimeout(() => { void save().catch(e => setError(String(e))); }, 650); return () => clearTimeout(timer);
+  }, [chapter, dirty, busy]);
+  useEffect(() => { const guard = (event: BeforeUnloadEvent) => { if (dirtyRef.current) event.preventDefault(); }; window.addEventListener("beforeunload", guard); return () => window.removeEventListener("beforeunload", guard); }, []);
+  const go = async (next: string[]) => { stop(); await save(); setPath(next); setHighlight([]); };
+  const navigate = (next: string[]) => { void go(next).catch(e => setError(String(e))); };
+  const mainEnd = chapter ? [...path, ...mainContinuation(chapter, path)] : [];
+  useShortcuts({ previous: () => navigate(path.slice(0, -1)), next: () => { const next = path.length ? nodeAt(chapter ?? { children: [] }, path)?.children[0] : chapter?.children[0]; if (next) navigate([...path, next.uci]); }, start: () => navigate([]), end: () => navigate(mainEnd), flip: () => setFlipped(value => !value), escape: stop, fen: () => { setOpenTab("theory"); setTimeout(() => search.current?.focus(), 0); } });
+  const checkedOptions = () => { const parsed = exploreOptionsSchema.safeParse(options); if (!parsed.success) throw new Error("Use valid exploration depth, node, time and position budgets."); return parsed.data; };
+  const exploreFrom = (resumeId?: string, endpoint = false) => void act("Exploring", async signal => {
+    const saved = await save(); if (!saved) return; const selected = endpoint ? mainEnd : path; setPath(selected); setOpenTab("explore"); setAssessment(null);
+    const response = await fetch("/api/prep/explore", { method: "POST", headers: { "Content-Type": "application/json" }, signal, body: JSON.stringify({ chapterId: saved.id, path: selected, options: checkedOptions(), ...(resumeId ? { resumeId } : {}) }) });
+    if (!response.ok) { const data = await response.json(); throw new Error(data.error?.message ?? "Exploration failed"); }
+    for await (const event of readSse(response)) {
+      if (signal.aborted) return; const value = JSON.parse(event.data);
+      if (event.event === "error") throw new Error(value.error?.message ?? "Exploration failed");
+      if (event.event === "chapter") replace(value as Chapter);
+      if (event.event === "progress") setProgress(`Depth ${value.depth} · ${value.path.length} plies from chapter root`);
+      if (event.event === "position") setJob(previous => previous ? { ...previous, results: [...previous.results, value as ExploredPosition] } : previous);
+      if (event.event === "snapshot") { const state = value as Exploration; setJob(state); setJobs(old => [state, ...old.filter(item => item.id !== state.id)]); setProgress(`${state.results.length} / ${state.options.maxPositions} positions · ${state.status}`); }
+    }
+    await refreshMemory();
+  });
+  const play = (uci: string) => void act("Assessing move", async signal => {
+    const saved = await save(); if (!saved) return;
+    const next = await prepRequest<PositionResult>("position", { fen: saved.initialFen, moves: [...path, uci] }, "POST", signal);
+    const tree = addLine(saved, [], next.history); update({ ...saved, children: tree.children }); setPath([...path, uci]); setPosition(next); setSan("");
+    // The record endpoint owns branch persistence and repertoire membership before the new move.
+    dirtyRef.current = false; setDirty(false);
+    const value = await prepRequest<Assessment>("record", { id: crypto.randomUUID(), chapterId: saved.id, path, move: uci, options: checkedOptions() }, "POST", signal);
+    replace(value.chapter); setAssessment(value); setNotice(value.notice || `${value.observation.classification ?? "Pending"} · move saved to repertoire memory.`); setOpenTab("insights"); await refreshMemory();
+  });
+  const selected = chapter && path.length ? nodeAt(chapter, path) : null;
+  const shapes = selected?.shapes ?? (path.length ? [] : chapter?.rootShapes ?? []);
+  const editShapes = (next: PrepShape[]) => { if (!chapter || busy) return; update(path.length ? { ...chapter, children: setNodeShapes(chapter, path, next).children } : { ...chapter, rootShapes: next }); };
+  const currentFen = path.length && chapter ? nodeAt(chapter, path)?.fen : chapter?.initialFen;
+  const explored = [...[...jobs].reverse().flatMap(item => item.results), ...(job?.results ?? [])].findLast(result => prepFen(result.analysis.fen) === prepFen(currentFen ?? START_FEN));
+  const analysis = explored?.analysis ?? (assessment && prepFen(assessment.view.fen) === prepFen(currentFen ?? "") ? assessment.afterAnalysis : null);
+  const shownInsights = [...(explored?.insights ?? []), ...(position?.insights ?? [])].filter((item, index, all) => all.findIndex(other => other.id === item.id) === index);
   const matches = useMemo(() => searchOpenings(catalog, query), [catalog, query]);
-  const choose = (next: OpeningLine, at = 0) => { setLine(next); setPly(at); setPaused(false); setOpenTab("explain"); };
-  const go = (at: number) => setPly(Math.max(0, Math.min(line?.uci.length ?? 0, at)));
-  useShortcuts({ previous: () => go(ply - 1), next: () => go(ply + 1), start: () => go(0), end: () => go(line?.uci.length ?? 0), flip: () => setFlipped(value => !value), escape: () => setPaused(true), fen: () => { setOpenTab("browse"); setTimeout(() => search.current?.focus(), 0); } });
-  const browse = <section className="panel opening-browser" aria-label="Browse opening database">
-    <label htmlFor="opening-search">Search openings by name or ECO</label>
-    <input id="opening-search" ref={search} type="search" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} aria-describedby="opening-count" />
-    {error && <p className="error" role="alert">{error}</p>}
-    <p id="opening-count" role="status">{query ? `${matches.length} matching lines` : `${catalog.length} named lines · choose a continuation or search`}</p>
-    {query ? <><ul className="opening-results" aria-label="Search results">{matches.slice(0, 80).map(item => <li key={item.id}><button onClick={() => choose(item)}>{item.eco} · {item.name}</button></li>)}</ul>{matches.length > 80 && <p>Showing the first 80 lines. Refine your search to find more.</p>}</> : <>
-      <h2>Book continuations {ply ? `after ply ${ply}` : "from the start"}</h2>
-      {ply > 0 && <button onClick={() => go(ply - 1)}>Back one move in the tree</button>}
-      <ul className="opening-results" aria-label="Opening move tree">{[...node.children.values()].map(child => {
-        const sample = [...child.lines].sort((a, b) => a.uci.length - b.uci.length)[0]!;
-        return <li key={child.uci}><button aria-label={`${Math.floor(ply / 2) + 1}. ${ply % 2 ? "Black" : "White"} ${child.san}: ${sample.name}, ${child.lines.length} named lines`} onClick={() => choose(sample, ply + 1)}><strong>{child.san}</strong> · {sample.name}<small>{child.lines.length} named {child.lines.length === 1 ? "line" : "lines"}</small></button></li>;
-      })}</ul>
-      {!node.children.size && <p>This is the end of the named line. Step back to browse other branches.</p>}
+  const createStudy = () => void act("Creating study", async signal => { await save(); const made = await prepRequest<Study>("studies", { title: newStudy }, "POST", signal); setStudies(await prepRequest<Study[]>("studies")); await loadStudy(made.id); });
+  const seed = () => void act("Seeding local studies", async signal => { await prepRequest("seed", {}, "POST", signal); const all = await prepRequest<Study[]>("studies"); setStudies(all); if (all[0]) await loadStudy(all[0].id); setNotice("Curated CC0 starter chapters added for both colours; existing edits preserved."); });
+  const addChapter = () => void act("Creating chapter", async signal => { if (!studyId) return; await save(); const made = await prepRequest<Chapter>("chapters", { studyId, title: newChapter, repertoire: chapter?.repertoire ?? null }, "POST", signal); await loadStudy(studyId, made.id); });
+  const openMemory = (item: PrepMemory) => void act("Opening problem", async signal => {
+    await save(); const owner = chapter?.studyId ?? studyId; if (!owner) throw new Error("Create a study first.");
+    let candidates = chapters;
+    if (item.observation.chapterId && !candidates.some(c => c.id === item.observation.chapterId)) {
+      try { candidates = [...candidates, await prepRequest<Chapter>(`chapters/${item.observation.chapterId}`, undefined, "GET", signal)]; } catch { /* Deleted chapters leave their local insight memory intact. */ }
+    }
+    for (const candidate of candidates) { const found = findChapterPosition(candidate, item.fen); if (found) { await loadStudy(candidate.studyId, candidate.id); setPath(found); setOpenTab("insights"); return; } }
+    const made = await prepRequest<Chapter>("chapters", { studyId: owner, title: "Memory review position", initialFen: item.fen, repertoire: item.observation.side ?? null }, "POST", signal); await loadStudy(owner, made.id); setOpenTab("insights");
+  });
+  const scan = () => void act("Scanning local games", async signal => {
+    let offset = 0, created = 0, games = 0, pendingCount = 0; let more = true;
+    while (more && !signal.aborted) { const result = await prepRequest<{ nextOffset: number; hasMore: boolean; created: number; games: number; pending: number; skippedUnknownSide: number }>("scan", { side: scanSide, offset, limit: 50, options: checkedOptions() }, "POST", signal); offset = result.nextOffset; more = result.hasMore; created += result.created; games += result.games; pendingCount += result.pending; setNotice(`Scanned ${games} local games; ${created} new observations, ${pendingCount} pending verdicts. No engine batch was run.`); }
+    await refreshMemory();
+  });
+  const reload = () => void act("Reloading", async () => { dirtyRef.current = false; setDirty(false); if (chapter) await loadStudy(chapter.studyId, chapter.id); });
+  const studiesPanel = <section className="panel prep-panel"><h2>Studies and chapters</h2><p>Local, editable study trees. Changes save automatically after editing; revision conflicts require a reload.</p>
+    <div className="button-row"><button disabled={!!busy} onClick={seed}>Seed White + Black repertoires</button><button disabled={!!busy || !chapter} onClick={reload}>Reload saved chapter</button></div>
+    <form onSubmit={event => { event.preventDefault(); createStudy(); }}><label>New study title<input required maxLength={180} value={newStudy} onChange={e => setNewStudy(e.target.value)} /></label><button disabled={!!busy}>Create study</button></form>
+    {studyId && <><form onSubmit={event => { event.preventDefault(); addChapter(); }}><label>New chapter title<input required maxLength={180} value={newChapter} onChange={e => setNewChapter(e.target.value)} /></label><button disabled={!!busy}>Create chapter</button></form>
+      <ol className="prep-chapters" aria-label="Study chapters">{chapters.map((item, index) => <li key={item.id}><button aria-current={chapter?.id === item.id ? "page" : undefined} disabled={!!busy} onClick={() => void act("Loading chapter", () => loadChapter(item))}>{item.title} · {item.repertoire === "w" ? "White" : item.repertoire === "b" ? "Black" : "Study"}</button><button disabled={!!busy || index === 0} aria-label={`Move ${item.title} chapter up`} onClick={() => void act("Ordering chapters", async () => { const ids = chapters.map(c => c.id); [ids[index - 1], ids[index]] = [ids[index]!, ids[index - 1]!]; await prepRequest(`studies/${studyId}`, { chapterIds: ids }, "PUT"); const value = await prepRequest<StudyContents>(`studies/${studyId}`); setChapters(value.chapters); })}>↑</button></li>)}</ol>
+      <label>Import study PGN<textarea rows={4} value={pgn} onChange={e => setPgn(e.target.value)} placeholder="Paste one or more PGN chapters" /></label><div className="button-row"><button disabled={!!busy || !pgn.trim()} onClick={() => void act("Importing chapters", async signal => { await save(); const made = await prepRequest<Chapter[]>("import", { studyId, pgn }, "POST", signal); setPgn(""); await loadStudy(studyId, made[0]?.id); })}>Import chapters</button><a href={`/api/prep/export?studyId=${encodeURIComponent(studyId)}`} download="study.pgn">Export study PGN</a></div>
+      <div className="button-row"><button disabled={!!busy || !chapter} onClick={() => { if (!chapter || !confirm("Delete this chapter?")) return; void act("Deleting chapter", async () => { dirtyRef.current = false; await prepRequest(`chapters/${chapter.id}`, undefined, "DELETE"); current.current = null; await loadStudy(studyId); }); }}>Delete chapter</button><button disabled={!!busy} onClick={() => { if (!confirm("Delete this study and its chapters?")) return; void act("Deleting study", async () => { dirtyRef.current = false; current.current = null; await prepRequest(`studies/${studyId}`, undefined, "DELETE"); const all = await prepRequest<Study[]>("studies"); setStudies(all); setChapter(null); setChapters([]); setStudyId(""); if (all[0]) await loadStudy(all[0].id); }); }}>Delete study</button></div>
+      <button disabled={!!busy} onClick={() => { const title = prompt("Rename study", studies.find(s => s.id === studyId)?.title ?? ""); if (title?.trim()) void act("Renaming study", async () => { await prepRequest(`studies/${studyId}`, { title }, "PUT"); setStudies(await prepRequest<Study[]>("studies")); }); }}>Rename study</button>
     </>}
-    <p className="opening-credit">Opening names and lines: lichess-org/chess-openings · CC0 public domain. Fully local, free to explore.</p>
+    <p>Opening names/lines: lichess-org/chess-openings, CC0 public domain. Curated mainstream names are not frequency statistics.</p>
   </section>;
-  const walkthrough = <section className="panel opening-walkthrough" aria-label="Verified opening walkthrough">
-    <h2>{line ? `Selected position · ${frame.turn === "w" ? "White" : "Black"} to move` : "Choose an opening"}</h2>
-    <p>Hover or focus highlighted moves to replay verified lines. Evaluations are for White. Arrow keys step the book line; Escape pauses analysis.</p>
-    {line && <p role="status">{paused ? "Analysis paused" : busy ? `Preparing ${Object.keys(results).length} / ${line.uci.length + 1} positions · ${progress[ply]?.stage ?? "Position"} · depth ${progress[ply]?.depth ?? 0}` : error ? "Preparation stopped" : "Preparation finished ahead of this position"}</p>}
-    {error && <p className="error" role="alert">{error}</p>}
-    {line && <button onClick={() => { setPaused(value => !value); if (error) { setPaused(false); setRetry(value => value + 1); } }}>{error ? "Retry prep" : paused ? "Resume prep" : "Pause prep"}</button>}
-    {result?.comparison && <aside className="opening-disagreement" aria-label="Book and engine disagreement"><strong>{result.comparison.difference ? `Book move; engine prefers another choice by ${result.comparison.difference}.` : "Book move differs from the engine’s first choice; no measured loss across these searches."}</strong><PrepText narration={result.comparison.book} orientation={orientation} /><PrepText narration={result.comparison.best} orientation={orientation} /></aside>}
-    {result?.sections.map((section, index) => <article key={`${ply}-${index}`}><h3>{section.title}</h3><p className="opening-evaluation">{section.evaluation}</p><PrepText narration={section} orientation={orientation} /></article>)}
-    {!result && line && <p>Deep prep runs one search at a time. You can browse and step while it works. Completed positions are saved in SQLite for future visits.</p>}
+  const theoryPanel = <section className="panel prep-panel"><h2>Theory and named lines</h2><p>{position?.theory.names.map(name => `${name.eco} ${name.name}`).join(" · ") || (position?.theory.known ? "A position in the bundled theory tree" : "Outside the bundled CC0 theory")}</p><ul className="opening-results">{position?.theory.moves.map(move => <li key={move.uci}><button disabled={!!busy || !chapter} aria-label={`Play book move ${move.san}`} onClick={() => play(move.uci)}><strong>{move.san}</strong> · {move.names[0]}</button></li>)}</ul>
+    <label>Search openings by name or ECO<input ref={search} type="search" value={query} onChange={e => setQuery(e.target.value)} /></label><p role="status">{query ? `${matches.length} matching lines` : `${catalog.length} named CC0 lines`}</p>
+    {query && <ul className="opening-results">{matches.slice(0, 50).map(line => <li key={line.id}><button disabled={!!busy || !studyId} onClick={() => void act("Adding opening", async signal => { await save(); const made = await prepRequest<Chapter>("from-opening", { studyId, openingId: line.id, repertoire: chapter?.repertoire ?? null }, "POST", signal); await loadStudy(studyId, made.id); setOpenTab("explore"); })}>{line.eco} · {line.name}</button></li>)}</ul>}
+    {query && matches.length > 50 && <p>First 50 shown; refine the search to narrow the list.</p>}
   </section>;
-  const strip = (color: "w" | "b") => <PlayerStrip color={color} name={color === "w" ? "White" : "Black"} toMove={frame.turn === color} detail={frame.turn === color ? "to move" : ""} />;
-  const cells = cellsFrom(START_FEN, line?.sans ?? []).map(cell => ({ ...cell, glyph: results[cell.ply - 1] ? ` · d${results[cell.ply - 1]!.analysis.depth}` : analyses[cell.ply - 1] ? ` · d${analyses[cell.ply - 1]!.depth}…` : "", srText: results[cell.ply - 1] ? `prepared to depth ${results[cell.ply - 1]!.analysis.depth}` : progress[cell.ply - 1] ? `${progress[cell.ply - 1]!.stage}, depth ${progress[cell.ply - 1]!.depth}` : "not prepared yet" }));
-  return <BoardFrame page="openings" title="Openings" label="Opening preparation board" openTab={openTab} onOpenTab={setOpenTab}
-    top={strip(orientation === "w" ? "b" : "w")} bottom={strip(orientation)}
-    evalBar={<EvalBar score={currentAnalysis?.score ?? null} orientation={orientation} loading={busy && !currentAnalysis} />}
-    board={<Board board={frame.board} orientation={orientation} legalMoves={[]} turn={frame.turn} interactive={false} onMove={() => {}} {...(frame.lastMove ? { lastMove: frame.lastMove } : {})} prefs={{ sounds: false }} />}
-    tools={<><EngineHeader label="Evaluation for White" score={currentAnalysis?.score ?? null} depth={currentAnalysis?.depth ?? progress[ply]?.depth ?? null} status={paused ? "paused" : busy ? progress[ply]?.stage ?? "preparing" : "prep"} /><div className="opening-selected"><strong>{line ? `${line.eco} · ${line.name}` : "Opening preparation"}</strong><p>{settings.prepMovetime ? `${settings.prepMovetime} ms per position` : `Depth ${settings.prepDepth}`} · {settings.multipv} engine lines</p><button onClick={() => setOpenTab("browse")}>Browse openings</button></div><MoveTable moves={cells} selectedPly={ply} onSelect={go} label="Opening moves" empty="Search by name or ECO, or follow the book tree." /></>}
-    tabs={[{ id: "browse", label: "Browse", content: browse }, { id: "explain", label: "Walkthrough", content: walkthrough }, { id: "prep", label: "Prep settings", content: <section className="panel"><h2>Deep prep settings</h2><p>Default: depth 30. A time budget limits each search instead of requiring that depth. Completed results are stored by normalized FEN and search settings. Only the selected line is prepared.</p><a href="#/settings">Change prep depth, time budget and candidate count in Settings</a></section> }]}
-    controls={<ControlBar nav={{ first: () => go(0), prev: () => go(ply - 1), next: () => go(ply + 1), last: () => go(line?.uci.length ?? 0), canPrev: ply > 0, canNext: ply < (line?.uci.length ?? 0) }} onFlip={() => setFlipped(value => !value)} menu={<><button onClick={() => setPaused(value => !value)}>{paused ? "Resume prep" : "Pause prep"}</button><a href="#/settings">Settings</a></>} />} />;
+  const enginePanel = <section className="panel prep-panel"><h2>Beyond-theory discovery</h2><p>Explore is explicit and bounded. Start at the line endpoint to investigate the resulting middlegame. Completed positions remain cached; stop or leave at any time.</p>
+    <div className="button-row"><button disabled={!chapter || !!busy} onClick={() => exploreFrom()}>Explore current position</button><button disabled={!chapter || !!busy} onClick={() => exploreFrom(undefined, true)}>Explore line endpoint</button>{busy && <button onClick={stop}>Stop engine work</button>}</div>
+    <p role="status">{progress || "No exploration started."}</p><ExploreFields value={options} onChange={setOptions} disabled={!!busy} />
+    {jobs.map(item => <div className="prep-job" key={item.id}><span>{item.results.length} saved positions · {item.status} · {Math.round(item.elapsedMs)} ms spent</span><button disabled={!!busy || item.status === "complete"} onClick={() => exploreFrom(item.id)}>Resume saved exploration</button></div>)}
+    {job?.results.map(result => <article className="prep-discovery" key={result.path.join(".")}><button onClick={() => navigate(result.path)}>Inspect explored position after {result.path.length} plies</button><p>Depth {result.analysis.depth} · {evalLabel(result.analysis.score)} · {result.insights.filter(item => item.source !== "board").map(item => item.kind).join(" · ") || "engine line"}</p></article>)}
+  </section>;
+  const insightPanel = <section className="panel prep-panel"><h2>Position insights and walkthrough</h2><p>Board patterns are deterministic observations. Candidate plans and search-horizon differences do not prove a forced outcome.</p>
+    {assessment?.narration && <article><h3>Last played move · verified assessment</h3><PrepNarration {...assessment.narration} orientation={orientation} /></article>}
+    {explored?.narration.map((text, index) => <article key={index}><h3>{text.title} · {evalLabel(text.score)}</h3><PrepNarration {...text} orientation={orientation} /></article>)}
+    {!explored && !assessment?.narration && <p>Explore or play a move for verified engine lines and on-screen explanations.</p>}
+    <ul className="prep-insight-list">{shownInsights.map(item => <li key={item.id}><button onMouseEnter={() => setHighlight(item.squares)} onMouseLeave={() => setHighlight([])} onFocus={() => setHighlight(item.squares)} onBlur={() => setHighlight([])} onClick={() => setHighlight(item.squares)}><strong>{item.kind} · {item.source}</strong><span>{item.text}</span></button></li>)}</ul>
+  </section>;
+  const memoryPanel = <section className="panel prep-panel"><h2>Where it goes wrong</h2><p>Recurring local practice errors, repertoire deviations and opponent surprises. Pending verdicts are never guessed.</p><div className="button-row"><label>Fallback player colour for imported PGNs<select value={scanSide} onChange={event => setScanSide(event.target.value as Color)}><option value="w">White</option><option value="b">Black</option></select></label><button disabled={!!busy} onClick={scan}>Scan already-imported games</button><a href="#/train">Spaced review deck</a></div>
+    {memory.filter(item => item.errorCount || item.flags.includes("unpreparedSurprise") || item.observation.classification === null).map(item => <MemoryPosition key={prepFen(item.fen)} item={item} orientation={orientation} disabled={!!busy} onOpen={() => openMemory(item)} onAssess={() => void act("Assessing saved move", async signal => { await prepRequest("assess", { observationId: item.observation.id, options: checkedOptions() }, "POST", signal); await refreshMemory(); })} onReview={() => void act("Adding review card", async signal => { const result = await prepRequest<{ created: number; skipped: number }>("review", { observationId: item.observation.id }, "POST", signal); setNotice(`${result.created} card created; ${result.skipped} already present. Review uses the existing SM-2 schedule.`); })} />)}
+    {!memory.length && <p>Play moves or scan your local imported games to build repertoire memory.</p>}
+  </section>;
+  const annotations = chapter ? <section className="panel prep-panel"><AnnotationEditor chapter={chapter} comment={selected?.comment ?? (!path.length ? chapter.rootComment : "")} nags={selected?.nags ?? []} shapes={shapes} disabled={!!busy} canAdopt={!!path.length} onTitle={title => update({ ...chapter, title })} onRepertoire={repertoire => update({ ...chapter, repertoire })} onAdopt={() => update({ ...chapter, children: adoptPath(chapter, path).children })} onComment={text => update(path.length ? { ...chapter, children: setComment(chapter, path, text).children } : { ...chapter, rootComment: text })} onNag={nag => update({ ...chapter, children: toggleNag(chapter, path, nag).children })} onShapes={editShapes} />
+    <div className="button-row"><button disabled={!path.length || !!busy} onClick={() => update({ ...chapter, children: promoteNode(chapter, path).children })}>Promote variation</button><button disabled={!path.length || !!busy} onClick={() => { update({ ...chapter, children: deleteNode(chapter, path).children }); setPath(path.slice(0, -1)); }}>Delete selected branch</button></div>
+  </section> : <p>Create or select a chapter.</p>;
+  const empty = hoverLine(START_FEN, []).frames[0]!, view = position?.view;
+  const strips = (color: Color) => <PlayerStrip color={color} name={color === "w" ? "White" : "Black"} toMove={(view?.turn ?? "w") === color} detail={chapter?.repertoire === color ? "your repertoire" : ""} />;
+  return <BoardFrame page="openings" title="Prep Studio" label="Preparation study board" openTab={openTab} onOpenTab={setOpenTab} top={strips(orientation === "w" ? "b" : "w")} bottom={strips(orientation)}
+    notice={<div className="prep-status" role="status"><strong>{busy || (dirty ? "Unsaved changes" : "Local preparation studio")}</strong>{notice && <span>{notice}</span>}{error && <span className="error" role="alert">{error}</span>}{busy && <button onClick={stop}>Stop</button>}{dirty && <button onClick={() => void act("Saving chapter", async () => { await save(); })}>Save changes</button>}</div>}
+    evalBar={<EvalBar score={analysis?.score ?? null} loading={!!busy && !analysis} orientation={orientation} />}
+    board={<Board board={view?.board ?? empty.board} turn={view?.turn ?? "w"} legalMoves={view?.legalMoves ?? []} orientation={orientation} interactive={!!chapter && !busy && !positionLoading} onMove={play} shapes={shapes} onShapesChange={editShapes} highlights={highlight} arrows={analysis?.lines[0] ? [{ from: analysis.lines[0].move.from, to: analysis.lines[0].move.to, kind: "best" }] : []} {...(path.length && chapter ? { lastMove: { uci: path.at(-1)!, san: nodeAt(chapter, path)?.san ?? "" } } : {})} prefs={{ sounds: false }} />}
+    tools={<><EngineHeader label="Evaluation for White" score={analysis?.score ?? null} depth={analysis?.depth ?? null} status={busy || "explicit exploration"} />
+      <div className="prep-selectors"><label>Study<select value={studyId} disabled={!!busy} onChange={event => void act("Loading study", () => loadStudy(event.target.value))}><option value="">Choose a study</option>{studies.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label><label>Chapter<select value={chapter?.id ?? ""} disabled={!!busy} onChange={event => { const next = chapters.find(item => item.id === event.target.value); if (next) void act("Loading chapter", () => loadChapter(next)); }}><option value="">Choose a chapter</option>{chapters.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label></div>
+      <form className="prep-move-form" onSubmit={event => { event.preventDefault(); const move = view?.legalMoves.find(move => move.san === san.trim() || move.uci === san.trim()); if (!move) setError("Choose a legal SAN or UCI move from the displayed position."); else play(move.uci); }}><label htmlFor="prep-move">Play SAN or UCI</label><div className="button-row"><input id="prep-move" value={san} autoComplete="off" onChange={event => setSan(event.target.value)} disabled={!chapter || !!busy || positionLoading} /><button disabled={!chapter || !!busy || positionLoading}>Play and remember</button></div></form>
+      <TreeMoveTable rows={chapter ? moveListModel(chapter, path, chapter.initialFen) : []} atStart={!path.length} onSelect={navigate} onStart={() => navigate([])} label="Chapter move tree" empty="Create a study or seed curated repertoires to begin." />
+    </>}
+    tabs={[{ id: "studies", label: "Studies", content: studiesPanel }, { id: "theory", label: "Theory", content: theoryPanel }, { id: "explore", label: "Explore", content: enginePanel }, { id: "insights", label: "Insights", content: insightPanel }, { id: "memory", label: "Memory", content: memoryPanel }, { id: "annotate", label: "Annotate", content: annotations }]}
+    controls={<ControlBar nav={{ first: () => navigate([]), prev: () => navigate(path.slice(0, -1)), next: () => { const next = path.length ? selected?.children[0] : chapter?.children[0]; if (next) navigate([...path, next.uci]); }, last: () => navigate(mainEnd), canPrev: !!path.length, canNext: !!(path.length ? selected?.children.length : chapter?.children.length) }} onFlip={() => setFlipped(value => !value)} menu={<><button onClick={() => setOpenTab("studies")}>Studies and chapters</button><button disabled={!chapter || !!busy} onClick={() => exploreFrom(undefined, true)}>Explore line endpoint</button><button disabled={!dirty || !!busy} onClick={() => void act("Saving chapter", async () => { await save(); })}>Save chapter now</button><a href="#/train">Spaced review</a></>} />} />;
 }
