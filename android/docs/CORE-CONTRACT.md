@@ -50,3 +50,18 @@ luna-14 owns the names and signatures in `:core` (`app.luna.chess.core`). This p
 ## Wiring
 
 `AppContainer` (`:app`, `di/AppContainer.kt`) exposes `chess`, `engine`, `narrator`, `models`, `reviews`, `deck`, `settings`, `socratic`, `features` and `inbox`. Replace one fake binding per integration milestone.
+
+## I1: `ChessGame` on `:coach`
+
+`app.luna.chess.integration.CoachChessGame` (in `:app`, so `:coach` keeps no dependency on `:core`) maps the `:coach` `Position` onto the `:core` types:
+
+| `ChessGame` | `:coach` |
+| --- | --- |
+| `parseFen(input)` | `Position.importFen(input)`. Warnings keep their desktop codes |
+| `parseFen(input, strict = true)` | `Position.fromStrictFen(input)`. `FenError.reason` becomes `FenResult.Error.code` |
+| `play(fen, uci)` | `Position.fromStrictFen(fen).play(uci)`. `illegal_move` becomes `null`, and a broken FEN throws `IllegalArgumentException` |
+| `view(fen)` | `Position.fromFen(fen).view()` data, mapped to the `:core` `PositionView` and kept in an LRU cache |
+| `parsePgn` | `tree.PgnImporter` (until `:coach` ports `pgn-tree.ts`) |
+| `opening` | The fake table (until `:coach` ports the CC0 openings table) |
+
+`LunaApplication` binds `ChessBinding.COACH`. `ChessBinding.FAKE` (the `FakeAppContainer` default, used by previews and most tests) keeps the fake rules as the fallback. `CoachChessGameTest` checks legal moves, SAN, board, status and material against the perft-checked fake on 8 positions, plus the FEN codes, `play`, PGN and an Analyze flow on the coach binding.

@@ -23,6 +23,7 @@ import app.luna.chess.core.model.Side
 import app.luna.chess.core.SettingsStore
 import app.luna.chess.core.SocraticCoach
 import app.luna.chess.core.fake.FakeLuna
+import app.luna.chess.integration.CoachChessGame
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -65,13 +66,26 @@ class SharedInbox {
     fun take(): String? = _pgn.value.also { _pgn.value = null }
 }
 
-/** Fakes for every service. The phone v1 feature set (no network, no Maia) is the default. */
+/**
+ * Which rules core backs [AppContainer.chess]. Integration milestone I1 swaps the fake for `:coach`; the
+ * fake stays as a fallback binding (SPEC-ANDROID 2.1: "Use fake engine/narrator" for UI work).
+ */
+enum class ChessBinding { COACH, FAKE }
+
+/**
+ * Fakes for every service, except [chess] when [chessBinding] is [ChessBinding.COACH]. The phone v1
+ * feature set (no network, no Maia) is the default.
+ */
 class FakeAppContainer(
     private val luna: FakeLuna = FakeLuna(),
     override val features: FeatureGate = PhoneV1Features,
+    val chessBinding: ChessBinding = ChessBinding.FAKE,
 ) : AppContainer {
     override val inbox = SharedInbox()
-    override val chess: ChessGame get() = luna.chess
+    override val chess: ChessGame = when (chessBinding) {
+        ChessBinding.COACH -> CoachChessGame(openings = luna.chess)
+        ChessBinding.FAKE -> luna.chess
+    }
     override val engine: EngineAnalysis get() = luna.engine
     override val narrator: Narrator get() = luna.narrator
     override val models: ModelStore get() = luna.models
