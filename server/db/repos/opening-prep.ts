@@ -4,7 +4,7 @@ import { analysisResultSchema } from "../../../shared/schemas";
 
 export const prepFenKey = (fen: string) => fen.split(" ").slice(0, 4).join(" ");
 // Timed searches keep their actual achieved depth, never masquerade as depth-complete searches.
-export const prepOptionsKey = (options: AnalyzeOptions) => JSON.stringify(["prep-v1", options.depth, options.multipv, options.movetime ?? null]);
+export const prepOptionsKey = (options: AnalyzeOptions) => JSON.stringify(["prep-v1", options.depth, options.multipv, options.movetime ?? null, ...(options.nodeLimit === undefined ? [] : ["nodes", options.nodeLimit])]);
 export function prepRepository(db: Database) {
   return {
     get(fen: string, options: AnalyzeOptions): AnalysisResult | null {

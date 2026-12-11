@@ -20,8 +20,8 @@ import { sse } from "./sse";
 
 const inputSchema = z.object({ id: z.string().max(16), ply: z.number().int().min(0).max(256) }).strict();
 export function openingRoutes(db: Database | null, dbPath: string, analyzer: Analyzer,
-  route: (method: string, handler: (req: Request) => Response | Promise<Response>) => (req: Request) => Promise<Response>, settings: () => Settings) {
-  const prep = db ? new PrepAnalysis(analyzer, prepRepository(db)) : null;
+  route: (method: string, handler: (req: Request) => Response | Promise<Response>) => (req: Request) => Promise<Response>, settings: () => Settings, existing?: PrepAnalysis | null) {
+  const prep = existing ?? (db ? new PrepAnalysis(analyzer, prepRepository(db)) : null);
   let catalog: { path: string; mtime: number; lines: OpeningLine[] } | undefined;
   const lines = () => {
     const path = openingsPath(dbPath), mtime = statSync(path).mtimeMs;

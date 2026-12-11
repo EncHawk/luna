@@ -36,7 +36,7 @@ function command(line: string) {
     // Scripted constant scores; chess core supplies legal PVs for arbitrary fact fixtures.
     const ordered = (p: Position) => p.legalMoves().sort((a, b) => Number(b.flags.includes("mate")) - Number(a.flags.includes("mate")) || Number(b.flags.includes("capture")) - Number(a.flags.includes("capture")) || a.uci.localeCompare(b.uci));
     const moves = ordered(position).slice(0, multipv);
-    const depth = line.includes("depth") ? Number(line.split(" ").at(-1)) : 8;
+    const depth = line.includes("depth") ? Number(/\bdepth (\d+)/.exec(line)?.[1] ?? "8") : 8;
     for (const [i, move] of moves.entries()) {
       let p = position.play(move.uci); const pv = [move.uci];
       for (let ply = 1; ply < 3; ply++) { const next = ordered(p)[0]; if (!next) break; pv.push(next.uci); p = p.play(next.uci); }
@@ -47,7 +47,7 @@ function command(line: string) {
   } else if (line.startsWith("go ") && mode.startsWith("analysis")) {
     const lines = black ? ["e7e5 g1f3 b8c6", "c7c5 g1f3 d7d6", "e7e6 d2d4 d7d5", "d7d5 e4d5 d8d5", "g8f6 e4e5 f6d5"]
       : ["e2e4 e7e5 g1f3", "d2d4 d7d5 c2c4", "g1f3 d7d5 d2d4", "c2c4 e7e5 b1c3", "b1c3 d7d5 d2d4"];
-    const target = line.includes("depth") ? Number(line.split(" ").at(-1)) : 8;
+    const target = line.includes("depth") ? Number(/\bdepth (\d+)/.exec(line)?.[1] ?? "8") : 8;
     const depths = target < 6 ? [target] : Array.from({ length: target - 5 }, (_, i) => i + 6);
     for (const [index, depth] of depths.entries()) timers.push(setTimeout(() => {
       for (let rank = 1; rank <= multipv; rank++) {

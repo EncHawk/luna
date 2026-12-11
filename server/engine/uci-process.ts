@@ -15,6 +15,7 @@ export type GoParameters = ({ depth: number; movetime?: never } | { movetime: nu
   fresh?: boolean;
   /** Internal prep override: zero waits for depth completion or explicit cancellation. */
   timeoutMs?: number;
+  nodes?: number;
 };
 function deferred<T>() {
   const result = Promise.withResolvers<T>();
@@ -183,6 +184,7 @@ export class UciProcess {
         (go.depth !== undefined && go.movetime !== undefined) || !Number.isInteger(multipv) || multipv < 1 || multipv > 5) {
       throw new AppError("bad_request", "Invalid engine search parameters");
     }
+    if (go.nodes !== undefined && (!Number.isSafeInteger(go.nodes) || go.nodes < 1 || go.nodes > 100000000)) throw new AppError("bad_request", "Invalid node budget");
     if (go.timeoutMs !== undefined && (!Number.isSafeInteger(go.timeoutMs) || go.timeoutMs < 0)) throw new AppError("bad_request", "Invalid search timeout");
     if (signal?.aborted) throw new AppError("aborted", "Search aborted");
     if (this.recovery) await this.recovery;
@@ -213,7 +215,7 @@ export class UciProcess {
         this.send(`setoption name MultiPV value ${multipv}`);
         this.send(`position fen ${canonicalFen}`);
         active.sent = true;
-        this.send(go.movetime !== undefined ? `go movetime ${go.movetime}` : `go depth ${go.depth}`);
+        this.send((go.movetime !== undefined ? `go movetime ${go.movetime}` : `go depth ${go.depth}`) + (go.nodes ? ` nodes ${go.nodes}` : ""));
       }
     } catch (error) {
       if (this.active === active) this.fail(error instanceof AppError ? error : new AppError("engine_crashed", String(error)));

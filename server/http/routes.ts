@@ -1,3 +1,5 @@
+import { PrepAnalysis } from "../engine/prep";
+import { prepRepository } from "../db/repos/opening-prep";
 import { prepRoutes } from "./prep-routes";
 import { openingRoutes } from "./opening-routes";
 import { SettingsService } from "../settings";
@@ -27,9 +29,10 @@ export function createRoutes(config: Config, engine: EnginePool, db: Database | 
   // Keep method errors inside the API's JSON and request-log contract.
   const route = (method: string, handler: (req: Request) => Response | Promise<Response>) => withRequestLog(req =>
     method.split(", ").includes(req.method) ? handler(req) : Response.json({ error: { code: "bad_request", message: "Method not allowed", details: {} } }, { status: 405, headers: { Allow: method } }), log);
+  const prepEngine = db ? new PrepAnalysis(analyzer, prepRepository(db)) : null;
   return {
-    ...prepRoutes(db, route, () => openingsPath(config.DB_PATH)),
-    ...openingRoutes(db, config.DB_PATH, analyzer, route, () => preferences.get()),
+    ...prepRoutes(db, route, () => openingsPath(config.DB_PATH), analyzer, prepEngine ?? undefined),
+    ...openingRoutes(db, config.DB_PATH, analyzer, route, () => preferences.get(), prepEngine),
     ...modelRoutes(preferences, route, narrator),
     "/api/settings": route("GET, PUT", req => settings(req, preferences)),
     "/api/settings/models": route("GET", async () => Response.json(await preferences.models())),

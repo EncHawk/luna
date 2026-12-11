@@ -7,7 +7,7 @@ export type AnalysisResult = z.infer<typeof analysisResultSchema>;
 export type AnalysisProgress = z.infer<typeof analysisProgressSchema>;
 export type AnalyzeRequest = z.infer<typeof analyzeRequestSchema>;
 export type EnginePriority = 0 | 1 | 2;
-export type AnalyzeOptions = Omit<AnalyzeRequest, "fen" | "facts" | "probes"> & { priority?: EnginePriority; signal?: AbortSignal; exact?: boolean; searchTimeoutMs?: number };
+export type AnalyzeOptions = Omit<AnalyzeRequest, "fen" | "facts" | "probes"> & { priority?: EnginePriority; signal?: AbortSignal; exact?: boolean; searchTimeoutMs?: number; nodeLimit?: number };
 
 export type Color = z.infer<typeof colorSchema>;
 export type PieceType = z.infer<typeof pieceTypeSchema>;

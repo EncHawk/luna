@@ -141,3 +141,9 @@ test("prep depth search can exceed regular timeout and still cancels and drains"
   controller.abort(); expect(await result).toMatchObject({ code: "aborted" });
   expect(engine.state).toBe("idle"); expect(commands(log)).toContain("stop\n");
 });
+
+test("prep node caps reach UCI and invalid caps are rejected before writing", async () => {
+  const { engine, log } = makeEngine(); await engine.start();
+  await engine.search(fen, { depth: 8, nodes: 1000 }); expect(commands(log)).toContain("go depth 8 nodes 1000\n");
+  const before = commands(log); await expect(engine.search(fen, { depth: 8, nodes: 0 })).rejects.toMatchObject({ code: "bad_request" }); expect(commands(log)).toBe(before);
+});

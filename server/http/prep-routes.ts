@@ -1,7 +1,12 @@
 import { z } from "zod";
 import type { Database } from "bun:sqlite";
 import { AppError } from "../../shared/errors";
-import { chapterInputSchema } from "../../shared/prep";
+import { sse } from "./sse";
+import type { Analyzer } from "../engine/analyze";
+import type { PrepAnalysis } from "../engine/prep";
+import { explore, startExploration, graftExploration, repertoireMoves } from "../prep/explore";
+import { uciMoveSchema } from "../../shared/schemas";
+import { chapterInputSchema, exploreOptionsSchema } from "../../shared/prep";
 import { treeToPgn } from "../../shared/move-tree";
 import { studiesRepository } from "../db/repos/studies";
 import { loadTheory } from "../prep/theory";
@@ -11,11 +16,38 @@ import { readJson } from "./middleware";
 
 type Route = (methods: string, handler: (req: Request) => Response | Promise<Response>) => (req: Request) => Promise<Response>;
 const titleSchema = z.object({ title: z.string().trim().min(1).max(180) }).strict();
-export function prepRoutes(db: Database | null, route: Route, theoryPath?: () => string) {
+export function prepRoutes(db: Database | null, route: Route, theoryPath?: () => string, analyzer?: Analyzer, engine?: PrepAnalysis) {
   const repo = () => { if (!db) throw new AppError("internal", "Study storage unavailable"); return studiesRepository(db); };
   const id = (req: Request) => decodeURIComponent(new URL(req.url).pathname.split("/")[4]!);
   const theory = () => { if (!theoryPath) throw new AppError("internal", "Opening source unavailable"); return loadTheory(theoryPath()); };
+  let active: AbortController | null = null;
   return {
+    "/api/prep/explorations": route("GET", req => Response.json(repo().explorations(new URL(req.url).searchParams.get("chapterId") ?? ""))),
+    "/api/prep/explore": route("POST", async req => {
+      if (!engine) throw new AppError("engine_unavailable", "Prep engine unavailable");
+      const input = await readJson(req, z.object({ chapterId: z.string(), path: z.array(uciMoveSchema).max(600).default([]), options: exploreOptionsSchema.prefault({}), resumeId: z.string().optional() }).strict());
+      const storage = repo(), chapter = storage.chapter(input.chapterId), book = theory();
+      const snapshot = input.resumeId ? storage.exploration(input.resumeId) : startExploration(chapter, input.path, input.options);
+      if (snapshot.chapterId !== chapter.id) throw new AppError("bad_request", "Wrong exploration chapter");
+      active?.abort(); const controller = new AbortController(); active = controller;
+      return sse(req, async (requestSignal, send) => {
+        const signal = AbortSignal.any([requestSignal, controller.signal]);
+        const preparedChapters = storage.list().flatMap(study => storage.chapters(study.id));
+        try {
+          await explore(chapter, snapshot, engine, book, fen => repertoireMoves(preparedChapters, fen), signal, (state, result, remaining) => {
+            db!.transaction(() => {
+              if (result) {
+                const latest = storage.chapter(chapter.id);
+                if (latest.initialFen !== chapter.initialFen) throw new AppError("bad_request", "Chapter starting position changed; start a new exploration");
+                const merged = graftExploration(latest, result, state.options, remaining);
+                const saved = storage.save(latest.id, latest.revision, merged); send("chapter", saved);
+              }
+              storage.saveExploration(state);
+            })();
+          }, send);
+        } finally { if (active === controller) active = null; }
+      });
+    }),
     "/api/prep/seed": route("POST", () => {
       const storage = repo(); const catalog = theory().lines;
       const planned = (["w", "b"] as const).map(color => ({ color, chapters: curatedSeeds(catalog, color) }));

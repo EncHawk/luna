@@ -13,7 +13,7 @@ export class PrepAnalysis {
       const result = await this.analyzer.analyze(fen, { ...options, exact: true, priority: 2, ...(options.movetime === undefined ? { searchTimeoutMs: 0 } : {}) }, progress);
       options.signal?.throwIfAborted();
       // A failed or incomplete depth search must be retried on the next visit.
-      if (options.movetime !== undefined || result.terminal || result.depth >= (options.depth ?? 30)) this.cache.put(result, options);
+      if (options.movetime !== undefined || options.nodeLimit !== undefined || result.terminal || result.depth >= (options.depth ?? 30)) this.cache.put(result, options);
       return result;
     });
     this.tail = work.catch(() => {});

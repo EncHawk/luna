@@ -15,6 +15,7 @@ export class Analyzer {
       (opts.movetime !== undefined && (!Number.isSafeInteger(opts.movetime) || opts.movetime < 1 || opts.movetime > 30000))) {
       throw new AppError("bad_request", "Invalid analysis options");
     }
+    if (opts.nodeLimit !== undefined && (!Number.isSafeInteger(opts.nodeLimit) || opts.nodeLimit < 1 || opts.nodeLimit > 100000000)) throw new AppError("bad_request", "Invalid node budget");
     if (opts.signal?.aborted) throw aborted();
     const pos = Position.fromStrictFen(fen);
     const canonical = pos.fen(), status = pos.status();
@@ -25,8 +26,8 @@ export class Analyzer {
         score: { cp: status.stalemate ? 0 : null, mate: status.checkmate ? 0 : null, winPct: winner === "w" ? 100 : winner === "b" ? 0 : 50 } };
     }
     // Include engine options and the result format in the cache namespace, not just its advertised name.
-    const identity = JSON.stringify([this.pool.name, this.pool.engines[0]!.options.threads, this.pool.engines[0]!.options.hashMb, "analysis-v1", ...(opts.exact ? ["exact", depth, multipv] : [])]);
-    const cached = opts.movetime === undefined ? this.cache?.get(canonical, identity, depth, multipv) : null;
+    const identity = JSON.stringify([this.pool.name, this.pool.engines[0]!.options.threads, this.pool.engines[0]!.options.hashMb, "analysis-v1", ...(opts.exact ? ["exact", depth, multipv] : []), ...(opts.nodeLimit ? ["nodes", opts.nodeLimit] : [])]);
+    const cached = opts.movetime === undefined && opts.nodeLimit === undefined ? this.cache?.get(canonical, identity, depth, multipv) : null;
     if (cached) return cached;
     const expected = Math.min(multipv, pos.legalMoves().length);
     const latest = new Map<number, InfoRecord>();
@@ -50,6 +51,7 @@ export class Analyzer {
     const result = await this.pool.run(opts.priority ?? 0, async engine => {
       await engine.search(canonical, {
         ...(opts.movetime === undefined ? { depth } : { movetime: opts.movetime }), multipv,
+        ...(opts.nodeLimit === undefined ? {} : { nodes: opts.nodeLimit }),
         ...(opts.searchTimeoutMs === undefined ? {} : { timeoutMs: opts.searchTimeoutMs }),
         // Depth searches start with a clean hash, independent of the pool slot's previous task.
         fresh: opts.movetime === undefined ? true : opts.fresh ?? true,
@@ -70,7 +72,7 @@ export class Analyzer {
       const lines = ordered(latest);
       return { ...base, engine: engine.name!, depth: Math.min(...lines.map(l => l.depth)), lines, score: lines[0]!.score };
     }, opts.signal);
-    if (opts.movetime === undefined && result.depth >= depth) this.cache?.put(identity, result);
+    if (opts.movetime === undefined && opts.nodeLimit === undefined && result.depth >= depth) this.cache?.put(identity, result);
     return result;
   }
 
