@@ -4,15 +4,35 @@ import { AppError } from "../../shared/errors";
 import { chapterInputSchema } from "../../shared/prep";
 import { treeToPgn } from "../../shared/move-tree";
 import { studiesRepository } from "../db/repos/studies";
+import { loadTheory } from "../prep/theory";
+import { chapterFromLines, curatedSeeds } from "../prep/seeds";
 import { canonicalChapter, importChapters } from "../prep/studies";
 import { readJson } from "./middleware";
 
 type Route = (methods: string, handler: (req: Request) => Response | Promise<Response>) => (req: Request) => Promise<Response>;
 const titleSchema = z.object({ title: z.string().trim().min(1).max(180) }).strict();
-export function prepRoutes(db: Database | null, route: Route) {
+export function prepRoutes(db: Database | null, route: Route, theoryPath?: () => string) {
   const repo = () => { if (!db) throw new AppError("internal", "Study storage unavailable"); return studiesRepository(db); };
   const id = (req: Request) => decodeURIComponent(new URL(req.url).pathname.split("/")[4]!);
+  const theory = () => { if (!theoryPath) throw new AppError("internal", "Opening source unavailable"); return loadTheory(theoryPath()); };
   return {
+    "/api/prep/seed": route("POST", () => {
+      const storage = repo(); const catalog = theory().lines;
+      const planned = (["w", "b"] as const).map(color => ({ color, chapters: curatedSeeds(catalog, color) }));
+      const result = db!.transaction(() => planned.map(({ color, chapters }) => {
+        const studyId = `prep-seed-${color}`;
+        if (!storage.list().some(study => study.id === studyId)) storage.create(`${color === "w" ? "White" : "Black"} · Mainstream starter repertoire`, studyId);
+        const existing = new Set(storage.chapters(studyId).map(chapter => chapter.id)); let created = 0;
+        for (const item of chapters) if (!existing.has(item.id)) { storage.add(item.chapter, item.id); created++; }
+        return { studyId, created, total: chapters.length };
+      }))();
+      return Response.json(result);
+    }),
+    "/api/prep/from-opening": route("POST", async req => {
+      const input = await readJson(req, z.object({ studyId: z.string(), openingId: z.string(), repertoire: z.enum(["w", "b"]).nullable().default(null) }).strict());
+      const line = theory().lines.find(line => line.id === input.openingId); if (!line) throw new AppError("not_found", "Opening line not found");
+      return Response.json(repo().add(chapterFromLines(input.studyId, line.name, [line], input.repertoire)));
+    }),
     "/api/prep/studies": route("GET, POST", async req => req.method === "GET" ? Response.json(repo().list()) : Response.json(repo().create((await readJson(req, titleSchema)).title))),
     "/api/prep/studies/:id": route("GET, PUT, DELETE", async req => {
       const storage = repo(), key = id(req);

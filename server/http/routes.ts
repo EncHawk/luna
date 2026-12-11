@@ -21,14 +21,14 @@ import { health } from "./handlers/health";
 import { withRequestLog } from "./middleware";
 import type { createLogger } from "../log";
 import { position, importFen } from "./handlers/position";
-import { opening, pgnTree } from "./handlers/pgn-tree";
+import { opening, pgnTree, openingsPath } from "./handlers/pgn-tree";
 
 export function createRoutes(config: Config, engine: EnginePool, db: Database | null, log: ReturnType<typeof createLogger>, analyzer: Analyzer, startupError?: string, reviewJobs?: ReviewJobs | null, narrator?: Narrator, maia?: Maia, preferences = new SettingsService(db, config)) {
   // Keep method errors inside the API's JSON and request-log contract.
   const route = (method: string, handler: (req: Request) => Response | Promise<Response>) => withRequestLog(req =>
     method.split(", ").includes(req.method) ? handler(req) : Response.json({ error: { code: "bad_request", message: "Method not allowed", details: {} } }, { status: 405, headers: { Allow: method } }), log);
   return {
-    ...prepRoutes(db, route),
+    ...prepRoutes(db, route, () => openingsPath(config.DB_PATH)),
     ...openingRoutes(db, config.DB_PATH, analyzer, route, () => preferences.get()),
     ...modelRoutes(preferences, route, narrator),
     "/api/settings": route("GET, PUT", req => settings(req, preferences)),
