@@ -7,6 +7,10 @@ plugins {
 android {
     namespace = "app.luna.chess"
     compileSdk = 35
+    // Pinned (A5): AGP's default NDK (27.0) was deleted (D10); packaging strips native libs with this NDK.
+    ndkVersion = "27.3.13750724"
+    // The Stockfish net ships in the install-time asset pack (spec 2.7). Plain assemble* APKs leave it out.
+    assetPacks += ":enginenet"
 
     defaultConfig {
         applicationId = "app.luna.chess"
@@ -34,6 +38,13 @@ android {
     }
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        jniLibs {
+            // libstockfish.so is an executable, not a library (spec 2.2 item 5). Extract native libs at
+            // install time (manifest extractNativeLibs=true) so it can be exec'd from nativeLibraryDir,
+            // and do not re-strip the already stripped executable.
+            useLegacyPackaging = true
+            keepDebugSymbols += "**/libstockfish.so"
+        }
     }
 }
 
@@ -44,6 +55,8 @@ kotlin {
 dependencies {
     implementation(project(":core"))
     implementation(project(":coach"))
+    // A5 packages libstockfish.so; I2 binds the real EngineAnalysis from :engine.
+    implementation(project(":engine"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
