@@ -35,7 +35,7 @@ class ProcessTransportTest {
     """.trimIndent()
 
     @Test
-    fun `uci handshake round trip with CRLF trimmed`() = runBlocking {
+    fun `uci handshake round trip with CRLF trimmed`() = runBlocking<Unit> {
         val t = sh(fakeEngine)
         t.send("uci")
         val lines = withTimeout(5_000) { t.lines.take(3).toList() }
@@ -51,7 +51,7 @@ class ProcessTransportTest {
     }
 
     @Test
-    fun `close sends quit and the line flow completes`() = runBlocking {
+    fun `close sends quit and the line flow completes`() = runBlocking<Unit> {
         val t = sh(fakeEngine)
         t.close()
         assertEquals(0, withTimeout(5_000) { t.awaitExit() })
@@ -62,7 +62,7 @@ class ProcessTransportTest {
     }
 
     @Test
-    fun `an engine that ignores quit is killed`() = runBlocking {
+    fun `an engine that ignores quit is killed`() = runBlocking<Unit> {
         val t = sh("trap '' TERM; while true; do sleep 1; done", quitTimeoutMs = 200)
         val start = System.nanoTime()
         t.close()
@@ -72,7 +72,7 @@ class ProcessTransportTest {
     }
 
     @Test
-    fun `a crashed engine ends the flow and send fails`() = runBlocking {
+    fun `a crashed engine ends the flow and send fails`() = runBlocking<Unit> {
         val t = sh("echo 'id name Crashy'; exit 3")
         assertEquals(listOf("id name Crashy"), withTimeout(5_000) { t.lines.toList() })
         assertEquals(3, withTimeout(5_000) { t.awaitExit() })
@@ -87,7 +87,7 @@ class ProcessTransportTest {
     }
 
     @Test
-    fun `stderr is kept apart from the UCI stream`() = runBlocking {
+    fun `stderr is kept apart from the UCI stream`() = runBlocking<Unit> {
         val t = sh("echo 'oops' >&2; echo 'warn 2' >&2; echo 'uciok'; read -r x")
         assertEquals("uciok", withTimeout(5_000) { t.lines.first() })
         withTimeout(5_000) { while (t.stderrTail.size < 2) kotlinx.coroutines.delay(10) }
@@ -95,7 +95,7 @@ class ProcessTransportTest {
     }
 
     @Test
-    fun `lines written before collection are buffered in order`() = runBlocking {
+    fun `lines written before collection are buffered in order`() = runBlocking<Unit> {
         val t = sh("i=0; while [ \$i -lt 500 ]; do echo line \$i; i=\$((i+1)); done")
         assertEquals(0, withTimeout(5_000) { t.awaitExit() })
         val all = withTimeout(5_000) { t.lines.toList() }

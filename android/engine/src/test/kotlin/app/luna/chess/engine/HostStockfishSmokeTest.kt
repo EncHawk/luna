@@ -17,7 +17,7 @@ import java.io.File
  */
 class HostStockfishSmokeTest {
     @Test
-    fun `uci, isready and a shallow search`() = runBlocking {
+    fun `uci, isready and a shallow search`() = runBlocking<Unit> {
         val path = System.getProperty("luna.hostStockfish")
         assumeTrue("set -Pluna.hostStockfish to run", !path.isNullOrBlank() && File(path).canExecute())
         val cwd = kotlin.io.path.createTempDirectory("sf-smoke").toFile()
