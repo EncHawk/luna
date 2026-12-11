@@ -4,7 +4,7 @@ import app.luna.chess.coach.pgn.Pgn
 import app.luna.chess.coach.pgn.PgnTrees
 import org.junit.Test
 
-/** android/parity/pgn/*.json: parsePgnText (games, warnings, dedupe keys, every invalid_pgn reason) and parsePgnTree. */
+/** The android/parity/pgn fixtures (lichess, chesscom, cases): parsePgnText (games, warnings, dedupe keys, every invalid_pgn reason) and parsePgnTree. */
 class PgnTest {
     private fun text(input: String) = Shapes.attempt { Pgn.parsePgnText(input).map(Shapes::game) }
     private fun tree(input: String) = Shapes.attempt { Shapes.pgnTree(PgnTrees.parsePgnTree(input)) }
