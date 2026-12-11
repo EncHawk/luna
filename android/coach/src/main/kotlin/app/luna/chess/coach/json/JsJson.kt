@@ -110,7 +110,6 @@ object JsJson {
         val d = n.toDouble()
         if (d.isNaN() || d.isInfinite()) return "null"
         if (d == 0.0) return "0"
-        if (d == Math.rint(d) && Math.abs(d) < 1e21) return BigDecimal(d).toPlainString()
         // Shortest digits that round-trip (JS Number::toString); JDK 17's Double.toString is not always shortest.
         val exact = BigDecimal(Math.abs(d))
         var rounded = exact
