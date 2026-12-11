@@ -38,7 +38,7 @@ export function TrainPage() {
   const strip = (color: "w" | "b") => <PlayerStrip color={color} name={color === turn ? `You · ${color === "w" ? "White" : "Black"}` : color === "w" ? "White" : "Black"} toMove={view?.turn === color}
     detail={color === turn ? result ? `${result.correct ? "Correct" : "Missed"} · theme ${card?.tags.map(t => t.replaceAll("_", " ")).join(", ")}` : guess ? `Your move: ${guess.san}` : view ? "Choose your move" : "" : ""} />;
   const tabs: FrameTab[] = [
-    ...(result && card ? [{ id: "explain", label: "Explanation", content: <NarrationPanel compact key={card.id} fen={card.fen} disabled={false} played={{ fen: card.fen, move: result.answer.playedMove.uci }} onHighlight={() => {}} /> }] : []),
+    ...(result && card ? [{ id: "explain", label: "Explanation", content: <NarrationPanel orientation={orientation} compact key={card.id} fen={card.fen} disabled={false} played={{ fen: card.fen, move: result.answer.playedMove.uci }} onHighlight={() => {}} /> }] : []),
     { id: "patterns", label: "Your patterns", content: <DeckPatterns stats={state.stats} /> },
     { id: "fen", label: "Position FEN", content: <section className="panel" aria-label="Card FEN"><h2>FEN</h2><p className="pgn-text">{view?.fen ?? "—"}</p></section> },
   ];

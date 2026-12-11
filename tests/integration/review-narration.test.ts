@@ -76,7 +76,7 @@ test("stored review explanation uses fake llama, verified typed claims and no en
 test("missing model falls back to a verified template explanation using stored analysis", async () => {
   const app = await launch("model", "normal", true);
   const result = await collect(await app.post(`/api/reviews/${app.reviewId}/explain`, { ply: 2, level: "beginner" }));
-  expect(result.done.mode).toBe("template"); expect(result.done.text).toContain("Takeaway:");
+  expect(result.done.mode).toBe("template"); expect(result.done.text).toContain("You played e5."); expect(result.done.text).toContain("Look at the reply:"); expect(result.done.text).toContain("Instead, try");
   expect(result.events.some(e => e.event === "status" && e.data.state === "template" && e.data.message?.includes("Missing model"))).toBe(true);
   expect(await Bun.file(app.log).exists()).toBe(false);
 });

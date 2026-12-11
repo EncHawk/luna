@@ -1,6 +1,5 @@
 import type { VerificationContext } from "../facts/narration";
 import type { Claim, EvidencePacket, ExplainRequest, NarrationEvent, NarrationMetrics, MoveRef, NarratorMode } from "../../shared/types";
-import { buildMoveRefs } from "./move-refs";
 import { allFacts, selectClaims } from "./claims";
 import type { ModelRuntime } from "./client";
 import { claimSentence, levels, renderTemplateNarration, withinLimit, wordCount } from "./levels";
@@ -23,7 +22,8 @@ export class Narrator {
     signal.throwIfAborted();
     const started = performance.now();
     const cold = this.config.NARRATOR_MODE !== "template" && this.runtime.state !== "ready" && this.runtime.state !== "template";
-    const claims = verifyClaims(selectClaims(packet, request), this.context(packet));
+    const context = this.context(packet);
+    const claims = verifyClaims(selectClaims(packet, request), context);
     const verified = claims.filter(c => c.status === "verified");
     for (const c of claims.filter(c => c.status === "dropped")) console.warn(JSON.stringify({ message: "Narration claim dropped", id: c.id, type: c.type, reason: c.reason }));
     let loadError: string | undefined;
@@ -58,16 +58,16 @@ export class Narrator {
           let usage = 0;
           const messages = [...prefix(request.level), { role: "user" as const, content: hybrid
             ? "Write only a general lead-in and one takeaway, 40 words total. No chess facts, evaluations, moves, squares, tactics or outcomes. Suggest comparing the verified ideas before choosing a move."
-            : renderBrief(packet, verified, request.level, request) + (flagged.length ? `\nRemove these unsupported phrases and shorten if required:\n${flagged.join("\n")}` : "") }];
+            : renderBrief(packet, verified, request.level, request, context) + (flagged.length ? `\nRemove these unsupported phrases and shorten if required:\n${flagged.join("\n")}` : "") }];
           for await (const delta of this.runtime.generate(messages, { maxTokens: hybrid ? Math.min(80, this.config.NARRATOR_MAX_TOKENS) : this.config.NARRATOR_MAX_TOKENS, temperature: this.config.NARRATOR_TEMPERATURE / (attempt + 1), onUsage: n => { usage = n; } }, localSignal)) {
             if (firstToken === null) firstToken = performance.now() - started;
             draft += delta;
           }
           metrics.completionTokens += usage;
-          const check = postCheck(draft, packet, hybrid ? [] : verified);
+          const check = postCheck(draft, packet, hybrid ? [] : verified, context);
           const limit = hybrid ? 40 : levels[request.level].words;
           const forbiddenHybrid = hybrid && /\b(?:[a-h][1-8]|pawn|knight|bishop|rook|queen|king|mate|pin|fork|wins?|loses?|winning|losing|advantage|equal|better|best)\b|\d+\s*[%+]/i.test(draft);
-          const script = renderTemplateNarration(packet, request.level, verified, request);
+          const script = renderTemplateNarration(packet, request.level, verified, request, context);
           const required = script.split(/(?<=[.!?])\s+/).filter(s => /^(?:You played|Let's start|The immediate idea|The idea|You bring|Look at the reply|Then:|Instead, try|Line \d+:)/.test(s));
           let cursor = 0;
           const ordered = required.every(sentence => { const index = draft.indexOf(sentence, cursor); if (index < 0) return false; cursor = index + sentence.length; return true; });
@@ -87,13 +87,13 @@ export class Narrator {
       if (this.config.NARRATOR_MODE === "model") { text = await generate(false) ?? ""; if (text) mode = "model"; }
       if (!text) {
         const wrapper = await generate(true);
-        if (wrapper) { text = withinLimit(`${renderTemplateNarration(packet, request.level, verified, request)} ${wrapper}`, request.level); mode = "hybrid"; }
+        if (wrapper) { text = withinLimit(`${renderTemplateNarration(packet, request.level, verified, request, context)} ${wrapper}`, request.level); mode = "hybrid"; }
       }
     }
     if (mode !== this.config.NARRATOR_MODE && fallbackReason) yield { event: "status", data: { state: mode, message: `${fallbackReason} Using ${mode} narration.` } };
-    if (!text) text = renderTemplateNarration(packet, request.level, verified, request);
+    if (!text) text = renderTemplateNarration(packet, request.level, verified, request, context);
     // A final check covers template assembly too. Nothing unverified is streamed.
-    const finalCheck = postCheck(text, packet, verified);
+    const finalCheck = postCheck(text, packet, verified, context);
     if (!finalCheck.ok) {
       text = text.split(/(?<=[.!?])\s+/).filter(s => !finalCheck.flagged.includes(s)).join(" ");
       if (!text) text = "No verified explanation is available. Takeaway: inspect the legal moves.";
@@ -106,12 +106,12 @@ export class Narrator {
     metrics.peakMemoryBytes = this.runtime.peakMemoryBytes;
     metrics.tokensPerSecond = metrics.completionTokens && firstToken !== null ? metrics.completionTokens / Math.max(0.001, (metrics.elapsedMs - firstToken) / 1000) : null;
     // Linking is a final trust boundary too: never release an unlinked move mention.
-    const links = buildMoveRefs(text, packet);
+    const links = context.moveRefs(text);
     if (links.unsupported.length) {
-      text = text.split(/(?<=[.!?])\s+/).filter(s => !buildMoveRefs(s, packet).unsupported.length).join(" ") || "No verified continuation is available.";
+      text = text.split(/(?<=[.!?])\s+/).filter(s => !context.moveRefs(s).unsupported.length).join(" ") || "No verified continuation is available.";
       mode = "template";
     }
-    const { moveRefs } = buildMoveRefs(text, packet);
+    const { moveRefs } = context.moveRefs(text);
     const result: Result = { text, mode, claims, metrics, moveRefs };
     // Do not preserve a transient generation failure as a healthy-model cache hit.
     if (mode === this.config.NARRATOR_MODE || this.runtime.state === "template") {
@@ -119,7 +119,7 @@ export class Narrator {
     }
     yield { event: "move_refs", data: { moveRefs } };
     for (let offset = 0; offset < text.length; offset += 120) { signal.throwIfAborted(); yield { event: "token", data: { text: text.slice(offset, offset + 120) } }; }
-    yield { event: "postcheck", data: postCheck(text, packet, verified) };
+    yield { event: "postcheck", data: postCheck(text, packet, verified, context) };
     yield { event: "done", data: { mode, text, moveRefs, cached: false, metrics } };
   }
 }

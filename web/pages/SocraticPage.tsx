@@ -42,7 +42,7 @@ export function SocraticPage({ query = "" }: { query?: string }) {
   const badge = revealBadge(revealed ? state.result!.bestMove : null, revealed);
   const shown = line ?? (revealed ? state.result!.lines[0] ?? null : null);
   const tabs: FrameTab[] = [
-    ...(revealed && state.round ? [{ id: "explain", label: "Explanation", content: <NarrationPanel compact fen={view?.fen} disabled={false} onHighlight={setHighlight} socratic={{ handleId: state.round.handleId }} /> }] : []),
+    ...(revealed && state.round ? [{ id: "explain", label: "Explanation", content: <NarrationPanel orientation={orientation} compact fen={view?.fen} disabled={false} onHighlight={setHighlight} socratic={{ handleId: state.round.handleId }} /> }] : []),
     { id: "fen", label: "Position FEN", content: <section className="panel" aria-label="Round FEN"><h2>FEN</h2><p className="pgn-text">{view?.fen ?? "Start a round to see its FEN."}</p></section> },
   ];
   return <BoardFrame page="socratic" title="Find your move." label="Socratic position" openTab={openTab} onOpenTab={setOpenTab} tabs={tabs}

@@ -26,12 +26,10 @@ played moves, or threat probes in the evidence packet. Never reconstruct a line
 from prose. A repeated SAN can represent different positions; use the ref ID.
 
 The UI renders a focusable `.narration-move` span with `data-move-ref={id}`.
-`NarrationPanel` and `LessonText` accept `onMoveHover(ref | null)` and
-`onMoveSpeak(ref | null)` callbacks. Hover/focus invokes the former; each spoken
-sentence invokes the latter for its first move ref, while highlighting all move
-refs in that sentence. The hover-board may play `line` from `fenBefore` without
-changing the main board. Stop/reset clears the spoken ref.
+`NarrationPanel` and `LessonText` accept `onMoveHover(ref | null)` for hover/focus
+notifications. `MoveRefDelegate` consumes those tokens directly and plays `line`
+from `fenBefore` without changing the main board. See [HOVER-BOARD.md](HOVER-BOARD.md).
 
 Only verified, post-checked narration is released. Missing/ambiguous or unsupported
 move mentions reject model prose rather than inventing links. No raw model tokens
-are shown or spoken before verification.
+are shown before verification.

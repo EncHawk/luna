@@ -65,7 +65,7 @@ export function AnalyzePage() {
   const badge = lastMoveBadge(last, !!preview || state.loading);
   const rows = moveListModel(state.tree, state.line.slice(0, state.cursor), state.initialFen);
   const tabs: FrameTab[] = [
-    { id: "explain", label: "Explanation", content: <NarrationPanel compact played={state.cursor > 0 ? { fen: state.cursor === 1 ? state.initialFen : state.history[state.cursor - 2]!.fen, move: state.history[state.cursor - 1]!.uci } : undefined} fen={state.view?.fen} disabled={state.loading || !!preview} onHighlight={setHighlight} /> },
+    { id: "explain", label: "Explanation", content: <NarrationPanel orientation={orientation} compact played={state.cursor > 0 ? { fen: state.cursor === 1 ? state.initialFen : state.history[state.cursor - 2]!.fen, move: state.history[state.cursor - 1]!.uci } : undefined} fen={state.view?.fen} disabled={state.loading || !!preview} onHighlight={setHighlight} /> },
     { id: "evidence", label: "Evidence", content: <EvidenceDrawer state={state.evidence} disabled={!state.view || state.loading || !!preview} onOpen={() => void state.showEvidence()} onClose={state.closeEvidence} /> },
     { id: "threat", label: "Threats", content: <ThreatToggle enabled={threats} toggle={() => setThreats(value => !value)} {...threat} /> },
     { id: "human", label: "Human move", content: <HumanVsEngine maia={state.health?.maia} fen={state.view?.fen} lines={state.analysis.lines} disabled={state.loading || !!preview} paused={!state.analysisEnabled} /> },

@@ -8,7 +8,16 @@ import { structureFacts } from "./structure";
 import { classifyMove } from "./classify";
 import { forSide } from "../../shared/winprob";
 
-export interface VerificationContext { verify(claim: Claim): { text: string; squares: Square[]; arrows: Claim["arrows"] } | null }
+import { coachingFacts, movePurpose, walkLine, lineOutcome, afterMoveFen } from "./coaching";
+import { buildMoveRefs } from "./move-refs";
+export interface VerificationContext {
+  coachingFacts: (claims: Claim[]) => string[];
+  movePurpose: typeof movePurpose;
+  walkLine: typeof walkLine;
+  lineOutcome: typeof lineOutcome;
+  afterMoveFen: typeof afterMoveFen;
+  moveRefs: (text: string) => ReturnType<typeof buildMoveRefs>;
+  verify(claim: Claim): { text: string; squares: Square[]; arrows: Claim["arrows"] } | null }
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const pieceNames: Record<string, string> = { P: "pawn", N: "knight", B: "bishop", R: "rook", Q: "queen", K: "king" };
 export const fullPieceNames = (text: string) => text.replace(/\b([PNBRQK]) on\b/g, (_, p: string) => `${pieceNames[p]} on`);
@@ -38,7 +47,7 @@ export function verificationContext(packet: EvidencePacket): VerificationContext
     } : undefined, at === "root" ? packet.threats : undefined));
     return freshFacts.get(at)!;
   };
-  return { verify(claim) {
+  return { coachingFacts: claims => coachingFacts(packet, claims), movePurpose, walkLine, lineOutcome, afterMoveFen, moveRefs: text => buildMoveRefs(text, packet), verify(claim) {
     try {
       const p = getPosition(claim.at), pieces = p.pieces();
       let valid = false, text = "", squares: Square[] = [], arrows: Claim["arrows"] = [];

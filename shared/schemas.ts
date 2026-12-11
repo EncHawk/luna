@@ -206,13 +206,11 @@ export const settingsSchema = z.object({
   narratorMode: z.enum(["model", "hybrid", "template"]).default("model"),
   narratorModelFile: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]*\.gguf$/i).nullable().default(null),
   humanRating: z.number().int().min(1100).max(1900).refine(n => (n - 1100) % 200 === 0, "Choose 1100, 1300, 1500, 1700 or 1900").default(1500),
-  autoSpeak: z.boolean().default(false),
   showThreats: z.boolean().default(false), orientation: z.preprocess(v => v === "auto" ? "w" : v, z.enum(["w", "b"])).default("w"),
   theme: z.enum(["system", "light", "dark"]).default("system"),
   board: boardPrefsSchema.prefault({}),
 }).strict();
 export const settingsUpdateSchema = z.object({
-  autoSpeak: settingsSchema.shape.autoSpeak.removeDefault().optional(),
   defaultLevel: settingsSchema.shape.defaultLevel.removeDefault().optional(), depth: settingsSchema.shape.depth.removeDefault().optional(),
   multipv: settingsSchema.shape.multipv.removeDefault().optional(), reviewDepth: settingsSchema.shape.reviewDepth.removeDefault().optional(),
   narratorMode: settingsSchema.shape.narratorMode.removeDefault().optional(), narratorModelFile: settingsSchema.shape.narratorModelFile.removeDefault().optional(),

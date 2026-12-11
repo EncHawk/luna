@@ -1,6 +1,5 @@
 import type { Claim, EvidencePacket, ExplainRequest, Level } from "../../shared/types";
-import { movePurpose, walkLine, lineOutcome } from "./coaching";
-import { Position } from "../chess/position";
+import type { VerificationContext } from "../facts/narration";
 export const levels = {
   beginner: { words: 90, lines: 1, plies: 3, style: "Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use." },
   intermediate: { words: 115, lines: 2, plies: 4, style: "Use tactical and positional terms without definitions." },
@@ -23,7 +22,8 @@ export function claimSentence(claim: Claim, level: Level) {
 export function renderHybridNarration(claims: Claim[], level: Level): string {
   return withinLimit(claims.filter(c => c.status === "verified").map(c => claimSentence(c, level)).join(" "), level, levels[level].words - 40);
 }
-export function renderTemplateNarration(packet: EvidencePacket, level: Level, claims: Claim[], request?: ExplainRequest): string {
+export function renderTemplateNarration(packet: EvidencePacket, level: Level, claims: Claim[], request: ExplainRequest | undefined, context: VerificationContext): string {
+  const { movePurpose, walkLine, lineOutcome, afterMoveFen } = context;
   const guide = levels[level], verified = claims.filter(c => c.status === "verified");
   const played = packet.playedMove, best = packet.lines[0];
   const sentences: string[] = [];
@@ -36,7 +36,7 @@ export function renderTemplateNarration(packet: EvidencePacket, level: Level, cl
     sentences.push(`You played ${played.move.san}.`, movePurpose(packet.position.fen, played.move.uci));
     const refutation = played.facts.refutation;
     if (refutation && verified.some(c => c.type === "refutes")) {
-      const after = Position.fromStrictFen(packet.position.fen).play(played.move.uci).fen();
+      const after = afterMoveFen(packet.position.fen, played.move.uci);
       const outcome = lineOutcome(packet.position.fen, [played.move.uci, ...refutation.pvUci], guide.plies + 1, packet.position.turn);
       sentences.push(...walkLine(after, refutation.pvUci, guide.plies), outcome || (played.winBefore > played.winAfter ? "The engine gives your move a lower expected score than its first choice." : ""));
     }
@@ -53,7 +53,7 @@ export function renderTemplateNarration(packet: EvidencePacket, level: Level, cl
   } else if (best && verified.some(c => c.type === "best_move")) {
     sentences.push(`Let's start with ${best.move.san}.`, movePurpose(packet.position.fen, best.move.uci));
     // First move is already named; replay the full PV for a correctly rooted continuation.
-    const after = Position.fromStrictFen(packet.position.fen).play(best.move.uci).fen();
+    const after = afterMoveFen(packet.position.fen, best.move.uci);
     sentences.push(...walkLine(after, best.pvUci.slice(1), guide.plies - 1), verified.find(c => c.type === "best_move")!.text);
   }
   const observation = verified.find(c => c.factId);

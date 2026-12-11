@@ -2,7 +2,9 @@ import type { Claim, EvidencePacket } from "../../shared/types";
 import { Position } from "../chess/position";
 const names: Record<string, string> = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
 
-/** Factual speech fragments generated from independently replayed evidence, not guessed intent. */
+/** Factual coaching sentences generated from independently replayed evidence, not guessed intent. */
+export function afterMoveFen(fen: string, uci: string) { return Position.fromStrictFen(fen).play(uci).fen(); }
+
 export function movePurpose(fen: string, uci: string): string {
   const p = Position.fromStrictFen(fen), move = p.legalMoves().find(m => m.uci === uci);
   if (!move) return "";

@@ -9,7 +9,7 @@ export function moveSources(packet: EvidencePacket): Source[] {
     try {
       let p = Position.fromStrictFen(fen);
       const steps = line.map(uci => { const move = p.legalMoves().find(m => m.uci === uci); if (!move) throw new Error("Illegal evidence line"); const before = p.fen(); p = p.play(uci); return { san: move.san, fen: before }; });
-      for (let i = 0; i < steps.length; i++) sources.push({ san: steps[i]!.san, fenBefore: steps[i]!.fen, line: line.slice(i), lineSan: steps.slice(i).map(s => s.san), role });
+      for (let i = 0; i < steps.length; i++) sources.push({ san: steps[i]!.san, fenBefore: steps[i]!.fen, line: line.slice(i), lineSan: steps.slice(i).map(s => s.san), role: role === "played" && i > 0 ? "refutation" : role });
     } catch { /* Incomplete or illegal evidence cannot produce a move link. */ }
   };
   const fen = packet.position.fen, played = packet.playedMove;

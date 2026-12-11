@@ -23,12 +23,8 @@ rather than trusting `lineSan`. The role union is
 `played` / `refutation` / `better` / `threat`, displayed as
 "Your move" / "Refutation" / "Better was" / "Threat".
 
-For voice playback, call `preview.current?.play(moveRef, tokenElement)` when the
-sentence starts. An anchor can also be an element rect or `{ x, y, rect? }` in
-viewport coordinates. Omitting it finds the matching token, falling back to the
-delegate container. Calling `play` again restarts the animation; `preview.current?.hide()` stops/unmounts it.
-Hovering/focusing a different token takes over playback. Escape dismisses it;
-leaving the token dismisses after 140ms, allowing quick re-hover without restart.
+Hovering or focusing a token starts its line. Escape dismisses it; leaving the token
+dismisses after 140ms, allowing quick re-hover without restarting the sequence.
 
 The 200px board uses the app's `Board`, pieces, theme, arrows and slide motion,
 with input and sounds off. It shows the starting position for 800ms, then advances

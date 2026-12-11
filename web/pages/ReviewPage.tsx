@@ -63,7 +63,7 @@ export function ReviewPage({ id }: { id: string }) {
   const moments = review?.plies.filter(p => ["inaccuracy", "mistake", "blunder"].includes(p.classification) || p.flags.length).sort((a, b) => b.loss - a.loss || a.ply - b.ply).slice(0, 12).sort((a, b) => a.ply - b.ply) ?? [];
   const pgn = game ? `${Object.entries(game.headers).map(([key, value]) => `[${key} "${value}"]`).join("\n")}\n\n${formatMoves(game.initialFen, game.plies.map(p => p.san))} ${game.result}` : "";
   const tabs: FrameTab[] = [
-    { id: "explain", label: "Explanation", content: <NarrationPanel compact fen={selected?.fenBefore} disabled={!selected || review?.id !== id} review={{ id, ply: state.selectedPly }} onHighlight={setHighlight} /> },
+    { id: "explain", label: "Explanation", content: <NarrationPanel orientation={orientation} compact fen={selected?.fenBefore} disabled={!selected || review?.id !== id} review={{ id, ply: state.selectedPly }} onHighlight={setHighlight} /> },
     { id: "graph", label: "Accuracy & graph", content: review ? <div className="review-graph">
       <div className="accuracy-row"><span>White <strong>{review.accuracy.white?.toFixed(1) ?? "—"}%</strong></span><span>Black <strong>{review.accuracy.black?.toFixed(1) ?? "—"}%</strong></span>
         <dl className="classification-counts">{Object.entries(review.counts).map(([name, count]) => <div key={name}><dt>{name.replace("_", " ")}</dt><dd>{count}</dd></div>)}</dl></div>
