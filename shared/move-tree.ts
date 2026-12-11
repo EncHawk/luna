@@ -72,6 +72,9 @@ export function setComment(tree: MoveTree, path: readonly string[], text: string
   const comment = text.trim();
   return updateNode(tree, path, ({ comment: _old, ...node }) => comment ? { ...node, comment } : node);
 }
+export function adoptPath(tree: MoveTree, path: readonly string[]): MoveTree {
+  let result = tree; for (let i = 1; i <= path.length; i++) result = updateNode(result, path.slice(0, i), node => ({ ...node, prepStatus: "repertoire" })); return result;
+}
 export function setNodeShapes(tree: MoveTree, path: readonly string[], shapes: PrepShape[]): MoveTree {
   return updateNode(tree, path, node => ({ ...node, shapes }));
 }
@@ -125,7 +128,7 @@ export function treeToPgn(tree: MoveTree, initialFen: string, headers: Record<st
       const main = nodes[0], { number, white } = moveNumber(initialFen, depth + 1);
       tokens.push(`${white ? `${number}. ` : force ? `${number}... ` : ""}${main.san}${(main.nags ?? []).map(n => ` $${n}`).join("")}`);
       force = false;
-      const comment = [cleanComment(main.comment ?? ""), shapesPgn(main.shapes)].filter(Boolean).join(" ");
+      const comment = [cleanComment(main.comment ?? ""), shapesPgn(main.shapes), main.prepStatus ? `[%prep ${main.prepStatus}]` : ""].filter(Boolean).join(" ");
       if (comment) { tokens.push(`{ ${comment} }`); force = true; }
       for (const alt of nodes.slice(1)) { tokens.push("("); sequence([alt], depth, true); tokens.push(")"); force = true; }
       nodes = main.children; depth++;

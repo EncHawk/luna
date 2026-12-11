@@ -20,7 +20,7 @@ export function cardsRepository(db: Database) {
     return Math.max(0, 20 - row.count);
   };
   return {
-    add(cards: DeckCardSource[], now = Date.now()) {
+    add(cards: (Omit<DeckCardSource, "gameId" | "ply"> & { gameId: string | null; ply: number | null })[], now = Date.now()) {
       return db.transaction(() => {
         let created = 0;
         for (const card of cards) created += db.query("INSERT INTO cards (id,fen,best_uci,accepted_json,played_uci,tags_json,phase,game_id,ply,created_at,due_at) VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(fen) DO NOTHING")

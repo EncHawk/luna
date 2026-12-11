@@ -1,3 +1,4 @@
+import { prepMemoryRoutes } from "./prep-memory-routes";
 import { z } from "zod";
 import type { Database } from "bun:sqlite";
 import { AppError } from "../../shared/errors";
@@ -24,6 +25,7 @@ export function prepRoutes(db: Database | null, route: Route, theoryPath?: () =>
   const theory = () => { if (!theoryPath) throw new AppError("internal", "Opening source unavailable"); return loadTheory(theoryPath()); };
   let active: AbortController | null = null;
   return {
+    ...prepMemoryRoutes(db, route, theory, engine),
     "/api/prep/position": route("POST", async req => {
       const input = await readJson(req, z.object({ fen: z.string().max(180), moves: z.array(uciMoveSchema).max(600).default([]) }).strict());
       let pos = Position.fromStrictFen(input.fen); const history = [];

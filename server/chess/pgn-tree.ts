@@ -11,7 +11,7 @@ import { Position } from "./position";
 /** Bounds keep a pasted PGN from building an unbounded tree. */
 export const PGN_TREE_LIMITS = { bytes: 1024 * 1024, nodes: 5000, depth: 600 };
 const invalid = (ply: number, token: string, reason?: string): never => { throw new AppError("invalid_pgn", `Ply ${ply}: ${token}`, { ply, token, ...(reason ? { reason } : {}) }); };
-const commentText = (comments?: string[]) => (comments ?? []).map(c => parseComment(c).text.trim()).filter(Boolean).join(" ").slice(0, 4000);
+const commentText = (comments?: string[]) => (comments ?? []).map(c => parseComment(c).text.replace(/\[%prep (?:theory|engine|practice|repertoire)\]/g, "").trim()).filter(Boolean).join(" ").slice(0, 4000);
 
 /**
  * Parses the first game of a PGN into an analysis tree with side lines, comments and NAGs.
@@ -41,8 +41,9 @@ export function parsePgnTree(text: string): PgnTree {
     if (!move) return invalid(ply, token, "illegal_move");
     const after = position.play(move.uci), nextNative = native.clone(); nextNative.play(parsed);
     const path = [...parent, move.uci], comment = commentText(child.data.comments), shapes = pgnShapes((child.data.comments ?? []).join(" "));
+    const status = /\[%prep (theory|engine|practice|repertoire)\]/.exec((child.data.comments ?? []).join(" "))?.[1] as MoveNode["prepStatus"];
     if (child.data.startingComments?.length) skippedComments++;
-    return { id: nodeId(path), uci: move.uci, san: move.san, fen: after.fen(), ...(comment ? { comment } : {}), ...(shapes.length ? { shapes } : {}),
+    return { id: nodeId(path), uci: move.uci, san: move.san, fen: after.fen(), ...(comment ? { comment } : {}), ...(shapes.length ? { shapes } : {}), ...(status ? { prepStatus: status } : {}),
       ...(child.data.nags?.length ? { nags: [...new Set(child.data.nags)].filter(n => n >= 1 && n <= 255).slice(0, 8) } : {}),
       children: build(child.children, after, nextNative, path) };
   }).filter((node, i, all) => all.findIndex(other => other.uci === node.uci) === i); // a repeated side line keeps its first copy

@@ -27,13 +27,27 @@ export function graftExploration(chapter: Chapter, result: ExploredPosition, opt
     const entries = line.pvUci.slice(0, Math.max(0, remaining)).map(uci => { const move = pos.legalMoves().find(m => m.uci === uci); if (!move) throw new AppError("engine_crashed", "Illegal exploration PV"); pos = pos.play(uci); return { uci, san: move.san, fen: pos.fen() }; });
     tree = addLine(tree, result.path, entries);
   }
-  return { ...chapter, children: tree.children };
+  return { ...chapter, children: tagNewNodes(tree, chapter, "engine").children };
+}
+export function tagNewNodes(tree: MoveTree, previous: MoveTree, status: "engine" | "practice"): MoveTree {
+  const visit = (nodes: Chapter["children"], path: string[]): Chapter["children"] => nodes.map(node => {
+    const here = [...path, node.uci]; return { ...node, ...(!nodeAt(previous, here) ? { prepStatus: status } : {}), children: visit(node.children, here) };
+  });
+  return { children: visit(tree.children, []) };
+}
+export function repertoireIndex(chapters: Chapter[], includeEngine = false) {
+  const index = new Map<string, Set<string>>();
+  for (const chapter of chapters) if (chapter.repertoire) {
+    const visit = (nodes: Chapter["children"], fen: string) => {
+      const key = `${chapter.repertoire}:${prepFen(fen)}`, moves = index.get(key) ?? new Set<string>();
+      nodes.filter(node => !node.prepStatus || ["theory", "repertoire", ...(includeEngine ? ["engine"] : [])].includes(node.prepStatus)).forEach(node => moves.add(node.uci)); index.set(key, moves);
+      for (const node of nodes) visit(node.children, node.fen);
+    }; visit(chapter.children, chapter.initialFen);
+  }
+  return index;
 }
 export function repertoireMoves(chapters: Chapter[], fen: string) {
-  const moves = new Set<string>();
-  const visit = (nodes: Chapter["children"], before: string) => { if (prepFen(before) === prepFen(fen)) nodes.forEach(node => moves.add(node.uci)); for (const node of nodes) visit(node.children, node.fen); };
-  for (const chapter of chapters) if (chapter.repertoire) visit(chapter.children, chapter.initialFen);
-  return moves;
+  const index = repertoireIndex(chapters, true); return new Set([...(index.get(`w:${prepFen(fen)}`) ?? []), ...(index.get(`b:${prepFen(fen)}`) ?? [])]);
 }
 /** No timers survive an explicit run. Persistence owns I/O; the scheduler owns only chess/JSON. */
 export async function explore(chapter: Chapter, snapshot: Exploration, engine: Searcher, theory: Theory, prepared: (fen: string) => Set<string>, signal: AbortSignal,
