@@ -20,7 +20,7 @@ OUT_DIR=/tmp/parity bun android/tools/parity-export.ts  # writes elsewhere, e.g.
 | `fen-corpus.json` | A2 (3.2 `fen.ts`) | `positions.json` cases (canonical FEN, warnings, error reason), strict-only cases, `canonicalEngineFen` |
 | `legal-moves.json` | A2 (3.2 `position.ts`) | For every fixture FEN: `legalMoves()`, FEN after each move, `status()`, `material()`, `view()` |
 | `see.json` | A2 (3.2 `see.ts`, `attacks.ts`) | SEE cases, `captureGains` per square, SEE of every legal capture, attack/defender maps |
-| `pgn/*.json`, `move-tree.json`, `openings.json` | A3 (3.1, 3.2) | Imported games (plies, headers, warnings, dedupe keys), trees, every `invalid_pgn` reason, tree ops, `treeToPgn`, openings TSV |
+| `pgn/*.json`, `move-tree.json`, `openings.json`, `openings-table.json` | A3 (3.1, 3.2) | Imported games (plies, headers, warnings, dedupe keys), trees, every `invalid_pgn` reason, tree ops, `treeToPgn`, openings TSV, and the full desktop opening table over `vendor/chess-openings/openings.tsv` (its sha256 is recorded; written only when the vendored file exists) |
 | `uci/parser.json`, `uci/transcripts.json`, `uci/analysis.json`, `uci/pool.json` | A4 (3.3) | UCI parser cases; fake-engine command→output transcripts; Analyzer progress and results; probes; cache keys; pool scheduling |
 | `evidence/*.json` | A6 (3.4) | The 15 golden packets **with their recorded fake-engine inputs** (every analyzer call) and raw `computeFacts` |
 | `facts.json`, `classify.json`, `motifs.json`, `accuracy.json`, `winprob.json` | A6 (3.1, 3.4, 3.6) | Per-FEN fact functions, move facts, classification boundaries, motif tags, accuracy and win-probability tables |

@@ -873,6 +873,17 @@ function maskMetrics(event: any) {
     deepest: [{ fens, result: deepestOpening(table, fens) }, { fens: fens.slice(0, 2), result: deepestOpening(table, fens.slice(0, 2)) }],
     noHeader: parseOpenings("no header\n1. e4").size, crlf: [...parseOpenings("eco\tname\tpgn\r\nA00\tX\t1. a3\r\n").entries()].map(([key, value]) => ({ key, ...value })),
   });
+
+  // The vendored CC0 dataset (decision D9) is not part of the pinned desktop commit, so its hash travels with the table.
+  const vendorTsv = join(DESKTOP, "vendor", "chess-openings", "openings.tsv");
+  if (existsSync(vendorTsv)) {
+    const text = readFileSync(vendorTsv, "utf8"), full = parseOpenings(text);
+    emit("openings-table.json", "openings", full.size, {
+      note: "The desktop parseOpenings map over the vendored TSV, in insertion order: [key (first four FEN fields), eco, name].",
+      source: "vendor/chess-openings/openings.tsv", sha256: sha256(text), rows: text.split(/\r?\n/).filter(Boolean).length - 1,
+      positions: full.size, entries: [...full.entries()].map(([key, value]) => [key, value.eco, value.name]),
+    });
+  }
 }
 
 // ---------------------------------------------------------------------------------------------
