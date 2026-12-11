@@ -202,6 +202,8 @@ export const boardPrefsSchema = z.object({
 export const settingsSchema = z.object({
   defaultLevel: z.enum(["beginner", "intermediate", "advanced"]).default("intermediate"),
   depth: z.number().int().min(8).max(30).default(18), multipv: z.number().int().min(1).max(5).default(3),
+  prepDepth: z.number().int().min(8).max(30).default(30),
+  prepMovetime: z.number().int().min(0).max(30000).default(0),
   reviewDepth: z.number().int().min(10).max(24).default(16),
   narratorMode: z.enum(["model", "hybrid", "template"]).default("model"),
   narratorModelFile: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]*\.gguf$/i).nullable().default(null),
@@ -212,6 +214,7 @@ export const settingsSchema = z.object({
 }).strict();
 export const settingsUpdateSchema = z.object({
   defaultLevel: settingsSchema.shape.defaultLevel.removeDefault().optional(), depth: settingsSchema.shape.depth.removeDefault().optional(),
+  prepDepth: settingsSchema.shape.prepDepth.removeDefault().optional(), prepMovetime: settingsSchema.shape.prepMovetime.removeDefault().optional(),
   multipv: settingsSchema.shape.multipv.removeDefault().optional(), reviewDepth: settingsSchema.shape.reviewDepth.removeDefault().optional(),
   narratorMode: settingsSchema.shape.narratorMode.removeDefault().optional(), narratorModelFile: settingsSchema.shape.narratorModelFile.removeDefault().optional(),
   humanRating: settingsSchema.shape.humanRating.removeDefault().optional(), showThreats: settingsSchema.shape.showThreats.removeDefault().optional(),

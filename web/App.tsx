@@ -1,3 +1,4 @@
+import { OpeningsPage } from "./pages/OpeningsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { StatusBar } from "./components/StatusBar";
 import { SocraticPage } from "./pages/SocraticPage";
@@ -19,5 +20,5 @@ export function App() {
   useEffect(() => { document.documentElement.dataset.theme = settings.theme; }, [settings.theme]);
   useEffect(() => { const title = document.querySelector<HTMLElement>("main h1"); if (title) { title.tabIndex = -1; title.id = "page-title"; title.focus(); document.title = `${title.textContent} · Talking Stockfish`; } if (focusFen.current) { focusFen.current = false; window.dispatchEvent(new Event("talking-stockfish:focus-fen")); } }, [hash]);
   const review = /^#\/review\/([^/]+)$/.exec(hash);
-  return <><a className="skip-link" href="#page-title" onClick={event => { event.preventDefault(); document.querySelector<HTMLElement>("main h1")?.focus(); }}>Skip to main content</a>{hash === "#/settings" ? <SettingsPage /> : hash.startsWith("#/socratic") ? <SocraticPage key={hash} query={hash.split("?")[1] ?? ""} /> : hash === "#/train" ? <TrainPage /> : review ? <ReviewPage key={review[1]} id={decodeURIComponent(review[1]!)} /> : <AnalyzePage />}<ImportDialog /><StatusBar /></>;
+  return <><a className="skip-link" href="#page-title" onClick={event => { event.preventDefault(); document.querySelector<HTMLElement>("main h1")?.focus(); }}>Skip to main content</a>{hash === "#/openings" ? <OpeningsPage /> : hash === "#/settings" ? <SettingsPage /> : hash.startsWith("#/socratic") ? <SocraticPage key={hash} query={hash.split("?")[1] ?? ""} /> : hash === "#/train" ? <TrainPage /> : review ? <ReviewPage key={review[1]} id={decodeURIComponent(review[1]!)} /> : <AnalyzePage />}<ImportDialog /><StatusBar /></>;
 }

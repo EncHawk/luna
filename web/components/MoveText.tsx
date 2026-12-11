@@ -10,7 +10,7 @@ export function MoveText({ text, offset = 0, moveRefs = [], onMoveHover }: MoveT
     if (start < cursor || end > text.length || text.slice(start, end) !== ref.san) continue;
     nodes.push(text.slice(cursor, start));
     nodes.push(<span key={ref.id} className="narration-move" data-move-ref={ref.id} tabIndex={0}
-      aria-label={`${ref.san}, ${ref.role} line`} onMouseEnter={() => onMoveHover?.(ref)} onMouseLeave={() => onMoveHover?.(null)} onFocus={() => onMoveHover?.(ref)} onBlur={() => onMoveHover?.(null)}>{ref.san}</span>);
+      aria-label={`${ref.fenBefore.split(" ")[5]}. ${ref.fenBefore.split(" ")[1] === "w" ? "White" : "Black"} ${ref.san}, ${ref.role} line`} onMouseEnter={() => onMoveHover?.(ref)} onMouseLeave={() => onMoveHover?.(null)} onFocus={() => onMoveHover?.(ref)} onBlur={() => onMoveHover?.(null)}>{ref.san}</span>);
     cursor = end;
   }
   nodes.push(text.slice(cursor)); return <>{nodes}</>;

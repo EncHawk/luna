@@ -1,0 +1,13 @@
+.opening-browser, .opening-walkthrough { overflow-wrap: anywhere; }
+.opening-browser input { width: 100%; }
+.opening-results { list-style: none; padding: 0; margin: 8px 0; }
+.opening-results button { width: 100%; text-align: left; margin-bottom: 4px; min-height: 44px; }
+.opening-results small { display: block; color: var(--muted); }
+.opening-selected { padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.opening-selected p, .opening-credit { font-size: 12px; color: var(--muted); }
+.opening-walkthrough article { border-top: 1px solid var(--line); padding-block: 10px; }
+.opening-evaluation { font-variant-numeric: tabular-nums; font-weight: 600; }
+.opening-disagreement { padding: 10px; border: 2px solid var(--accent); border-radius: 6px; }
+.openings-page :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.openings-page .move-table-scroll { flex: 1 1 auto; min-height: 60px; }
+@media (prefers-reduced-motion: reduce) { .openings-page *, .openings-page *::before, .openings-page *::after { transition: none !important; animation: none !important; } }

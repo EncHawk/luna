@@ -11,6 +11,8 @@ export function SettingsPanel({ settings, models, saving, onSave }: { settings: 
     <label>Default explanation level<select value={draft.defaultLevel} onChange={e => field("defaultLevel", e.target.value as Settings["defaultLevel"])}><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></label>
     <label>Analysis depth<input type="number" min={8} max={30} step={1} required value={draft.depth} onChange={e => field("depth", Number(e.target.value))} /></label>
     <label>Candidate lines<input type="number" min={1} max={5} step={1} required value={draft.multipv} onChange={e => field("multipv", Number(e.target.value))} /></label>
+    <label>Opening prep depth<input type="number" min={8} max={30} required value={draft.prepDepth} onChange={e => field("prepDepth", Number(e.target.value))} /></label>
+    <label>Opening time budget (milliseconds, 0 = depth search)<input type="number" min={0} max={30000} step={100} required value={draft.prepMovetime} onChange={e => field("prepMovetime", Number(e.target.value))} /></label>
     <label>Review depth<input type="number" min={10} max={24} step={1} required value={draft.reviewDepth} onChange={e => field("reviewDepth", Number(e.target.value))} /></label>
     <label className="checkbox-label"><input type="checkbox" checked={draft.showThreats} onChange={e => field("showThreats", e.target.checked)} />Show opponent threat arrows by default</label>
   </fieldset><fieldset disabled={saving}><legend>Local narration</legend>

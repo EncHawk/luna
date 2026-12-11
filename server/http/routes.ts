@@ -1,3 +1,4 @@
+import { openingRoutes } from "./opening-routes";
 import { SettingsService } from "../settings";
 import { modelRoutes } from "./model-routes";
 import { settings } from "./handlers/settings";
@@ -26,6 +27,7 @@ export function createRoutes(config: Config, engine: EnginePool, db: Database | 
   const route = (method: string, handler: (req: Request) => Response | Promise<Response>) => withRequestLog(req =>
     method.split(", ").includes(req.method) ? handler(req) : Response.json({ error: { code: "bad_request", message: "Method not allowed", details: {} } }, { status: 405, headers: { Allow: method } }), log);
   return {
+    ...openingRoutes(db, config.DB_PATH, analyzer, route, () => preferences.get()),
     ...modelRoutes(preferences, route, narrator),
     "/api/settings": route("GET, PUT", req => settings(req, preferences)),
     "/api/settings/models": route("GET", async () => Response.json(await preferences.models())),

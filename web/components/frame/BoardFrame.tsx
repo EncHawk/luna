@@ -15,7 +15,7 @@ import { evalLabel } from "../EvalBar";
  */
 export interface FrameTab { id: string; label: string; content: ReactNode }
 export function BoardFrame({ page, title, notice, top, bottom, evalBar, board, tools, controls, tabs, openTab, onOpenTab, label }: {
-  page: "analyze" | "review" | "socratic" | "train"; title: string; notice?: ReactNode; label: string;
+  page: "analyze" | "review" | "socratic" | "train" | "openings"; title: string; notice?: ReactNode; label: string;
   top: ReactNode; bottom: ReactNode; evalBar: ReactNode; board: ReactNode; tools: ReactNode; controls: ReactNode;
   tabs: FrameTab[]; openTab: string | null; onOpenTab(id: string | null): void;
 }) {
@@ -68,7 +68,7 @@ export interface MoveCell { ply: number; san: string; color: Color; fullmove: nu
 export function MoveTable({ moves, selectedPly, onSelect, label, empty, startLabel = "Start" }: { moves: MoveCell[]; selectedPly: number; onSelect(ply: number): void; label: string; empty?: string; startLabel?: string }) {
   const scroll = useCurrentMove<HTMLDivElement>(selectedPly);
   const rows: ReactNode[] = [];
-  const cell = (move: MoveCell | undefined) => move ? <td><button className={`move-cell ${move.tone ?? ""}`} aria-current={selectedPly === move.ply ? "step" : undefined} title={move.title} onClick={() => onSelect(move.ply)}>{move.san}{move.glyph}{move.srText && <span className="sr-only"> {move.srText}</span>}</button></td> : <td className="move-empty">…</td>;
+  const cell = (move: MoveCell | undefined) => move ? <td><button className={`move-cell ${move.tone ?? ""}`} aria-label={`${move.fullmove}. ${move.color === "w" ? "White" : "Black"} ${move.san}`} aria-current={selectedPly === move.ply ? "step" : undefined} title={move.title} onClick={() => onSelect(move.ply)}>{move.san}{move.glyph}{move.srText && <span className="sr-only"> {move.srText}</span>}</button></td> : <td className="move-empty">…</td>;
   for (let i = 0; i < moves.length;) {
     const first = moves[i]!, white = first.color === "w" ? first : undefined, black = white ? (moves[i + 1]?.color === "b" ? moves[i + 1] : undefined) : first;
     const breakAfterWhite = !!white?.comment && !!black;
