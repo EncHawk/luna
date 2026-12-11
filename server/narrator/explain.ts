@@ -3,7 +3,7 @@ import type { Claim, EvidencePacket, ExplainRequest, NarrationEvent, NarrationMe
 import { allFacts, selectClaims } from "./claims";
 import type { ModelRuntime } from "./client";
 import { claimSentence, levels, renderTemplateNarration, withinLimit, wordCount } from "./levels";
-import { prefix, PROMPT_VERSION, renderBrief } from "./prompts";
+import { draftMessages, PROMPT_VERSION } from "./prompts";
 import { postCheck, verifyClaims } from "./verify";
 export { renderTemplateNarration, renderHybridNarration } from "./levels";
 
@@ -13,6 +13,18 @@ export function canonicalJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
   if (value !== null && typeof value === "object") return `{${Object.entries(value).filter(([, v]) => v !== undefined).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(",")}}`;
   return JSON.stringify(value);
+}
+// Shared with offline fine-tuning tools: the production acceptance rules, unchanged.
+export function checkDraft(draft: string, packet: EvidencePacket, request: ExplainRequest, claims: Claim[], context: VerificationContext, hybrid = false) {
+  const check = postCheck(draft, packet, hybrid ? [] : claims, context);
+  const limit = hybrid ? 40 : levels[request.level].words;
+  const forbiddenHybrid = hybrid && /\b(?:[a-h][1-8]|pawn|knight|bishop|rook|queen|king|mate|pin|fork|wins?|loses?|winning|losing|advantage|equal|better|best)\b|\d+\s*[%+]/i.test(draft);
+  const script = renderTemplateNarration(packet, request.level, claims, request, context);
+  const required = script.split(/(?<=[.!?])\s+/).filter(s => /^(?:You played|Let's start|The immediate idea|The idea|You bring|Look at the reply|Then:|Instead, try|Line \d+:)/.test(s));
+  let cursor = 0;
+  const ordered = required.every(sentence => { const index = draft.indexOf(sentence, cursor); if (index < 0) return false; cursor = index + sentence.length; return true; });
+  const flagged = [...check.flagged, ...(!hybrid && !ordered ? ["Keep the played move, verified purpose, reply sequence and better move in order"] : []), ...(wordCount(draft) > limit ? ["Word limit exceeded"] : []), ...(forbiddenHybrid ? ["Hybrid wrapper must not contain chess assertions"] : []), ...(!draft.trim() ? ["Empty model response"] : [])];
+  return { ok: flagged.length === 0, flagged };
 }
 export class Narrator {
   private cache = new Map<string, Result>();
@@ -56,22 +68,13 @@ export class Narrator {
         const localSignal = AbortSignal.any([signal, controller.signal]);
         try {
           let usage = 0;
-          const messages = [...prefix(request.level), { role: "user" as const, content: hybrid
-            ? "Write only a general lead-in and one takeaway, 40 words total. No chess facts, evaluations, moves, squares, tactics or outcomes. Suggest comparing the verified ideas before choosing a move."
-            : renderBrief(packet, verified, request.level, request, context) + (flagged.length ? `\nRemove these unsupported phrases and shorten if required:\n${flagged.join("\n")}` : "") }];
+          const messages = draftMessages(packet, verified, request, context, hybrid, flagged);
           for await (const delta of this.runtime.generate(messages, { maxTokens: hybrid ? Math.min(80, this.config.NARRATOR_MAX_TOKENS) : this.config.NARRATOR_MAX_TOKENS, temperature: this.config.NARRATOR_TEMPERATURE / (attempt + 1), onUsage: n => { usage = n; } }, localSignal)) {
             if (firstToken === null) firstToken = performance.now() - started;
             draft += delta;
           }
           metrics.completionTokens += usage;
-          const check = postCheck(draft, packet, hybrid ? [] : verified, context);
-          const limit = hybrid ? 40 : levels[request.level].words;
-          const forbiddenHybrid = hybrid && /\b(?:[a-h][1-8]|pawn|knight|bishop|rook|queen|king|mate|pin|fork|wins?|loses?|winning|losing|advantage|equal|better|best)\b|\d+\s*[%+]/i.test(draft);
-          const script = renderTemplateNarration(packet, request.level, verified, request, context);
-          const required = script.split(/(?<=[.!?])\s+/).filter(s => /^(?:You played|Let's start|The immediate idea|The idea|You bring|Look at the reply|Then:|Instead, try|Line \d+:)/.test(s));
-          let cursor = 0;
-          const ordered = required.every(sentence => { const index = draft.indexOf(sentence, cursor); if (index < 0) return false; cursor = index + sentence.length; return true; });
-          flagged = [...check.flagged, ...(!hybrid && !ordered ? ["Keep the played move, verified purpose, reply sequence and better move in order"] : []), ...(wordCount(draft) > limit ? ["Word limit exceeded"] : []), ...(forbiddenHybrid ? ["Hybrid wrapper must not contain chess assertions"] : []), ...(!draft.trim() ? ["Empty model response"] : [])];
+          flagged = checkDraft(draft, packet, request, verified, context, hybrid).flagged;
           if (!hybrid || this.config.NARRATOR_MODE === "hybrid") metrics.rawFlagged = flagged.length > 0;
           if (!flagged.length) return draft.trim();
           fallbackReason = "Model prose did not pass evidence or length checks. Try another installed model in Settings or retry the explanation.";

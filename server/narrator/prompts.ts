@@ -28,3 +28,9 @@ export function renderBrief(packet: EvidencePacket, claims: Claim[], level: Leve
     `Fact sentences:\n${verified.filter(c => c.factId).slice(0, 3).map(c => c.text).join("\n")}`,
     `Limit: ${guide.words} words. ${guide.style}`].filter(Boolean).join("\n");
 }
+
+// Keep training/scoring requests byte-for-byte identical to the app's first attempt.
+export const wrapperBrief = "Write only a general lead-in and one takeaway, 40 words total. No chess facts, evaluations, moves, squares, tactics or outcomes. Suggest comparing the verified ideas before choosing a move.";
+export function draftMessages(packet: EvidencePacket, claims: Claim[], request: ExplainRequest, context: VerificationContext, hybrid = false, flagged: string[] = []): ChatMessage[] {
+  return [...prefix(request.level), { role: "user", content: hybrid ? wrapperBrief : renderBrief(packet, claims, request.level, request, context) + (flagged.length ? `\nRemove these unsupported phrases and shorten if required:\n${flagged.join("\n")}` : "") }];
+}

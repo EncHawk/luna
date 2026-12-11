@@ -13,5 +13,5 @@
     "jsx": "react-jsx",
     "allowImportingTsExtensions": true
   },
-  "include": ["shared", "server", "web", "scripts", "tests"]
+  "include": ["shared", "server", "web", "scripts", "tests", "finetune"]
 }
