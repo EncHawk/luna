@@ -15,6 +15,7 @@ import { explain } from "../../server/http/handlers/explain";
 import { withRequestLog } from "../../server/http/middleware";
 import { createLogger } from "../../server/log";
 import { readSse } from "../../web/api/stream";
+import { renderTemplateNarration } from "../../server/narrator/levels";
 import { selectClaims } from "../../server/narrator/claims";
 import { verifyClaims } from "../../server/narrator/verify";
 import { evidencePacketSchema } from "../../shared/schemas";
@@ -26,7 +27,7 @@ const signal = () => new AbortController().signal;
 const cleanups: (() => unknown | Promise<unknown>)[] = [];
 afterEach(async () => { for (const close of cleanups.splice(0).reverse()) await close(); });
 function directory() { const dir = mkdtempSync(join(tmpdir(), "luna-narrator-")); cleanups.push(() => rmSync(dir, { recursive: true, force: true })); return dir; }
-const safe = verifyClaims(selectClaims(packet, req), verificationContext(packet)).slice(0, 3).map(c => c.text).join(" ");
+const safe = renderTemplateNarration(packet, req.level, verifyClaims(selectClaims(packet, req), verificationContext(packet)), req);
 async function collect(narrator: Narrator, input = req, abort = signal()) {
   const events: NarrationEvent[] = []; for await (const e of narrator.explain(packet, input, abort)) events.push(e);
   const done = events.find((e): e is Extract<NarrationEvent, { event: "done" }> => e.event === "done")!;
@@ -65,6 +66,12 @@ test("OpenAI-compatible fragmented stream produces checked model prose and cache
   expect(result.events.filter(e => e.event === "token").map(e => e.data.text).join("")).toBe(safe);
   expect((await collect(narrator)).cached).toBe(true); expect(s.calls).toBe(1);
   expect(JSON.stringify(s.prompts)).not.toContain(packet.position.fen);
+});
+test("verified summaries are retried until the model talks through the line", async () => {
+  const summary = verifyClaims(selectClaims(packet, req), verificationContext(packet)).slice(0, 3).map(c => c.text).join(" ");
+  const s = stub([summary, safe]), result = await collect(narratorFor(s.runtime));
+  expect(result.mode).toBe("model"); expect(result.text).toBe(safe); expect(s.calls).toBe(2);
+  expect(result.events.filter(e => e.event === "token").map(e => e.data.text).join("")).toBe(safe);
 });
 test("postcheck regenerates at lower temperature and never emits a rejected draft", async () => {
   const s = stub(["Your knight on h6 wins with Qh5#.", safe]);
@@ -234,7 +241,7 @@ test("forged selected fact is dropped before the local model sees the brief", as
   const altered = structuredClone(packet), material = altered.facts.w.find(f => f.type === "material")!;
   if (material.type !== "material") throw new Error("Fixture needs material fact");
   material.data.balance = 999; material.text = "INJECTED FALSE CLAIM";
-  const s = stub(["Takeaway: compare the verified ideas before choosing your move."]), narrator = narratorFor(s.runtime);
+  const s = stub([renderTemplateNarration(altered, req.level, verifyClaims(selectClaims(altered, req), verificationContext(altered)), req)]), narrator = narratorFor(s.runtime);
   const events = []; for await (const event of narrator.explain(altered, req, signal())) events.push(event);
   const claims = events.find(e => e.event === "claims")!;
   expect(claims.event === "claims" && claims.data.claims.some(c => c.status === "dropped")).toBe(true);

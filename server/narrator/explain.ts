@@ -68,9 +68,7 @@ export class Narrator {
           const limit = hybrid ? 40 : levels[request.level].words;
           const forbiddenHybrid = hybrid && /\b(?:[a-h][1-8]|pawn|knight|bishop|rook|queen|king|mate|pin|fork|wins?|loses?|winning|losing|advantage|equal|better|best)\b|\d+\s*[%+]/i.test(draft);
           const script = renderTemplateNarration(packet, request.level, verified, request);
-          const required = request.type === "why_mistake" || request.type === "why_good" || request.type === "human_vs_engine"
-            ? script.split(/(?<=[.!?])\s+/).filter(s => /^(?:You played|The immediate idea|The idea|You bring|Look at the reply|Then:|Instead, try)/.test(s))
-            : [];
+          const required = script.split(/(?<=[.!?])\s+/).filter(s => /^(?:You played|Let's start|The immediate idea|The idea|You bring|Look at the reply|Then:|Instead, try|Line \d+:)/.test(s));
           let cursor = 0;
           const ordered = required.every(sentence => { const index = draft.indexOf(sentence, cursor); if (index < 0) return false; cursor = index + sentence.length; return true; });
           flagged = [...check.flagged, ...(!hybrid && !ordered ? ["Keep the played move, verified purpose, reply sequence and better move in order"] : []), ...(wordCount(draft) > limit ? ["Word limit exceeded"] : []), ...(forbiddenHybrid ? ["Hybrid wrapper must not contain chess assertions"] : []), ...(!draft.trim() ? ["Empty model response"] : [])];
