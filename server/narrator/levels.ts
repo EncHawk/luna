@@ -54,7 +54,7 @@ export function renderTemplateNarration(packet: EvidencePacket, level: Level, cl
     sentences.push(`Let's start with ${best.move.san}.`, movePurpose(packet.position.fen, best.move.uci));
     // First move is already named; replay the full PV for a correctly rooted continuation.
     const after = Position.fromStrictFen(packet.position.fen).play(best.move.uci).fen();
-    sentences.push(...walkLine(after, best.pvUci.slice(1), guide.plies - 1));
+    sentences.push(...walkLine(after, best.pvUci.slice(1), guide.plies - 1), verified.find(c => c.type === "best_move")!.text);
   }
   const observation = verified.find(c => c.factId);
   if (observation) sentences.push(claimSentence(observation, level));

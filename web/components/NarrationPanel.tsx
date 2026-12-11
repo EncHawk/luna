@@ -32,7 +32,7 @@ export function NarrationPanel({ fen, disabled, onHighlight, played, review, soc
   const pending = useRef<AbortController | null>(null);
   const clientId = useRef(crypto.randomUUID());
   const lastRequest = useRef<QuestionType>("why_best");
-  const stop = () => { pending.current?.abort(); pending.current = null; setStatus(""); speech.current?.stop(); onMoveHover?.(null); onHighlight(null); };
+  const stop = () => { pending.current?.abort(); pending.current = null; setStatus(""); setComplete(true); speech.current?.stop(); onMoveHover?.(null); onHighlight(null); };
   useEffect(() => { stop(); setText(""); setMoveRefs([]); setComplete(false); setClaims([]); setClaimPage(0); setFeedbackTab("summary"); setMode(null); setError(""); setNotice(""); return stop; }, [fen, level, disabled, review?.id, review?.ply, socratic?.handleId, human?.rating]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") stop(); };
