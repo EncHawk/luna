@@ -43,9 +43,9 @@ export function buildMoveRefs(text: string, packet: EvidencePacket): { moveRefs:
   for (const token of moveTokens(text)) {
     const start = token.index!, candidates = sources.filter(s => s.san === token[0]);
     const between = previous && moveRefs.length ? text.slice(moveRefs.at(-1)!.end, start) : "";
-    const follows = previous && (!/[.!?]/.test(between) || /Then:/.test(between)) ? candidates.find(s => s.fenBefore === Position.fromStrictFen(previous!.fenBefore).play(previous!.line[0]!).fen()) : undefined;
+    const follows = previous && (!/[.!?]/.test(between) || /Then:|Look at the reply:/.test(between)) ? candidates.find(s => s.fenBefore === Position.fromStrictFen(previous!.fenBefore).play(previous!.line[0]!).fen()) : undefined;
     const context = text.slice(Math.max(0, start - 65), start);
-    const role = /\b(?:instead|better|first choice|try|start with)\b/i.test(context) ? "better" : /\bthreat(?:ens)?\b/i.test(context) ? "threat" : /\b(?:reply|allows|answers|responds)\b/i.test(context) ? "refutation" : /\b(?:played|your move)\b/i.test(context) ? "played" : undefined;
+    const role = /^ is the engine.s first choice/.test(text.slice(start + token[0].length)) ? "better" : /\b(?:instead|better|first choice|try|start with)\b/i.test(context) ? "better" : /\bthreat(?:ens)?\b/i.test(context) ? "threat" : /\b(?:reply|allows|answers|responds)\b/i.test(context) ? "refutation" : /\b(?:played|your move)\b/i.test(context) ? "played" : undefined;
     const candidate = follows ?? candidates.find(s => s.role === role) ?? candidates[0];
     if (!candidate) { unsupported.push(token[0]); continue; }
     moveRefs.push({ ...candidate, id: `move-${moveRefs.length + 1}`, start, end: start + token[0].length }); previous = candidate;

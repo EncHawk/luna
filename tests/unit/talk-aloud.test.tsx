@@ -2,6 +2,9 @@ import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { evidencePacketSchema, moveRefSchema, settingsSchema, settingsUpdateSchema } from "../../shared/schemas";
 import type { ExplainRequest, MoveRef, NarrationEvent } from "../../shared/types";
+import type { Analyzer } from "../../server/engine/analyze";
+import { explain } from "../../server/http/handlers/explain";
+import { readSse } from "../../web/api/stream";
 import { Position } from "../../server/chess/position";
 import { selectClaims } from "../../server/narrator/claims";
 import { verifyClaims, postCheck } from "../../server/narrator/verify";
@@ -53,6 +56,14 @@ test("played ref includes the concrete refutation; repeated occurrences are dist
   expect(moveRefs[1]!.id).not.toBe(moveRefs[2]!.id);
   expect(moveTokens("A knight on e4 guards the pawn on d6.")).toHaveLength(0);
   expect(buildMoveRefs("Try Qh9.", root).moveRefs).toHaveLength(0);
+});
+test("a repeated reply SAN stays rooted in the previously narrated line", () => {
+  const best = root.lines[0]!;
+  const text = `Let's start with ${best.pvSan[0]}. Look at the reply: Black plays ${best.pvSan[1]}, moving the pawn.`;
+  const { moveRefs } = buildMoveRefs(text, root);
+  expect(moveRefs[0]!.role).toBe("better");
+  expect(moveRefs[1]!.fenBefore).toBe(Position.fromStrictFen(root.position.fen).play(best.pvUci[0]!).fen());
+  expect(moveRefs[1]!.line).toEqual(best.pvUci.slice(1));
 });
 test("new purpose and outcome assertions must match replayed facts", () => {
   const { text, claims } = narration();
@@ -113,4 +124,25 @@ test("Train and Socratic Read actions reuse the guarded badge trigger", async ()
   const panel = await Bun.file(new URL("../../web/components/NarrationPanel.tsx", import.meta.url)).text();
   expect(panel).toContain("preferences.saving || pending.current");
   expect(panel).not.toContain("if (socratic) void start()");
+});
+
+test("played-move HTTP explanation analyzes the original FEN before the after-position", async () => {
+  const fens: string[] = [], played = root.playedMove!.move;
+  const analyzer = {
+    pool: { engines: [{ options: { threads: 1 } }] },
+    async analyze(fen: string) {
+      fens.push(fen); const p = Position.fromStrictFen(fen), move = p.legalMoves()[0]!;
+      const score = { cp: 0, mate: null, winPct: fen === root.position.fen ? 65 : 35 };
+      return { fen, depth: 8, multipv: 1, engine: "test", terminal: null, winner: null, score, evidence: null,
+        lines: [{ rank: 1, move, score, depth: 8, pvUci: [move.uci], pvSan: [move.san] }] };
+    },
+  } as unknown as Analyzer;
+  const runtime = { state: "template" as const, modelHash: "none", loadMs: 0, peakMemoryBytes: null, async ensureReady() {}, async *generate() {}, async stop() {} };
+  const narrator = new Narrator({ NARRATOR_MODE: "template", NARRATOR_MAX_TOKENS: 220, NARRATOR_TEMPERATURE: 0 }, runtime, verificationContext);
+  const response = await explain(new Request("http://localhost/api/explain", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request()) }), analyzer, narrator);
+  const events = []; for await (const e of readSse(response)) events.push(e);
+  expect(events.some(e => e.event === "error")).toBe(false);
+  expect(fens[0]).toBe(root.position.fen); expect(fens[1]).toBe(Position.fromStrictFen(root.position.fen).play(played.uci).fen());
+  const done = JSON.parse(events.find(e => e.event === "done")!.data);
+  expect(done.text).toContain(`You played ${played.san}`); expect(done.moveRefs[0].role).toBe("played");
 });
