@@ -10,7 +10,13 @@ import app.luna.chess.core.model.Squares
 
 /** Result of importing one PGN game into a [MoveTree]. */
 sealed interface PgnImport {
-    data class Ok(val tree: MoveTree, val headers: Map<String, String>, val result: String) : PgnImport
+    /** [warnings] are learner-readable notes about what the import skipped or trimmed. */
+    data class Ok(
+        val tree: MoveTree,
+        val headers: Map<String, String>,
+        val result: String,
+        val warnings: List<String> = emptyList(),
+    ) : PgnImport
     data class Error(val message: String) : PgnImport
 }
 

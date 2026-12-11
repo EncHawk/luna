@@ -2,6 +2,8 @@ package app.luna.chess.core
 
 import app.luna.chess.core.model.Opening
 import app.luna.chess.core.model.PositionView
+import app.luna.chess.core.tree.PgnImport
+import app.luna.chess.core.tree.PgnImporter
 
 /**
  * Chess rules provider. Screens never compute legality themselves: every legal move, SAN, status and
@@ -26,10 +28,17 @@ interface ChessGame {
     fun parseFen(input: String, strict: Boolean = false): FenResult
 
     /**
-     * Parses the first PGN game's headers and mainline. Side lines, comments and NAGs are available as a
-     * tree through [app.luna.chess.core.tree.PgnImporter], which only needs this interface.
+     * Parses the first PGN game's headers and mainline (the desktop game import: side lines are skipped).
+     * Use [importPgnTree] to keep side lines, comments and NAGs.
      */
     fun parsePgn(pgn: String): PgnResult
+
+    /**
+     * The first PGN game as an analysis tree with side lines, comments and NAGs (desktop `parsePgnTree`).
+     * The default replays the movetext through this interface with [PgnImporter]; a rules core with its
+     * own PGN reader overrides it.
+     */
+    fun importPgnTree(pgn: String): PgnImport = PgnImporter.import(pgn, this)
 
     /** Opening name for a mainline of SAN moves from the start position, or null when unknown. */
     fun opening(sanLine: List<String>): Opening?

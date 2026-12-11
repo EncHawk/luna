@@ -83,7 +83,7 @@ class FakeAppContainer(
 ) : AppContainer {
     override val inbox = SharedInbox()
     override val chess: ChessGame = when (chessBinding) {
-        ChessBinding.COACH -> CoachChessGame(openings = luna.chess)
+        ChessBinding.COACH -> CoachChessGame()
         ChessBinding.FAKE -> luna.chess
     }
     override val engine: EngineAnalysis get() = luna.engine

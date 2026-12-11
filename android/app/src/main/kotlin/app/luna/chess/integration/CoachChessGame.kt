@@ -5,23 +5,29 @@ import app.luna.chess.coach.LunaError
 import app.luna.chess.coach.chess.Color
 import app.luna.chess.coach.chess.MoveFlag
 import app.luna.chess.coach.chess.Position
+import app.luna.chess.coach.openings.Openings
+import app.luna.chess.coach.pgn.Pgn
+import app.luna.chess.coach.pgn.PgnSetupException
+import app.luna.chess.coach.pgn.PgnTrees
 import app.luna.chess.core.ChessGame
 import app.luna.chess.core.FenCodes
 import app.luna.chess.core.FenResult
 import app.luna.chess.core.PgnMove
 import app.luna.chess.core.PgnResult
-import app.luna.chess.core.fake.FakeChessGame
 import app.luna.chess.core.model.GameStatus
 import app.luna.chess.core.model.Material
+import app.luna.chess.core.model.Nag
 import app.luna.chess.core.model.Opening
 import app.luna.chess.core.model.Piece
 import app.luna.chess.core.model.PieceType
 import app.luna.chess.core.model.PositionView
 import app.luna.chess.core.model.Side
 import app.luna.chess.core.model.Squares
+import app.luna.chess.core.tree.MoveTree
 import app.luna.chess.core.tree.PgnImport
-import app.luna.chess.core.tree.PgnImporter
 import app.luna.chess.coach.chess.Move as CoachMove
+import app.luna.chess.coach.openings.Opening as CoachOpening
+import app.luna.chess.coach.tree.MoveNode as CoachNode
 import app.luna.chess.core.model.Move as CoreMove
 
 /**
@@ -32,11 +38,14 @@ import app.luna.chess.core.model.Move as CoreMove
  *   `FenError.reason` becomes [FenResult.Error.code]; warning codes pass through unchanged.
  * - `play` → `Position.fromStrictFen(fen).play(uci)`; `illegal_move` becomes `null`.
  * - `view` → `Position.fromFen` (FENs from the app are canonical; loose reading only repairs old data).
- * - PGN goes through [PgnImporter], which needs only this interface, until `:coach` ports `pgn-tree.ts`.
- * - Opening names come from [openings] until `:coach` ports the CC0 openings table (SPEC-ANDROID 3.2).
+ * - `parsePgn` → `Pgn.parsePgnText` (desktop game import: first game, side lines skipped);
+ *   `importPgnTree` → `PgnTrees.parsePgnTree` (side lines, comments, NAGs, desktop size limits).
+ *   `LunaError` messages become [PgnResult.Error] / [PgnImport.Error] messages.
+ * - `opening` replays the SAN line and asks `Openings.deepestOpening` over the bundled CC0 table
+ *   (SPEC-ANDROID 3.2), like the desktop `/api/opening` over the line's FENs. A missing table → null.
  */
 class CoachChessGame(
-    private val openings: ChessGame = FakeChessGame(),
+    private val openingTable: () -> Map<String, CoachOpening>? = Openings::bundledTable,
     private val cacheSize: Int = 512,
 ) : ChessGame {
     override val startFen: String = Position.start().fen()
@@ -83,15 +92,58 @@ class CoachChessGame(
         FenResult.Error(e.message ?: "Invalid FEN", e.code.ifBlank { FenCodes.INVALID })
     }
 
-    override fun parsePgn(pgn: String): PgnResult = when (val r = PgnImporter.import(pgn, this)) {
-        is PgnImport.Error -> PgnResult.Error(r.message)
-        is PgnImport.Ok -> PgnResult.Ok(
-            r.headers, r.tree.rootFen,
-            r.tree.mainline.map { r.tree.node(it) }.map { PgnMove(it.uci, it.san, it.fen) },
-        )
+    override fun parsePgn(pgn: String): PgnResult = try {
+        val game = Pgn.parsePgnText(pgn).firstOrNull()
+        if (game == null) PgnResult.Error("No moves found")
+        else PgnResult.Ok(game.headers, game.initialFen, game.plies.map { PgnMove(it.uci, it.san, it.fenAfter) })
+    } catch (e: LunaError) {
+        PgnResult.Error(e.message ?: "Invalid PGN")
+    } catch (e: PgnSetupException) {
+        PgnResult.Error("FEN header: ${e.message}")
     }
 
-    override fun opening(sanLine: List<String>): Opening? = openings.opening(sanLine)
+    override fun importPgnTree(pgn: String): PgnImport = try {
+        val parsed = PgnTrees.parsePgnTree(pgn)
+        var tree = MoveTree.start(parsed.initialFen)
+        fun graft(parent: Int, children: List<CoachNode>) {
+            for (child in children) {
+                val (next, id) = tree.add(parent, child.uci, child.san, child.fen)
+                tree = next
+                child.comment?.takeIf { it.isNotBlank() }?.let { tree = tree.withComment(id, it) }
+                // :core keeps one move-quality glyph per move (as the web editor does); other NAG codes have no UI.
+                child.nags.orEmpty().firstNotNullOfOrNull { code -> Nag.entries.firstOrNull { it.code == code } }
+                    ?.let { tree = tree.toggleNag(id, it) }
+                graft(id, child.children)
+            }
+        }
+        graft(MoveTree.ROOT, parsed.children)
+        PgnImport.Ok(tree, parsed.headers, parsed.headers["Result"] ?: "*", parsed.warnings)
+    } catch (e: LunaError) {
+        PgnImport.Error(e.message ?: "Invalid PGN")
+    }
+
+    /** The previous call's line and FENs, so scrubbing a game replays only the changed tail. */
+    private var lastLine: List<String> = emptyList()
+    private var lastFens: List<String> = emptyList()
+
+    override fun opening(sanLine: List<String>): Opening? {
+        val table = openingTable() ?: return null
+        val fens = synchronized(this) {
+            var common = 0
+            while (common < sanLine.size && common < lastLine.size && common + 1 < lastFens.size && sanLine[common] == lastLine[common]) common++
+            val out = ArrayList<String>(sanLine.size + 1)
+            if (common > 0) out.addAll(lastFens.subList(0, common + 1)) else out.add(startFen)
+            var position = Position.fromStrictFen(out.last())
+            for (san in sanLine.subList(common, sanLine.size)) {
+                val uci = position.parseSan(san) ?: break
+                position = position.play(uci)
+                out.add(position.fen())
+            }
+            lastLine = sanLine.subList(0, out.size - 1).toList(); lastFens = out
+            out
+        }
+        return Openings.deepestOpening(table, fens)?.let { Opening(it.eco, it.name) }
+    }
 
     /** Stored and engine FENs are strict; anything else (old data, hand edits) is read tolerantly. */
     private fun strictOrLoose(fen: String): Position = try {

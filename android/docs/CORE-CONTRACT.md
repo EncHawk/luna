@@ -61,7 +61,10 @@ luna-14 owns the names and signatures in `:core` (`app.luna.chess.core`). This p
 | `parseFen(input, strict = true)` | `Position.fromStrictFen(input)`. `FenError.reason` becomes `FenResult.Error.code` |
 | `play(fen, uci)` | `Position.fromStrictFen(fen).play(uci)`. `illegal_move` becomes `null`, and a broken FEN throws `IllegalArgumentException` |
 | `view(fen)` | `Position.fromFen(fen).view()` data, mapped to the `:core` `PositionView` and kept in an LRU cache |
-| `parsePgn` | `tree.PgnImporter` (until `:coach` ports `pgn-tree.ts`) |
-| `opening` | The fake table (until `:coach` ports the CC0 openings table) |
+| `parsePgn` | `Pgn.parsePgnText(pgn).first()`: the desktop game import (seven-tag defaults, side lines skipped, `[FEN]` needs `[SetUp "1"]`, complete-SAN guard, 1 MB). `LunaError` messages become `PgnResult.Error` |
+| `importPgnTree` (new, A3) | `PgnTrees.parsePgnTree(pgn)`, rebuilt as a `:core` `tree.MoveTree`: side lines, comments, the first move-quality NAG (1–6; other codes have no UI), the node/depth/1 MB limits, and warnings such as "Loaded the first of N games" |
+| `opening(sanLine)` | Replays the SAN line on `Position`, then `Openings.deepestOpening` over the bundled CC0 table (3,865 positions, byte-identical to the desktop). Keyed by position, so transpositions are named. A missing table returns `null` (desktop `available: false`). Scrubbing reuses the previous line's common prefix |
 
-`LunaApplication` binds `ChessBinding.COACH`. `ChessBinding.FAKE` (the `FakeAppContainer` default, used by previews and most tests) keeps the fake rules as the fallback. `CoachChessGameTest` checks legal moves, SAN, board, status and material against the perft-checked fake on 8 positions, plus the FEN codes, `play`, PGN and an Analyze flow on the coach binding.
+`ChessGame.importPgnTree` is an additive `:core` method. Its default is `tree.PgnImporter.import(pgn, this)`, so the fake and any other `ChessGame` keep working unchanged. `PgnImport.Ok` gained `warnings` (default empty), and Analyze's `loadPgn` now calls `chess.importPgnTree` and shows those warnings. The fake review, deck and Socratic services still read PGN through their own `FakeChessGame` until the real repositories replace them.
+
+`LunaApplication` binds `ChessBinding.COACH`. `ChessBinding.FAKE` (the `FakeAppContainer` default, used by previews and most tests) keeps the fake rules as the fallback. `CoachChessGameTest` checks legal moves, SAN, board, status and material against the perft-checked fake on 8 positions, plus the FEN codes, `play`, the desktop PGN game import, the PGN tree (side lines, comments, NAGs, warnings), the bundled opening names (including a transposition and the prefix reuse) and an Analyze flow on the coach binding.

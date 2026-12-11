@@ -7,7 +7,10 @@ import app.luna.chess.core.FenResult
 import app.luna.chess.core.PgnResult
 import app.luna.chess.core.fake.FakeChessGame
 import app.luna.chess.core.fake.FakeLuna
+import app.luna.chess.core.tree.PgnImport
 import app.luna.chess.core.model.GameStatus
+import app.luna.chess.core.model.Nag
+import app.luna.chess.core.model.Opening
 import app.luna.chess.core.model.PieceType
 import app.luna.chess.core.model.Side
 import app.luna.chess.di.ChessBinding
@@ -115,19 +118,72 @@ class CoachChessGameTest {
         try { coach.view("8/8/8/8/8/8/8/8 w - - 0 1"); fail("no kings") } catch (_: IllegalArgumentException) {}
     }
 
-    @Test fun pgnGoesThroughTheTreeImporter() {
+    @Test fun parsePgnIsTheDesktopGameImport() {
         val ok = coach.parsePgn("[White \"A\"]\n[Black \"B\"]\n\n1. e4 e5 (1... c5) 2. Nf3 Nc6 3. Bb5 a6 *") as PgnResult.Ok
         assertEquals("A", ok.headers["White"])
-        assertEquals(listOf("e4", "e5", "Nf3", "Nc6", "Bb5", "a6"), ok.moves.map { it.san })
-        val fromFen = coach.parsePgn("[FEN \"6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1\"]\n\n1. Rd8# 1-0") as PgnResult.Ok
+        assertEquals("seven-tag roster defaults", "?", ok.headers["Event"])
+        assertEquals("side lines are skipped", listOf("e4", "e5", "Nf3", "Nc6", "Bb5", "a6"), ok.moves.map { it.san })
+        assertEquals(listOf("e2e4", "e7e5"), ok.moves.take(2).map { it.uci })
+        assertEquals(coach.play(coach.startFen, "e2e4")!!.fen, ok.moves.first().fenAfter)
+
+        val setUp = "[SetUp \"1\"]\n[FEN \"6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1\"]\n\n1. Rd8# 1-0"
+        val fromFen = coach.parsePgn(setUp) as PgnResult.Ok
         assertEquals("6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1", fromFen.initialFen)
         assertEquals("Rd8#", fromFen.moves.single().san)
+        assertTrue("desktop: FEN requires SetUp 1", coach.parsePgn("[FEN \"6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1\"]\n\n1. Rd8# 1-0") is PgnResult.Error)
         assertTrue(coach.parsePgn("1. e4 e5 2. Ke3") is PgnResult.Error)
+        assertTrue("half a token is not a move", coach.parsePgn("1. e4 e5 2. Nf3x *") is PgnResult.Error)
+        assertTrue(coach.parsePgn("") is PgnResult.Error)
     }
 
-    @Test fun openingNamesComeFromTheFallbackTable() {
-        val line = listOf("e4", "e5", "Nf3", "Nc6", "Bb5")
-        assertEquals(fake.opening(line), coach.opening(line))
+    @Test fun importPgnTreeKeepsSideLinesCommentsAndNags() {
+        val pgn = "[White \"A\"]\n\n1. e4 {King pawn} e5 $1 (1... c5 2. Nf3 (2. c3) d6) 2. Nf3 $14 Nc6?? 3. Bb5 1-0"
+        val r = coach.importPgnTree(pgn) as PgnImport.Ok
+        val t = r.tree
+        assertEquals(coach.startFen, t.rootFen)
+        assertEquals(listOf("e4", "e5", "Nf3", "Nc6", "Bb5"), t.mainline.map { t.node(it).san })
+        val (e4, e5, nf3, nc6) = t.mainline
+        assertEquals("King pawn", t.node(e4).comment)
+        assertEquals(setOf(Nag.GOOD), t.node(e5).nags)
+        assertEquals("NAG 14 has no glyph in the UI and is dropped", emptySet<Nag>(), t.node(nf3).nags)
+        assertEquals(setOf(Nag.BLUNDER), t.node(nc6).nags)
+        val c5 = t.node(e4).children[1]
+        assertEquals("c5", t.node(c5).san)
+        assertEquals("nested side line", listOf("Nf3", "c3"), t.node(c5).children.map { t.node(it).san })
+        assertEquals(listOf("d6"), t.node(t.node(c5).children.first()).children.map { t.node(it).san })
+        assertEquals("1-0", r.result)
+        assertEquals("A", r.headers["White"])
+        assertTrue(r.warnings.isEmpty())
+
+        val two = coach.importPgnTree("1. e4 *\n\n1. d4 *") as PgnImport.Ok
+        assertEquals(listOf("Loaded the first of 2 games"), two.warnings)
+        assertTrue(coach.importPgnTree("1. e4 e5 2. Ke3") is PgnImport.Error)
+        assertTrue(coach.importPgnTree("") is PgnImport.Error)
+    }
+
+    @Test fun openingNamesComeFromTheBundledTable() {
+        assertEquals(Opening("C60", "Ruy Lopez"), coach.opening(listOf("e4", "e5", "Nf3", "Nc6", "Bb5")))
+        assertEquals(Opening("C70", "Ruy Lopez: Morphy Defense"), coach.opening(listOf("e4", "e5", "Nf3", "Nc6", "Bb5", "a6")))
+        assertEquals("check marks are ignored", Opening("B00", "King's Pawn Game"), coach.opening(listOf("e4+")))
+        assertEquals("keyed by position, so transpositions are named",
+            Opening("C44", "King's Knight Opening: Normal Variation"), coach.opening(listOf("Nf3", "Nc6", "e4", "e5")))
+        assertNull("the start position has no name", coach.opening(emptyList()))
+        assertNull(CoachChessGame(openingTable = { null }).opening(listOf("e4")))
+    }
+
+    @Test fun openingLookupReusesThePreviousLineCorrectly() {
+        val lines = listOf(
+            listOf("e4", "e5", "Nf3", "Nc6", "Bb5", "a6"),
+            listOf("e4", "e5", "Nf3", "Nc6", "Bb5"),
+            listOf("e4", "e5", "Nf3", "Nc6", "Bc4"),
+            listOf("e4", "c5"),
+            listOf("d4", "d5", "c4"),
+            listOf("e4", "e5", "Nf3", "Nc6", "Bb5", "a6", "Ba4", "Nf6", "O-O"),
+            listOf("e4", "e5", "Qh5", "Zz9", "Nc6"), // an unreadable SAN ends the line
+            emptyList(),
+        )
+        val scrubbing = CoachChessGame()
+        for (line in lines) assertEquals("line $line", CoachChessGame().opening(line), scrubbing.opening(line))
     }
 
     @Test fun viewsAreCached() {
@@ -165,5 +221,11 @@ class CoachBindingAnalyzeTest : VmTest() {
         assertNull(vm.loadPgn("1. e4 e5 (1... c5 2. Nf3) 2. Nf3 Nc6 *"))
         assertEquals(4, vm.state.value.tree.mainline.size)
         assertTrue("(1... c5 2. Nf3)" in vm.exportPgn())
+
+        assertNull(vm.loadPgn("1. e4 {best by test} e5 $2 *\n\n1. d4 *"))
+        val t = vm.state.value.tree
+        assertEquals("best by test", t.node(t.mainline.first()).comment)
+        assertEquals(listOf("Loaded the first of 2 games"), vm.state.value.warnings)
+        assertNotNull(vm.loadPgn("1. e4 e5 2. Ke3"))
     }
 }

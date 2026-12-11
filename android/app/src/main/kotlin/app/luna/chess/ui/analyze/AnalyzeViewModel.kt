@@ -216,9 +216,13 @@ class AnalyzeViewModel(private val c: AppContainer, handle: SavedStateHandle) : 
     }
 
     /** Loads a PGN with its side lines into the analysis tree. Returns an error message or null. */
-    fun loadPgn(text: String): String? = when (val r = PgnImporter.import(text, c.chess)) {
+    fun loadPgn(text: String): String? = when (val r = c.chess.importPgnTree(text)) {
         is PgnImport.Error -> r.message
-        is PgnImport.Ok -> { select(r.tree, MoveTree.ROOT); _state.update { it.copy(message = "PGN loaded.", fenError = null) }; null }
+        is PgnImport.Ok -> {
+            select(r.tree, MoveTree.ROOT)
+            _state.update { it.copy(message = "PGN loaded.", fenError = null, warnings = r.warnings) }
+            null
+        }
     }
 
     fun exportPgn(): String = _state.value.tree.toPgn(mapOf("Event" to "Luna analysis", "Site" to "Luna on Android"))
