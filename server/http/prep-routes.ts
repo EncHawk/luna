@@ -5,6 +5,8 @@ import { sse } from "./sse";
 import type { Analyzer } from "../engine/analyze";
 import type { PrepAnalysis } from "../engine/prep";
 import { explore, startExploration, graftExploration, repertoireMoves } from "../prep/explore";
+import { middlegameInsights } from "../prep/insights";
+import { Position } from "../chess/position";
 import { uciMoveSchema } from "../../shared/schemas";
 import { chapterInputSchema, exploreOptionsSchema } from "../../shared/prep";
 import { treeToPgn } from "../../shared/move-tree";
@@ -22,6 +24,12 @@ export function prepRoutes(db: Database | null, route: Route, theoryPath?: () =>
   const theory = () => { if (!theoryPath) throw new AppError("internal", "Opening source unavailable"); return loadTheory(theoryPath()); };
   let active: AbortController | null = null;
   return {
+    "/api/prep/position": route("POST", async req => {
+      const input = await readJson(req, z.object({ fen: z.string().max(180), moves: z.array(uciMoveSchema).max(600).default([]) }).strict());
+      let pos = Position.fromStrictFen(input.fen); const history = [];
+      for (const uci of input.moves) { const move = pos.legalMoves().find(move => move.uci === uci); if (!move) throw new AppError("illegal_move", "Illegal prep move"); pos = pos.play(uci); history.push({ uci, san: move.san, fen: pos.fen() }); }
+      return Response.json({ view: pos.view(), history, theory: theory().at(pos.fen()), insights: middlegameInsights(pos) });
+    }),
     "/api/prep/explorations": route("GET", req => Response.json(repo().explorations(new URL(req.url).searchParams.get("chapterId") ?? ""))),
     "/api/prep/explore": route("POST", async req => {
       if (!engine) throw new AppError("engine_unavailable", "Prep engine unavailable");

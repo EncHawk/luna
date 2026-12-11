@@ -9,6 +9,7 @@ import { classifyAnalysis } from "../facts/classify";
 import { buildEvidencePacket } from "../facts";
 import { verificationContext } from "../facts/narration";
 import { prepAlternative, prepWalkthrough } from "../narrator/prep";
+import { middlegameInsights } from "./insights";
 import type { Theory } from "./theory";
 interface Searcher { analyze(fen: string, options: AnalyzeOptions, progress?: (value: AnalysisProgress) => void): Promise<AnalysisResult> }
 export function positionAt(chapter: Pick<Chapter, "initialFen">, path: string[]) { let pos = Position.fromStrictFen(chapter.initialFen); for (const move of path) pos = pos.play(move); return pos; }
@@ -52,7 +53,7 @@ export async function explore(chapter: Chapter, snapshot: Exploration, engine: S
       const analysis = await engine.analyze(pos.fen(), { depth: options.depth, multipv: options.multipv, ...(options.movetime ? { movetime: options.movetime } : {}), ...(options.nodes ? { nodeLimit: options.nodes } : {}), signal: combined }, progress => emit("progress", { path: item.path, ...progress }));
       combined.throwIfAborted();
       const packet = buildEvidencePacket(pos, analysis), best = analysis.lines[0], second = analysis.lines[1];
-      const insights: PrepInsight[] = [], narration: ExploredPosition["narration"] = analysis.lines.map(line => ({ title: `Engine line ${line.rank}`, score: line.score, ...prepAlternative(packet, line.rank, verificationContext) }));
+      const insights: PrepInsight[] = middlegameInsights(pos), narration: ExploredPosition["narration"] = analysis.lines.map(line => ({ title: `Engine line ${line.rank}`, score: line.score, ...prepAlternative(packet, line.rank, verificationContext) }));
       if (best && second) {
         const gap = forSide(best.score, pos.turn).winPct - forSide(second.score, pos.turn).winPct;
         if (gap >= 15) insights.push(makeInsight("critical", pos.fen(), `Critical position: the first choice leads the second by ${gap.toFixed(1)} expected-score points.`, "engine", [best.move.from, best.move.to]));
