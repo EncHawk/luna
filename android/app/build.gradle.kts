@@ -43,6 +43,8 @@ kotlin {
 
 dependencies {
     implementation(project(":core"))
+    // A8: packages libluna_llm.so (llama.cpp narrator runtime). The Narrator binding stays on the fake until I3.
+    implementation(project(":llm"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
