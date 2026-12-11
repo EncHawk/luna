@@ -104,7 +104,7 @@ test("teacher is opt-in, requests thinking off, and rejects reasoning-bearing re
     await expect(teacherDraft(t, [{ role: "user", content: "Fixture" }], new AbortController().signal)).rejects.toThrow("thinking-off");
     reasoning = false;
     expect(await teacherDraft(t, [{ role: "user", content: "Fixture" }], new AbortController().signal)).toBe("Focus on the verified ideas.");
-    expect(bodies[0]).toMatchObject({ think: false, stream: false, options: { num_predict: 360, temperature: .3 } });
+    expect(bodies[0]).toMatchObject({ think: false, stream: false, options: { num_predict: 640, temperature: .3 } });
   } finally { globalThis.fetch = original; }
 });
 test("held-out loader refuses actual cross-split transpositions", async () => {

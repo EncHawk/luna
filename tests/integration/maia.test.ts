@@ -22,7 +22,7 @@ function setup(mode = "normal", ratings = [1100, 1500], timeout = 2000) {
   const path = join(dir, "fake lc0"), log = join(dir, "commands.log");
   writeFileSync(path, `#!/bin/sh\nexec '${process.execPath}' '${fixture}' '${mode}' '${log}' "$@"\n`); chmodSync(path, 0o755);
   for (const rating of ratings) writeFileSync(join(dir, `maia-${rating}.pb.gz`), "test fixture only: fake lc0 never reads this file");
-  const config = loadConfig({ LC0_PATH: path, MAIA_WEIGHTS_DIR: dir, STOCKFISH_PATH: join(dir, "missing-stockfish"), DB_PATH: join(dir, "app.db"), ENGINE_POOL_SIZE: "1", ENGINE_TIMEOUT_MS: String(timeout), NARRATOR_MODE: "template", LOG_LEVEL: "error" });
+  const config = loadConfig({ NARRATOR_PROVIDER: "llama", LC0_PATH: path, MAIA_WEIGHTS_DIR: dir, STOCKFISH_PATH: join(dir, "missing-stockfish"), DB_PATH: join(dir, "app.db"), ENGINE_POOL_SIZE: "1", ENGINE_TIMEOUT_MS: String(timeout), NARRATOR_MODE: "template", LOG_LEVEL: "error" });
   return { config, dir, log };
 }
 async function maia(mode = "normal", timeout = 2000) {
@@ -125,7 +125,7 @@ test("search watchdog rejects a stall without blocking optional service shutdown
 async function http(mode?: string) {
   const env = setup(mode);
   const sf = join(env.dir, "fake-stockfish"); writeFileSync(sf, `#!/bin/sh\nexec '${process.execPath}' '${stockfish}' evidence\n`); chmodSync(sf, 0o755);
-  const config = mode ? env.config : loadConfig({ STOCKFISH_PATH: env.config.STOCKFISH_PATH, DB_PATH: env.config.DB_PATH, ENGINE_POOL_SIZE: "1", NARRATOR_MODE: "template", LOG_LEVEL: "error" });
+  const config = mode ? env.config : loadConfig({ NARRATOR_PROVIDER: "llama", STOCKFISH_PATH: env.config.STOCKFISH_PATH, DB_PATH: env.config.DB_PATH, ENGINE_POOL_SIZE: "1", NARRATOR_MODE: "template", LOG_LEVEL: "error" });
   const app = await startServer({ ...config, ...(mode ? { STOCKFISH_PATH: sf } : {}), PORT: 0 }); cleanups.push(() => app.close()); return { ...app, log: env.log };
 }
 test("real HTTP without installed/configured lc0 reports unavailable and board still works", async () => {

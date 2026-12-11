@@ -68,7 +68,7 @@ async function main() {
     const rows = scoreGenerations(examples, await jsonl<Generation>(String(a.generations)));
     report = { mode: "offline", ...summarizeScores(rows), rows };
   } else {
-    const lifecycle = interrupts(), runtime = new LlamaServer({ LLAMA_SERVER_PATH: String(a["llama-server"] ?? process.env.LLAMA_SERVER_PATH ?? "llama-server"), NARRATOR_MODEL_PATH: resolve(String(a.model)), NARRATOR_CTX: 4096, NARRATOR_THREADS: integer(a.threads, 1, 1, 32), NARRATOR_GPU_LAYERS: integer(a["gpu-layers"], 0, 0, 999), NARRATOR_PORT: await freePort(), NARRATOR_IDLE_MINUTES: 30 });
+    const lifecycle = interrupts(), runtime = new LlamaServer({ LLAMA_SERVER_PATH: String(a["llama-server"] ?? process.env.LLAMA_SERVER_PATH ?? "llama-server"), NARRATOR_MODEL_PATH: resolve(String(a.model)), NARRATOR_CTX: 8192, NARRATOR_THREADS: integer(a.threads, 1, 1, 32), NARRATOR_GPU_LAYERS: integer(a["gpu-layers"], 0, 0, 999), NARRATOR_PORT: await freePort(), NARRATOR_IDLE_MINUTES: 30 });
     const attempts: (Generation & { exampleId: string; kind: Kind; source: string; accepted: boolean; reasons: string[] })[] = [], completed: unknown[] = [];
     try {
       await runtime.ensureReady(lifecycle.signal);
@@ -88,7 +88,7 @@ async function main() {
           const { claims, context } = factsFor(e.packet, e.request);
           try { for await (const _ of observed.generate(draftMessages(e.packet, claims, e.request, context, true), { maxTokens: 80, temperature: .3 }, AbortSignal.any([lifecycle.signal, AbortSignal.timeout(45000)]))) {} } catch { lifecycle.signal.throwIfAborted(); }
         } else {
-          const narrator = new Narrator({ NARRATOR_MODE: "model", NARRATOR_MAX_TOKENS: 360, NARRATOR_TEMPERATURE: .3 }, observed, verificationContext);
+          const narrator = new Narrator({ NARRATOR_MODE: "model", NARRATOR_MAX_TOKENS: 640, NARRATOR_TEMPERATURE: .3 }, observed, verificationContext);
           for await (const event of narrator.explain(e.packet, e.request, lifecycle.signal)) if (event.event === "done") completed.push({ id: e.id, source: e.source, mode: event.data.mode, elapsedMs: performance.now() - started, finalText: event.data.text });
         }
         await writeJsonl(resolve(out, "attempts.jsonl"), attempts);

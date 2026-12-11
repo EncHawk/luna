@@ -4,6 +4,7 @@ import { Maia } from "./engine/maia";
 import { ReviewJobs } from "./review/job";
 import { reviewsRepository } from "./db/repos/reviews";
 import { verificationContext } from "./facts/narration";
+import { NarratorRuntime } from "./narrator/provider";
 import { LlamaServer } from "./narrator/llama-server";
 import { Narrator } from "./narrator/explain";
 import type { Database } from "bun:sqlite";
@@ -45,11 +46,11 @@ export async function startServer(config = loadConfig()) {
   await maia.start();
   if (maia.health.error) log.warn("Maia unavailable", { error: maia.health.error });
   const reviewJobs = db ? new ReviewJobs(analyzer, reviewsRepository(db)) : null;
-  const runtime = new LlamaServer(effectiveConfig, { inspect: (path, signal) => preferences.library.inspect(path, signal) });
+  const runtime = new NarratorRuntime(new LlamaServer(effectiveConfig, { inspect: (path, signal) => preferences.library.inspect(path, signal) }), saved.narratorProvider, effectiveConfig.NARRATOR_CTX);
   const narrator = new Narrator(effectiveConfig, runtime, verificationContext);
   preferences.apply = async (next, previous) => {
-    if (next.narratorMode !== previous.narratorMode || next.narratorModelFile !== previous.narratorModelFile) {
-      cancelNarrations(narrator); await runtime.reconfigure(preferences.modelPath(next)); narrator.setMode(next.narratorMode);
+    if (next.narratorMode !== previous.narratorMode || next.narratorModelFile !== previous.narratorModelFile || next.narratorProvider !== previous.narratorProvider) {
+      cancelNarrations(narrator); await runtime.reconfigure(preferences.modelPath(next), next.narratorProvider); narrator.setMode(next.narratorMode);
       effectiveConfig.NARRATOR_MODE = next.narratorMode; effectiveConfig.NARRATOR_MODEL_PATH = preferences.modelPath(next);
     }
     analysisDefaults.depth = next.depth; analysisDefaults.multipv = next.multipv;

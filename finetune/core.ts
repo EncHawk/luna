@@ -38,7 +38,7 @@ export function score(text: string, packet: EvidencePacket, request: ExplainRequ
 /** Candidate paraphrases deliberately do not extend the verifier's vocabulary. Most new
  * factual wordings will be discarded. Only existing definition/neutral variants survive. */
 export function claimPhrasings(claim: Claim): string[] {
-  return [...new Set([claim.text, claimSentence(claim, "beginner"), `Notice this: ${claim.text}`, `Keep in mind: ${claim.text}`])];
+  return [...new Set([claim.text, claimSentence(claim, "beginner"), `At the start, ${claim.text}`, `Notice that ${claim.text}`, `Keep in mind: ${claim.text}`])];
 }
 const neutral = ["Focus on the verified ideas.", "Let's walk through your options."];
 export function targets(packet: EvidencePacket, request: ExplainRequest, kind: Kind = "narrative") {

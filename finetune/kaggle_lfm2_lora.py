@@ -37,7 +37,7 @@ OUT = Path("/kaggle/working/luna-output")
 CACHE = Path("/tmp/luna-hf-cache")
 LLAMA_REF = "1579b02545274244eb159d204218d8dfab37baf0"  # llama.cpp v1.1.1
 SEED = 20261211
-MAX_LENGTH = 4096  # App runtime default, no silent truncation.
+MAX_LENGTH = 8192  # App runtime default, no silent truncation.
 EPOCHS = 2
 MAX_STEPS = 400  # Hard cap (~2 epochs for 2-3k examples at effective batch 16).
 MAX_TRAIN_SECONDS = 3 * 60 * 60  # Leave time for test generation + CPU export.
@@ -150,7 +150,7 @@ tokenizer.save_pretrained(OUT / "adapter")
 
 # %%
 # Generate RAW held-out answers, not templates. Bun evaluator performs acceptance.
-# Same first-attempt budgets as production: 360 narrative / 80 wrapper tokens.
+# Same first-attempt budgets as production: 640 narrative / 80 wrapper tokens.
 model.eval()
 model.gradient_checkpointing_disable()
 model.config.use_cache = True
@@ -159,7 +159,7 @@ with (OUT / "generations.jsonl").open("w") as stream:
     for row in test_rows:
         prompt = tokenizer.apply_chat_template(row["messages"][:-1], tokenize=False, add_generation_prompt=True)
         inputs = tokenizer(prompt, return_tensors="pt", add_special_tokens=False).to("cuda")
-        budget = 80 if row["kind"] == "wrapper" else 360
+        budget = 80 if row["kind"] == "wrapper" else 640
         began = time.monotonic()
         record = {"id": row["id"], "text": "", "elapsedMs": 0}
         if inputs.input_ids.shape[-1] + budget > MAX_LENGTH:

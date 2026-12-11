@@ -24,7 +24,7 @@ async function launch(mode = "evidence-socratic", missingModel = false) {
   const fixture = new URL("../fixtures/fake-uci.ts", import.meta.url).pathname;
   writeFileSync(executable, `#!/bin/sh\nexec '${process.execPath}' '${fixture}' '${mode}' '${commands}'\n`); chmodSync(executable, 0o755);
   const db = openDatabase(path), review = reviewFixture(db); cardsRepository(db).add(cardsFromReview(review)); db.close();
-  const app = await startServer({ ...loadConfig({ STOCKFISH_PATH: executable, ENGINE_POOL_SIZE: "1", ENGINE_TIMEOUT_MS: "2000", NARRATOR_MODE: missingModel ? "model" : "template", NARRATOR_MODEL_PATH: join(dir, "missing.gguf"), DB_PATH: path, LOG_LEVEL: "error" }), PORT: 0 }); cleanup.push(() => app.close());
+  const app = await startServer({ ...loadConfig({ NARRATOR_PROVIDER: "llama", STOCKFISH_PATH: executable, ENGINE_POOL_SIZE: "1", ENGINE_TIMEOUT_MS: "2000", NARRATOR_MODE: missingModel ? "model" : "template", NARRATOR_MODEL_PATH: join(dir, "missing.gguf"), DB_PATH: path, LOG_LEVEL: "error" }), PORT: 0 }); cleanup.push(() => app.close());
   const post = (route: string, body: unknown, signal?: AbortSignal) => fetch(new URL(`/api/socratic/${route}`, app.server.url), { method: "POST", body: JSON.stringify(body), ...(signal ? { signal } : {}) });
   const start = async (fen = START_FEN) => socraticRoundSchema.parse(await (await post("start", { source: "board", fen })).json());
   return { ...app, dir, path, review, commands, post, start };
@@ -144,7 +144,7 @@ for (const scenario of ["normal", "unsupported"]) test(`Socratic reveal through 
   const { verificationContext } = await import("../../server/facts/narration");
   const dir = directory(), binary = join(dir, "llama"), weights = join(dir, "fake.gguf"), requests = join(dir, "requests");
   writeFileSync(binary, `#!/bin/sh\nexec '${process.execPath}' '${new URL("../fixtures/fake-llama.ts", import.meta.url).pathname}' --scenario '${scenario}' --log '${join(dir, "llama-args")}' --requests '${requests}' "$@"\n`); chmodSync(binary, 0o755); writeFileSync(weights, "fake-weight-bytes");
-  const config = loadConfig({ NARRATOR_MODE: "model", LLAMA_SERVER_PATH: binary, NARRATOR_MODEL_PATH: weights, ENGINE_POOL_SIZE: "1", LOG_LEVEL: "error" });
+  const config = loadConfig({ NARRATOR_PROVIDER: "llama", NARRATOR_MODE: "model", LLAMA_SERVER_PATH: binary, NARRATOR_MODEL_PATH: weights, ENGINE_POOL_SIZE: "1", LOG_LEVEL: "error" });
   const runtime = new LlamaServer(config, { manifest: async () => [{ name: "fake", file: "fake.gguf", sizeBytes: 17, sha256: new Bun.CryptoHasher("sha256").update("fake-weight-bytes").digest("hex"), quantization: "test", license: "test", minLlamaCpp: "b8110", promptVersion: "narrator.v1", url: `https://huggingface.co/test/test/resolve/${"a".repeat(40)}/fake.gguf` }], freeMemory: () => 100000, loadTimeoutMs: 2000 }); cleanup.push(() => runtime.close());
   const pool = new EnginePool([new UciProcess(process.execPath, { args: [new URL("../fixtures/fake-uci.ts", import.meta.url).pathname, "evidence-socratic"] })]); cleanup.push(() => pool.kill()); await pool.start();
   const analyzer = new Analyzer(pool), narrator = new Narrator(config, runtime, verificationContext);
@@ -160,6 +160,6 @@ for (const scenario of ["normal", "unsupported"]) test(`Socratic reveal through 
   expect(input.type).toBe(scenario === "normal" ? "why_mistake" : "why_best");
   const claims = all.find(e => e.event === "claims")!.data.claims;
   for (const claim of claims) if (claim.status === "verified") expect(verificationContext(packet).verify(claim)).not.toBeNull();
-  const prompts = await Bun.file(requests).text(); expect(prompts).toContain("Verified claims:"); expect(prompts).not.toContain(START_FEN);
+  const prompts = await Bun.file(requests).text(); expect(prompts).toContain("Verified claims:"); expect(prompts).toContain(START_FEN);
   expect(all.filter(e => e.event === "token").map(e => e.data.text).join("")).not.toContain("h6");
 });

@@ -16,7 +16,7 @@ export class SettingsService {
   constructor(private readonly db: Database | null, private readonly config: Config) {
     this.library = new ModelLibrary(dirname(config.NARRATOR_MODEL_PATH));
     const stored = db ? settingsRepository(db).read() : {};
-    this.current = settingsSchema.parse({ depth: Math.max(8, config.DEFAULT_DEPTH), multipv: config.DEFAULT_MULTIPV, narratorMode: config.NARRATOR_MODE, ...stored });
+    this.current = settingsSchema.parse({ depth: Math.max(8, config.DEFAULT_DEPTH), multipv: config.DEFAULT_MULTIPV, narratorMode: config.NARRATOR_MODE, narratorProvider: config.NARRATOR_PROVIDER, ...stored });
     // Orientation no longer follows the side to move: persist the migrated White default once.
     if (db && (stored.orientation as string | undefined) === "auto") settingsRepository(db).save({ orientation: this.current.orientation });
   }

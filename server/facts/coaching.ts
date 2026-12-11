@@ -44,21 +44,24 @@ export function lineOutcome(fen: string, line: string[], plies: number, side: "w
 export function coachingFacts(packet: EvidencePacket, claims: Claim[]): string[] {
   const fen = packet.position.fen, result = claims.filter(c => c.status === "verified").flatMap(c => [c.text, c.text.replace(/\bforks\b/, "forks (attacks two targets at once)").replace(/\bpins\b/, "pins (restricts a piece shielding a more valuable target)").replace(/gives check\b/, "gives check (attacks the king)")]);
   const played = packet.playedMove;
+  const root = Position.fromStrictFen(fen);
   if (played) {
-    result.push(`You played ${played.move.san}.`, movePurpose(fen, played.move.uci));
+    result.push(`You played ${root.legalMoves().find(m=>m.uci===played.move.uci)?.san}.`, movePurpose(fen, played.move.uci));
     if (played.winBefore > played.winAfter) result.push("The engine gives your move a lower expected score than its first choice.");
     const refutation = played.facts.refutation;
     if (refutation) {
       try {
         const after = Position.fromStrictFen(fen).play(played.move.uci).fen();
-        result.push(...walkLine(after, refutation.pvUci, 8));
-        for (let i = 1; i <= 8; i++) result.push(lineOutcome(fen, [played.move.uci, ...refutation.pvUci], i + 1, packet.position.turn));
+        result.push(...walkLine(after, refutation.pvUci, 12));
+        for (let i = 1; i <= 12; i++) result.push(lineOutcome(fen, [played.move.uci, ...refutation.pvUci], i + 1, packet.position.turn));
       } catch {}
     }
   }
   for (const line of packet.lines) {
-    result.push(`Instead, try ${line.move.san}.`, `Let's start with ${line.move.san}.`, movePurpose(fen, line.move.uci), ...walkLine(fen, line.pvUci, 8));
-    for (let i = 1; i <= 8; i++) result.push(lineOutcome(fen, line.pvUci, i, packet.position.turn));
+    const san = root.legalMoves().find(m=>m.uci===line.move.uci)?.san;
+    if (!san) continue;
+    result.push(`Instead, try ${san}.`, `Let's start with ${san}.`, movePurpose(fen, line.move.uci), ...walkLine(fen, line.pvUci, 12));
+    for (let i = 1; i <= 12; i++) result.push(lineOutcome(fen, line.pvUci, i, packet.position.turn));
   }
   return result.filter(Boolean).flatMap(s => s.startsWith("Then:") ? [s, s.replace("Then:", "Look at the reply:")] : s.startsWith("Look at the reply:") ? [s, s.replace("Look at the reply:", "Then:")] : [s]);
 }

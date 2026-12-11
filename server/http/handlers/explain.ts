@@ -26,7 +26,7 @@ export async function explain(req: Request, analyzer: Analyzer, narrator: Narrat
     const human = input.type === "human_vs_engine" ? await maia!.humanMoves(position.fen(), input.rating ?? defaults?.humanRating ?? 1500, signal,
       { ...(depth === undefined ? {} : { depth }), ...(multipv === undefined ? {} : { multipv }) }) : undefined;
     const played = human?.moves[0]?.uci ?? input.move;
-    const packet = await evidenceFor({ fen: input.fen, ...(played ? { move: played } : {}), ...(depth === undefined ? {} : { depth }), multipv: input.type === "compare" ? 5 : multipv ?? 3 }, analyzer, signal);
+    const packet = await evidenceFor({ fen: input.fen, ...(input.lastMove ? { lastMove: input.lastMove } : {}), ...(played ? { move: played } : {}), ...(depth === undefined ? {} : { depth }), multipv: input.type === "compare" ? 5 : multipv ?? 3 }, analyzer, signal);
     if (input.type === "compare" && input.moves?.some(m => !packet.lines.some(l => l.move.uci === m))) throw new AppError("bad_request", "Both comparison moves must have engine evidence in the top five lines");
     return human ? { ...packet, humanlike: human } : packet;
   });

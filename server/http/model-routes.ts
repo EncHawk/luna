@@ -2,6 +2,7 @@ import { z } from "zod";
 import { AppError } from "../../shared/errors";
 import { modelFileSchema, modelImportSchema, modelInstallSchema } from "../../shared/model-library";
 import { listHubRepo } from "../narrator/huggingface";
+import { installedOllama } from "../narrator/ollama";
 import { readManifest } from "../narrator/models";
 import type { Narrator } from "../narrator/explain";
 import type { SettingsService } from "../settings";
@@ -23,14 +24,14 @@ export function modelRoutes(preferences: SettingsService, route: (method: string
     catch (error) { if (error instanceof AppError) throw error; throw new AppError("bad_request", error instanceof Error ? error.message : String(error)); }
   });
   return {
-    "/api/models": guarded("GET", async () => Response.json({ directory: library.directory, installed: await library.installed(preferences.activePath()), catalog: await readManifest(), download: library.status })),
+    "/api/models": guarded("GET", async () => Response.json({ directory: library.directory, installed: await library.installed(preferences.activePath()), catalog: await readManifest(), download: library.status, ollama: await installedOllama() })),
     "/api/models/hf": guarded("POST", async req => Response.json(await listHubRepo((await readJson(req, z.object({ repo: z.string().min(1).max(300) }).strict())).repo, req.signal))),
     "/api/models/install": guarded("POST", async req => Response.json(await library.install(await readJson(req, modelInstallSchema)))),
     "/api/models/import": guarded("POST", async req => Response.json({ file: await library.importLocal(await readJson(req, modelImportSchema)) })),
     "/api/models/delete": guarded("POST", async req => { await library.remove((await readJson(req, modelFileSchema)).file, preferences.activePath()); return Response.json({ ok: true }); }),
     "/api/models/activate": guarded("POST", async req => {
       const input = await readJson(req, modelFileSchema);
-      return Response.json(await preferences.update({ narratorModelFile: input.file, narratorMode: "model" }));
+      return Response.json(await preferences.update({ narratorModelFile: input.file, narratorMode: "model", narratorProvider: "llama" }));
     }),
     "/api/models/run": guarded("POST", async req => {
       if (!narrator || preferences.get().narratorMode === "template") throw new Error("Activate a model first");

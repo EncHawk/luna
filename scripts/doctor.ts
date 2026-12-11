@@ -1,3 +1,4 @@
+import { installedOllama } from "../server/narrator/ollama";
 import { availableMemory, requireModelMemory } from "../server/narrator/memory";
 import type { AvailableMemory } from "../shared/types";
 import { SettingsService } from "../server/settings";
@@ -50,7 +51,7 @@ export async function doctor(): Promise<number> {
   catch (error) { console.log(`[FAIL] Configuration: ${String(error)}`); return 1; }
   await check("Database", () => {
     const db = openDatabase(config.DB_PATH);
-    try { const preferences = new SettingsService(db, config); config = { ...config, NARRATOR_MODE: preferences.get().narratorMode, NARRATOR_MODEL_PATH: preferences.modelPath() }; inspect = path => preferences.library.inspect(path); }
+    try { const preferences = new SettingsService(db, config); config = { ...config, NARRATOR_MODE: preferences.get().narratorMode, NARRATOR_PROVIDER: preferences.get().narratorProvider, NARRATOR_MODEL_PATH: preferences.modelPath() }; inspect = path => preferences.library.inspect(path); }
     finally { db.close(); }
     return `${config.DB_PATH}: SQLite write and rollback succeeded; saved narrator preferences applied`;
   });
@@ -70,6 +71,8 @@ export async function doctor(): Promise<number> {
   console.log(`[INFO] Available RAM: ${memory.availableBytes ?? "unknown"} bytes via ${memory.method}${memory.method === "vm_stat" ? " (free + inactive + speculative + purgeable pages)" : ""}`);
   if (config.NARRATOR_MODE === "template") {
     console.log("[SKIP] Narrator: template mode; llama-server and model file are not required");
+  } else if (config.NARRATOR_PROVIDER !== "llama" && (await installedOllama()).available) {
+    console.log("[OK] Narrator: existing local Ollama gemma4:e2b is available; read-only discovery, no generation/download performed");
   } else {
     await check("llama-server", async () => `${await binaryVersion(config.LLAMA_SERVER_PATH)} (transport baseline b8110; see candidate compatibility notes)`);
     await check("Narrator model", () => checkModel(config, memory, inspect));

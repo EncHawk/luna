@@ -36,7 +36,7 @@ export async function generate(options: DatasetOptions) {
       let saved: { packet: EvidencePacket; rows: Example[]; candidates: number; rejected: number; teacherAttempts: number; teacherAccepted: number; teacherErrors: string[] };
       if (await Bun.file(checkpoint).exists()) saved = await Bun.file(checkpoint).json();
       else {
-        const input = { fen: item.fen, ...(item.move ? { move: item.move } : {}), depth: options.depth, multipv: options.multipv };
+        const input = { fen: item.fen, ...(item.lastMove ? { lastMove: item.lastMove } : {}), ...(item.move ? { move: item.move } : {}), depth: options.depth, multipv: options.multipv };
         const packet = await evidenceFor(input, analyzer, lifecycle.signal);
         saved = { packet, rows: [], candidates: 0, rejected: 0, teacherAttempts: 0, teacherAccepted: 0, teacherErrors: [] };
         for (const level of benchmark ? ["intermediate"] as const : ["beginner", "intermediate", "advanced"] as const) {

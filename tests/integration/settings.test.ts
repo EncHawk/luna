@@ -16,7 +16,7 @@ afterEach(async () => { for (const close of cleanup.splice(0).reverse()) await c
 async function launch() {
   const dir = mkdtempSync(join(tmpdir(), "luna-settings-")), engine = join(dir, "engine"), path = join(dir, "app.db"); cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
   writeFileSync(engine, `#!/bin/sh\nexec '${process.execPath}' '${new URL("../fixtures/fake-uci.ts", import.meta.url).pathname}' evidence\n`); chmodSync(engine, 0o755);
-  const config = { ...loadConfig({ STOCKFISH_PATH: engine, ENGINE_POOL_SIZE: "1", NARRATOR_MODE: "template", NARRATOR_MODEL_PATH: join(dir, "missing.gguf"), DB_PATH: path, LOG_LEVEL: "error" }), PORT: 0 };
+  const config = { ...loadConfig({ NARRATOR_PROVIDER: "llama", STOCKFISH_PATH: engine, ENGINE_POOL_SIZE: "1", NARRATOR_MODE: "template", NARRATOR_MODEL_PATH: join(dir, "missing.gguf"), DB_PATH: path, LOG_LEVEL: "error" }), PORT: 0 };
   const app = await startServer(config); cleanup.push(() => app.close());
   const request = (route: string, body?: unknown, method = "PUT") => fetch(new URL(route, app.server.url), { ...(body === undefined ? {} : { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }) });
   return { ...app, config, dir, path, request };

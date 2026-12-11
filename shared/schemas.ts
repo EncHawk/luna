@@ -104,13 +104,14 @@ export const humanLikeSchema = z.object({ rating: maiaRatingSchema, engineBest: 
 export const evidencePacketSchema = z.object({
   position: z.object({ fen: z.string(), turn: colorSchema, moveNumber: z.number().int(), phase: z.enum(["opening", "middlegame", "endgame"]), pieces: z.object({ w: z.array(z.string()), b: z.array(z.string()) }) }),
   eval: scoreSchema.nullable(),
-  lines: z.array(z.object({ rank: z.number().int(), move: moveSchema, score: scoreSchema, pvSan: z.array(z.string()).max(8), pvUci: z.array(uciMoveSchema).max(8), materialAlongPv: z.array(z.number()).max(8) })).max(5),
+  lines: z.array(z.object({ rank: z.number().int(), move: moveSchema, score: scoreSchema, pvSan: z.array(z.string()).max(12), pvUci: z.array(uciMoveSchema).max(12), materialAlongPv: z.array(z.number()).max(12) })).max(5),
   playedMove: z.object({ move: moveSchema, rank: z.union([z.number().int(), z.string()]), winBefore: z.number(), winAfter: z.number(), loss: z.number(), classification: classificationSchema, refutationPv: z.array(z.string()), facts: moveFactsSchema }).optional(),
   facts: z.object({ w: z.array(factSchema).max(12), b: z.array(factSchema).max(12) }), threats: probesSchema,
   humanlike: humanLikeSchema.optional(),
+  lastMove: z.object({ fenBefore: z.string(), move: moveSchema }).optional(),
   meta: z.object({ evidenceVersion: z.literal("evidence.v1"), engine: z.string(), depth: z.number().int(), multipv: z.number().int(), generatedAt: z.null() }),
 });
-export const evidenceRequestSchema = z.object({ fen: z.string(), move: uciMoveSchema.optional(), depth: z.number().int().min(1).max(30).optional(), multipv: z.number().int().min(1).max(5).optional() }).strict();
+export const evidenceRequestSchema = z.object({ fen: z.string(), lastMove: z.object({ fenBefore: z.string(), uci: uciMoveSchema }).strict().optional(), move: uciMoveSchema.optional(), depth: z.number().int().min(1).max(30).optional(), multipv: z.number().int().min(1).max(5).optional() }).strict();
 export const analysisResultSchema = z.object({
   fen: z.string(), depth: z.number().int().nonnegative(), multipv: z.number().int().min(1).max(5), engine: z.string(),
   terminal: z.enum(["checkmate", "stalemate"]).nullable(), winner: colorSchema.nullable(),
@@ -208,6 +209,7 @@ export const settingsSchema = z.object({
   prepMovetime: z.number().int().min(0).max(30000).default(0),
   reviewDepth: z.number().int().min(10).max(24).default(16),
   narratorMode: z.enum(["model", "hybrid", "template"]).default("model"),
+  narratorProvider: z.enum(["auto", "ollama", "llama"]).default("auto"),
   narratorModelFile: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]*\.gguf$/i).nullable().default(null),
   humanRating: z.number().int().min(1100).max(1900).refine(n => (n - 1100) % 200 === 0, "Choose 1100, 1300, 1500, 1700 or 1900").default(1500),
   showThreats: z.boolean().default(false), orientation: z.preprocess(v => v === "auto" ? "w" : v, z.enum(["w", "b"])).default("w"),
@@ -218,6 +220,7 @@ export const settingsUpdateSchema = z.object({
   defaultLevel: settingsSchema.shape.defaultLevel.removeDefault().optional(), depth: settingsSchema.shape.depth.removeDefault().optional(),
   prepDepth: settingsSchema.shape.prepDepth.removeDefault().optional(), prepMovetime: settingsSchema.shape.prepMovetime.removeDefault().optional(),
   multipv: settingsSchema.shape.multipv.removeDefault().optional(), reviewDepth: settingsSchema.shape.reviewDepth.removeDefault().optional(),
+  narratorProvider: settingsSchema.shape.narratorProvider.removeDefault().optional(),
   narratorMode: settingsSchema.shape.narratorMode.removeDefault().optional(), narratorModelFile: settingsSchema.shape.narratorModelFile.removeDefault().optional(),
   humanRating: settingsSchema.shape.humanRating.removeDefault().optional(), showThreats: settingsSchema.shape.showThreats.removeDefault().optional(),
   orientation: settingsSchema.shape.orientation.removeDefault().optional(), theme: settingsSchema.shape.theme.removeDefault().optional(),

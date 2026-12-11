@@ -19,11 +19,9 @@ export function checkDraft(draft: string, packet: EvidencePacket, request: Expla
   const check = postCheck(draft, packet, hybrid ? [] : claims, context);
   const limit = hybrid ? 40 : levels[request.level].words;
   const forbiddenHybrid = hybrid && /\b(?:[a-h][1-8]|pawn|knight|bishop|rook|queen|king|mate|pin|fork|wins?|loses?|winning|losing|advantage|equal|better|best)\b|\d+\s*[%+]/i.test(draft);
-  const script = renderTemplateNarration(packet, request.level, claims, request, context);
-  const required = script.split(/(?<=[.!?])\s+/).filter(s => /^(?:You played|Let's start|The immediate idea|The idea|You bring|Look at the reply|Then:|Instead, try|Line \d+:)/.test(s));
-  let cursor = 0;
-  const ordered = required.every(sentence => { const index = draft.indexOf(sentence, cursor); if (index < 0) return false; cursor = index + sentence.length; return true; });
-  const flagged = [...check.flagged, ...(!hybrid && !ordered ? ["Keep the played move, verified purpose, reply sequence and better move in order"] : []), ...(wordCount(draft) > limit ? ["Word limit exceeded"] : []), ...(forbiddenHybrid ? ["Hybrid wrapper must not contain chess assertions"] : []), ...(!draft.trim() ? ["Empty model response"] : [])];
+  const assessing = !!packet.playedMove && ["why_mistake", "why_good", "human_vs_engine"].includes(request.type);
+  const ordered = context.walkthroughCovered(draft, assessing, levels[request.level].plies);
+  const flagged = [...check.flagged, ...(!hybrid && !ordered ? ["Keep the played move, supplied reply sequence and better move in order"] : []), ...(wordCount(draft) > limit ? ["Word limit exceeded"] : []), ...(forbiddenHybrid ? ["Hybrid wrapper must not contain chess assertions"] : []), ...(!draft.trim() ? ["Empty model response"] : [])];
   return { ok: flagged.length === 0, flagged };
 }
 export class Narrator {
@@ -47,6 +45,7 @@ export class Narrator {
     if (this.config.NARRATOR_MODE !== "template" && (loadError || this.runtime.state === "template")) {
       yield { event: "status", data: { state: "template", message: loadError ?? this.runtime.error ?? "Local model unavailable. Check Settings and restart the app to retry; using template mode." } };
     }
+    const modelHash = this.runtime.modelHash;
     const key = new Bun.CryptoHasher("sha1").update(canonicalJson({ packet, level: request.level, type: request.type, moves: request.moves, question: request.question, model: this.runtime.modelHash, mode: this.config.NARRATOR_MODE, prompt: PROMPT_VERSION, maxTokens: this.config.NARRATOR_MAX_TOKENS, temperature: this.config.NARRATOR_TEMPERATURE })).digest("hex");
     yield { event: "evidence", data: { lines: packet.lines.length, facts: allFacts(packet).length, threats: packet.threats } };
     const cached = this.cache.get(key);
@@ -107,6 +106,7 @@ export class Narrator {
     metrics.coverage = verified.some(c => c.factId && top.has(c.factId) && text.includes(claimSentence(c, request.level)));
     metrics.firstTokenMs = firstToken; metrics.elapsedMs = performance.now() - started;
     metrics.peakMemoryBytes = this.runtime.peakMemoryBytes;
+    if (this.runtime.promptTokens !== undefined) metrics.promptTokens = this.runtime.promptTokens;
     metrics.tokensPerSecond = metrics.completionTokens && firstToken !== null ? metrics.completionTokens / Math.max(0.001, (metrics.elapsedMs - firstToken) / 1000) : null;
     // Linking is a final trust boundary too: never release an unlinked move mention.
     const links = context.moveRefs(text);
@@ -117,7 +117,7 @@ export class Narrator {
     const { moveRefs } = context.moveRefs(text);
     const result: Result = { text, mode, claims, metrics, moveRefs };
     // Do not preserve a transient generation failure as a healthy-model cache hit.
-    if (mode === this.config.NARRATOR_MODE || this.runtime.state === "template") {
+    if (this.runtime.modelHash === modelHash && (mode === this.config.NARRATOR_MODE || this.runtime.state === "template")) {
       this.cache.set(key, result); if (this.cache.size > 256) this.cache.delete(this.cache.keys().next().value!);
     }
     yield { event: "move_refs", data: { moveRefs } };

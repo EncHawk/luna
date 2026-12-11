@@ -9,8 +9,13 @@ import { classifyMove } from "./classify";
 import { forSide } from "../../shared/winprob";
 
 import { coachingFacts, movePurpose, walkLine, lineOutcome, afterMoveFen } from "./coaching";
+import { boardContext } from "./board-context";
+import { boardProseChecker, walkthroughCovered } from "./board-prose";
 import { buildMoveRefs } from "./move-refs";
 export interface VerificationContext {
+  boardContext: (plies: number, lineCount: number) => string;
+  boardProse: () => ((sentence: string) => boolean | null) & { atRoot: () => boolean };
+  walkthroughCovered: (text: string, assessing: boolean, plies: number) => boolean;
   coachingFacts: (claims: Claim[]) => string[];
   movePurpose: typeof movePurpose;
   walkLine: typeof walkLine;
@@ -30,7 +35,7 @@ export function verificationContext(packet: EvidencePacket): VerificationContext
     let position = root;
     if (at === "after_played" && packet.playedMove) position = root.play(packet.playedMove.move.uci);
     else {
-      const match = /^L([1-5])@([0-8])$/.exec(at);
+      const match = /^L([1-5])@(0|[1-9]|1[0-2])$/.exec(at);
       if (!match) throw new Error("Invalid position reference");
       const line = packet.lines.find(l => l.rank === Number(match[1]));
       if (!line || Number(match[2]) > line.pvUci.length) throw new Error("Missing PV ply");
@@ -39,6 +44,7 @@ export function verificationContext(packet: EvidencePacket): VerificationContext
     positions.set(at, position); return position;
   };
   const freshFacts = new Map<string, Fact[]>();
+  const boardBlocks = new Map<string, string>();
   const factsAt = (at: string) => {
     if (!freshFacts.has(at)) freshFacts.set(at, computeFacts(getPosition(at), at === "root" ? {
       fen: root.fen(), depth: packet.meta.depth, multipv: packet.meta.multipv, engine: packet.meta.engine,
@@ -47,7 +53,7 @@ export function verificationContext(packet: EvidencePacket): VerificationContext
     } : undefined, at === "root" ? packet.threats : undefined));
     return freshFacts.get(at)!;
   };
-  return { coachingFacts: claims => coachingFacts(packet, claims), movePurpose, walkLine, lineOutcome, afterMoveFen, moveRefs: text => buildMoveRefs(text, packet), verify(claim) {
+  return { boardContext: (plies, lines) => { const key = `${plies}:${lines}`; if (!boardBlocks.has(key)) boardBlocks.set(key, boardContext(packet, plies, lines)); return boardBlocks.get(key)!; }, boardProse: () => boardProseChecker(packet), walkthroughCovered: (text, assessing, plies) => walkthroughCovered(text, packet, assessing, plies), coachingFacts: claims => coachingFacts(packet, claims), movePurpose, walkLine, lineOutcome, afterMoveFen, moveRefs: text => buildMoveRefs(text, packet), verify(claim) {
     try {
       const p = getPosition(claim.at), pieces = p.pieces();
       let valid = false, text = "", squares: Square[] = [], arrows: Claim["arrows"] = [];

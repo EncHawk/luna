@@ -4,6 +4,7 @@ import { modelsApi, type ModelOverview } from "../api/models";
 import { useSettingsStore } from "../state/settings";
 const bytes = (n: number) => `${(n / 1024 ** 3).toFixed(2)} GiB (${n.toLocaleString()} bytes)`;
 export function NarratorModels() {
+  const provider = useSettingsStore(s => s.settings.narratorProvider);
   const [overview, setOverview] = useState<ModelOverview | null>(null), [download, setDownload] = useState<DownloadStatus | null>(null);
   const [error, setError] = useState(""), [message, setMessage] = useState(""), [busy, setBusy] = useState(false);
   const [repo, setRepo] = useState(""), [listing, setListing] = useState<HubRepo | null>(null), [selected, setSelected] = useState(""), [accepted, setAccepted] = useState(false);
@@ -39,7 +40,7 @@ export function NarratorModels() {
     <div className="button-row"><button disabled={busy} onClick={() => void action(async signal => { await refresh(signal); setMessage("Model list refreshed."); })}>Refresh models</button><button disabled={busy} onClick={() => void action(async signal => { const result = await modelsApi.run(signal); if (result.error) setError(`${result.error} Template narration remains available.`); else setMessage(`Narrator ${result.state}.`); })}>Run active model now</button></div>
     {error && <p role="alert" className="error">{error}</p>}{message && <p role="status">{message}</p>}
     <h3>Installed</h3>{overview?.installed.length === 0 && <p>No GGUF files installed. Import an existing file or accept a licence below to install one.</p>}
-    <ul className="model-list">{overview?.installed.map(model => <li key={model.file}><h4>{model.name} {model.active && <span>· Active</span>}</h4>
+    <ul className="model-list">{overview?.installed.map(model => <li key={model.file}><h4>{model.name} {model.active && <span>{provider === "llama" ? "· Active" : "· GGUF fallback"}</span>}</h4>
       <p><code>{model.file}</code> · {bytes(model.sizeBytes)}<br />{model.quantization} · architecture {model.architecture} · context {model.contextLength?.toLocaleString() ?? "unknown"} · llama.cpp {model.minLlamaCpp ? `${model.minLlamaCpp}+` : "minimum build unknown"}</p>
       <p>Source: {model.source}<br />Licence: {model.license}<br />SHA-256: {model.hashStatus}{model.sha256 && <><br /><code>{model.sha256}</code></>}</p>
       {model.reference && <p>Reference: <code>{model.path}</code>. Removing this reference keeps the original file.</p>}{model.error && <p role="alert">{model.error}</p>}
@@ -61,6 +62,7 @@ export function NarratorModels() {
       <label>GGUF file<select value={selected} onChange={e => { setSelected(e.target.value); setAccepted(false); }}><option value="">Choose a file</option>{listing.files.map(file => <option key={file.path} value={file.path}>{file.path} · {bytes(file.sizeBytes)} · {file.sha256 ? "HF LFS SHA-256" : "unverified source"}</option>)}</select></label>{!listing.files.length && <p>No sized GGUF files found in this repository.</p>}
       <label className="checkbox-label"><input type="checkbox" checked={accepted} disabled={!selected} onChange={e => setAccepted(e.target.checked)} />I accept {listing.license} for {selected || "the selected model"}</label>
       <button disabled={busy || Boolean(pending) || !selected || !accepted} onClick={() => void action(async signal => { await modelsApi.action("/install", { source: "hf", repo: listing.repo, revision: listing.revision, path: selected, acceptLicense: true }, signal); setAccepted(false); })}>Install selected GGUF</button></div>}
+    <h3>Ollama · Gemma 4 E2B</h3><p>{overview?.ollama?.available ? "Installed in local Ollama; thinking is disabled and context is at least 8192 tokens." : "Not found in local Ollama. The existing GGUF/template fallback remains available."}</p><button disabled={busy || !overview?.ollama?.available} onClick={() => void action(async () => { await useSettingsStore.getState().save({ narratorProvider: "ollama", narratorMode: "model" }); })}>Use Ollama Gemma E2B</button>
     <h3>Import a local GGUF</h3><form onSubmit={event => { event.preventDefault(); void action(async signal => { await modelsApi.action("/import", { path: localPath, mode: importMode }, signal); await useSettingsStore.getState().load(); setMessage("Local model imported. Activate it from the installed list."); }); }}><label>Absolute .gguf path<input value={localPath} onChange={e => setLocalPath(e.target.value)} placeholder="/absolute/path/model.gguf" required /></label><label>Import method<select value={importMode} onChange={e => setImportMode(e.target.value as "reference" | "copy")}><option value="reference">Reference · use the existing file without extra disk space</option><option value="copy">Copy · duplicate into the models directory</option></select></label><button disabled={busy || Boolean(downloading)}>Import local model</button></form>
   </section>;
 }

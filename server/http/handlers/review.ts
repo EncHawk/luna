@@ -36,12 +36,15 @@ export async function explainReview(req: Request, id: string, jobs?: ReviewJobs 
   const ply = review.plies.find(p => p.ply === input.ply);
   if (!ply) throw new AppError("not_found", "This ply has no stored review analysis");
   if (!narrator) throw new AppError("internal", "Narrator unavailable");
+  const previous = review.plies.find(p => p.ply === ply.ply - 1);
   const type = ["best", "only_move", "good"].includes(ply.classification) ? "why_good" : "why_mistake";
   return narrate(req, narrator, { fen: ply.fenBefore, move: ply.uci, type, level: input.level }, async signal => {
     signal.throwIfAborted();
     // Reuse authoritative review scores; imported headers and text never enter the packet.
     const evidence = ply.analysis.evidence;
     const probes = evidence?.playedMove?.move.uci === ply.uci ? evidence.threats : undefined;
-    return buildEvidencePacket(Position.fromStrictFen(ply.fenBefore), ply.analysis, ply.uci, probes, undefined, ply.afterAnalysis);
+    const packet = buildEvidencePacket(Position.fromStrictFen(ply.fenBefore), ply.analysis, ply.uci, probes, undefined, ply.afterAnalysis);
+    if (previous && Position.fromStrictFen(previous.fenBefore).play(previous.uci).fen() === ply.fenBefore) packet.lastMove = { fenBefore: previous.fenBefore, move: previous.move };
+    return packet;
   });
 }

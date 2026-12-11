@@ -3,6 +3,8 @@ export interface GenerationOptions { maxTokens: number; temperature: number; onU
 export interface ModelRuntime {
   state: string; modelHash: string; loadMs: number; peakMemoryBytes: number | null;
   error?: string | undefined;
+  modelFile?: string | undefined;
+  promptTokens?: number | undefined;
   ensureReady(signal: AbortSignal): Promise<void>;
   generate(messages: ChatMessage[], options: GenerationOptions, signal: AbortSignal): AsyncGenerator<string>;
   stop(): Promise<void>;

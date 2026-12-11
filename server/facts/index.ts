@@ -47,8 +47,8 @@ export function computeMoveFacts(position: Position, move: Move, probes?: Probes
     defends: position.pieces().filter(p => p.color === position.turn && position.attackers(p.square, after.turn).length)
       .map(p => p.square === move.from ? move.to : p.square).filter(sq => after.pieces().some(p => p.square === sq && p.color === position.turn) && !captureGains(after.pieces(), sq).some(g => g.gain > 0)),
     discoversAttack: discoveredByMove(position, move), parriesThreat, createsThreat: probes?.threatAfter.real ? probes.threatAfter : null,
-    refutation: loss >= 5 && reply ? { move: reply.move, pvSan: reply.pvSan.slice(0, 8), pvUci: reply.pvUci.slice(0, 8) } : null,
-    materialAlongPv: reply ? materialAlongPv(after, reply.pvUci.slice(0, 8)) : [],
+    refutation: loss >= 5 && reply ? { move: reply.move, pvSan: reply.pvSan.slice(0, 12), pvUci: reply.pvUci.slice(0, 12) } : null,
+    materialAlongPv: reply ? materialAlongPv(after, reply.pvUci.slice(0, 12)) : [],
   };
 }
 const noProbes = (): Probes => ({ threatBefore: { kind: "before", skipped: "not_requested", real: false }, threatAfter: { kind: "after", skipped: "no_move", real: false } });
@@ -59,7 +59,7 @@ export function buildEvidencePacket(position: Position, analysis: AnalysisResult
   let id = 0; for (const side of ["w", "b"] as const) facts[side] = facts[side].map(f => ({ ...f, id: `f${++id}` }));
   const packet: EvidencePacket = {
     position: { fen: position.fen(), turn: position.turn, moveNumber: Number(position.fen().split(" ")[5]), phase: phase(position), pieces: renderPieceList(position) },
-    eval: analysis.score, lines: analysis.lines.slice(0, 5).map(line => ({ rank: line.rank, move: line.move, score: line.score, pvSan: line.pvSan.slice(0, 8), pvUci: line.pvUci.slice(0, 8), materialAlongPv: materialAlongPv(position, line.pvUci.slice(0, 8)) })),
+    eval: analysis.score, lines: analysis.lines.slice(0, 5).map(line => ({ rank: line.rank, move: line.move, score: line.score, pvSan: line.pvSan.slice(0, 12), pvUci: line.pvUci.slice(0, 12), materialAlongPv: materialAlongPv(position, line.pvUci.slice(0, 12)) })),
     facts, threats: probes ?? noProbes(), ...(humanlike ? { humanlike } : {}),
     meta: { evidenceVersion: "evidence.v1", engine: analysis.engine, depth: analysis.depth, multipv: analysis.multipv, generatedAt: null },
   };

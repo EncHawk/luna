@@ -104,7 +104,7 @@ for (const packet of packets) for (const level of ["beginner", "intermediate", "
   expect(wordCount(text)).toBeLessThanOrEqual(levels[level].words); expect(wordCount(text)).toBeGreaterThan(0);
   expect(postCheck(text, packet, claims)).toEqual({ ok: true, flagged: [] });
   const brief = renderBrief(packet, claims, level, req);
-  expect(brief).not.toContain(packet.position.fen); expect(brief).not.toContain("INJECTED");
+  expect(brief).toContain(packet.position.fen); expect(brief).not.toContain("INJECTED");
 });
 test("postcheck rejects unknown squares, SAN, piece locations and unsupported tactics", () => {
   const claims = verifyClaims(selectClaims(root, request), verificationContext(root));

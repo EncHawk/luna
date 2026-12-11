@@ -4,8 +4,8 @@ export async function teacherDraft(teacher: Teacher, messages: ChatMessage[], si
   const origin = new URL(teacher.url);
   if (!["http:", "https:"].includes(origin.protocol) || origin.username || origin.password || origin.pathname !== "/" || origin.search || origin.hash) throw new Error("Teacher URL must be an HTTP(S) origin");
   const body = teacher.ollama
-    ? { model: teacher.model, messages, stream: false, think: false, options: { num_predict: 360, temperature: .3 } }
-    : { model: teacher.model, messages, stream: false, max_tokens: 360, temperature: .3, reasoning_effort: "none" };
+    ? { model: teacher.model, messages, stream: false, think: false, options: { num_predict: 640, temperature: .3, num_ctx: 8192 } }
+    : { model: teacher.model, messages, stream: false, max_tokens: 640, temperature: .3, reasoning_effort: "none" };
   const response = await fetch(new URL(teacher.ollama ? "/api/chat" : "/v1/chat/completions", origin), {
     method: "POST", headers: { "Content-Type": "application/json", ...(process.env.TEACHER_API_KEY ? { Authorization: `Bearer ${process.env.TEACHER_API_KEY}` } : {}) },
     body: JSON.stringify(body), signal: AbortSignal.any([signal, AbortSignal.timeout(45000)]), redirect: "error",

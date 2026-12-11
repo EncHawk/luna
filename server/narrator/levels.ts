@@ -2,8 +2,8 @@ import type { Claim, EvidencePacket, ExplainRequest, Level } from "../../shared/
 import type { VerificationContext } from "../facts/narration";
 export const levels = {
   beginner: { words: 90, lines: 1, plies: 3, style: "Use piece names. Define a fork as attacking two targets, a pin as restricting a piece shielding a more valuable target, and check as an attack on the king on first use." },
-  intermediate: { words: 115, lines: 2, plies: 4, style: "Use tactical and positional terms without definitions." },
-  advanced: { words: 140, lines: 3, plies: 6, style: "Structure, plans and supplied evaluation numbers are allowed." },
+  intermediate: { words: 200, lines: 2, plies: 8, style: "Use tactical and positional terms without definitions." },
+  advanced: { words: 280, lines: 3, plies: 12, style: "Structure, plans and supplied evaluation numbers are allowed." },
 } as const;
 export const wordCount = (text: string) => text.trim() ? text.trim().split(/\s+/).length : 0;
 export function withinLimit(text: string, level: Level, limit: number = levels[level].words): string {
@@ -57,7 +57,7 @@ export function renderTemplateNarration(packet: EvidencePacket, level: Level, cl
     sentences.push(...walkLine(after, best.pvUci.slice(1), guide.plies - 1), verified.find(c => c.type === "best_move")!.text);
   }
   const observation = verified.find(c => c.factId);
-  if (observation) sentences.push(claimSentence(observation, level));
+  if (observation) sentences.push(`At the start, ${claimSentence(observation, level)}`);
   const takeaway = "Takeaway: walk through the reply before you choose your move.";
   return `${withinLimit(sentences.filter(Boolean).join(" "), level, guide.words - wordCount(takeaway)) || "There is no verified continuation here."} ${takeaway}`;
 }

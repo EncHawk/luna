@@ -25,13 +25,15 @@ const neutral = [
   "Takeaway: compare the verified ideas before choosing your move.",
 ];
 export function postCheck(text: string, packet: EvidencePacket, claims: Claim[], context: VerificationContext): PostCheck {
-  // Validate entire factual sentences, not just familiar move/square vocabulary. A model
-  // cannot turn a verified capture into an invented win, plan or causal explanation.
-  const allowed = new Set([...neutral, ...context.coachingFacts(claims)]);
+  // Exact evidence sentences remain valid. New wording must parse completely into
+  // board assertions; unsupported clauses/evaluations/intent still fail closed.
+  const allowed = new Set([...neutral, ...context.coachingFacts(claims), ...claims.filter(c=>c.status === "verified" && c.at === "root").flatMap(c=>[c.text, c.text.replace(/\bforks\b/, "forks (attacks two targets at once)").replace(/\bpins\b/, "pins (restricts a piece shielding a more valuable target)").replace(/gives check\b/, "gives check (attacks the king)")]).map(s=>`At the start, ${s}`)]);
   for (const line of packet.lines) for (let plies = 1; plies <= line.pvSan.length; plies++) allowed.add(`Line ${line.rank}: ${line.pvSan.slice(0, plies).join(" ")}.`);
   const threat = packet.threats.threatBefore;
   if (threat.skipped) allowed.add(`The threat probe was skipped (${threat.skipped.replaceAll("_", " ")}).`);
   else if (!threat.real) allowed.add("No real threat was found by the supplied probe.");
-  const flagged = text.split(/(?<=[.!?])\s+|\n+/).filter(Boolean).filter(sentence => !allowed.has(sentence) || context.moveRefs(sentence).unsupported.length > 0);
+  const boardCheck = context.boardProse();
+  const rootOnly = new Set(claims.filter(c=>c.status === "verified" && c.at === "root" && !!c.factId).flatMap(c=>[c.text, c.text.replace(/\bforks\b/, "forks (attacks two targets at once)").replace(/\bpins\b/, "pins (restricts a piece shielding a more valuable target)").replace(/gives check\b/, "gives check (attacks the king)")]));
+  const flagged = text.split(/(?<=[.!?])\s+|\n+/).filter(Boolean).filter(sentence => { const checked = boardCheck(sentence); return (checked === false || checked === null && (!allowed.has(sentence) || !boardCheck.atRoot() && rootOnly.has(sentence))) || context.moveRefs(sentence).unsupported.length > 0; });
   return { ok: flagged.length === 0, flagged };
 }

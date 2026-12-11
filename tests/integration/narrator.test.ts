@@ -66,7 +66,7 @@ test("OpenAI-compatible fragmented stream produces checked model prose and cache
   expect(result.mode).toBe("model"); expect(result.text).toBe(safe); expect(result.metrics.completionTokens).toBe(35);
   expect(result.events.filter(e => e.event === "token").map(e => e.data.text).join("")).toBe(safe);
   expect((await collect(narrator)).cached).toBe(true); expect(s.calls).toBe(1);
-  expect(JSON.stringify(s.prompts)).not.toContain(packet.position.fen);
+  expect(JSON.stringify(s.prompts)).toContain(packet.position.fen);
 });
 test("verified summaries are retried until the model talks through the line", async () => {
   const summary = verifyClaims(selectClaims(packet, req), verificationContext(packet)).slice(0, 3).map(c => c.text).join(" ");
@@ -121,7 +121,7 @@ async function managed(scenario = "normal", overrides: { freeMemory?: () => numb
   const fixture = new URL("../fixtures/fake-llama.ts", import.meta.url).pathname;
   writeFileSync(binary, `#!/bin/sh\nexec '${process.execPath}' '${fixture}' --scenario '${scenario}' --log '${log}' "$@"\n`); chmodSync(binary, 0o755);
   const entry: ModelEntry = { name: "fake", file: "fake.gguf", sha256: new Bun.CryptoHasher("sha256").update("fake-weight-bytes").digest("hex"), sizeBytes: 17, quantization: "test", license: "test-only", minLlamaCpp: overrides.minLlamaCpp ?? "b8110", promptVersion: "narrator.v1", url: `https://huggingface.co/test/test/resolve/${"a".repeat(40)}/fake.gguf` };
-  const config = loadConfig({ LLAMA_SERVER_PATH: binary, NARRATOR_MODEL_PATH: modelPath, NARRATOR_MODE: "model" });
+  const config = loadConfig({ NARRATOR_PROVIDER: "llama", LLAMA_SERVER_PATH: binary, NARRATOR_MODEL_PATH: modelPath, NARRATOR_MODE: "model" });
   const runtime = new LlamaServer({ ...config, NARRATOR_IDLE_MINUTES: overrides.idleMinutes ?? 30 }, { manifest: async () => [entry], freeMemory: overrides.freeMemory ?? (() => 100000), loadTimeoutMs: overrides.loadTimeoutMs ?? 2000 });
   cleanups.push(() => runtime.close()); return { runtime, entry, modelPath, log, path };
 }
@@ -159,7 +159,7 @@ test("first model crash can respawn; second disables the session", async () => {
 async function http(mode = "template") {
   const dir = directory(), enginePath = join(dir, "engine");
   writeFileSync(enginePath, `#!/bin/sh\nexec '${process.execPath}' '${new URL("../fixtures/fake-uci.ts", import.meta.url).pathname}' evidence\n`); chmodSync(enginePath, 0o755);
-  const app = await startServer({ ...loadConfig({ STOCKFISH_PATH: enginePath, NARRATOR_MODE: mode, NARRATOR_MODEL_PATH: join(dir, "missing.gguf"), DB_PATH: join(dir, "app.db"), ENGINE_POOL_SIZE: "1", LOG_LEVEL: "error" }), PORT: 0 });
+  const app = await startServer({ ...loadConfig({ NARRATOR_PROVIDER: "llama", STOCKFISH_PATH: enginePath, NARRATOR_MODE: mode, NARRATOR_MODEL_PATH: join(dir, "missing.gguf"), DB_PATH: join(dir, "app.db"), ENGINE_POOL_SIZE: "1", LOG_LEVEL: "error" }), PORT: 0 });
   cleanups.push(() => app.close()); return app;
 }
 test("full app HTTP explains without model weights at all three levels", async () => {

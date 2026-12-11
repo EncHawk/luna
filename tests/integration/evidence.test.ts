@@ -112,7 +112,7 @@ test("evidence exact cache is independent of prior deeper/wider interactive sear
 async function http(mode = "evidence") {
   const path = join(dir, `fake-${mode}`), commands = join(dir, `${mode}-commands`);
   writeFileSync(path, `#!/bin/sh\nexec '${process.execPath}' '${fixture}' '${mode}' '${commands}'\n`); chmodSync(path, 0o755);
-  const app = await startServer({ ...loadConfig({ STOCKFISH_PATH: path, DB_PATH: join(dir, `${mode}.db`), ENGINE_POOL_SIZE: "1", NARRATOR_MODE: "template", LOG_LEVEL: "error" }), PORT: 0 });
+  const app = await startServer({ ...loadConfig({ NARRATOR_PROVIDER: "llama", STOCKFISH_PATH: path, DB_PATH: join(dir, `${mode}.db`), ENGINE_POOL_SIZE: "1", NARRATOR_MODE: "template", LOG_LEVEL: "error" }), PORT: 0 });
   cleanup.push(() => app.close()); return { ...app, commands };
 }
 test("HTTP evidence validates inputs, canonicalizes, supports analyze facts/probes, preserves request IDs", async () => {

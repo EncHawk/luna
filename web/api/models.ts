@@ -3,7 +3,7 @@ import { downloadStatusSchema, hubRepoSchema, installedModelSchema } from "../..
 import { ApiFailure } from "./client";
 import { readSse } from "./stream";
 const catalogSchema = z.object({ name: z.string(), file: z.string(), sizeBytes: z.number(), license: z.string(), minLlamaCpp: z.string(), quantization: z.string(), url: z.string() });
-export const modelOverviewSchema = z.object({ directory: z.string(), installed: z.array(installedModelSchema), catalog: z.array(catalogSchema), download: downloadStatusSchema });
+export const modelOverviewSchema = z.object({ directory: z.string(), installed: z.array(installedModelSchema), catalog: z.array(catalogSchema), download: downloadStatusSchema, ollama: z.object({ available: z.boolean(), model: z.string(), digest: z.string().nullable() }).optional() });
 export type ModelOverview = z.infer<typeof modelOverviewSchema>;
 export async function modelRequest<T>(path: string, schema: z.ZodType<T>, body?: unknown, signal?: AbortSignal): Promise<T> {
   const response = await fetch(`/api/models${path}`, { headers: { "X-Model-Manager": "1", ...(body === undefined ? {} : { "Content-Type": "application/json" }) }, ...(body === undefined ? {} : { method: "POST", body: JSON.stringify(body) }), ...(signal ? { signal } : {}) });

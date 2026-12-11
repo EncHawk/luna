@@ -79,7 +79,7 @@ export type DeckCardSource = Pick<Card, "fen" | "tags" | "phase"> & { bestUci: s
 // M4 narration contracts; extra claim variants cover structure, played-move assessment and comparison.
 export type Level = "beginner" | "intermediate" | "advanced";
 export type QuestionType = "why_best" | "why_mistake" | "why_good" | "threat" | "compare" | "human_vs_engine" | "follow_up";
-export interface ExplainRequest { fen: string; type: QuestionType; level: Level; move?: string; moves?: [string, string]; question?: string; rating?: number; depth?: number; multipv?: number }
+export interface ExplainRequest { fen: string; lastMove?: { fenBefore: string; uci: string }; type: QuestionType; level: Level; move?: string; moves?: [string, string]; question?: string; rating?: number; depth?: number; multipv?: number }
 type ClaimParams = {
   human_move: { move: string; rating: number; prob: number };
   played_move: { move: string };
@@ -96,7 +96,7 @@ export type ClaimType = keyof ClaimParams;
 export type Claim = { [K in ClaimType]: { id: string; type: K; params: ClaimParams[K]; at: string; factId?: string; status: "verified" | "dropped" | "principle"; reason?: string; text: string; squares: Square[]; arrows: { from: Square; to: Square }[] } }[ClaimType];
 export type MoveRef = z.infer<typeof reviewContracts.moveRefSchema>;
 export interface PostCheck { ok: boolean; flagged: string[] }
-export interface NarrationMetrics { selected: number; verified: number; attempts: number; rawFlagged: boolean; coverage: boolean; firstTokenMs: number | null; elapsedMs: number; completionTokens: number; tokensPerSecond: number | null; peakMemoryBytes: number | null; loadMs: number; healthy: boolean }
+export interface NarrationMetrics { promptTokens?: number; selected: number; verified: number; attempts: number; rawFlagged: boolean; coverage: boolean; firstTokenMs: number | null; elapsedMs: number; completionTokens: number; tokensPerSecond: number | null; peakMemoryBytes: number | null; loadMs: number; healthy: boolean }
 export type NarrationEvent =
   | { event: "status"; data: { state: string; message?: string } }
   | { event: "evidence"; data: { lines: number; facts: number; threats: EvidencePacket["threats"] } }

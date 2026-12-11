@@ -14,7 +14,7 @@ let app: Awaited<ReturnType<typeof startServer>>;
 let dir: string;
 beforeAll(async () => {
   dir = mkdtempSync(join(tmpdir(), "talking-stockfish-position-"));
-  app = await startServer({ ...loadConfig({ STOCKFISH_PATH: join(dir, "missing-stockfish"), DB_PATH: join(dir, "app.db"), LOG_LEVEL: "error", NARRATOR_MODE: "template" }), PORT: 0 });
+  app = await startServer({ ...loadConfig({ NARRATOR_PROVIDER: "llama", STOCKFISH_PATH: join(dir, "missing-stockfish"), DB_PATH: join(dir, "app.db"), LOG_LEVEL: "error", NARRATOR_MODE: "template" }), PORT: 0 });
 });
 afterAll(async () => { await app?.close(); if (dir) rmSync(dir, { recursive: true, force: true }); });
 const post = (path: string, body: unknown) => fetch(new URL(path, app.server.url), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });

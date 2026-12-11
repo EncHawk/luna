@@ -84,7 +84,7 @@ test("ignored Range restarts, bad Range fails, truncation resumes, and unexpecte
 async function runtimeFixture(scenario = "normal") {
   const f = await fixture(), binary = join(f.directory, "llama"), model = join(f.directory, "custom.gguf"); await writeFile(model, tinyGguf());
   await writeFile(binary, `#!/bin/sh\nexec '${process.execPath}' '${new URL("../fixtures/fake-llama.ts", import.meta.url).pathname}' --scenario '${scenario}' "$@"\n`); await chmod(binary, 0o755);
-  const config = loadConfig({ NARRATOR_MODEL_PATH: model, LLAMA_SERVER_PATH: binary, NARRATOR_MODE: "model", NARRATOR_THREADS: "1", LOG_LEVEL: "error", DB_PATH: join(f.directory, "app.db") });
+  const config = loadConfig({ NARRATOR_PROVIDER: "llama", NARRATOR_MODEL_PATH: model, LLAMA_SERVER_PATH: binary, NARRATOR_MODE: "model", NARRATOR_THREADS: "1", LOG_LEVEL: "error", DB_PATH: join(f.directory, "app.db") });
   let inspector = f.library;
   const runtime = new LlamaServer(config, { inspect: (path, signal) => inspector.inspect(path, signal), freeMemory: () => 10 * DISK_MARGIN, loadTimeoutMs: 1000 }); cleanup.push(() => runtime.close());
   const narrator = new Narrator(config, runtime, verificationContext); return { ...f, config, runtime, narrator, useLibrary(library: ModelLibrary) { inspector = library; } };

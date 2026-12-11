@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Claim, Color, MoveRef, NarrationEvent, NarratorMode, QuestionType } from "../../shared/types";
 import { readSse } from "../api/stream";
 import { LevelSelect, SharedLevelSelect } from "./LevelSelect";
-export function NarrationPanel({ fen, disabled, onHighlight, played, review, socratic, human, compact = false, onMoveHover, orientation }: MoveTextProps & { fen: string | undefined; disabled: boolean; onHighlight: (claim: Claim | null) => void; played?: { fen: string; move: string } | undefined; review?: { id: string; ply: number } | undefined; socratic?: { handleId: string } | undefined; human?: { rating: number } | undefined; compact?: boolean; orientation?: Color | undefined }) {
+export function NarrationPanel({ fen, disabled, onHighlight, played, review, socratic, human, compact = false, onMoveHover, orientation, lastMove }: MoveTextProps & { fen: string | undefined; disabled: boolean; onHighlight: (claim: Claim | null) => void; played?: { fen: string; move: string; lastMove?: { fenBefore: string; uci: string } } | undefined; review?: { id: string; ply: number } | undefined; socratic?: { handleId: string } | undefined; human?: { rating: number } | undefined; compact?: boolean; orientation?: Color | undefined; lastMove?: { fenBefore: string; uci: string } | undefined }) {
   const preferences = useSettingsStore(), settings = preferences.settings, level = settings.defaultLevel;
   const [moveRefs, setMoveRefs] = useState<MoveRef[]>([]);
   const [text, setText] = useState(""), [claims, setClaims] = useState<Claim[]>([]);
@@ -32,7 +32,7 @@ export function NarrationPanel({ fen, disabled, onHighlight, played, review, soc
     setText(""); setMoveRefs([]); setClaims([]); setClaimPage(0); setFeedbackTab("summary"); setMode(null); setError(""); setNotice(""); setStatus("Building evidence…");
     try {
       const response = await fetch(socratic ? "/api/socratic/explain" : review ? `/api/reviews/${encodeURIComponent(review.id)}/explain` : "/api/explain", { method: "POST", headers: { "Content-Type": "application/json", "x-narration-client": clientId.current }, signal: controller.signal,
-        body: JSON.stringify(socratic ? { handleId: socratic.handleId, level } : review ? { ply: review.ply, level } : { depth: settings.depth, multipv: settings.multipv, fen: type === "why_mistake" && played ? played.fen : fen, level, type: human ? "human_vs_engine" : type, ...(human ? { rating: human.rating } : {}), ...(type === "why_mistake" && played ? { move: played.move } : {}) }) });
+        body: JSON.stringify(socratic ? { handleId: socratic.handleId, level } : review ? { ply: review.ply, level } : { depth: settings.depth, multipv: settings.multipv, fen: type === "why_mistake" && played ? played.fen : fen, level, type: human ? "human_vs_engine" : type, ...(!(type === "why_mistake" && played) && lastMove ? { lastMove } : {}), ...(human ? { rating: human.rating } : {}), ...(type === "why_mistake" && played ? { move: played.move, ...(played.lastMove ? { lastMove: played.lastMove } : {}) } : {}) }) });
       if (!response.ok) { const body = await response.json(); throw new Error(body.error?.message ?? "Explanation failed"); }
       let done = false;
       for await (const item of readSse(response)) {

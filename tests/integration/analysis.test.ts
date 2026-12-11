@@ -100,7 +100,7 @@ test("illegal engine PV fails without caching or poisoning the pool", async () =
 async function http(mode = "analysis") {
   const dir = directory(), path = join(dir, "fake-stockfish"), log = join(dir, "commands");
   writeFileSync(path, `#!/bin/sh\nexec '${process.execPath}' '${fixture}' '${mode}' '${log}'\n`); chmodSync(path, 0o755);
-  const app = await startServer({ ...loadConfig({ STOCKFISH_PATH: path, DB_PATH: join(dir, "app.db"), ENGINE_POOL_SIZE: "2", NARRATOR_MODE: "template", LOG_LEVEL: "error" }), PORT: 0 });
+  const app = await startServer({ ...loadConfig({ NARRATOR_PROVIDER: "llama", STOCKFISH_PATH: path, DB_PATH: join(dir, "app.db"), ENGINE_POOL_SIZE: "2", NARRATOR_MODE: "template", LOG_LEVEL: "error" }), PORT: 0 });
   cleanup.push(() => app.close()); return { ...app, log };
 }
 test("actual HTTP analyze and SSE routes validate inputs and return 3 lines to depth 18", async () => {

@@ -4,7 +4,7 @@ import { Position } from "../server/chess/position";
 import type { ExplainRequest, Game } from "../shared/types";
 import corpus from "../tests/fixtures/narration-cases.json";
 import { fenKey, hash } from "./core";
-export interface SourcePosition { source: string; fen: string; move?: string }
+export interface SourcePosition { source: string; fen: string; move?: string; lastMove?: { fenBefore: string; uci: string } }
 export const benchmarks: (SourcePosition & { id: string; type: ExplainRequest["type"] })[] = [
   { id: "rd2", source: "benchmark", fen: "4k3/8/8/3q4/8/8/8/3RK3 w - - 0 1", move: "d1d2", type: "why_mistake" },
   { id: "pin", source: "benchmark", fen: "4r1k1/8/8/8/8/8/4N3/4K3 w - - 0 1", type: "why_best" },
@@ -14,7 +14,7 @@ export function fromOpenings(tsv: string): SourcePosition[] {
   return tsv.trim().split(/\r?\n/).slice(1).flatMap((row, i) => {
     const [eco, , pgn] = row.split("\t");
     if (!pgn) throw new Error(`Missing opening PGN on row ${i + 2}`);
-    return parsePgnText(pgn)[0]!.plies.map(p => ({ source: `cc0-opening:${eco}:${i}`, fen: p.fenBefore, move: p.uci }));
+    return parsePgnText(pgn)[0]!.plies.map((p, j, plies) => ({ source: `cc0-opening:${eco}:${i}`, fen: p.fenBefore, move: p.uci, ...(j ? { lastMove: { fenBefore: plies[j-1]!.fenBefore, uci: plies[j-1]!.uci } } : {}) }));
   });
 }
 export function fromGames(path: string): SourcePosition[] {
@@ -24,7 +24,7 @@ export function fromGames(path: string): SourcePosition[] {
     return db.query<{ game_json: string }, []>("SELECT game_json FROM games ORDER BY id").all().flatMap(row => {
       const game = JSON.parse(row.game_json) as Game;
       // Exclude names, ratings, comments and headers from all dataset records.
-      return game.plies.map(p => ({ source: "imported-game", fen: p.fenBefore, move: p.uci }));
+      return game.plies.map((p, j, plies) => ({ source: "imported-game", fen: p.fenBefore, move: p.uci, ...(j ? { lastMove: { fenBefore: plies[j-1]!.fenBefore, uci: plies[j-1]!.uci } } : {}) }));
     });
   } finally { db.close(); }
 }

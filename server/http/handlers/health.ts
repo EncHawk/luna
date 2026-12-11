@@ -19,7 +19,7 @@ export function health(config: Config, engine: EnginePool, db: Database | null, 
       ...(!engineReady ? { error: startupError ?? "Stockfish is unavailable; run bun run doctor" } : {}),
     },
     narrator: {
-      mode: config.NARRATOR_MODE, modelFile: config.NARRATOR_MODEL_PATH, memory: availableMemory(),
+      mode: config.NARRATOR_MODE, modelFile: runtime?.modelFile ?? config.NARRATOR_MODEL_PATH, memory: availableMemory(),
       state: config.NARRATOR_MODE === "template" ? "template" : (runtime?.state as Health["narrator"]["state"] ?? "idle"),
       ...(runtime?.error ? { error: runtime.error } : {}),
     },

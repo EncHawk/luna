@@ -19,7 +19,7 @@ async function launch(mode = "evidence") {
   const dir = mkdtempSync(join(tmpdir(), "luna-review-")), executable = join(dir, "stockfish"), log = join(dir, "commands"), path = join(dir, "app.db");
   cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
   writeFileSync(executable, `#!${process.execPath}\nprocess.argv.splice(2,0,${JSON.stringify(mode)},${JSON.stringify(log)}); await import(${JSON.stringify(fixture)});\n`); chmodSync(executable, 0o755);
-  const config = { ...loadConfig({ ENGINE_POOL_SIZE: "1", STOCKFISH_PATH: executable, DB_PATH: path, NARRATOR_MODE: "template", LOG_LEVEL: "error" }), PORT: 0 };
+  const config = { ...loadConfig({ NARRATOR_PROVIDER: "llama", ENGINE_POOL_SIZE: "1", STOCKFISH_PATH: executable, DB_PATH: path, NARRATOR_MODE: "template", LOG_LEVEL: "error" }), PORT: 0 };
   const app = await startServer(config); cleanup.push(() => app.close());
   const request = (route: string, body?: unknown, method?: string) => fetch(new URL(route, app.server.url), { ...(body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }), ...(method ? { method } : {}) });
   return { ...app, config, path, log, request };

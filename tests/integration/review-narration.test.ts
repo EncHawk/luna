@@ -70,7 +70,7 @@ test("stored review explanation uses fake llama, verified typed claims and no en
   expect(result.events.find(e => e.event === "postcheck")!.data).toMatchObject({ ok: true });
   const prompts = readFileSync(app.requests, "utf8");
   for (const hostile of ["INJECT_IGNORE_CLAIMS", "UNTRUSTED_PLAYER", "SEND_THIS_TO_MODEL"]) expect(prompts).not.toContain(hostile);
-  expect(prompts).toContain("Verified claims:"); expect(prompts).not.toContain(packet.position.fen);
+  expect(prompts).toContain("Verified claims:"); expect(prompts).toContain(packet.position.fen);
   expect((await collect(await app.post(`/api/reviews/${app.reviewId}/explain`, { ply: 1, level: "intermediate" }))).done.cached).toBe(true);
 });
 test("missing model falls back to a verified template explanation using stored analysis", async () => {

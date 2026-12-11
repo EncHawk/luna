@@ -16,7 +16,7 @@ async function launch(engineAvailable = true) {
   cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
   writeFileSync(executable, `#!${process.execPath}\nprocess.argv.splice(2,0,"evidence");await import(${JSON.stringify(new URL("../fixtures/fake-uci.ts", import.meta.url).pathname)});\n`); chmodSync(executable, 0o755);
   const db = openDatabase(path), review = reviewFixture(db); db.close();
-  const app = await startServer({ ...loadConfig({ STOCKFISH_PATH: engineAvailable ? executable : join(dir, "missing-engine"), ENGINE_POOL_SIZE: "1", NARRATOR_MODE: "template", DB_PATH: path, LOG_LEVEL: "error" }), PORT: 0 }); cleanup.push(() => app.close());
+  const app = await startServer({ ...loadConfig({ NARRATOR_PROVIDER: "llama", STOCKFISH_PATH: engineAvailable ? executable : join(dir, "missing-engine"), ENGINE_POOL_SIZE: "1", NARRATOR_MODE: "template", DB_PATH: path, LOG_LEVEL: "error" }), PORT: 0 }); cleanup.push(() => app.close());
   const request = (route: string, body?: unknown, method?: string) => fetch(new URL(route, app.server.url), { ...(body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }), ...(method ? { method } : {}) });
   return { ...app, path, review, request };
 }
