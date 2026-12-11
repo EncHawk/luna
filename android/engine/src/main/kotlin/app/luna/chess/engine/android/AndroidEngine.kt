@@ -7,6 +7,10 @@ import app.luna.chess.engine.EngineNet
 import app.luna.chess.engine.NetSource
 import app.luna.chess.engine.NetSpec
 import app.luna.chess.engine.ProcessTransport
+import app.luna.chess.engine.UciCommands
+import app.luna.chess.engine.uci.EnginePool
+import app.luna.chess.engine.uci.UciOptions
+import app.luna.chess.engine.uci.UciProcess
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.InputStream
@@ -47,4 +51,18 @@ object StockfishExecutable {
      * [app.luna.chess.engine.UciCommands.evalFile] before `isready`.
      */
     fun start(context: Context): ProcessTransport = ProcessTransport.start(processBuilder(context))
+
+    /**
+     * The phone pool: one Stockfish process (spec 2.3), Hash 32 MB, the installed net set by path before
+     * `isready`. Threads per job are decided by the caller (spec 2.2 item 7); the process default is [threads].
+     */
+    fun pool(context: Context, netFile: File, threads: Int = 1, hashMb: Int = 32): EnginePool =
+        EnginePool(
+            listOf(
+                UciProcess(
+                    connect = { start(context) },
+                    options = UciOptions(threads = threads, hashMb = hashMb, setup = listOf(UciCommands.evalFile(netFile))),
+                ),
+            ),
+        )
 }

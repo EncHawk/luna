@@ -38,6 +38,8 @@ android {
         unitTests.isReturnDefaultValues = true
         unitTests.all {
             it.systemProperty("luna.stockfishProps", file("stockfish.properties").absolutePath)
+            // Desktop parity fixtures (A1): parity/uci/*.json.
+            it.systemProperty("luna.parity.dir", rootProject.file("parity").absolutePath)
             // Opt-in smoke test against a host (macOS) Stockfish binary, run read-only:
             //   ./gradlew :engine:testDebugUnitTest -Pluna.hostStockfish=/path/to/stockfish
             (findProperty("luna.hostStockfish") as String?)?.let { p -> it.systemProperty("luna.hostStockfish", p) }
@@ -109,6 +111,9 @@ androidComponents {
 }
 
 dependencies {
+    // Spec 2.1: :engine imports :core (EngineAnalysis) and :coach (rules core for canonical FENs and SAN).
+    api(project(":core"))
+    implementation(project(":coach"))
     implementation(libs.kotlinx.coroutines.core)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

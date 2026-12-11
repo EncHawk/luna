@@ -50,8 +50,12 @@ class EngineNetTest {
     fun `host half has no android imports`() {
         val dir = listOf(File("src/main/kotlin/app/luna/chess/engine"), File("engine/src/main/kotlin/app/luna/chess/engine"))
             .first { it.isDirectory }
-        val files = dir.listFiles { f -> f.isFile && f.name.endsWith(".kt") }!!.toList()
-        assertTrue(files.size >= 4)
+        val files = dir.walkTopDown()
+            .onEnter { it.name != "android" }
+            .filter { it.isFile && it.name.endsWith(".kt") }
+            .toList()
+        assertTrue(files.size >= 12)
+        assertTrue(files.any { it.parentFile.name == "uci" } && files.any { it.parentFile.name == "analysis" })
         for (f in files) {
             val bad = f.readLines().filter { it.trim().startsWith("import android") }
             assertTrue("${f.name} imports android.*: $bad", bad.isEmpty())

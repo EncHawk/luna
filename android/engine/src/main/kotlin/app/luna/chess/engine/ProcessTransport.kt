@@ -103,6 +103,11 @@ class ProcessTransport private constructor(
         }
     }
 
+    override fun kill() {
+        synchronized(lock) { closed = true }
+        process.destroyForcibly()
+    }
+
     companion object {
         const val STDERR_TAIL = 50
         private const val KILL_GRACE_MS = 500L

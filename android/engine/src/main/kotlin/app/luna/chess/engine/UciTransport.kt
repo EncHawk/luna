@@ -26,8 +26,11 @@ interface UciTransport : AutoCloseable {
     /** Suspends until the engine exits and returns its exit code. */
     suspend fun awaitExit(): Int
 
-    /** Asks the engine to `quit`, waits briefly, then kills it. Idempotent. */
+    /** Asks the engine to `quit`, waits briefly, then kills it. Idempotent; may block for about a second. */
     override fun close()
+
+    /** Kills the engine at once (SIGKILL) without waiting. Idempotent and safe on an engine thread. */
+    fun kill()
 }
 
 class TransportClosedException(message: String, cause: Throwable? = null) : IOException(message, cause)
