@@ -108,14 +108,6 @@ class CardsLogicTest {
         createdAt = 0, schedule = CardSchedule(due, 0, 2.5, reps, 0, lastQuality),
     )
 
-    @Test fun dueKeepsGradedCardsAndRationsNewOnes() {
-        val ordered = listOf(card("a", 1, null), card("b", 2, 4), card("c", 3, null), card("d", 4, null), card("e", 5, 3))
-        assertEquals(listOf("a", "b", "c", "d", "e"), CardsLogic.selectDue(ordered, newRemaining = 20, limit = 10).map { it.id })
-        assertEquals("only the first new card fits today", listOf("a", "b", "e"), CardsLogic.selectDue(ordered, 1, 10).map { it.id })
-        assertEquals("graded reviews never use the allowance", listOf("b", "e"), CardsLogic.selectDue(ordered, 0, 10).map { it.id })
-        assertEquals(listOf("a", "b"), CardsLogic.selectDue(ordered, 20, 2).map { it.id })
-    }
-
     @Test fun statesAndAllowance() {
         assertEquals(CardState.NEW, card("x", 0, null).state)
         assertEquals(CardState.LEARNING, card("x", 0, 4, reps = 1).state)

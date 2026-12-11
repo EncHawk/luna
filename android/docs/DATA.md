@@ -33,14 +33,16 @@ One SQLite database through the platform `SQLiteOpenHelper` (no Room, no new run
 
 **Opaque until A6.** The analysis results and the review plies (`analysis_json`, `flags_json`, `tags_json`, `ply_json`) are opaque, as are the cards' tags and phases (desktop codes) and the narration claims and metrics. They stay as JSON text or strings. A6/A8 types map onto them later without a schema change.
 
+## SQL
+
+- **Desktop statements.** Every desktop statement the phone runs is the desktop text: the `ON CONFLICT` upserts, the window-function due list and the cache prune. A host test extracts the `db.query(...)` literals from `server/db/repos/*.ts` and `index.ts` and checks each Kotlin constant against them, ignoring whitespace. It also checks that every desktop statement is either ported or on a short named list of exceptions.
+- **SQLite version.** minSdk is 30, so the database is SQLite 3.28 or newer. That is enough for UPSERT (3.24) and window functions (3.25).
+- **Typed binds.** `rawQuery` binds every argument as text, which would break a text `LIMIT` or a window rank compared with text. Queries go through `typedQuery`: a `CursorFactory` binds longs, doubles, strings and nulls on the `SQLiteQuery`, as bun:sqlite does. Writes use `compileStatement` with the same binds.
+
 ## Deliberate differences from the desktop
 
-- **Upserts.** These need SQLite 3.24, and window functions need 3.25; both arrive in Android 11 (API 30), but minSdk is 26.
-  - The card insert uses `INSERT OR IGNORE` (desktop: `ON CONFLICT(fen) DO NOTHING`).
-  - Settings use `INSERT OR REPLACE` (the table has only key and value).
-  - The cache's conditional upsert is a read then a write in one transaction, with the same rule: deeper or equal, or another FEN.
-  - The due list ranks new cards in `CardsLogic.selectDue` instead of `SUM() OVER`.
-- **Numeric query arguments.** `rawQuery` binds strings, so numeric arguments are `CAST(? AS INTEGER)`. Writes use typed binds (`compileStatement`).
+- **Phone queries.** `GamesSql.LIST` also returns each game's latest review id (one query instead of one per game). `ReviewsSql.PLIES` reads every column, not only `ply_json`.
+- **Narration cache.** `narration_cache` is phone-only and is written with `INSERT OR REPLACE` (whole rows).
 - **Interrupted reviews.** On restart the desktop marks queued and running reviews `failed`. The phone contract resumes them (`ReviewRepository.review`), so `ReviewsStore.interrupted()` reports them and A10 decides.
 - **Settings.** The phone stores five extra keys (`engineThreads`, `engineHashMb`, `narratorIdleMinutes`, `quickReview`, `playLevel`), and the desktop's strict settings schema would reject them. A later desktop export should drop them.
   - Orientation `AUTO` is stored as `"auto"`, which the desktop reads as White.
@@ -52,11 +54,11 @@ One SQLite database through the platform `SQLiteOpenHelper` (no Room, no new run
 
 - **Host (`:data:testDebugUnitTest`):**
   - The verbatim assets, the migration plan and runner order, idempotency and refusal (with a scripted SQL executor), and statement splitting.
-  - Every `INSERT`'s placeholder count against the columns parsed from the migrations, the `CAST` rule, and no upsert or window syntax.
+  - Every `INSERT`'s placeholder count against the columns parsed from the migrations, and every ported statement against the desktop source text.
   - JSON against `JSON.stringify` output and the desktop cache key (reference values from bun).
-  - Game JSON, review and card row mapping (`MapRow`), the due ranking, stats, local midnight, the settings codec and store, and the narration LRU.
+  - Game JSON, review and card row mapping (`MapRow`), deck stats, local midnight, the settings codec and store, and the narration LRU.
 - **Device (`:data:connectedDebugAndroidTest`, on the phone):**
   - Fresh, partly migrated (desktop at version 2), reopened and refused databases.
-  - Foreign-key cascades.
+  - Foreign-key cascades, and the upsert and window SQL on the phone's SQLite.
   - Each store's round trip.
   - These need `androidx.test` runner and ext-junit (the spec lists them as allowed for device tests). They are in the version catalog but not yet in the offline Gradle cache: the first device run must resolve them online.

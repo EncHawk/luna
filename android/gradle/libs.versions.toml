@@ -1,5 +1,11 @@
 [versions]
-agp = "8.7.3"
+# Android SDK levels for every Android module (decision 2026-12-11: min 30 for SQLite 3.28 UPSERT/window SQL,
+# compile/target 36 for Play). Read them with libs.versions.minSdk.get().toInt() and so on.
+minSdk = "30"
+compileSdk = "36"
+targetSdk = "36"
+# Lowest AGP with official API 36 support (developer.android.com "Minimum versions of tools for Android API level").
+agp = "8.9.1"
 kotlin = "2.1.20"
 coroutines = "1.9.0"
 coreKtx = "1.15.0"

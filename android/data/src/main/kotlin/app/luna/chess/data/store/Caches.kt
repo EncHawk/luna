@@ -22,16 +22,13 @@ interface AnalysisCacheStore {
 object AnalysisCacheSql {
     const val DEFAULT_LIMIT = 200_000
 
-    const val FIND = "SELECT result_json FROM analysis_cache WHERE fen = ? AND engine = ? AND depth >= CAST(? AS INTEGER) " +
-        "AND multipv >= CAST(? AS INTEGER) ORDER BY depth, multipv, key"
-    // The desktop upsert (ON CONFLICT ... DO UPDATE ... WHERE) needs SQLite 3.24; the same rule as a read then a write.
-    const val EXISTING = "SELECT fen, depth FROM analysis_cache WHERE key = ?"
-    const val INSERT = "INSERT INTO analysis_cache VALUES (?, ?, ?, ?, ?, ?, ?)"
-    const val UPDATE = "UPDATE analysis_cache SET fen=?, depth=?, multipv=?, result_json=?, created_at=? WHERE key=?"
+    // Desktop statements, verbatim.
+    const val FIND = "SELECT result_json FROM analysis_cache WHERE fen = ? AND engine = ? AND depth >= ? AND multipv >= ? ORDER BY depth, multipv, key"
+    /** Replaces an entry only with a result at least as deep, or one for another FEN under the same key. */
+    const val PUT = "INSERT INTO analysis_cache VALUES (?, ?, ?, ?, ?, ?, ?) " +
+        "ON CONFLICT(key) DO UPDATE SET fen=excluded.fen, depth=excluded.depth, multipv=excluded.multipv, " +
+        "result_json=excluded.result_json, created_at=excluded.created_at WHERE excluded.depth >= analysis_cache.depth OR excluded.fen != analysis_cache.fen"
     const val PRUNE = "DELETE FROM analysis_cache WHERE key IN (SELECT key FROM analysis_cache ORDER BY created_at DESC, rowid DESC LIMIT -1 OFFSET ?)"
-
-    /** Desktop `excluded.depth >= analysis_cache.depth OR excluded.fen != analysis_cache.fen`. */
-    fun replaces(oldFen: String, oldDepth: Int, newFen: String, newDepth: Int): Boolean = newDepth >= oldDepth || newFen != oldFen
 
     /** server/engine/cache.ts `cacheKey`: SHA-1 hex of `JSON.stringify([first four FEN fields, engine, multipv])`. */
     fun cacheKey(fen: String, engine: String, multiPv: Int): String =
@@ -47,7 +44,7 @@ class SqliteAnalysisCache(
     private val clock: () -> Long = System::currentTimeMillis,
 ) : AnalysisCacheStore {
     override fun <T : Any> find(fen: String, engine: String, depth: Int, multiPv: Int, parse: (String) -> T?): T? {
-        val rows = db.queryRows(AnalysisCacheSql.FIND, arrayOf(fen, engine, depth.toString(), multiPv.toString())) { it.string("result_json") }
+        val rows = db.queryRows(AnalysisCacheSql.FIND, arrayOf(fen, engine, depth, multiPv)) { it.string("result_json") }
         for (json in rows) {
             val parsed = try { parse(json) } catch (_: Exception) { null } // discard incompatible or damaged entries
             if (parsed != null) return parsed
@@ -56,12 +53,7 @@ class SqliteAnalysisCache(
     }
 
     override fun put(key: String, fen: String, engine: String, depth: Int, multiPv: Int, resultJson: String) = db.inTransaction {
-        val now = clock()
-        val old = db.queryRow(AnalysisCacheSql.EXISTING, arrayOf(key)) { it.string("fen") to it.int("depth") }
-        when {
-            old == null -> db.write(AnalysisCacheSql.INSERT, key, fen, engine, depth, multiPv, resultJson, now)
-            AnalysisCacheSql.replaces(old.first, old.second, fen, depth) -> db.write(AnalysisCacheSql.UPDATE, fen, depth, multiPv, resultJson, now, key)
-        }
+        db.write(AnalysisCacheSql.PUT, key, fen, engine, depth, multiPv, resultJson, clock())
         db.write(AnalysisCacheSql.PRUNE, limit)
         Unit
     }

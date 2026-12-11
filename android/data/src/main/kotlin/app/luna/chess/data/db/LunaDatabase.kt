@@ -1,8 +1,11 @@
 package app.luna.chess.data.db
 
 import android.content.Context
+import android.database.Cursor
+import android.database.sqlite.SQLiteCursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import android.database.sqlite.SQLiteProgram
 
 /**
  * The one Luna database (SPEC-ANDROID 2.1: platform SQLiteOpenHelper, no Room). The schema is not tracked
@@ -65,35 +68,43 @@ inline fun <T> SQLiteDatabase.inTransaction(block: () -> T): T {
     }
 }
 
-/**
- * Runs one INSERT/UPDATE/DELETE with typed binds and returns the changed row count (desktop `.run().changes`).
- * Queries go through [queryRows], whose arguments are strings: the SQL wraps numeric ones in `CAST(? AS INTEGER)`.
- */
+/** Binds one typed value (1-based), the way bun:sqlite binds JavaScript values. */
+fun SQLiteProgram.bindValue(at: Int, value: Any?) = when (value) {
+    null -> bindNull(at)
+    is String -> bindString(at, value)
+    is Long -> bindLong(at, value)
+    is Int -> bindLong(at, value.toLong())
+    is Boolean -> bindLong(at, if (value) 1 else 0) // desktop Number(boolean)
+    is Double -> bindDouble(at, value)
+    is Float -> bindDouble(at, value.toDouble())
+    else -> throw IllegalArgumentException("Cannot bind ${value::class.java.name}")
+}
+
+/** Runs one INSERT/UPDATE/DELETE with typed binds and returns the changed row count (desktop `.run().changes`). */
 fun SQLiteDatabase.write(sql: String, vararg args: Any?): Int = compileStatement(sql).use { st ->
-    args.forEachIndexed { i, a ->
-        val at = i + 1
-        when (a) {
-            null -> st.bindNull(at)
-            is String -> st.bindString(at, a)
-            is Long -> st.bindLong(at, a)
-            is Int -> st.bindLong(at, a.toLong())
-            is Boolean -> st.bindLong(at, if (a) 1 else 0)
-            is Double -> st.bindDouble(at, a)
-            is Float -> st.bindDouble(at, a.toDouble())
-            else -> throw IllegalArgumentException("Cannot bind ${a::class.java.name}")
-        }
-    }
+    args.forEachIndexed { i, a -> st.bindValue(i + 1, a) }
     st.executeUpdateDelete()
 }
 
+/**
+ * A query with typed binds. `rawQuery` binds every argument as text, which breaks the desktop SQL (a text
+ * `LIMIT`, or a window-function rank compared with text); the cursor factory binds on the [SQLiteQuery] instead,
+ * so the desktop statements run unchanged.
+ */
+fun SQLiteDatabase.typedQuery(sql: String, args: Array<out Any?>): Cursor =
+    rawQueryWithFactory({ _, driver, editTable, query ->
+        args.forEachIndexed { i, a -> query.bindValue(i + 1, a) }
+        SQLiteCursor(driver, editTable, query)
+    }, sql, null, null)
+
 /** Maps every row of a query. */
-inline fun <T> SQLiteDatabase.queryRows(sql: String, args: Array<String?> = emptyArray(), map: (Row) -> T): List<T> =
-    rawQuery(sql, args).use { c ->
+inline fun <T> SQLiteDatabase.queryRows(sql: String, args: Array<out Any?> = emptyArray(), map: (Row) -> T): List<T> =
+    typedQuery(sql, args).use { c ->
         val row = CursorRow(c)
         val out = ArrayList<T>(c.count.coerceAtLeast(0))
         while (c.moveToNext()) out += map(row)
         out
     }
 
-inline fun <T> SQLiteDatabase.queryRow(sql: String, args: Array<String?> = emptyArray(), map: (Row) -> T): T? =
-    rawQuery(sql, args).use { c -> if (c.moveToFirst()) map(CursorRow(c)) else null }
+inline fun <T> SQLiteDatabase.queryRow(sql: String, args: Array<out Any?> = emptyArray(), map: (Row) -> T): T? =
+    typedQuery(sql, args).use { c -> if (c.moveToFirst()) map(CursorRow(c)) else null }

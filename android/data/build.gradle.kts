@@ -8,10 +8,10 @@ plugins {
 
 android {
     namespace = "app.luna.chess.data"
-    compileSdk = 35
+    compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {
-        minSdk = 26
+        minSdk = libs.versions.minSdk.get().toInt()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     compileOptions {
@@ -23,6 +23,7 @@ android {
         unitTests.all {
             // The verbatim check compares the assets with the desktop migrations in the repository.
             it.systemProperty("luna.desktop.migrations", rootDir.resolve("../server/db/migrations").absolutePath)
+            it.systemProperty("luna.desktop.db", rootDir.resolve("../server/db").absolutePath)
             it.systemProperty("luna.data.assets", projectDir.resolve("src/main/assets").absolutePath)
             it.maxHeapSize = "512m"
         }

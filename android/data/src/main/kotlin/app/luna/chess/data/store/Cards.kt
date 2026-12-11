@@ -86,12 +86,15 @@ interface CardsStore {
 }
 
 object CardsSql {
-    /** `ON CONFLICT(fen) DO NOTHING` on the desktop; upsert syntax needs SQLite 3.24 (Android 11), OR IGNORE works on 8+. */
-    const val INSERT = "INSERT OR IGNORE INTO cards (id,fen,best_uci,accepted_json,played_uci,tags_json,phase,game_id,ply,created_at,due_at) " +
-        "VALUES (?,?,?,?,?,?,?,?,?,?,?)"
-    /** The desktop ranks new cards with a window function (SQLite 3.25, Android 11); [CardsLogic.selectDue] does it here. */
-    const val DUE_CANDIDATES = "SELECT * FROM cards WHERE due_at<=CAST(? AS INTEGER) ORDER BY due_at, created_at, id"
-    const val NEW_GRADED_SINCE = "SELECT COUNT(*) AS count FROM (SELECT card_id FROM card_log GROUP BY card_id HAVING MIN(graded_at)>=CAST(? AS INTEGER))"
+    // Desktop statements, verbatim (UPSERT and window functions need SQLite 3.24/3.25: Android 11, our minSdk 30).
+    const val INSERT = "INSERT INTO cards (id,fen,best_uci,accepted_json,played_uci,tags_json,phase,game_id,ply,created_at,due_at) " +
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(fen) DO NOTHING"
+    /** Ranks only new cards, so older scheduled reviews never consume the daily allowance. Args: now, newRemaining, limit. */
+    const val DUE = "WITH due AS ( " +
+        "SELECT *, SUM(CASE WHEN last_quality IS NULL THEN 1 ELSE 0 END) OVER (ORDER BY due_at, created_at, id) AS new_rank " +
+        "FROM cards WHERE due_at<=? " +
+        ") SELECT * FROM due WHERE last_quality IS NOT NULL OR new_rank<=? ORDER BY due_at, created_at, id LIMIT ?"
+    const val NEW_GRADED_SINCE = "SELECT COUNT(*) AS count FROM (SELECT card_id FROM card_log GROUP BY card_id HAVING MIN(graded_at)>=?)"
     const val GET = "SELECT * FROM cards WHERE id=?"
     const val UPDATE_SCHEDULE = "UPDATE cards SET due_at=?,interval_days=?,ease=?,reps=?,lapses=?,last_quality=? WHERE id=?"
     const val INSERT_LOG = "INSERT INTO card_log VALUES (?,?,?,?,?,?,?,?)"
@@ -130,21 +133,6 @@ object CardsLogic {
 
     fun newRemaining(newGradedToday: Int): Int = maxOf(0, NEW_PER_DAY - newGradedToday)
 
-    /**
-     * Desktop `due`: [candidates] are due cards in (due_at, created_at, id) order; graded cards always count,
-     * new cards only while their running rank is within [newRemaining]; at most [limit].
-     */
-    fun selectDue(candidates: List<StoredCard>, newRemaining: Int, limit: Int): List<StoredCard> {
-        val out = ArrayList<StoredCard>()
-        var newRank = 0
-        for (card in candidates) {
-            if (out.size >= limit) break
-            if (card.schedule.lastQuality == null) newRank++
-            if (card.schedule.lastQuality != null || newRank <= newRemaining) out += card
-        }
-        return out
-    }
-
     /** Desktop `stats` over (tags, phase) rows; [dueCount] and [newRemaining] come from the same instant. */
     fun stats(rows: List<Pair<List<String>, String>>, dueCount: Int, newRemaining: Int): StoredDeckStats {
         val byTag = LinkedHashMap<String, Int>().apply { Codes.THEME_TAGS.forEach { put(it, 0) } }
@@ -173,12 +161,12 @@ class SqliteCardsStore(
 
     override fun newRemaining(now: Long): Int {
         val since = CardsLogic.localMidnight(now, zone())
-        val graded = db.queryRow(CardsSql.NEW_GRADED_SINCE, arrayOf(since.toString())) { it.int("count") } ?: 0
+        val graded = db.queryRow(CardsSql.NEW_GRADED_SINCE, arrayOf(since)) { it.int("count") } ?: 0
         return CardsLogic.newRemaining(graded)
     }
 
     override fun due(limit: Int, now: Long): List<StoredCard> =
-        CardsLogic.selectDue(db.queryRows(CardsSql.DUE_CANDIDATES, arrayOf(now.toString()), CardsSql::card), newRemaining(now), limit)
+        db.queryRows(CardsSql.DUE, arrayOf(now, newRemaining(now), limit), CardsSql::card)
 
     override fun get(id: String): StoredCard? = db.queryRow(CardsSql.GET, arrayOf(id), CardsSql::card)
 

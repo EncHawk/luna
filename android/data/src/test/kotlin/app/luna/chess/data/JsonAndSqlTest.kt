@@ -1,6 +1,7 @@
 package app.luna.chess.data
 
 import app.luna.chess.data.json.Json
+import app.luna.chess.data.db.Migrations
 import app.luna.chess.data.json.JsonException
 import app.luna.chess.data.store.AnalysisCacheSql
 import app.luna.chess.data.store.CardsSql
@@ -9,7 +10,6 @@ import app.luna.chess.data.store.NarrationCacheSql
 import app.luna.chess.data.store.ReviewsSql
 import app.luna.chess.data.store.SettingsSql
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -57,7 +57,7 @@ class SqlShapeTest {
         assertEquals(c.getValue("reviews").size, placeholders(ReviewsSql.INSERT))
         assertEquals(c.getValue("review_plies").size, placeholders(ReviewsSql.INSERT_PLY))
         assertEquals(c.getValue("card_log").size, placeholders(CardsSql.INSERT_LOG))
-        assertEquals(c.getValue("analysis_cache").size, placeholders(AnalysisCacheSql.INSERT))
+        assertEquals(c.getValue("analysis_cache").size, placeholders(AnalysisCacheSql.PUT.substringBefore(" ON CONFLICT")))
         assertEquals(c.getValue("settings").size, placeholders(SettingsSql.WRITE))
         assertEquals(c.getValue("narration_cache").size, placeholders(NarrationCacheSql.PUT))
         // Cards name their columns; every named column exists and is bound once.
@@ -69,25 +69,51 @@ class SqlShapeTest {
     @Test fun queriedColumnsExist() {
         val c = Schema.columns
         assertEquals(listOf("id", "source", "source_id", "white", "black", "result", "white_elo", "black_elo", "played_at", "side", "pgn", "imported_at", "game_json"), c["games"])
-        for ((table, sql) in listOf("reviews" to ReviewsSql.UPDATE, "reviews" to ReviewsSql.PROGRESS, "cards" to CardsSql.UPDATE_SCHEDULE, "analysis_cache" to AnalysisCacheSql.UPDATE)) {
+        for ((table, sql) in listOf("reviews" to ReviewsSql.UPDATE, "reviews" to ReviewsSql.PROGRESS, "cards" to CardsSql.UPDATE_SCHEDULE)) {
             val set = sql.substringAfter(" SET ").substringBefore(" WHERE ").split(",").map { it.substringBefore("=").trim() }
             assertTrue("$sql sets real columns", c.getValue(table).containsAll(set))
         }
     }
 
-    @Test fun numericQueryArgumentsAreCast() {
-        // rawQuery binds strings: a bare '?' compared with a computed integer, or used in LIMIT, misbehaves.
-        for (sql in listOf(GamesSql.LIST, CardsSql.DUE_CANDIDATES, CardsSql.NEW_GRADED_SINCE, AnalysisCacheSql.FIND)) {
-            assertTrue(sql, "CAST(? AS INTEGER)" in sql)
-        }
-        assertFalse("no upsert syntax (SQLite 3.24 / Android 11)", listOf(CardsSql.INSERT, SettingsSql.WRITE, AnalysisCacheSql.INSERT, NarrationCacheSql.PUT).any { "ON CONFLICT" in it })
-        assertFalse("no window functions (SQLite 3.25 / Android 11)", CardsSql.DUE_CANDIDATES.contains(" OVER "))
-    }
+    @Test fun desktopStatementsAreUsedVerbatim() {
+        val desktop = DesktopSql.statements
+        // Every desktop statement the phone runs, character for character apart from whitespace.
+        val ported = mapOf(
+            "GamesSql.GET" to GamesSql.GET, "GamesSql.FIND_BY_SOURCE" to GamesSql.FIND_BY_SOURCE,
+            "GamesSql.INSERT" to GamesSql.INSERT, "GamesSql.DELETE" to GamesSql.DELETE,
+            "ReviewsSql.INSERT" to ReviewsSql.INSERT, "ReviewsSql.GET" to ReviewsSql.GET, "ReviewsSql.UPDATE" to ReviewsSql.UPDATE,
+            "ReviewsSql.INSERT_PLY" to ReviewsSql.INSERT_PLY, "ReviewsSql.PROGRESS" to ReviewsSql.PROGRESS,
+            "CardsSql.INSERT" to CardsSql.INSERT, "CardsSql.DUE" to CardsSql.DUE, "CardsSql.NEW_GRADED_SINCE" to CardsSql.NEW_GRADED_SINCE,
+            "CardsSql.GET" to CardsSql.GET, "CardsSql.UPDATE_SCHEDULE" to CardsSql.UPDATE_SCHEDULE,
+            "CardsSql.INSERT_LOG" to CardsSql.INSERT_LOG, "CardsSql.STATS" to CardsSql.STATS,
+            "AnalysisCacheSql.FIND" to AnalysisCacheSql.FIND, "AnalysisCacheSql.PUT" to AnalysisCacheSql.PUT,
+            "AnalysisCacheSql.PRUNE" to AnalysisCacheSql.PRUNE,
+            "SettingsSql.READ" to SettingsSql.READ, "SettingsSql.WRITE" to SettingsSql.WRITE,
+            "Migrations.HAS_META" to Migrations.HAS_META, "Migrations.SCHEMA_VERSION" to Migrations.SCHEMA_VERSION,
+        ).mapValues { DesktopSql.normalize(it.value) }
+        for ((name, sql) in ported) assertTrue("$name is not a desktop statement: $sql", sql in desktop)
 
-    @Test fun cacheReplacementRule() {
-        assertTrue(AnalysisCacheSql.replaces("f", 18, "f", 18))
-        assertTrue(AnalysisCacheSql.replaces("f", 18, "f", 20))
-        assertFalse("a shallower result never replaces a deeper one", AnalysisCacheSql.replaces("f", 20, "f", 18))
-        assertTrue("another FEN under the same key always replaces", AnalysisCacheSql.replaces("f", 20, "g", 10))
+        // Desktop statements the phone deliberately does not run (docs/DATA.md).
+        val notPorted = setOf(
+            "UPDATE reviews SET status='failed', error='Review interrupted by server restart', finished_at=? WHERE status IN ('queued','running')",
+            "SELECT game_json FROM games ORDER BY imported_at DESC, id LIMIT ? OFFSET ?", // GamesSql.LIST adds the review id
+            "SELECT ply_json FROM review_plies WHERE review_id=? ORDER BY ply", // ReviewsSql.PLIES keeps every column
+            "SELECT 1 AS ok", // databaseHealthy
+        )
+        assertEquals("every desktop statement is either ported or listed", desktop, ported.values.toSet() + notPorted)
+        assertTrue(listOf(CardsSql.DUE, AnalysisCacheSql.PUT, SettingsSql.WRITE, CardsSql.INSERT).all { "OVER" in it || "ON CONFLICT" in it })
+    }
+}
+
+/** SQL literals from the desktop's server/db (`db.query(...)`), whitespace-normalised. */
+internal object DesktopSql {
+    private val dir = java.io.File(System.getProperty("luna.desktop.db") ?: "../../server/db")
+    private val query = Regex("""db\.query(?:<[^()]*?>)?\(\s*(["`])(.*?)\1""", RegexOption.DOT_MATCHES_ALL)
+
+    fun normalize(sql: String) = sql.replace(Regex("\\s+"), " ").replace("( ", "(").replace(" )", ")").trim()
+
+    val statements: Set<String> by lazy {
+        val files = java.io.File(dir, "repos").listFiles { f -> f.name.endsWith(".ts") }!!.toList() + java.io.File(dir, "index.ts")
+        files.flatMap { f -> query.findAll(f.readText()).map { normalize(it.groupValues[2]) }.toList() }.toSet()
     }
 }

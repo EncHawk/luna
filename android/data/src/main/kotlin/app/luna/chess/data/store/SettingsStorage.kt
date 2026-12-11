@@ -33,8 +33,8 @@ interface SettingsTable {
 
 object SettingsSql {
     const val READ = "SELECT key,value_json FROM settings"
-    /** Desktop `ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json`; with only these columns REPLACE is the same. */
-    const val WRITE = "INSERT OR REPLACE INTO settings VALUES (?,?)"
+    // Desktop statements, verbatim.
+    const val WRITE = "INSERT INTO settings VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json"
 }
 
 class SqliteSettingsTable(private val db: SQLiteDatabase) : SettingsTable {

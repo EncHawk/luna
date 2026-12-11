@@ -33,9 +33,10 @@ interface GamesStore {
 
 object GamesSql {
     const val GET = "SELECT game_json FROM games WHERE id=?"
+    /** Phone: the desktop list plus each game's latest review id (one query instead of one per game). */
     const val LIST = "SELECT g.game_json AS game_json, " +
         "(SELECT r.id FROM reviews r WHERE r.game_id=g.id ORDER BY r.created_at DESC, r.id LIMIT 1) AS review_id " +
-        "FROM games g ORDER BY g.imported_at DESC, g.id LIMIT CAST(? AS INTEGER) OFFSET CAST(? AS INTEGER)"
+        "FROM games g ORDER BY g.imported_at DESC, g.id LIMIT ? OFFSET ?"
     const val FIND_BY_SOURCE = "SELECT id FROM games WHERE source=? AND source_id=?"
     const val INSERT = "INSERT INTO games VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)"
     const val DELETE = "DELETE FROM games WHERE id=?"
@@ -120,7 +121,7 @@ class SqliteGamesStore(
     override fun get(id: String): Game? = db.queryRow(GamesSql.GET, arrayOf(id)) { GameJson.decode(it.string("game_json")) }
 
     override fun list(limit: Int, offset: Int): List<GameSummary> =
-        db.queryRows(GamesSql.LIST, arrayOf(limit.toString(), offset.toString())) {
+        db.queryRows(GamesSql.LIST, arrayOf(limit, offset)) {
             GameJson.decodeSummary(it.string("game_json"), it.stringOrNull("review_id"))
         }
 
