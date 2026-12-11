@@ -31,8 +31,8 @@ export function TrainPage() {
     return () => controller.abort();
   }, [state.result, view?.fen]);
   useEffect(() => { if (!state.result && openTab === "explain") setOpenTab(null); }, [state.result, openTab]);
-  const explain = () => { setOpenTab("explain"); };
-  useShortcuts({ flip, explain: () => { if (state.result) { explain(); document.querySelector<HTMLButtonElement>("#under-explain [data-explain-action]")?.click(); } } });
+  const explain = () => explainFromBadge(setOpenTab);
+  useShortcuts({ flip, explain: () => { if (state.result) explain(); } });
   const badge = revealBadge(state.result?.answer.bestMove, !!state.result && !!state.current);
   const guess = view?.legalMoves.find(m => m.uci === state.guess), card = state.current, result = state.result;
   const strip = (color: "w" | "b") => <PlayerStrip color={color} name={color === turn ? `You · ${color === "w" ? "White" : "Black"}` : color === "w" ? "White" : "Black"} toMove={view?.turn === color}

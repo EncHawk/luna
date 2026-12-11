@@ -1,14 +1,15 @@
 import type { VerificationContext } from "../facts/narration";
-import type { Claim, EvidencePacket, ExplainRequest, NarrationEvent, NarrationMetrics, NarratorMode } from "../../shared/types";
+import type { Claim, EvidencePacket, ExplainRequest, NarrationEvent, NarrationMetrics, MoveRef, NarratorMode } from "../../shared/types";
+import { buildMoveRefs } from "./move-refs";
 import { allFacts, selectClaims } from "./claims";
 import type { ModelRuntime } from "./client";
-import { claimSentence, levels, renderHybridNarration, renderTemplateNarration, withinLimit, wordCount } from "./levels";
+import { claimSentence, levels, renderTemplateNarration, withinLimit, wordCount } from "./levels";
 import { prefix, PROMPT_VERSION, renderBrief } from "./prompts";
 import { postCheck, verifyClaims } from "./verify";
 export { renderTemplateNarration, renderHybridNarration } from "./levels";
 
 interface NarratorConfig { NARRATOR_MODE: NarratorMode; NARRATOR_MAX_TOKENS: number; NARRATOR_TEMPERATURE: number }
-interface Result { text: string; mode: NarratorMode; claims: Claim[]; metrics: NarrationMetrics }
+interface Result { moveRefs: MoveRef[]; text: string; mode: NarratorMode; claims: Claim[]; metrics: NarrationMetrics }
 export function canonicalJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
   if (value !== null && typeof value === "object") return `{${Object.entries(value).filter(([, v]) => v !== undefined).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(",")}}`;
@@ -39,8 +40,9 @@ export class Narrator {
     const cached = this.cache.get(key);
     yield { event: "claims", data: { claims: cached?.claims ?? claims } };
     if (cached) {
+      yield { event: "move_refs", data: { moveRefs: cached.moveRefs } };
       yield { event: "token", data: { text: cached.text } }; yield { event: "postcheck", data: { ok: true, flagged: [] } };
-      yield { event: "done", data: { mode: cached.mode, text: cached.text, metrics: cached.metrics, cached: true } }; return;
+      yield { event: "done", data: { mode: cached.mode, text: cached.text, moveRefs: cached.moveRefs, metrics: cached.metrics, cached: true } }; return;
     }
     let fallbackReason = "";
     let mode: NarratorMode = "template", text = "", firstToken: number | null = null;
@@ -65,7 +67,13 @@ export class Narrator {
           const check = postCheck(draft, packet, hybrid ? [] : verified);
           const limit = hybrid ? 40 : levels[request.level].words;
           const forbiddenHybrid = hybrid && /\b(?:[a-h][1-8]|pawn|knight|bishop|rook|queen|king|mate|pin|fork|wins?|loses?|winning|losing|advantage|equal|better|best)\b|\d+\s*[%+]/i.test(draft);
-          flagged = [...check.flagged, ...(wordCount(draft) > limit ? ["Word limit exceeded"] : []), ...(forbiddenHybrid ? ["Hybrid wrapper must not contain chess assertions"] : []), ...(!draft.trim() ? ["Empty model response"] : [])];
+          const script = renderTemplateNarration(packet, request.level, verified, request);
+          const required = request.type === "why_mistake" || request.type === "why_good" || request.type === "human_vs_engine"
+            ? script.split(/(?<=[.!?])\s+/).filter(s => /^(?:You played|The immediate idea|The idea|You bring|Look at the reply|Then:|Instead, try)/.test(s))
+            : [];
+          let cursor = 0;
+          const ordered = required.every(sentence => { const index = draft.indexOf(sentence, cursor); if (index < 0) return false; cursor = index + sentence.length; return true; });
+          flagged = [...check.flagged, ...(!hybrid && !ordered ? ["Keep the played move, verified purpose, reply sequence and better move in order"] : []), ...(wordCount(draft) > limit ? ["Word limit exceeded"] : []), ...(forbiddenHybrid ? ["Hybrid wrapper must not contain chess assertions"] : []), ...(!draft.trim() ? ["Empty model response"] : [])];
           if (!hybrid || this.config.NARRATOR_MODE === "hybrid") metrics.rawFlagged = flagged.length > 0;
           if (!flagged.length) return draft.trim();
           fallbackReason = "Model prose did not pass evidence or length checks. Try another installed model in Settings or retry the explanation.";
@@ -81,7 +89,7 @@ export class Narrator {
       if (this.config.NARRATOR_MODE === "model") { text = await generate(false) ?? ""; if (text) mode = "model"; }
       if (!text) {
         const wrapper = await generate(true);
-        if (wrapper) { text = withinLimit(`${renderHybridNarration(verified, request.level)} ${wrapper}`, request.level); mode = "hybrid"; }
+        if (wrapper) { text = withinLimit(`${renderTemplateNarration(packet, request.level, verified, request)} ${wrapper}`, request.level); mode = "hybrid"; }
       }
     }
     if (mode !== this.config.NARRATOR_MODE && fallbackReason) yield { event: "status", data: { state: mode, message: `${fallbackReason} Using ${mode} narration.` } };
@@ -99,13 +107,21 @@ export class Narrator {
     metrics.firstTokenMs = firstToken; metrics.elapsedMs = performance.now() - started;
     metrics.peakMemoryBytes = this.runtime.peakMemoryBytes;
     metrics.tokensPerSecond = metrics.completionTokens && firstToken !== null ? metrics.completionTokens / Math.max(0.001, (metrics.elapsedMs - firstToken) / 1000) : null;
-    const result: Result = { text, mode, claims, metrics };
+    // Linking is a final trust boundary too: never release an unlinked move mention.
+    const links = buildMoveRefs(text, packet);
+    if (links.unsupported.length) {
+      text = text.split(/(?<=[.!?])\s+/).filter(s => !buildMoveRefs(s, packet).unsupported.length).join(" ") || "No verified continuation is available.";
+      mode = "template";
+    }
+    const { moveRefs } = buildMoveRefs(text, packet);
+    const result: Result = { text, mode, claims, metrics, moveRefs };
     // Do not preserve a transient generation failure as a healthy-model cache hit.
     if (mode === this.config.NARRATOR_MODE || this.runtime.state === "template") {
       this.cache.set(key, result); if (this.cache.size > 256) this.cache.delete(this.cache.keys().next().value!);
     }
+    yield { event: "move_refs", data: { moveRefs } };
     for (let offset = 0; offset < text.length; offset += 120) { signal.throwIfAborted(); yield { event: "token", data: { text: text.slice(offset, offset + 120) } }; }
     yield { event: "postcheck", data: postCheck(text, packet, verified) };
-    yield { event: "done", data: { mode, text, cached: false, metrics } };
+    yield { event: "done", data: { mode, text, moveRefs, cached: false, metrics } };
   }
 }

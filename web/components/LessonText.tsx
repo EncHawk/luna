@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { MoveText, type MoveTextProps } from "./MoveText";
 import type { Level } from "../../shared/types";
 
 /**
@@ -52,7 +53,7 @@ export function lessonPages(text: string, level: Level, _compact = false, fits?:
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 const PAGER_FALLBACK = 28;
 
-export function LessonText({ text, level, compact = false }: { text: string; level: Level; compact?: boolean }) {
+export function LessonText({ text, level, compact = false, moveRefs, activeMoveIds, onMoveHover, onMoveSpeak }: MoveTextProps & { text: string; level: Level; compact?: boolean }) {
   const root = useRef<HTMLDivElement>(null), body = useRef<HTMLDivElement>(null), pager = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(0);
   const [pages, setPages] = useState(() => lessonPages(text, level, compact));
@@ -79,9 +80,17 @@ export function LessonText({ text, level, compact = false }: { text: string; lev
     observer?.observe(element);
     return () => observer?.disconnect();
   }, [text, level, compact]);
+  let search = 0;
+  const offsets = pages.map(value => { const offset = text.indexOf(value, search); search = Math.max(search, offset + value.length); return offset; });
+  useEffect(() => {
+    const ref = moveRefs?.find(ref => activeMoveIds?.includes(ref.id));
+    if (!ref) return;
+    const next = pages.findIndex((value, i) => offsets[i]! <= ref.start && offsets[i]! + value.length >= ref.end);
+    if (next >= 0) setPage(next);
+  }, [activeMoveIds, pages, text]);
   const current = Math.min(page, Math.max(0, pages.length - 1));
   return <div className="lesson-text" ref={root}>
-    <div className="lesson-body" ref={body}><p className="narration-text">{pages[current]}</p></div>
+    <div className="lesson-body" ref={body}><p className="narration-text"><MoveText text={pages[current] ?? ""} offset={offsets[current] ?? 0} moveRefs={moveRefs} activeMoveIds={activeMoveIds} onMoveHover={onMoveHover} onMoveSpeak={onMoveSpeak} /></p></div>
     {pages.length > 1 && <div className="button-row" ref={pager} aria-label="Explanation pages">
       <button disabled={current === 0} onClick={() => setPage(current - 1)}>Previous text</button><span aria-live="polite">{current + 1} / {pages.length}</span><button disabled={current === pages.length - 1} onClick={() => setPage(current + 1)}>Next text</button>
     </div>}

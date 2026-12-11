@@ -23,6 +23,11 @@ export const colorSchema = z.enum(["w", "b"]);
 export const pieceTypeSchema = z.enum(["p", "n", "b", "r", "q", "k"]);
 export const squareSchema = z.templateLiteral([z.enum(["a", "b", "c", "d", "e", "f", "g", "h"]), z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7), z.literal(8)])]);
 export const uciMoveSchema = z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/);
+export const moveRefSchema = z.object({
+  id: z.string(), san: z.string(), start: z.number().int().nonnegative(), end: z.number().int().positive(),
+  fenBefore: z.string(), line: z.array(uciMoveSchema).min(1), lineSan: z.array(z.string()).min(1),
+  role: z.enum(["played", "refutation", "better", "threat"]),
+}).strict().refine(ref => ref.end - ref.start === ref.san.length && ref.line.length === ref.lineSan.length && ref.lineSan[0] === ref.san, "Move reference must match its text and line");
 export const moveSchema = z.object({
   uci: uciMoveSchema, san: z.string(), from: squareSchema, to: squareSchema,
   promotion: pieceTypeSchema.optional(), captured: pieceTypeSchema.optional(),
@@ -201,11 +206,13 @@ export const settingsSchema = z.object({
   narratorMode: z.enum(["model", "hybrid", "template"]).default("model"),
   narratorModelFile: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]*\.gguf$/i).nullable().default(null),
   humanRating: z.number().int().min(1100).max(1900).refine(n => (n - 1100) % 200 === 0, "Choose 1100, 1300, 1500, 1700 or 1900").default(1500),
+  autoSpeak: z.boolean().default(false),
   showThreats: z.boolean().default(false), orientation: z.preprocess(v => v === "auto" ? "w" : v, z.enum(["w", "b"])).default("w"),
   theme: z.enum(["system", "light", "dark"]).default("system"),
   board: boardPrefsSchema.prefault({}),
 }).strict();
 export const settingsUpdateSchema = z.object({
+  autoSpeak: settingsSchema.shape.autoSpeak.removeDefault().optional(),
   defaultLevel: settingsSchema.shape.defaultLevel.removeDefault().optional(), depth: settingsSchema.shape.depth.removeDefault().optional(),
   multipv: settingsSchema.shape.multipv.removeDefault().optional(), reviewDepth: settingsSchema.shape.reviewDepth.removeDefault().optional(),
   narratorMode: settingsSchema.shape.narratorMode.removeDefault().optional(), narratorModelFile: settingsSchema.shape.narratorModelFile.removeDefault().optional(),

@@ -1,5 +1,7 @@
 import type { VerificationContext } from "../facts/narration";
 import type { Claim, EvidencePacket, PostCheck } from "../../shared/types";
+import { buildMoveRefs } from "./move-refs";
+import { coachingFacts } from "./coaching";
 
 export function verifyClaims(claims: Claim[], context: VerificationContext): Claim[] {
   let principle = false;
@@ -13,30 +15,25 @@ export function verifyClaims(claims: Claim[], context: VerificationContext): Cla
   });
 }
 
+const neutral = [
+  "Let's look at your pieces first.", "Let's look at development first.", "Let's walk through your options.",
+  "Focus on the verified ideas.", "There is no verified continuation here.",
+  "No verified explanation is available.", "No verified continuation is available.",
+  "This answer covers only the supplied facts and engine lines.",
+  "Takeaway: consider bringing your pieces into play.", "Takeaway: consider improving their activity.",
+  "Takeaway: weigh development alongside the supplied continuation.", "Takeaway: compare the options.",
+  "Takeaway: compare the options before choosing your move.", "Takeaway: inspect the legal moves.",
+  "Takeaway: walk through the reply before you choose your move.",
+  "Takeaway: compare the verified ideas before choosing your move.",
+];
 export function postCheck(text: string, packet: EvidencePacket, claims: Claim[]): PostCheck {
-  const approved = claims.filter(c => c.status === "verified");
-  const evidence = [...approved.map(c => c.text), ...packet.lines.flatMap(l => l.pvSan), packet.playedMove?.move.san ?? "", ...packet.playedMove?.refutationPv ?? [], ...Object.values(packet.threats).filter(t => t.real).flatMap(t => t.pvSan ?? [])].join(" ");
-  const squares = new Set([...evidence.matchAll(/\b[a-h][1-8]\b/g)].map(m => m[0]));
-  for (const c of approved) for (const sq of c.squares) squares.add(sq);
-  const sans = new Set([...packet.lines.flatMap(l => l.pvSan), packet.playedMove?.move.san, ...packet.playedMove?.refutationPv ?? [], ...Object.values(packet.threats).filter(t => t.real).flatMap(t => t.pvSan ?? [])]);
-  // Include verified move-bearing fact SAN (some aren't in the engine top lines).
-  for (const m of evidence.matchAll(/\b(?:[KQRBN][a-h1-8]{0,2}x?[a-h][1-8](?:=[QRBN])?|[a-h]x?[a-h]?[1-8](?:=[QRBN])?|O-O(?:-O)?)[+#]?/g)) sans.add(m[0]);
-  const allowedPieces = [...packet.position.pieces.w, ...packet.position.pieces.b].join(" ") + " " + approved.map(c => c.text).join(" ");
-  const names: Record<string, string> = { pawn: "P", knight: "N", bishop: "B", rook: "R", queen: "Q", king: "K" };
-  const flagged: string[] = [];
-  for (const sentence of text.split(/(?<=[.!?])\s+|\n+/).filter(Boolean)) {
-    let bad = false;
-    for (const m of sentence.matchAll(/\b(?:[KQRBN][a-z1-9]{0,2}x?[a-z][0-9](?:=[QRBN])?|[a-h][1-8][a-h][1-8][qrbn]?|0-0(?:-0)?)[+#]?/g)) if (!sans.has(m[0])) bad = true;
-    for (const m of sentence.matchAll(/\b[a-h][1-8]\b/g)) if (!squares.has(m[0]) && !sans.has(m[0])) bad = true;
-    for (const m of sentence.matchAll(/\b(?:[KQRBN][a-h1-8]{0,2}x?[a-h][1-8](?:=[QRBN])?|[a-h]x[a-h][1-8](?:=[QRBN])?|[a-h][18]=[QRBN]|O-O(?:-O)?)[+#]?/g)) if (!sans.has(m[0])) bad = true;
-    for (const m of sentence.matchAll(/\b(pawn|knight|bishop|rook|queen|king)\s+(?:on\s+)?([a-h][1-8])\b/gi)) {
-      if (!allowedPieces.includes(`${names[m[1]!.toLowerCase()]}${m[2]}`) && !approved.some(c => c.text.toLowerCase().includes(`${m[1]!.toLowerCase()} on ${m[2]}`))) bad = true;
-    }
-    // Concrete tactical assertions must have that typed support, even if every square is familiar.
-    for (const [pattern, types] of [[/\bpin(?:s|ned)?\b/i, ["pins", "position_fact"]], [/\bfork(?:s|ed)?\b/i, ["forks", "position_fact"]], [/\bcheckmate|\bmate in\b/i, ["is_mate", "position_fact"]], [/\btrapped\b/i, ["trapped"]]] as const) {
-      if (pattern.test(sentence) && !approved.some(c => (types as readonly string[]).includes(c.type) && (c.type !== "position_fact" || pattern.test(c.text)))) bad = true;
-    }
-    if (bad) flagged.push(sentence);
-  }
+  // Validate entire factual sentences, not just familiar move/square vocabulary. A model
+  // cannot turn a verified capture into an invented win, plan or causal explanation.
+  const allowed = new Set([...neutral, ...coachingFacts(packet, claims)]);
+  for (const line of packet.lines) for (let plies = 1; plies <= line.pvSan.length; plies++) allowed.add(`Line ${line.rank}: ${line.pvSan.slice(0, plies).join(" ")}.`);
+  const threat = packet.threats.threatBefore;
+  if (threat.skipped) allowed.add(`The threat probe was skipped (${threat.skipped.replaceAll("_", " ")}).`);
+  else if (!threat.real) allowed.add("No real threat was found by the supplied probe.");
+  const flagged = text.split(/(?<=[.!?])\s+|\n+/).filter(Boolean).filter(sentence => !allowed.has(sentence) || buildMoveRefs(sentence, packet).unsupported.length > 0);
   return { ok: flagged.length === 0, flagged };
 }

@@ -94,15 +94,17 @@ type ClaimParams = {
 };
 export type ClaimType = keyof ClaimParams;
 export type Claim = { [K in ClaimType]: { id: string; type: K; params: ClaimParams[K]; at: string; factId?: string; status: "verified" | "dropped" | "principle"; reason?: string; text: string; squares: Square[]; arrows: { from: Square; to: Square }[] } }[ClaimType];
+export type MoveRef = z.infer<typeof reviewContracts.moveRefSchema>;
 export interface PostCheck { ok: boolean; flagged: string[] }
 export interface NarrationMetrics { selected: number; verified: number; attempts: number; rawFlagged: boolean; coverage: boolean; firstTokenMs: number | null; elapsedMs: number; completionTokens: number; tokensPerSecond: number | null; peakMemoryBytes: number | null; loadMs: number; healthy: boolean }
 export type NarrationEvent =
   | { event: "status"; data: { state: string; message?: string } }
   | { event: "evidence"; data: { lines: number; facts: number; threats: EvidencePacket["threats"] } }
   | { event: "claims"; data: { claims: Claim[] } }
+  | { event: "move_refs"; data: { moveRefs: MoveRef[] } }
   | { event: "token"; data: { text: string } }
   | { event: "postcheck"; data: PostCheck }
-  | { event: "done"; data: { mode: NarratorMode; cached: boolean; text: string; metrics: NarrationMetrics } };
+  | { event: "done"; data: { mode: NarratorMode; cached: boolean; text: string; moveRefs: MoveRef[]; metrics: NarrationMetrics } };
 
 export type ReviewExplainRequest = z.infer<typeof reviewContracts.reviewExplainRequestSchema>;
 

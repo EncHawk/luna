@@ -30,8 +30,8 @@ export function SocraticPage({ query = "" }: { query?: string }) {
   const { orientation, flip } = useBoardOrientation("quiz", { turn });
   const ownMove = view?.legalMoves.find(m => m.uci === state.guess);
   const hintSquares = state.status === "asking" ? state.hints.flatMap(h => h.highlight) : [];
-  const explain = () => setOpenTab("explain");
-  useShortcuts({ flip, explain: () => { if (revealed) { explain(); document.querySelector<HTMLButtonElement>("#under-explain [data-explain-action]")?.click(); } } });
+  const explain = () => explainFromBadge(setOpenTab);
+  useShortcuts({ flip, explain: () => { if (revealed) explain(); } });
   const start = () => {
     const input: SocraticStart = source === "board" ? { source, fen } : source === "review" ? { source, reviewId, ...(ply ? { ply: Number(ply) } : {}) } : { source, ...(cardId ? { cardId } : {}) };
     void state.start(input);
