@@ -73,20 +73,31 @@ class SharedInbox {
 enum class ChessBinding { COACH, FAKE }
 
 /**
- * Fakes for every service, except [chess] when [chessBinding] is [ChessBinding.COACH]. The phone v1
- * feature set (no network, no Maia) is the default.
+ * Which engine backs [AppContainer.engine]. Integration milestone I2 binds Stockfish from `:engine`
+ * (`StockfishService`); the fake stays as a fallback binding, like [ChessBinding.FAKE].
+ */
+enum class EngineBinding { STOCKFISH, FAKE }
+
+/**
+ * Fakes for every service, except [chess] when [chessBinding] is [ChessBinding.COACH] and [engine] when
+ * [engineBinding] is [EngineBinding.STOCKFISH] (built once, on first use, by [stockfish]; without a factory
+ * the fake is used). The phone v1 feature set (no network, no Maia) is the default.
  */
 class FakeAppContainer(
     private val luna: FakeLuna = FakeLuna(),
     override val features: FeatureGate = PhoneV1Features,
     val chessBinding: ChessBinding = ChessBinding.FAKE,
+    val engineBinding: EngineBinding = EngineBinding.FAKE,
+    private val stockfish: (() -> EngineAnalysis)? = null,
 ) : AppContainer {
     override val inbox = SharedInbox()
     override val chess: ChessGame = when (chessBinding) {
         ChessBinding.COACH -> CoachChessGame()
         ChessBinding.FAKE -> luna.chess
     }
-    override val engine: EngineAnalysis get() = luna.engine
+    override val engine: EngineAnalysis by lazy {
+        stockfish?.takeIf { engineBinding == EngineBinding.STOCKFISH }?.invoke() ?: luna.engine
+    }
     override val narrator: Narrator get() = luna.narrator
     override val models: ModelStore get() = luna.models
     override val reviews: ReviewRepository get() = luna.reviews

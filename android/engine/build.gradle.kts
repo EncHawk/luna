@@ -34,6 +34,8 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    // The scripted fake engine is shared with :app's host tests (I2) without shipping it in main.
+    sourceSets["test"].java.srcDir("src/testShared/kotlin")
     testOptions {
         unitTests.isReturnDefaultValues = true
         unitTests.all {

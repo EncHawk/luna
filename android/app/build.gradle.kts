@@ -33,6 +33,8 @@ android {
     buildFeatures {
         compose = true
     }
+    // I2: host tests drive the real :engine stack over :engine's scripted fake engine (FakeUciTransport).
+    sourceSets["test"].java.srcDir(project(":engine").file("src/testShared/kotlin"))
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
