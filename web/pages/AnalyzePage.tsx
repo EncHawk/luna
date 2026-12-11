@@ -90,7 +90,7 @@ export function AnalyzePage() {
   return <BoardFrame page="analyze" title="Explore a position." label="Position" openTab={openTab} onOpenTab={setOpenTab} tabs={tabs}
     notice={state.health && !state.health.ok && <div className="offline" role="status"><span className="status-dot" />Stockfish offline. The board and FEN import are ready to use.<details><summary>Engine details</summary><p>{state.health.engine.error ?? "Run bun run doctor to check local services."}</p></details></div>}
     top={<>{strip(orientation === "w" ? "b" : "w")}<OpeningName /></>} bottom={strip(orientation)}
-    evalBar={<EvalBar score={state.analysis.score} orientation={orientation} loading={state.analysis.status === "loading"} />}
+    evalBar={<EvalBar score={state.analysis.score} orientation={orientation} loading={state.analysis.status === "loading"} settled={state.analysis.status === "done"} />}
     board={view ? <Board board={view.board} orientation={orientation} legalMoves={view.legalMoves} turn={view.turn}
       {...(last ? { lastMove: last } : {})}
       {...(view.status.check ? { check: view.pieces.find(p => p.type === "k" && p.color === view.turn)!.sq } : {})}

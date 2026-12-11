@@ -50,7 +50,7 @@ summary { cursor: pointer; }
 .board-evaluation { display: flex; gap: 10px; align-items: stretch; }
 .board-evaluation .board-shell { flex: 1; min-width: 0; }
 .eval-bar { position: relative; width: 30px; flex-shrink: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 5px; background: #242724; }
-.eval-white { position: absolute; bottom: 0; width: 100%; background: #e7e9df; transition: height 200ms ease; }
+.eval-white { position: absolute; bottom: 0; width: 100%; background: #e7e9df; }
 .eval-bar.flipped .eval-white { top: 0; bottom: auto; }
 .eval-label { position: absolute; bottom: 10px; width: 100%; font-size: 9px; font-weight: 700; text-align: center; color: #151b16; background: #e7e9df; padding: 4px 0; }
 .eval-bar.flipped .eval-label { top: 10px; bottom: auto; }
@@ -67,7 +67,7 @@ summary { cursor: pointer; }
 .preview-controls .button-row { margin-top: 10px; }
 .pulsing { animation: pulse 1s ease infinite alternate; }
 @keyframes pulse { to { opacity: .55; } }
-@media (prefers-reduced-motion: reduce) { .eval-white { transition: none; } .pulsing, .pv-skeleton > div { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .pulsing, .pv-skeleton > div { animation: none; } }
 .evidence-panel h3 { font-size: .9rem; margin-top: 1.3rem; }
 .evidence-facts { padding-left: 1.3rem; font-size: .85rem; line-height: 1.6; }
 .evidence-facts li { margin: .65rem 0; }
