@@ -10,10 +10,10 @@ export async function pgnTree(req: Request): Promise<Response> {
   const { pgn } = await readJson(req, pgnTreeRequestSchema);
   return Response.json(parsePgnTree(pgn));
 }
-/** The optional opening table lives beside the database as openings.tsv; it is never downloaded. */
+/** Prefer a beside-DB override; otherwise use the committed CC0 opening dataset. */
 export const openingsPath = (dbPath: string) => {
   const override = resolve(dirname(dbPath), "openings.tsv");
-  return existsSync(override) ? override : new URL("../../../../vendor/chess-openings/openings.tsv", import.meta.url).pathname;
+  return existsSync(override) ? override : new URL("../../../vendor/chess-openings/openings.tsv", import.meta.url).pathname;
 };
 /** POST /api/opening: the deepest named opening along a line of FENs, or null (available:false without the file). */
 export async function opening(req: Request, dbPath: string): Promise<Response> {

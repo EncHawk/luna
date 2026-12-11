@@ -21,5 +21,5 @@ export function searchOpenings(lines: readonly OpeningLine[], query: string): Op
 export interface PrepOptions { depth: number; multipv: number; movetime?: number }
 export interface PrepNarration { text: string; moveRefs: MoveRef[] }
 export interface PrepSection extends PrepNarration { title: string; evaluation: string }
-export interface PrepResult { analysis: AnalysisResult; sections: PrepSection[]; comparison: { book: PrepNarration; best: PrepNarration; difference: string } | null }
-export type PrepEvent = { ply: number } & ({ kind: "progress"; progress: AnalysisProgress } | { kind: "result"; result: PrepResult } | { kind: "working"; stage: string });
+export interface PrepResult { analysis: AnalysisResult; sections: PrepSection[]; comparison: { book: PrepNarration; best: PrepNarration; difference: string | null } | null }
+export type PrepEvent = { ply: number } & ({ kind: "analysis"; analysis: AnalysisResult } | { kind: "progress"; progress: AnalysisProgress } | { kind: "result"; result: PrepResult } | { kind: "working"; stage: string });

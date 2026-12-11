@@ -10,7 +10,7 @@ export class PrepAnalysis {
     const work = this.tail.then(async () => {
       options.signal?.throwIfAborted();
       const cached = this.cache.get(fen, options); if (cached) return cached;
-      const result = await this.analyzer.analyze(fen, { ...options, exact: true, priority: 2 }, progress);
+      const result = await this.analyzer.analyze(fen, { ...options, exact: true, priority: 2, ...(options.movetime === undefined ? { searchTimeoutMs: 0 } : {}) }, progress);
       options.signal?.throwIfAborted();
       // A failed or incomplete depth search must be retried on the next visit.
       if (options.movetime !== undefined || result.terminal || result.depth >= (options.depth ?? 30)) this.cache.put(result, options);

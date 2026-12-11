@@ -13,6 +13,8 @@ interface UciOptions {
 export type GoParameters = ({ depth: number; movetime?: never } | { movetime: number; depth?: never }) & {
   multipv?: number;
   fresh?: boolean;
+  /** Internal prep override: zero waits for depth completion or explicit cancellation. */
+  timeoutMs?: number;
 };
 function deferred<T>() {
   const result = Promise.withResolvers<T>();
@@ -24,7 +26,7 @@ type ActiveSearch = {
   result: ReturnType<typeof deferred<BestMoveRecord>>;
   drained: ReturnType<typeof deferred<void>>;
   onInfo: (info: InfoRecord) => void;
-  timer: ReturnType<typeof setTimeout>;
+  timer: ReturnType<typeof setTimeout> | undefined;
   sent: boolean;
   stopped: boolean;
   error?: Error;
@@ -181,14 +183,16 @@ export class UciProcess {
         (go.depth !== undefined && go.movetime !== undefined) || !Number.isInteger(multipv) || multipv < 1 || multipv > 5) {
       throw new AppError("bad_request", "Invalid engine search parameters");
     }
+    if (go.timeoutMs !== undefined && (!Number.isSafeInteger(go.timeoutMs) || go.timeoutMs < 0)) throw new AppError("bad_request", "Invalid search timeout");
     if (signal?.aborted) throw new AppError("aborted", "Search aborted");
     if (this.recovery) await this.recovery;
     if (this.state !== "idle") throw new AppError(this.state === "dead" ? "engine_unavailable" : "bad_request", `Engine is ${this.state}`);
     if (signal?.aborted) throw new AppError("aborted", "Search aborted");
     this.currentState = "searching";
+    const timeoutMs = go.timeoutMs ?? (go.movetime === undefined ? this.options.timeoutMs : Math.max(this.options.timeoutMs, go.movetime + 5000));
     const active: ActiveSearch = {
       result: deferred<BestMoveRecord>(), drained: deferred<void>(), onInfo,
-      timer: setTimeout(() => this.fail(new AppError("engine_timeout", "Stockfish search timed out")), this.options.timeoutMs),
+      timer: timeoutMs === 0 ? undefined : setTimeout(() => this.fail(new AppError("engine_timeout", "Stockfish search timed out")), timeoutMs),
       sent: false, stopped: false, cleanup: () => {},
     };
     this.active = active;

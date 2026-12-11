@@ -156,7 +156,7 @@ test("PGN tree endpoint validates the body and returns the parsed tree", async (
   await expect(pgnTree(new Request("http://x/api/pgn/tree", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pgn: "" }) }))).rejects.toThrow();
 });
 
-test("opening names come only from an optional local TSV and pick the deepest match", async () => {
+test("opening names use the vendored default or a local override and pick the deepest match", async () => {
   const tsv = "eco\tname\tpgn\nC20\tKing's Pawn Game\t1. e4 e5\nC40\tKing's Knight Opening\t1. e4 e5 2. Nf3\nB20\tSicilian Defense\t1. e4 c5\nX00\tBroken\t1. e4 Ke7 2. Kf9\n";
   const table = parseOpenings(tsv);
   expect(table.size).toBe(3);
@@ -166,10 +166,11 @@ test("opening names come only from an optional local TSV and pick the deepest ma
   expect(parseOpenings("no header\n1. e4").size).toBe(0);
   const dir = mkdtempSync(join(tmpdir(), "luna-openings-")); dirs.push(dir);
   const db = join(dir, "app.db");
-  expect(openingsPath(db)).toBe(join(dir, "openings.tsv"));
-  expect(openingTable(openingsPath(db))).toBeNull();
+  expect(openingsPath(db)).toEndWith("vendor/chess-openings/openings.tsv");
+  expect(openingTable(openingsPath(db))).not.toBeNull();
   const ask = async () => (await opening(new Request("http://x/api/opening", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fens }) }), db)).json();
-  expect(await ask()).toEqual({ opening: null, available: false });
-  writeFileSync(openingsPath(db), tsv);
+  expect((await ask()).available).toBe(true);
+  writeFileSync(join(dir, "openings.tsv"), tsv);
+  expect(openingsPath(db)).toBe(join(dir, "openings.tsv"));
   expect(await ask()).toEqual({ opening: { eco: "C40", name: "King's Knight Opening", ply: 3 }, available: true });
 });

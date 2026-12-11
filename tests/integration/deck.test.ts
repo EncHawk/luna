@@ -77,7 +77,7 @@ test("007 upgrades a populated version-2 database and reopens without losing rev
   const { cardsRepository } = await import("../../server/db/repos/cards");
   const { gradeCard } = await import("../../server/training/deck");
   let db = openDatabase(path);
-  expect(db.query("SELECT value FROM meta WHERE key='schema_version'").get()).toEqual({ value: "4" });
+  expect(db.query("SELECT value FROM meta WHERE key='schema_version'").get()).toEqual({ value: "5" });
   const repo = cardsRepository(db), source = cardsFromReview(review); repo.add(source);
   const card = repo.due(20)[0]!, answer = source.find(c => c.fen === card.fen)!;
   repo.grade(card.id, { move: answer.bestUci, ms: 5000, hintsUsed: 0 }, gradeCard); db.close();

@@ -40,12 +40,13 @@ export function openingRoutes(db: Database | null, dbPath: string, analyzer: Ana
       for (const uci of line.uci) positions.push(positions.at(-1)!.play(uci));
       return sse(req, async (signal, send) => {
         await prefetchLine(input.ply, positions.length, signal, async ply => {
-          const pos = positions[ply]!, fen = pos.fen();
+          const pos = positions[ply]!;
           const search = (position: Position, stage: string): Promise<AnalysisResult> => {
             send("prep", { kind: "working", ply, stage });
             return prep.analyze(position.fen(), { ...options, signal }, progress => send("prep", { kind: "progress", ply, progress }));
           };
           const analysis = await search(pos, "Position");
+          send("prep", { kind: "analysis", ply, analysis });
           const rootPacket = buildEvidencePacket(pos, analysis), rootContext = verificationContext(rootPacket);
           const sections: PrepSection[] = [];
           const bookUci = line.uci[ply]; let comparison: PrepResult["comparison"] = null;
@@ -60,10 +61,14 @@ export function openingRoutes(db: Database | null, dbPath: string, analyzer: Ana
               const bookScore = analysis.lines.find(l => l.move.uci === bookUci)?.score ?? after.score;
               const gap = (best.score.winPct - (bookScore?.winPct ?? best.score.winPct)) * (pos.turn === "w" ? 1 : -1);
               // Negative horizon differences are shown honestly rather than claimed as a preference.
-              comparison = { book: { text: `You played ${packet.playedMove!.move.san}.`, moveRefs: context.moveRefs(`You played ${packet.playedMove!.move.san}.`).moveRefs }, best: { text: `Let's start with ${best.move.san}.`, moveRefs: rootContext.moveRefs(`Let's start with ${best.move.san}.`).moveRefs }, difference: gap > 0 ? `${gap.toFixed(1)} expected-score percentage points` : "different search horizons; no measured loss" };
+              comparison = { book: { text: `You played ${packet.playedMove!.move.san}.`, moveRefs: context.moveRefs(`You played ${packet.playedMove!.move.san}.`).moveRefs }, best: { text: `Let's start with ${best.move.san}.`, moveRefs: rootContext.moveRefs(`Let's start with ${best.move.san}.`).moveRefs }, difference: gap > 0 ? `${gap.toFixed(1)} expected-score percentage points` : null };
             }
           }
-          for (const alternative of analysis.lines) sections.push({ title: `Engine alternative ${alternative.rank}`, evaluation: score(alternative.score), ...prepAlternative(rootPacket, alternative.rank, rootContext) });
+          for (const alternative of analysis.lines) {
+            const gap = ((analysis.lines[0]?.score.winPct ?? alternative.score.winPct) - alternative.score.winPct) * (pos.turn === "w" ? 1 : -1);
+            const comparison = alternative.rank > 1 ? ` · ${Math.abs(gap).toFixed(1)} expected-score points ${gap >= 0 ? "below" : "above"} first choice for ${pos.turn === "w" ? "White" : "Black"}` : "";
+            sections.push({ title: `Engine alternative ${alternative.rank}`, evaluation: score(alternative.score) + comparison, ...prepAlternative(rootPacket, alternative.rank, verificationContext) });
+          }
           const candidate = naturalCandidate(pos, [bookUci ?? "", ...analysis.lines.map(l => l.move.uci)]);
           if (candidate) {
             const after = await search(pos.play(candidate.uci), "Natural-looking candidate");

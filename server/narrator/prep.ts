@@ -30,12 +30,15 @@ export function prepWalkthrough(packet: EvidencePacket, context: VerificationCon
   return { text, moveRefs: refs.moveRefs };
 }
 
-export function prepAlternative(packet: EvidencePacket, rank: number, context: VerificationContext): PrepNarration {
+export function prepAlternative(packet: EvidencePacket, rank: number, makeContext: (packet: EvidencePacket) => VerificationContext): PrepNarration {
   const line = packet.lines.find(line => line.rank === rank);
   if (!line) throw new Error("Missing alternative evidence");
-  const sentences = [`Line ${rank}: ${line.pvSan.join(" ")}.`, context.movePurpose(packet.position.fen, line.move.uci), context.lineOutcome(packet.position.fen, line.pvUci, 8, packet.position.turn)].filter(Boolean);
-  const text = sentences.filter(sentence => postCheck(sentence, packet, [], context).ok).join(" ");
-  if (!postCheck(text, packet, [], context).ok) throw new Error("Alternative failed verification");
+  // Restrict linking to this PV: the same SAN can occur at different plies in another candidate.
+  const { playedMove: _played, ...root } = packet;
+  const evidence = { ...root, lines: [line] }, context = makeContext(evidence);
+  const sentences = [...context.walkLine(packet.position.fen, line.pvUci, 8), context.movePurpose(packet.position.fen, line.move.uci), context.lineOutcome(packet.position.fen, line.pvUci, 8, packet.position.turn)].filter(Boolean);
+  const text = sentences.filter(sentence => postCheck(sentence, evidence, [], context).ok).join(" ");
+  if (!postCheck(text, evidence, [], context).ok) throw new Error("Alternative failed verification");
   const refs = context.moveRefs(text);
   if (refs.unsupported.length) throw new Error("Alternative contains ungrounded moves");
   return { text, moveRefs: refs.moveRefs };

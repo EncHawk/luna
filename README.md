@@ -1,6 +1,6 @@
 # Talking Stockfish
 
-A local Bun/TypeScript chess workspace: Analyze, game Review, Socratic Guess, a spaced-repetition Blunder deck, and Settings. This branch integrates **M0–M9**. Deterministic chess code and engine evidence supply the facts; narration emits typed, verified claims and falls back to templates. See [SPEC.md](SPEC.md).
+A local Bun/TypeScript chess workspace: Analyze, game Review, Opening prep, a spaced-repetition Blunder deck, and Settings. Socratic practice remains available through Review and deck links. This branch integrates **M0–M9**. Deterministic chess code and engine evidence supply the facts; narration emits typed, verified claims and falls back to templates. See [SPEC.md](SPEC.md).
 
 ## Start from a local clone
 
@@ -84,11 +84,19 @@ Import a PGN via **Import game**, or use the public Lichess/chess.com tabs. Pick
 | / | Open Analyze if needed and focus FEN |
 | Esc | Exit preview, close a dialog, cancel active analysis/narration/review |
 
-On Analyze, playing a move from an earlier ply keeps the old line and adds a side line (no truncation); arrows step one ply along the active line. **Position tools** annotates the current move (one of ! ? !! ?? !? ?! plus a comment), promotes or deletes side lines, copies or downloads the analysis as PGN with variations, comments and NAGs, copies the FEN, and loads a PGN (first game, side lines and comments included) into the tree. Opening names appear only if you place an `openings.tsv` (`eco`, `name`, `pgn` columns, for example the CC0 chess-openings files) beside the database, by default `data/openings.tsv`; the app never downloads one. Board colours, piece size, coordinates, animation, sounds and the best-move arrow are under Settings → Board display.
+On Analyze, playing a move from an earlier ply keeps the old line and adds a side line (no truncation); arrows step one ply along the active line. **Position tools** annotates the current move (one of ! ? !! ?? !? ?! plus a comment), promotes or deletes side lines, copies or downloads the analysis as PGN with variations, comments and NAGs, copies the FEN, and loads a PGN (first game, side lines and comments included) into the tree. Opening names use the committed CC0 chess-openings dataset by default. An `openings.tsv` with `eco`, `name`, `pgn` columns beside the database overrides it; the app never downloads opening data. Board colours, piece size, coordinates, animation, sounds and the best-move arrow are under Settings → Board display.
 
 Shortcuts ignore editable fields, active dialogs and browser modifier chords. Focused board arrows move square focus; Enter/Space selects a source/target. A SAN/UCI field is another way to enter moves. The skip link and route headings support keyboard navigation. Dialogs trap focus and restore their opener; import tabs support arrows/Home/End. Status, error and result messages have live/alert labels; rating bars and board squares have names. Both palettes have tested >=4.5:1 text/muted/button/error contrast and reduced-motion preferences disable animation. This is a focused accessibility pass, not a screen-reader certification.
 
-Configuration is validated at startup and HTTP bodies at the boundary. `HOST` is loopback-only. `DB_PATH` defaults to `./data/app.db`; migrations run automatically: **005 v1→2**, **007_deck v2→3**, **009_settings v3→4**. M4/M6/M7 add no migrations. Keep a copy of the local database before changing versions if it contains games you want to preserve. See [.env.example](.env.example) for all startup options and [SPEC.md](SPEC.md) for API/design rules.
+Configuration is validated at startup and HTTP bodies at the boundary. `HOST` is loopback-only. `DB_PATH` defaults to `./data/app.db`; migrations run automatically: **005 v1→2**, **007_deck v2→3**, **009_settings v3→4**, **010_opening_prep v4→5**. M4/M6/M7 add no migrations. Keep a copy of the local database before changing versions if it contains games you want to preserve. See [.env.example](.env.example) for all startup options and [SPEC.md](SPEC.md) for API/design rules.
+
+## Opening preparation
+
+Open **Openings** to search 3,865 CC0 named lines by name or ECO, or browse their move tree. Choose a line, then use the move table or arrow keys to step positions. **/** focuses opening search; **Escape** pauses preparation. Highlighted explanation moves support hover and keyboard focus to replay verified continuations on the mini-board without changing the main board.
+
+Settings → Analysis and learning provides **Opening prep depth** (default 30) and **Opening time budget** (milliseconds, 0 selects depth search). Candidate count uses the saved analysis setting. Prep runs one engine search at a time through the existing pool, current position first and then only ahead in the selected line. Leaving the page cancels pending work. Depth searches wait for the requested depth or cancellation; timed searches report the actual achieved depth. SQLite stores completed analysis by normalized FEN, depth, MultiPV and time budget, including across app restarts. There is no bulk database precomputation.
+
+The text-only walkthrough uses the existing independent claim verifier, post-check and MoveRefs, with deterministic templates and no local model required. It covers the book move's verified action, engine alternatives and scores, and a natural-looking candidate with a verified refutation when the evidence establishes a loss. Candidate selection is a transparent move heuristic, **not** human-frequency data. No unsupported strategic intent is invented. Credits: `lichess-org/chess-openings`, CC0 public domain; licensing and provenance are in `vendor/chess-openings/`.
 
 ## M9 verification checklist
 

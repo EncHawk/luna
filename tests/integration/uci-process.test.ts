@@ -130,3 +130,14 @@ test("kill cancels active work and is idempotent", async () => {
   expect(engine.state).toBe("dead");
   await expect(engine.start()).rejects.toMatchObject({ code: "engine_unavailable" });
 });
+
+test("prep depth search can exceed regular timeout and still cancels and drains", async () => {
+  const { engine, log } = makeEngine("waitstop", { timeoutMs: 40 });
+  await engine.start();
+  const controller = new AbortController();
+  const result = engine.search(fen, { depth: 30, timeoutMs: 0 }, undefined, controller.signal).catch(error => error);
+  await until(() => commands(log).includes("go depth 30"));
+  await Bun.sleep(70); expect(engine.state).toBe("searching");
+  controller.abort(); expect(await result).toMatchObject({ code: "aborted" });
+  expect(engine.state).toBe("idle"); expect(commands(log)).toContain("stop\n");
+});

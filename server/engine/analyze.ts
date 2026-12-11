@@ -50,6 +50,7 @@ export class Analyzer {
     const result = await this.pool.run(opts.priority ?? 0, async engine => {
       await engine.search(canonical, {
         ...(opts.movetime === undefined ? { depth } : { movetime: opts.movetime }), multipv,
+        ...(opts.searchTimeoutMs === undefined ? {} : { timeoutMs: opts.searchTimeoutMs }),
         // Depth searches start with a clean hash, independent of the pool slot's previous task.
         fresh: opts.movetime === undefined ? true : opts.fresh ?? true,
       }, info => {
