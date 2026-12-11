@@ -2,6 +2,7 @@ import { parseComment, parsePgn, startingPosition, type ChildNode, type PgnNodeD
 import { makeSan, parseSan } from "chessops/san";
 import type { Position as NativePosition } from "chessops/chess";
 import { AppError } from "../../shared/errors";
+import { pgnShapes } from "../../shared/prep";
 import { START_FEN } from "../../shared/constants";
 import { nodeId } from "../../shared/move-tree";
 import type { MoveNode, PgnTree } from "../../shared/types";
@@ -39,9 +40,9 @@ export function parsePgnTree(text: string): PgnTree {
     const san = makeSan(native, parsed), move = position.legalMoves().find(m => m.san === san);
     if (!move) return invalid(ply, token, "illegal_move");
     const after = position.play(move.uci), nextNative = native.clone(); nextNative.play(parsed);
-    const path = [...parent, move.uci], comment = commentText(child.data.comments);
+    const path = [...parent, move.uci], comment = commentText(child.data.comments), shapes = pgnShapes((child.data.comments ?? []).join(" "));
     if (child.data.startingComments?.length) skippedComments++;
-    return { id: nodeId(path), uci: move.uci, san: move.san, fen: after.fen(), ...(comment ? { comment } : {}),
+    return { id: nodeId(path), uci: move.uci, san: move.san, fen: after.fen(), ...(comment ? { comment } : {}), ...(shapes.length ? { shapes } : {}),
       ...(child.data.nags?.length ? { nags: [...new Set(child.data.nags)].filter(n => n >= 1 && n <= 255).slice(0, 8) } : {}),
       children: build(child.children, after, nextNative, path) };
   }).filter((node, i, all) => all.findIndex(other => other.uci === node.uci) === i); // a repeated side line keeps its first copy

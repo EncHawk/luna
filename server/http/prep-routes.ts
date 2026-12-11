@@ -1,0 +1,46 @@
+import { z } from "zod";
+import type { Database } from "bun:sqlite";
+import { AppError } from "../../shared/errors";
+import { chapterInputSchema } from "../../shared/prep";
+import { treeToPgn } from "../../shared/move-tree";
+import { studiesRepository } from "../db/repos/studies";
+import { canonicalChapter, importChapters } from "../prep/studies";
+import { readJson } from "./middleware";
+
+type Route = (methods: string, handler: (req: Request) => Response | Promise<Response>) => (req: Request) => Promise<Response>;
+const titleSchema = z.object({ title: z.string().trim().min(1).max(180) }).strict();
+export function prepRoutes(db: Database | null, route: Route) {
+  const repo = () => { if (!db) throw new AppError("internal", "Study storage unavailable"); return studiesRepository(db); };
+  const id = (req: Request) => decodeURIComponent(new URL(req.url).pathname.split("/")[4]!);
+  return {
+    "/api/prep/studies": route("GET, POST", async req => req.method === "GET" ? Response.json(repo().list()) : Response.json(repo().create((await readJson(req, titleSchema)).title))),
+    "/api/prep/studies/:id": route("GET, PUT, DELETE", async req => {
+      const storage = repo(), key = id(req);
+      if (req.method === "DELETE") { storage.remove(key); return Response.json({ deleted: true }); }
+      if (req.method === "PUT") {
+        const input = await readJson(req, z.object({ title: titleSchema.shape.title.optional(), chapterIds: z.array(z.string()).max(2000).optional() }).strict());
+        if (input.title) storage.rename(key, input.title); if (input.chapterIds) storage.reorder(key, input.chapterIds);
+      }
+      return Response.json({ study: storage.study(key), chapters: storage.chapters(key) });
+    }),
+    "/api/prep/chapters": route("POST", async req => Response.json(repo().add(canonicalChapter(await readJson(req, chapterInputSchema))))),
+    "/api/prep/chapters/:id": route("GET, PUT, DELETE", async req => {
+      const storage = repo(), key = id(req);
+      if (req.method === "DELETE") { storage.removeChapter(key); return Response.json({ deleted: true }); }
+      if (req.method === "GET") return Response.json(storage.chapter(key));
+      const input = await readJson(req, chapterInputSchema.extend({ revision: z.number().int().nonnegative() }));
+      return Response.json(storage.save(key, input.revision, canonicalChapter(input)));
+    }),
+    "/api/prep/import": route("POST", async req => {
+      const input = await readJson(req, z.object({ studyId: z.string().min(1), pgn: z.string().min(1), repertoire: z.enum(["w", "b"]).nullable().optional() }).strict());
+      const storage = repo(); storage.study(input.studyId);
+      const chapters = importChapters(input.pgn, input.studyId, input.repertoire);
+      return Response.json(db!.transaction(() => chapters.map(chapter => storage.add(chapter)))());
+    }),
+    "/api/prep/export": route("GET", req => {
+      const storage = repo(), studyId = new URL(req.url).searchParams.get("studyId") ?? "";
+      const pgn = storage.chapters(studyId).map(chapter => treeToPgn(chapter, chapter.initialFen, { ...chapter.headers, Event: storage.study(studyId).title, ChapterName: chapter.title, ...(chapter.repertoire ? { Repertoire: chapter.repertoire } : {}) })).join("\n");
+      return new Response(pgn, { headers: { "Content-Type": "application/x-chess-pgn; charset=utf-8", "Content-Disposition": "attachment; filename=study.pgn" } });
+    }),
+  };
+}

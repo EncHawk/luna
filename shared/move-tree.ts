@@ -1,9 +1,10 @@
 // Pure move-tree helpers shared by the server PGN importer and the web store. No chess rules live
 // here: moves, SAN and FENs always come from the server's Position wrapper.
+import { shapesPgn, type PrepShape } from "./prep";
 import { START_FEN } from "./constants";
 import type { HistoryEntry, MoveNode } from "./types";
 
-export interface MoveTree { children: MoveNode[] }
+export interface MoveTree { children: MoveNode[]; rootComment?: string; rootShapes?: PrepShape[] }
 export const EMPTY_TREE: MoveTree = { children: [] };
 /** Deterministic node id: the uci path from the root. Stable across reloads, imports and re-ordering. */
 export const nodeId = (path: readonly string[]) => path.join(".");
@@ -71,6 +72,9 @@ export function setComment(tree: MoveTree, path: readonly string[], text: string
   const comment = text.trim();
   return updateNode(tree, path, ({ comment: _old, ...node }) => comment ? { ...node, comment } : node);
 }
+export function setNodeShapes(tree: MoveTree, path: readonly string[], shapes: PrepShape[]): MoveTree {
+  return updateNode(tree, path, node => ({ ...node, shapes }));
+}
 /** Toggles a NAG; move-quality NAGs (1–6) replace each other. */
 export function toggleNag(tree: MoveTree, path: readonly string[], nag: number): MoveTree {
   return updateNode(tree, path, ({ nags: current = [], ...node }) => {
@@ -113,13 +117,16 @@ export function treeToPgn(tree: MoveTree, initialFen: string, headers: Record<st
   for (const [key, value] of Object.entries(headers)) if (!seen.has(key) && /^[A-Za-z0-9_]+$/.test(key)) tags.push([key, value]);
   if (initialFen !== START_FEN) tags.push(["SetUp", "1"], ["FEN", initialFen]);
   const tokens: string[] = [];
+  const rootComment = [cleanComment(tree.rootComment ?? ""), shapesPgn(tree.rootShapes)].filter(Boolean).join(" ");
+  if (rootComment) tokens.push(`{ ${rootComment} }`);
   const sequence = (nodes: MoveNode[], depth: number, numbered: boolean) => {
     let force = numbered;
     while (nodes[0]) {
       const main = nodes[0], { number, white } = moveNumber(initialFen, depth + 1);
       tokens.push(`${white ? `${number}. ` : force ? `${number}... ` : ""}${main.san}${(main.nags ?? []).map(n => ` $${n}`).join("")}`);
       force = false;
-      if (main.comment && cleanComment(main.comment)) { tokens.push(`{ ${cleanComment(main.comment)} }`); force = true; }
+      const comment = [cleanComment(main.comment ?? ""), shapesPgn(main.shapes)].filter(Boolean).join(" ");
+      if (comment) { tokens.push(`{ ${comment} }`); force = true; }
       for (const alt of nodes.slice(1)) { tokens.push("("); sequence([alt], depth, true); tokens.push(")"); force = true; }
       nodes = main.children; depth++;
     }

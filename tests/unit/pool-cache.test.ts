@@ -84,7 +84,7 @@ test("cache persists across database reopen and migrations reject unknown schema
   const dir = mkdtempSync(join(tmpdir(), "luna-cache-migration-")), path = join(dir, "app.db");
   try {
     const db = openDatabase(path);
-    expect(db.query("SELECT value FROM meta WHERE key='schema_version'").get()).toEqual({ value: "5" });
+    expect(db.query("SELECT value FROM meta WHERE key='schema_version'").get()).toEqual({ value: "6" });
     db.query("INSERT INTO analysis_cache VALUES ('key','fen','engine',18,3,'{}',0)").run(); db.close();
     const reopened = openDatabase(path);
     expect(reopened.query("SELECT key FROM analysis_cache").get()).toEqual({ key: "key" });

@@ -8,6 +8,7 @@ const allowed: Record<string, string[]> = {
   "server/facts": ["shared", "server/chess", "server/engine"],
   "server/narrator": ["shared", "server/facts"],
   "server/training": ["shared", "server/chess", "server/engine", "server/facts", "server/narrator"],
+  "server/prep": ["shared", "server/chess", "server/engine", "server/facts", "server/narrator"],
   "server/review": ["shared", "server/chess", "server/engine", "server/facts", "server/narrator"],
   "server/importers": ["shared", "server/chess", "server/engine", "server/facts", "server/narrator"],
   "server/db": ["shared"], web: ["shared"],

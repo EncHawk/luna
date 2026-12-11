@@ -18,13 +18,14 @@ interface BoardProps {
   overlay?: ReactNode;
   /** Overrides the saved board display preferences for this board only. */
   prefs?: Partial<BoardPrefs>;
+  shapes?: DrawnShape[]; onShapesChange?: (shapes: DrawnShape[]) => void;
   check?: Square; interactive: boolean; onMove: (uci: string) => void;
 }
 interface Drag { from: Square; letter: string; x: number; y: number; startX: number; startY: number; moved: boolean }
 /** Pointer travel (board units, 100 per square) before a press becomes a visible drag. */
 const DRAG_THRESHOLD = 8;
 
-export function Board({ board, orientation, legalMoves, turn, lastMove, check, interactive, onMove, arrows = [], highlights = [], bestMove, overlay, prefs: override }: BoardProps) {
+export function Board({ board, orientation, legalMoves, turn, lastMove, check, interactive, onMove, arrows = [], highlights = [], bestMove, overlay, prefs: override, shapes: savedShapes, onShapesChange }: BoardProps) {
   const saved = useBoardPrefs(), prefs = override ? { ...saved, ...override } : saved;
   const scale = PIECE_SCALE[prefs.pieceSize];
   const [focused, setFocused] = useState<Square>(orientation === "w" ? "a1" : "h8");
@@ -32,12 +33,14 @@ export function Board({ board, orientation, legalMoves, turn, lastMove, check, i
   const svg = useRef<SVGSVGElement>(null);
   const gradient = `${useId().replace(/:/g, "")}-check`;
   const [drag, setDrag] = useState<Drag | null>(null);
-  const [shapes, setShapes] = useState<DrawnShape[]>([]);
+  const [localShapes, setLocalShapes] = useState<DrawnShape[]>([]);
+  const shapes = savedShapes ?? localShapes;
+  const setShapes = (next: DrawnShape[] | ((previous: DrawnShape[]) => DrawnShape[])) => { const value = typeof next === "function" ? next(shapes) : next; if (onShapesChange) onShapesChange(value); else setLocalShapes(value); };
   const [drawing, setDrawing] = useState<DrawnShape | null>(null);
   const dropped = useRef<Square | null>(null);
   const position = board.join("/");
   // Drawn shapes belong to one position: any move or navigation clears them.
-  useEffect(() => { setShapes([]); setDrawing(null); setDrag(null); }, [position]);
+  useEffect(() => { setLocalShapes([]); setDrawing(null); setDrag(null); }, [position]);
   const motion = useBoardMotion(board, { animate: prefs.animation, sound: prefs.sounds }, dropped);
   const slides = new Map(motion.moves.map(move => [move.to, move]));
 
@@ -90,7 +93,7 @@ export function Board({ board, orientation, legalMoves, turn, lastMove, check, i
               return;
             }
             if (e.button !== 0) return;
-            if (shapes.length) setShapes([]);
+            if (shapes.length && !savedShapes) setShapes([]);
             if (interactive && legalMoves.some(m => m.from === square)) {
               input.pointerFrom.current = square;
               e.currentTarget.setPointerCapture(e.pointerId);
