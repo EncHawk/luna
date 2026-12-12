@@ -200,3 +200,5 @@ main.board-page { padding: 0 12px 4px; }
   .under-tab-bar { height: var(--tabbar); padding: 0; flex-wrap: nowrap; overflow: hidden; }
   .under-tab-panel { flex: none; height: var(--panel-h); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
 }
+.frame-tools .pv-line .pv-moves [data-pv-ply]:hover { text-decoration: underline dotted; text-underline-offset: 3px; }
+.frame-tools .pv-line[aria-disabled="true"] { cursor: default; opacity: .75; }

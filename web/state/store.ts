@@ -6,6 +6,8 @@ import { api, ApiFailure } from "../api/client";
 import { addLine, deleteNode, EMPTY_TREE, lineEntries, mainContinuation, nodeAt, promoteNode, setComment, toggleNag, treeToPgn, type MoveTree } from "../../shared/move-tree";
 
 export interface AnalysisState {
+  /** Position these lines were computed for (lets previews build their start position safely). */
+  fen?: string;
   status: "idle" | "loading" | "done" | "error"; lines: Line[]; depth: number; nps: number;
   score: Score | null; terminal: AnalysisResult["terminal"]; error: string | null;
 }
@@ -121,13 +123,13 @@ export const useStore = create<PositionState>((set, get) => {
       const fen = get().view?.fen;
       if (!fen || !get().analysisEnabled) return;
       const controller = new AbortController(); analysisPending = controller;
-      set({ analysis: { ...emptyAnalysis(), status: "loading" } });
+      set({ analysis: { ...emptyAnalysis(), status: "loading", fen } });
       debounce = setTimeout(() => { void (async () => {
         let frame: number | undefined, latest: AnalysisProgress | undefined;
         const apply = (update: AnalysisProgress | AnalysisResult) => {
           if (controller.signal.aborted || analysisPending !== controller) return;
           const final = "fen" in update;
-          set({ analysis: { status: final ? "done" : "loading", lines: update.lines, depth: update.depth,
+          set({ analysis: { fen, status: final ? "done" : "loading", lines: update.lines, depth: update.depth,
             nps: final ? get().analysis.nps : update.nps, score: final ? update.score : update.lines[0]?.score ?? null,
             terminal: final ? update.terminal : null, error: null } });
         };

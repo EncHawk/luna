@@ -9,6 +9,7 @@ import { TreeMoveTable } from "../components/frame/TreeMoveTable";
 import { HumanVsEngine } from "../components/HumanVsEngine";
 import { NarrationPanel } from "../components/NarrationPanel";
 import { PvLines } from "../components/PvLines";
+import { MovePreviewProvider } from "../components/board/preview";
 import { ThreatToggle, useThreat } from "../components/ThreatToggle";
 import { Board } from "../components/board/Board";
 import { ExplainBadge, explainFromBadge, lastMoveBadge } from "../components/board/ExplainBadge";
@@ -88,7 +89,7 @@ export function AnalyzePage() {
       <section className="panel" aria-label="PGN"><h2>PGN</h2><PgnTools /><p className="muted">Positions stay on this machine. Engine lines are computed locally.</p></section>
     </div> },
   ];
-  return <BoardFrame page="analyze" title="Explore a position." label="Position" openTab={openTab} onOpenTab={setOpenTab} tabs={tabs}
+  return <MovePreviewProvider orientation={orientation}><BoardFrame page="analyze" title="Explore a position." label="Position" openTab={openTab} onOpenTab={setOpenTab} tabs={tabs}
     notice={state.health && !state.health.ok && <div className="offline" role="status"><span className="status-dot" />Stockfish offline. The board and FEN import are ready to use.<details><summary>Engine details</summary><p>{state.health.engine.error ?? "Run bun run doctor to check local services."}</p></details></div>}
     top={<>{strip(orientation === "w" ? "b" : "w")}<OpeningName /></>} bottom={strip(orientation)}
     evalBar={<EvalBar score={state.analysis.score} orientation={orientation} loading={state.analysis.status === "loading"} settled={state.analysis.status === "done"} />}
@@ -105,7 +106,7 @@ export function AnalyzePage() {
         status={!state.analysisEnabled ? "Engine off" : state.analysis.status === "loading" ? "searching" : state.analysis.nps ? `${Math.round(state.analysis.nps / 1000)}k nodes/s` : undefined}
         toggle={{ enabled: state.analysisEnabled, onChange: () => state.setAnalysisEnabled(!state.analysisEnabled) }} />
       <PvLines lines={state.analysis.lines} loading={state.analysis.status === "loading"} disabled={state.loading || !!preview} onHover={state.setHover}
-        onPlay={uci => { state.setHover(null); void state.playMove(uci); }} />
+        onPlay={uci => { state.setHover(null); void state.playMove(uci); }} {...(state.analysis.fen ? { fen: state.analysis.fen } : {})} />
       {state.analysis.terminal && <p role="status" className="tools-note">{state.analysis.terminal === "checkmate" ? "Checkmate" : "Stalemate"} · no engine search needed.</p>}
       {state.analysis.error && <p className="error tools-note" role="alert">{state.analysis.error} <button onClick={state.startAnalysis}>Retry</button></p>}
       {preview && <div className="preview-controls" role="region" aria-label="PV preview">
@@ -126,5 +127,5 @@ export function AnalyzePage() {
         <button onClick={() => { setOpenTab("fen"); setFocusFen(true); }}>Load FEN…</button>
         <button onClick={() => useReviewStore.getState().openImport()}>Import game…</button>
         <button disabled={state.loading} onClick={() => void state.reset()}>Reset board</button>
-      </>} />} />;
+      </>} />} /></MovePreviewProvider>;
 }
