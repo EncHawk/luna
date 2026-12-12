@@ -10,11 +10,12 @@ import { PvLines } from "../components/PvLines";
 import { Board } from "../components/board/Board";
 import { ExplainBadge, explainFromBadge, revealBadge } from "../components/board/ExplainBadge";
 import { useShortcuts } from "../hooks/shortcuts";
+import { useEnginePrefs } from "../state/enginePrefs";
 import { useBoardOrientation } from "../state/orientation";
 import { useTrainStore } from "../state/train";
 
 export function TrainPage() {
-  const state = useTrainStore();
+  const state = useTrainStore(), engine = useEnginePrefs();
   const [openTab, setOpenTab] = useState<string | null>(null);
   useEffect(() => { void useTrainStore.getState().load(); return () => useTrainStore.getState().stop(); }, []);
   const view = state.view, turn = view?.turn ?? "w";
@@ -26,10 +27,10 @@ export function TrainPage() {
     setAnalysis(null); setLine(null);
     if (!state.result || !view) return;
     const controller = new AbortController();
-    void request("/api/analyze", analysisResultSchema, controller.signal, { fen: view.fen, depth: 8, multipv: 3 })
+    void request("/api/analyze", analysisResultSchema, controller.signal, { fen: view.fen, depth: 8, multipv: engine.multipv })
       .then(result => { if (!controller.signal.aborted) setAnalysis(result); }).catch(() => {});
     return () => controller.abort();
-  }, [state.result, view?.fen]);
+  }, [state.result, view?.fen, engine.multipv]);
   useEffect(() => { if (!state.result && openTab === "explain") setOpenTab(null); }, [state.result, openTab]);
   const explain = () => explainFromBadge(setOpenTab);
   useShortcuts({ flip, explain: () => { if (state.result) explain(); } });
@@ -50,7 +51,7 @@ export function TrainPage() {
       arrows={result ? [line ? { from: line.move.from, to: line.move.to } : { from: result.answer.bestMove.from, to: result.answer.bestMove.to }] : guess ? [{ from: guess.from, to: guess.to, kind: "claim" as const }] : []} /> : <div className="board-loading">{state.loading ? "Loading position…" : "Your next position will appear here."}</div>}
     tools={<>
       <EngineHeader label="Evaluation for White" score={result ? analysis?.score ?? null : null} depth={result && analysis ? analysis.depth : null} status={result ? analysis ? "after grading" : "evaluating…" : "hidden until you grade"} />
-      {result && <PvLines lines={analysis?.lines ?? []} loading={!analysis} disabled={false} onHover={() => {}} onPreview={next => setLine(current => current?.rank === next.rank ? null : next)} />}
+      {result && <PvLines max={engine.multipv} lines={analysis?.lines ?? []} loading={!analysis} disabled={false} onHover={() => {}} onPreview={next => setLine(current => current?.rank === next.rank ? null : next)} />}
       <div className="quiz-body"><DeckCard card={card} view={view} guess={state.guess} result={result} stats={state.stats} loading={state.loading} grading={state.grading} error={state.error}
         choose={state.choose} grade={() => void state.grade()} next={() => void state.nextCard()} explain={explain} /></div>
     </>}

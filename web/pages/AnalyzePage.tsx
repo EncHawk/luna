@@ -16,12 +16,13 @@ import { ExplainBadge, explainFromBadge, lastMoveBadge } from "../components/boa
 import { toggleBestMoveArrow, useShortcuts } from "../hooks/shortcuts";
 import { useBoardOrientation } from "../state/orientation";
 import { useReviewStore } from "../state/review";
+import { useEnginePrefs } from "../state/enginePrefs";
 import { useSettingsStore } from "../state/settings";
 import { useStore } from "../state/store";
 import { moveListModel } from "../state/tree";
 
 export function AnalyzePage() {
-  const state = useStore(), settings = useSettingsStore(s => s.settings);
+  const state = useStore(), settings = useSettingsStore(s => s.settings), engine = useEnginePrefs();
   const [threats, setThreats] = useState(settings.showThreats);
   useEffect(() => setThreats(settings.showThreats), [settings.showThreats]);
   const [highlight, setHighlight] = useState<Claim | null>(null);
@@ -37,7 +38,7 @@ export function AnalyzePage() {
   useEffect(() => {
     if (state.analysisEnabled) useStore.getState().startAnalysis();
     return () => useStore.getState().stopAnalysis();
-  }, [state.view, state.analysisEnabled, settings.depth, settings.multipv]);
+  }, [state.view, state.analysisEnabled, engine.depth, engine.multipv]);
   // "/" focuses the FEN field and "X" explains: both live in underboard tabs, so open those first.
   const [focusFen, setFocusFen] = useState(false);
   useEffect(() => { const reveal = () => { setOpenTab("fen"); setFocusFen(true); }; window.addEventListener("talking-stockfish:focus-fen", reveal); return () => window.removeEventListener("talking-stockfish:focus-fen", reveal); }, []);
@@ -105,7 +106,7 @@ export function AnalyzePage() {
       <EngineHeader label="Evaluation for White" score={state.analysis.score} depth={state.analysisEnabled ? state.analysis.depth : null}
         status={!state.analysisEnabled ? "Engine off" : state.analysis.status === "loading" ? "searching" : state.analysis.nps ? `${Math.round(state.analysis.nps / 1000)}k nodes/s` : undefined}
         toggle={{ enabled: state.analysisEnabled, onChange: () => state.setAnalysisEnabled(!state.analysisEnabled) }} />
-      <PvLines lines={state.analysis.lines} loading={state.analysis.status === "loading"} disabled={state.loading || !!preview} onHover={state.setHover}
+      <PvLines max={engine.multipv} lines={state.analysis.lines} loading={state.analysis.status === "loading"} disabled={state.loading || !!preview} onHover={state.setHover}
         onPlay={uci => { state.setHover(null); void state.playMove(uci); }} {...(state.analysis.fen ? { fen: state.analysis.fen } : {})} />
       {state.analysis.terminal && <p role="status" className="tools-note">{state.analysis.terminal === "checkmate" ? "Checkmate" : "Stalemate"} · no engine search needed.</p>}
       {state.analysis.error && <p className="error tools-note" role="alert">{state.analysis.error} <button onClick={state.startAnalysis}>Retry</button></p>}

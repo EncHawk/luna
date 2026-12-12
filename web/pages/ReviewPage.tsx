@@ -10,12 +10,14 @@ import { PvLines } from "../components/PvLines";
 import { Board } from "../components/board/Board";
 import { ExplainBadge, explainFromBadge, lastMoveBadge } from "../components/board/ExplainBadge";
 import { useShortcuts } from "../hooks/shortcuts";
+import { useEnginePrefs } from "../state/enginePrefs";
 import { useBoardOrientation } from "../state/orientation";
 import { useReviewStore } from "../state/review";
 import { exploreGamePly, exploreLastMove, useExploreStore } from "../state/explore";
 
 const label = (ply: ReviewPly) => ply.classification.replace("_", " ");
 export function ReviewPage({ id }: { id: string }) {
+  const engine = useEnginePrefs();
   const state = useReviewStore();
   const [highlight, setHighlight] = useState<Claim | null>(null), [line, setLine] = useState<Line | null>(null), [hover, setHover] = useState<Line | null>(null);
   const [makingCards, setMakingCards] = useState(false), [cardMessage, setCardMessage] = useState("");
@@ -88,7 +90,7 @@ export function ReviewPage({ id }: { id: string }) {
         <button type="button" className="small" onClick={backToGame}>Back to game</button></div>}
       {explore.error && <p className="error tools-note" role="alert">{explore.error}</p>}
       <p className="review-result tools-note" role="status" aria-label="Move result">{inSideLine ? "Side line positions have no stored review. Back to game returns to the reviewed move." : selected ? <><strong>{last?.san} · {label(selected)}</strong> · {selected.loss.toFixed(1)} lost · Best <strong>{selected.bestMove.san}</strong>{selected.flags.length ? " · Missed mate" : ""}</> : state.selectedPly ? "Awaiting review of this move." : "Starting position · select a move to see its result."}</p>
-      <PvLines lines={analysis?.lines ?? []} loading={!!running && !analysis} disabled={!analysis} onHover={setHover} onPreview={next => setLine(current => current?.rank === next.rank ? null : next)} />
+      <PvLines max={engine.multipv} lines={analysis?.lines ?? []} loading={!!running && !analysis} disabled={!analysis} onHover={setHover} onPreview={next => setLine(current => current?.rank === next.rank ? null : next)} />
       {game && <MoveList initialFen={game.initialFen} plies={game.plies} reviewed={review?.plies ?? []}
         current={exploring ? explore.line.slice(0, explore.cursor) : game.plies.slice(0, state.selectedPly).map(p => p.uci)} {...(exploring ? { tree: explore.tree } : {})}
         onSelect={path => { if (useExploreStore.getState().active) void useExploreStore.getState().goToNode(path); else select(path.length); }}

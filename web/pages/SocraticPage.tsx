@@ -9,12 +9,13 @@ import { SocraticPanel } from "../components/SocraticPanel";
 import { Board } from "../components/board/Board";
 import { ExplainBadge, explainFromBadge, revealBadge } from "../components/board/ExplainBadge";
 import { useShortcuts } from "../hooks/shortcuts";
+import { useEnginePrefs } from "../state/enginePrefs";
 import { useBoardOrientation } from "../state/orientation";
 import { useSocraticStore } from "../state/socratic";
 import { useStore } from "../state/store";
 
 export function SocraticPage({ query = "" }: { query?: string }) {
-  const params = new URLSearchParams(query), state = useSocraticStore();
+  const params = new URLSearchParams(query), state = useSocraticStore(), engine = useEnginePrefs();
   const [source, setSource] = useState<SocraticStart["source"]>(params.has("reviewId") ? "review" : params.has("cardId") ? "card" : "board");
   const [fen, setFen] = useState(params.get("fen") ?? useStore.getState().view?.fen ?? START_FEN);
   const [reviewId, setReviewId] = useState(params.get("reviewId") ?? ""), [ply, setPly] = useState(params.get("ply") ?? "");
@@ -54,7 +55,7 @@ export function SocraticPage({ query = "" }: { query?: string }) {
       arrows={highlight?.arrows.map(arrow => ({ ...arrow, kind: "claim" as const })) ?? (revealed ? [{ from: (shown?.move ?? state.result!.bestMove).from, to: (shown?.move ?? state.result!.bestMove).to }] : ownMove ? [{ from: ownMove.from, to: ownMove.to }] : [])} /> : <div className="board-loading">Start a round to see your position.</div>}
     tools={<>
       <EngineHeader label="Evaluation for White" score={revealed ? state.result!.lines[0]?.score ?? null : null} depth={revealed ? state.result!.lines[0]?.depth ?? null : null} status={revealed ? "revealed" : "hidden until you confirm"} />
-      {revealed && <PvLines lines={state.result!.lines} loading={false} disabled={false} onHover={() => {}} onPreview={next => setLine(current => current?.rank === next.rank ? null : next)} />}
+      {revealed && <PvLines max={engine.multipv} lines={state.result!.lines} loading={false} disabled={false} onHover={() => {}} onPreview={next => setLine(current => current?.rank === next.rank ? null : next)} />}
       <div className="quiz-body">
         {state.status === "idle" && <section className="panel" aria-label="Socratic source"><h2>Choose a position</h2>
           <form onSubmit={e => { e.preventDefault(); start(); }}>

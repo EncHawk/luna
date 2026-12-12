@@ -3,6 +3,7 @@ import { START_FEN } from "../../shared/constants";
 import type { AnalysisProgress, AnalysisResult, Color, EvidencePacket, FenWarning, Health, HistoryEntry, Line, PositionView, Score } from "../../shared/types";
 import { streams } from "../api/stream";
 import { api, ApiFailure } from "../api/client";
+import { getEnginePrefs } from "./enginePrefs";
 import { addLine, deleteNode, EMPTY_TREE, lineEntries, mainContinuation, nodeAt, promoteNode, setComment, toggleNag, treeToPgn, type MoveTree } from "../../shared/move-tree";
 
 export interface AnalysisState {
@@ -134,7 +135,7 @@ export const useStore = create<PositionState>((set, get) => {
             terminal: final ? update.terminal : null, error: null } });
         };
         try {
-          for await (const update of streams.analysis(fen, controller.signal)) {
+          for await (const update of streams.analysis(fen, controller.signal, (({ depth, multipv }) => ({ depth, multipv }))(getEnginePrefs()))) {
             if ("fen" in update) { if (frame !== undefined) cancelAnimationFrame(frame); frame = undefined; latest = undefined; apply(update); }
             else if (typeof requestAnimationFrame === "undefined") apply(update);
             else {

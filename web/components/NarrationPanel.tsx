@@ -2,6 +2,7 @@ import "./NarrationPanel.css";
 import { MoveRefDelegate } from "./board/MoveRefDelegate";
 import { MoveText, type MoveTextProps } from "./MoveText";
 import { LessonText } from "./LessonText";
+import { getEnginePrefs } from "../state/enginePrefs";
 import { useSettingsStore } from "../state/settings";
 import { useEffect, useRef, useState } from "react";
 import type { Claim, Color, MoveRef, NarrationEvent, NarratorMode, QuestionType } from "../../shared/types";
@@ -32,7 +33,7 @@ export function NarrationPanel({ fen, disabled, onHighlight, played, review, soc
     setText(""); setMoveRefs([]); setClaims([]); setClaimPage(0); setFeedbackTab("summary"); setMode(null); setError(""); setNotice(""); setStatus("Building evidence…");
     try {
       const response = await fetch(socratic ? "/api/socratic/explain" : review ? `/api/reviews/${encodeURIComponent(review.id)}/explain` : "/api/explain", { method: "POST", headers: { "Content-Type": "application/json", "x-narration-client": clientId.current }, signal: controller.signal,
-        body: JSON.stringify(socratic ? { handleId: socratic.handleId, level } : review ? { ply: review.ply, level } : { depth: settings.depth, multipv: settings.multipv, fen: type === "why_mistake" && played ? played.fen : fen, level, type: human ? "human_vs_engine" : type, ...(!(type === "why_mistake" && played) && lastMove ? { lastMove } : {}), ...(human ? { rating: human.rating } : {}), ...(type === "why_mistake" && played ? { move: played.move, ...(played.lastMove ? { lastMove: played.lastMove } : {}) } : {}) }) });
+        body: JSON.stringify(socratic ? { handleId: socratic.handleId, level } : review ? { ply: review.ply, level } : { depth: getEnginePrefs().depth, multipv: getEnginePrefs().multipv, fen: type === "why_mistake" && played ? played.fen : fen, level, type: human ? "human_vs_engine" : type, ...(!(type === "why_mistake" && played) && lastMove ? { lastMove } : {}), ...(human ? { rating: human.rating } : {}), ...(type === "why_mistake" && played ? { move: played.move, ...(played.lastMove ? { lastMove: played.lastMove } : {}) } : {}) }) });
       if (!response.ok) { const body = await response.json(); throw new Error(body.error?.message ?? "Explanation failed"); }
       let done = false;
       for await (const item of readSse(response)) {
