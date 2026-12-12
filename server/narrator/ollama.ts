@@ -27,7 +27,7 @@ export class OllamaRuntime implements ModelRuntime {
     const controller=new AbortController();this.requests.add(controller);
     let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
     try {
-      const response=await fetch(`${OLLAMA_ORIGIN}/api/chat`, {method:"POST",headers:{"Content-Type":"application/json"},redirect:"error",signal:AbortSignal.any([signal,controller.signal]),body:JSON.stringify({model:OLLAMA_MODEL,messages,stream:true,think:false,keep_alive:"2m",options:{num_ctx:Math.max(8192,this.contextSize),num_predict:options.maxTokens,temperature:options.temperature}})});
+      const response=await fetch(`${OLLAMA_ORIGIN}/api/chat`, {method:"POST",headers:{"Content-Type":"application/json"},redirect:"error",signal:AbortSignal.any([signal,controller.signal]),body:JSON.stringify({model:OLLAMA_MODEL,messages,stream:true,think:false,keep_alive:"2m",...(options.jsonSchema?{format:options.jsonSchema}:{}),options:{num_ctx:Math.max(8192,this.contextSize),num_predict:options.maxTokens,temperature:options.temperature}})});
       if(!response.ok||!response.body)throw new Error(`Ollama HTTP ${response.status}`);
       reader=response.body.getReader();const decoder=new TextDecoder();let buffer="",total=0,done=false;
       const parse=(line:string)=>{const event=JSON.parse(line);if(event.error)throw new Error(`Ollama: ${event.error}`);if(event.message?.thinking)throw new Error("Ollama returned thinking despite think:false");

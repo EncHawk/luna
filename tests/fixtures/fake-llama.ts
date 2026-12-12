@@ -13,8 +13,7 @@ const server = Bun.serve({ hostname: "127.0.0.1", port: Number(value("--port")),
   if (requests) appendFileSync(requests, JSON.stringify(body) + "\n");
   if (scenario === "generation-stall") return new Response(new ReadableStream({ start() {} }));
   const brief = body.messages.at(-1).content as string;
-  const hybrid = brief.includes("40 words total");
-  const text = hybrid ? "Focus on the verified ideas. Takeaway: compare the options before choosing your move." : scenario === "unsupported" ? "Your knight on h6 wins with Qh5#." : brief.split("Suggested talk-aloud script (preserve the concrete sequence and ending):\n")[1]?.split("\nSAN lines:")[0]?.trim() || "Compare the verified ideas.";
+  const text = scenario === "unsupported" ? '{"factIds":["invented"]}' : '{"factIds":[]}';
   const encoder = new TextEncoder();
   return new Response(new ReadableStream({ start(out) {
     for (const chunk of text.match(/.{1,12}/gs) ?? []) out.enqueue(encoder.encode(`data: ${JSON.stringify({ choices: [{ delta: { content: chunk } }] })}\r\n\r\n`));

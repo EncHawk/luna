@@ -3,7 +3,7 @@ import { loadConfig } from "../../server/config";
 
 test("defaults, automatic pool size and narrator port", () => {
   const config = loadConfig({}, 8);
-  expect(config).toMatchObject({ HOST: "127.0.0.1", PORT: 3000, STOCKFISH_PATH: "stockfish", ENGINE_POOL_SIZE: 4, ENGINE_THREADS: 1, ENGINE_HASH_MB: 64, ENGINE_TIMEOUT_MS: 30000, DEFAULT_DEPTH: 18, DEFAULT_MULTIPV: 3, NARRATOR_PRELOAD: false, NARRATOR_TEMPERATURE: 0.3, NARRATOR_PORT: 0, NARRATOR_MODE: "model", DB_PATH: "./data/app.db", LOG_LEVEL: "info" });
+  expect(config).toMatchObject({ HOST: "127.0.0.1", PORT: 3000, STOCKFISH_PATH: "stockfish", ENGINE_POOL_SIZE: 4, ENGINE_THREADS: 1, ENGINE_HASH_MB: 64, ENGINE_TIMEOUT_MS: 30000, DEFAULT_DEPTH: 18, DEFAULT_MULTIPV: 3, NARRATOR_PRELOAD: false, NARRATOR_TEMPERATURE: 0.3, NARRATOR_PORT: 0, NARRATOR_MODE: "template", NARRATOR_MAX_TOKENS: 256, DB_PATH: "./data/app.db", LOG_LEVEL: "info" });
   expect(loadConfig({ ENGINE_POOL_SIZE: "auto", NARRATOR_THREADS: "auto", NARRATOR_PORT: "auto" }, 1).ENGINE_POOL_SIZE).toBe(1);
   expect(loadConfig({}, 2).ENGINE_POOL_SIZE).toBe(1);
   expect(Object.isFrozen(config)).toBe(true);

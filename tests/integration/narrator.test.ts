@@ -28,7 +28,8 @@ const signal = () => new AbortController().signal;
 const cleanups: (() => unknown | Promise<unknown>)[] = [];
 afterEach(async () => { for (const close of cleanups.splice(0).reverse()) await close(); });
 function directory() { const dir = mkdtempSync(join(tmpdir(), "luna-narrator-")); cleanups.push(() => rmSync(dir, { recursive: true, force: true })); return dir; }
-const safe = renderTemplateNarration(packet, req.level, verifyClaims(selectClaims(packet, req), verificationContext(packet)), req);
+const safeProse = renderTemplateNarration(packet, req.level, verifyClaims(selectClaims(packet, req), verificationContext(packet)), req);
+const safe = JSON.stringify({factIds:[]});
 async function collect(narrator: Narrator, input = req, abort = signal()) {
   const events: NarrationEvent[] = []; for await (const e of narrator.explain(packet, input, abort)) events.push(e);
   const done = events.find((e): e is Extract<NarrationEvent, { event: "done" }> => e.event === "done")!;
@@ -36,10 +37,10 @@ async function collect(narrator: Narrator, input = req, abort = signal()) {
 }
 function stub(sequence: (string | "error" | "stall")[]) {
   let calls = 0, cancelled = 0;
-  const prompts: unknown[] = [], temperatures: number[] = [];
+  const prompts: unknown[] = [], temperatures: number[] = [], formats: unknown[] = [];
   const server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(r) {
     if (new URL(r.url).pathname === "/health") return Response.json({ status: "ok" });
-    const body = await r.json(); prompts.push(body.messages); temperatures.push(body.temperature);
+    const body = await r.json(); prompts.push(body.messages); temperatures.push(body.temperature); formats.push(body.response_format);
     const output = sequence[Math.min(calls++, sequence.length - 1)]!;
     if (output === "error") return new Response("error", { status: 500 });
     const enc = new TextEncoder();
@@ -57,50 +58,36 @@ function stub(sequence: (string | "error" | "stall")[]) {
   const client = new LocalChatClient(String(server.url));
   const runtime: ModelRuntime = { state: "ready", modelHash: "fake-hash", loadMs: 0, peakMemoryBytes: 123456,
     async ensureReady() {}, generate: (...args) => client.generate(...args), async stop() {} };
-  return { runtime, prompts, temperatures, get calls() { return calls; }, get cancelled() { return cancelled; } };
+  return { runtime, prompts, temperatures, formats, get calls() { return calls; }, get cancelled() { return cancelled; } };
 }
 const narratorFor = (runtime: ModelRuntime, mode: "model" | "hybrid" = "model", timeout = 1000) => new Narrator({ NARRATOR_MODE: mode, NARRATOR_MAX_TOKENS: 220, NARRATOR_TEMPERATURE: .3 }, runtime, verificationContext, timeout);
-test("OpenAI-compatible fragmented stream produces checked model prose and cache hit", async () => {
+test("OpenAI-compatible fragmented stream selects facts for code prose and cache hit", async () => {
   const s = stub([safe]), narrator = narratorFor(s.runtime);
   const result = await collect(narrator);
-  expect(result.mode).toBe("model"); expect(result.text).toBe(safe); expect(result.metrics.completionTokens).toBe(35);
-  expect(result.events.filter(e => e.event === "token").map(e => e.data.text).join("")).toBe(safe);
+  expect(result.mode).toBe("model"); expect(result.text).toContain("Let\'s start with"); expect(result.metrics.completionTokens).toBe(35);
+  expect(result.events.filter(e => e.event === "token").map(e => e.data.text).join("")).toBe(result.text);
   expect((await collect(narrator)).cached).toBe(true); expect(s.calls).toBe(1);
   expect(JSON.stringify(s.prompts)).toContain(packet.position.fen);
+  expect(s.formats[0]).toMatchObject({type:"json_schema",json_schema:{name:"fact_selection",strict:true,schema:{additionalProperties:false}}});
 });
-test("verified summaries are retried until the model talks through the line", async () => {
-  const summary = verifyClaims(selectClaims(packet, req), verificationContext(packet)).slice(0, 3).map(c => c.text).join(" ");
-  const s = stub([summary, safe]), result = await collect(narratorFor(s.runtime));
-  expect(result.mode).toBe("model"); expect(result.text).toBe(safe); expect(s.calls).toBe(2);
-  expect(result.events.filter(e => e.event === "token").map(e => e.data.text).join("")).toBe(safe);
+test("invalid JSON immediately uses code order without an English retry",async()=>{
+  const s=stub(["Your knight on h6 wins with Qh5#.",safe]),result=await collect(narratorFor(s.runtime));
+  expect(result.mode).toBe("template");expect(s.calls).toBe(1);expect(result.metrics.selectionValid).toBe(false);
+  expect(result.text).toBe(safeProse);expect(result.text).not.toContain("h6");
 });
-test("postcheck regenerates at lower temperature and never emits a rejected draft", async () => {
-  const s = stub(["Your knight on h6 wins with Qh5#.", safe]);
-  const result = await collect(narratorFor(s.runtime));
-  expect(result.mode).toBe("model"); expect(s.calls).toBe(2); expect(s.temperatures[1]).toBeLessThan(s.temperatures[0]!);
-  expect(JSON.stringify(s.prompts[1])).toContain("unsupported");
-  expect(result.events.filter(e => e.event === "token").map(e => e.data.text).join("")).not.toContain("h6");
-});
-test("three failed drafts fall to hybrid verified sentences and a factual-free wrapper", async () => {
-  const wrapper = "Focus on the verified ideas. Takeaway: compare the options before choosing your move.";
-  const s = stub(["Qh5# wins on h6.", "Qh5# wins on h6.", "Qh5# wins on h6.", wrapper]);
-  const result = await collect(narratorFor(s.runtime));
-  expect(result.events).toContainEqual({ event: "status", data: { state: "hybrid", message: expect.stringContaining("did not pass evidence or length checks") } });
-  expect(result.mode).toBe("hybrid"); expect(result.text).toContain(wrapper); expect(result.text).toContain("engine's first choice"); expect(s.calls).toBe(4);
-});
-test("hybrid gives the model no packet and rejects invented factual wrappers", async () => {
-  const s = stub(["Your queen wins.", "Focus on the verified ideas. Takeaway: compare the options."]);
-  const result = await collect(narratorFor(s.runtime, "hybrid"));
-  expect(result.mode).toBe("hybrid"); expect(result.text).not.toContain("queen wins"); expect(JSON.stringify(s.prompts)).not.toContain("c1:");
+test("unknown IDs and extra prose fields never reach rendered text",async()=>{
+  for(const text of ['{"factIds":["invented"]}','{"factIds":[],"prose":"queen wins"}']){
+    const s=stub([text]),result=await collect(narratorFor(s.runtime));expect(result.mode).toBe("template");expect(result.text).toBe(safeProse);
+  }
 });
 test("healthy model failures fall back to template without being cached", async () => {
   const s = stub(["error"]), narrator = narratorFor(s.runtime);
   expect((await collect(narrator)).mode).toBe("template"); const calls = s.calls;
   expect((await collect(narrator)).cached).toBe(false); expect(s.calls).toBeGreaterThan(calls);
 });
-test("stalled streams time out, retry once per mode and fall back", async () => {
+test("stalled selection streams time out once and use code order", async () => {
   const s = stub(["stall"]), result = await collect(narratorFor(s.runtime, "model", 25));
-  expect(result.mode).toBe("template"); expect(s.calls).toBe(4);
+  expect(result.mode).toBe("template"); expect(s.calls).toBe(1);
 });
 test("disconnect aborts generation without retries or a false done", async () => {
   const s = stub(["stall"]), controller = new AbortController();
@@ -184,15 +171,15 @@ test("HTTP validation rejects illegal moves, missing comparison input and prompt
     const response = await fetch(new URL("/api/explain", server.url), { method: "POST", body: JSON.stringify(input) }); expect(response.status).toBe(status as number);
   }
 });
-test("hybrid HTTP SSE uses real pipeline with fake engine and fake local model", async () => {
+test("legacy hybrid HTTP mode uses the JSON-only selector with scripted fixtures", async () => {
   const dir = directory(), pool = new EnginePool([new UciProcess(process.execPath, { args: [new URL("../fixtures/fake-uci.ts", import.meta.url).pathname, "evidence"] })]);
   await pool.start(); cleanups.push(() => pool.kill()); const analyzer = new Analyzer(pool);
-  const s = stub(["Focus on the verified ideas. Takeaway: compare the options before choosing your move."]);
+  const s = stub([safe]);
   const narrator = narratorFor(s.runtime, "hybrid");
   const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: withRequestLog(r => explain(r, analyzer, narrator), createLogger("error")) }); cleanups.push(() => server.stop(true));
   const response = await fetch(server.url, { method: "POST", body: JSON.stringify(req) });
   const events = []; for await (const e of readSse(response)) events.push({ event: e.event, data: JSON.parse(e.data) });
-  expect(events.at(-1)).toMatchObject({ event: "done", data: { mode: "hybrid" } }); expect(events.find(e => e.event === "claims")!.data.claims.every((c: { status: string }) => c.status === "verified")).toBe(true);
+  expect(events.at(-1)).toMatchObject({ event: "done", data: { mode: "model" } }); expect(events.find(e => e.event === "claims")!.data.claims.every((c: { status: string }) => c.status === "verified")).toBe(true);
 });
 
 test("warm request metrics do not subtract a historical cold load", async () => {
@@ -242,7 +229,7 @@ test("forged selected fact is dropped before the local model sees the brief", as
   const altered = structuredClone(packet), material = altered.facts.w.find(f => f.type === "material")!;
   if (material.type !== "material") throw new Error("Fixture needs material fact");
   material.data.balance = 999; material.text = "INJECTED FALSE CLAIM";
-  const s = stub([renderTemplateNarration(altered, req.level, verifyClaims(selectClaims(altered, req), verificationContext(altered)), req)]), narrator = narratorFor(s.runtime);
+  const s = stub([safe]), narrator = narratorFor(s.runtime);
   const events = []; for await (const event of narrator.explain(altered, req, signal())) events.push(event);
   const claims = events.find(e => e.event === "claims")!;
   expect(claims.event === "claims" && claims.data.claims.some(c => c.status === "dropped")).toBe(true);

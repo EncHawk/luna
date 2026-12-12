@@ -1,7 +1,7 @@
 # %% [markdown]
-# Luna: LoRA SFT for the unchanged talk-aloud verifier
+# Luna: Gemma 4 E2B QLoRA SFT for JSON fact selection (code writes the prose)
 # Run ONLY on Kaggle GPU (T4 or P100), Internet enabled. No local training.
-# TRL + PEFT; no Unsloth/FlashAttention/bitsandbytes requirement.
+# TRL + PEFT + bitsandbytes NF4; text-only, thinking disabled.
 # Upload the generated dataset as a private Kaggle Dataset and attach it.
 
 # %%
@@ -14,8 +14,8 @@ import sys
 if not Path("/kaggle/working").is_dir() or not os.environ.get("KAGGLE_KERNEL_RUN_TYPE"):
     raise RuntimeError("Kaggle only: do not execute this script on your Mac")
 subprocess.run([sys.executable, "-m", "pip", "install", "-q",
-                "transformers==4.57.3", "trl==0.24.0", "peft==0.17.1",
-                "datasets==4.3.0", "accelerate==1.11.0", "sentencepiece==0.2.1"], check=True)
+                "transformers==5.10.1", "trl==1.0.0", "peft==0.19.0", "bitsandbytes>=0.46.1",
+                "datasets==4.8.4", "accelerate==1.13.0", "sentencepiece==0.2.1"], check=True)
 
 # %%
 import gc
@@ -26,11 +26,11 @@ import hashlib
 import importlib.metadata
 import torch
 from datasets import Dataset
-from transformers import AutoModelForCausalLM, AutoTokenizer, TrainerCallback, set_seed
-from peft import LoraConfig, get_peft_model
+from transformers import AutoModelForCausalLM, AutoTokenizer, TrainerCallback, BitsAndBytesConfig, set_seed
+from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training, PeftModel
 from trl import SFTConfig, SFTTrainer
 
-MODEL_ID = "LiquidAI/LFM2-350M"  # One-line switch: "LiquidAI/LFM2-1.2B"
+MODEL_ID = "google/gemma-4-E2B-it"  # Matches the Gemma 4 E2B instruction model used by Ollama.
 MODEL_REVISION = "main"  # Resolved commit SHA is saved in run.json; pin it on repeat runs.
 DATA_DIR = Path("/kaggle/input/luna-talk-aloud")  # Edit to the attached Dataset's path.
 OUT = Path("/kaggle/working/luna-output")
@@ -44,13 +44,22 @@ MAX_TRAIN_SECONDS = 3 * 60 * 60  # Leave time for test generation + CPU export.
 MAX_TEST_ROWS = 100  # Fixed prefix of test rows, plus ALL 3 benchmarks.
 EXPORT_GGUF = True
 
-if MODEL_ID not in ("LiquidAI/LFM2-350M", "LiquidAI/LFM2-1.2B"):
-    raise ValueError("This checked recipe is for LFM2; Gemma is an optional teacher, not a one-line training switch")
+if MODEL_ID != "google/gemma-4-E2B-it":
+    raise ValueError("This recipe targets Gemma 4 E2B; other architectures need their own template/memory check")
 if not torch.cuda.is_available():
     raise RuntimeError("Select GPU T4 or P100 in Kaggle Settings")
+try:
+    from kaggle_secrets import UserSecretsClient
+    token = UserSecretsClient().get_secret("HF_TOKEN")
+    if token:
+        os.environ["HF_TOKEN"] = token
+except Exception:
+    pass  # Public access or an existing HF_TOKEN may already be sufficient.
 set_seed(SEED)
 OUT.mkdir(parents=True, exist_ok=True)
 manifest = json.loads((DATA_DIR / "manifest.json").read_text())
+assert manifest["schema"] == "luna.concept-selection.v2"
+assert manifest["config"]["promptVersion"] == "narrator.concept-selection.v2"
 
 def read_rows(name):
     return [json.loads(line) for line in (DATA_DIR / name).read_text().splitlines() if line.strip()]
@@ -60,8 +69,13 @@ benchmarks = read_rows("benchmarks.jsonl")
 if any(not raw[s] for s in raw):
     raise RuntimeError("Need non-empty train/val/test splits; generate more positions, not a tiny smoke dataset")
 seen = {}
+seen_families = {}
 for split, rows in list(raw.items()) + [("test", benchmarks)]:
     for row in rows:
+        family = row["family"]
+        if family in seen_families and seen_families[family] != split:
+            raise RuntimeError("Family leakage between splits")
+        seen_families[family] = split
         key = " ".join(row["request"]["fen"].split()[:4])
         if key in seen and seen[key] != split:
             raise RuntimeError("FEN leakage between splits")
@@ -69,17 +83,17 @@ for split, rows in list(raw.items()) + [("test", benchmarks)]:
 
 tokenizer = AutoTokenizer.from_pretrained(MODEL_ID, revision=MODEL_REVISION, cache_dir=CACHE)
 # Keep the official template; save it unchanged into the merged model/GGUF.
-# Text-only LFM2 formatting must match our independent runtime oracle exactly.
-def format_lfm2(messages, generation_prompt=True):
-    return "<|startoftext|>" + "".join(
-        "<|im_start|>" + m["role"] + "\n" + m["content"] + "<|im_end|>\n"
+# Text-only Gemma 4 no-thinking formatting must match our independent runtime oracle exactly.
+def format_gemma4(messages, generation_prompt=True):
+    return "<bos>" + "".join(
+        "<|turn>" + ("model" if m["role"] == "assistant" else m["role"]) + "\n" + m["content"].strip() + "<turn|>\n"
         for m in messages
-    ) + ("<|im_start|>assistant\n" if generation_prompt else "")
+    ) + ("<|turn>model\n" if generation_prompt else "")
 
 parity = json.loads((DATA_DIR / "template-parity.json").read_text())
-assert tokenizer.apply_chat_template(parity["messages"], tokenize=False, add_generation_prompt=True) == parity["generationPrompt"] == format_lfm2(parity["messages"])
-assert tokenizer.bos_token == "<|startoftext|>"
-stop_id = tokenizer.convert_tokens_to_ids("<|im_end|>")
+assert tokenizer.apply_chat_template(parity["messages"], tokenize=False, add_generation_prompt=True, enable_thinking=False) == parity["generationPrompt"] == format_gemma4(parity["messages"])
+assert tokenizer.bos_token == "<bos>"
+stop_id = tokenizer.convert_tokens_to_ids("<turn|>")
 assert stop_id != tokenizer.unk_token_id
 if tokenizer.pad_token_id is None:
     tokenizer.pad_token = tokenizer.eos_token
@@ -91,10 +105,10 @@ def tokenize_rows(rows, split):
     encoded = []
     for row in rows:
         messages = row["messages"]
-        prompt = tokenizer.apply_chat_template(messages[:-1], tokenize=False, add_generation_prompt=True)
-        full = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=False)
-        assert prompt == format_lfm2(messages[:-1])
-        assert full == format_lfm2(messages, False)
+        prompt = tokenizer.apply_chat_template(messages[:-1], tokenize=False, add_generation_prompt=True, enable_thinking=False)
+        full = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=False, enable_thinking=False)
+        assert prompt == format_gemma4(messages[:-1])
+        assert full == format_gemma4(messages, False)
         assert full.startswith(prompt)
         prefix = tokenizer(prompt, add_special_tokens=False)["input_ids"]
         ids = tokenizer(full, add_special_tokens=False)["input_ids"]
@@ -109,16 +123,25 @@ def tokenize_rows(rows, split):
 
 train = tokenize_rows(raw["train"], "train")
 val = tokenize_rows(raw["val"], "val")
-# T4/P100 lack BF16. SDPA uses PyTorch's supported fallback, not FlashAttention 2.
+# Quantize only the frozen base. Text projections get LoRA; embeddings and
+# multimodal towers stay frozen. P100/T4 use FP16 compute and ordinary SDPA.
+quantization = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
+            bnb_4bit_use_double_quant=True, bnb_4bit_compute_dtype=torch.float16)
 model = AutoModelForCausalLM.from_pretrained(MODEL_ID, revision=MODEL_REVISION,
-            cache_dir=CACHE, torch_dtype=torch.float16, attn_implementation="sdpa")
+            cache_dir=CACHE, dtype=torch.float16, attn_implementation="sdpa",
+            quantization_config=quantization, device_map={"": 0})
 model.config.use_cache = False
 resolved_model_sha = getattr(model.config, "_commit_hash", None)
-# all-linear includes LFM2 attention, MLP AND convolution-block projections;
-# avoids treating this hybrid architecture like Llama (q_proj/v_proj only).
+model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
+# PEFT may upcast frozen embedding/PLE tables; keep those large tables in FP16.
+for module in model.modules():
+    if isinstance(module, torch.nn.Embedding):
+        module.to(dtype=torch.float16)
 model = get_peft_model(model, LoraConfig(r=16, lora_alpha=32, lora_dropout=0.05,
-            target_modules="all-linear", bias="none", task_type="CAUSAL_LM"))
+            target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
+            exclude_modules=r"model\.(vision_tower|audio_tower)\..*", bias="none", task_type="CAUSAL_LM"))
 model.print_trainable_parameters()
+assert all(not p.requires_grad for n,p in model.named_parameters() if "lora_" not in n)
 
 class TimeBudget(TrainerCallback):
     def on_train_begin(self, args, state, control, **kwargs):
@@ -139,8 +162,20 @@ args = SFTConfig(output_dir=str(OUT / "checkpoints"), seed=SEED, data_seed=SEED,
     save_strategy="no", logging_steps=5, report_to="none",
     max_length=MAX_LENGTH, packing=False, completion_only_loss=True,
     dataset_kwargs={"skip_prepare_dataset": True}, dataloader_num_workers=0)
-trainer = SFTTrainer(model=model, args=args, train_dataset=train, eval_dataset=val,
+class SelectionTrainer(SFTTrainer):
+    # Avoid an 8192 x 262K-vocabulary logits tensor: batch one, assistant labels only.
+    def compute_loss(self, model, inputs, return_outputs=False, **kwargs):
+        labels = inputs.pop("labels")
+        assert labels.shape[0] == 1
+        indices = torch.nonzero(labels[0, 1:] != -100, as_tuple=True)[0]
+        assert len(indices) > 0
+        outputs = model(**inputs, logits_to_keep=indices)
+        loss = torch.nn.functional.cross_entropy(outputs.logits[0].float(), labels[0, indices + 1])
+        return (loss, outputs) if return_outputs else loss
+
+trainer = SelectionTrainer(model=model, args=args, train_dataset=train, eval_dataset=val,
                      processing_class=tokenizer, callbacks=[TimeBudget()])
+
 start = time.monotonic()
 trainer.train()
 metrics = trainer.evaluate()
@@ -150,16 +185,17 @@ tokenizer.save_pretrained(OUT / "adapter")
 
 # %%
 # Generate RAW held-out answers, not templates. Bun evaluator performs acceptance.
-# Same first-attempt budgets as production: 640 narrative / 80 wrapper tokens.
+# Same 256-token JSON-selection budget as production.
+# HF test generation is unconstrained; local schema + ID scoring remains mandatory.
 model.eval()
 model.gradient_checkpointing_disable()
 model.config.use_cache = True
 test_rows = raw["test"][:MAX_TEST_ROWS] + benchmarks
 with (OUT / "generations.jsonl").open("w") as stream:
     for row in test_rows:
-        prompt = tokenizer.apply_chat_template(row["messages"][:-1], tokenize=False, add_generation_prompt=True)
+        prompt = tokenizer.apply_chat_template(row["messages"][:-1], tokenize=False, add_generation_prompt=True, enable_thinking=False)
         inputs = tokenizer(prompt, return_tensors="pt", add_special_tokens=False).to("cuda")
-        budget = 80 if row["kind"] == "wrapper" else 640
+        budget = 256
         began = time.monotonic()
         record = {"id": row["id"], "text": "", "elapsedMs": 0}
         if inputs.input_ids.shape[-1] + budget > MAX_LENGTH:
@@ -168,7 +204,7 @@ with (OUT / "generations.jsonl").open("w") as stream:
             with torch.inference_mode():
                 output = model.generate(**inputs, max_new_tokens=budget, do_sample=True,
                       temperature=0.3, top_p=0.95, top_k=40, repetition_penalty=1.0,
-                      eos_token_id=stop_id, pad_token_id=tokenizer.pad_token_id)
+                      eos_token_id=[stop_id, tokenizer.eos_token_id], pad_token_id=tokenizer.pad_token_id)
             torch.cuda.synchronize()
             record["text"] = tokenizer.decode(output[0, inputs.input_ids.shape[-1]:], skip_special_tokens=True).strip()
         record["elapsedMs"] = (time.monotonic() - began) * 1000
@@ -178,15 +214,20 @@ with (OUT / "generations.jsonl").open("w") as stream:
 (OUT / "test-selection.json").write_text(json.dumps({"limit": MAX_TEST_ROWS, "rows": len(test_rows)}, indent=2))
 
 # %%
-# Merge once on CPU to avoid a second full GPU copy, then export via llama.cpp.
-model = model.to("cpu")
-merged = model.merge_and_unload()
+# Release quantized training state, then merge into a fresh FP16 CPU base.
+# Never merge an adapter into its 4-bit training weights.
+del trainer, model
+gc.collect()
+torch.cuda.empty_cache()
+base = AutoModelForCausalLM.from_pretrained(MODEL_ID, revision=resolved_model_sha or MODEL_REVISION,
+            cache_dir=CACHE, dtype=torch.float16, device_map={"": "cpu"}, low_cpu_mem_usage=True)
+merged = PeftModel.from_pretrained(base, OUT / "adapter").merge_and_unload()
 merged_dir = Path("/tmp/luna-merged")
 merged.save_pretrained(merged_dir, safe_serialization=True, max_shard_size="2GB")
 tokenizer.save_pretrained(merged_dir)
 # The tokenizer's original template is the one llama-server will apply.
 assert (merged_dir / "chat_template.jinja").exists() or "chat_template" in json.loads((merged_dir / "tokenizer_config.json").read_text())
-del trainer, model, merged
+del base, merged
 gc.collect()
 torch.cuda.empty_cache()
 from huggingface_hub import hf_hub_download, list_repo_files
@@ -201,6 +242,7 @@ for filename in list_repo_files(MODEL_ID, revision=resolved_model_sha or MODEL_R
     + "Base: " + MODEL_ID + " at " + str(resolved_model_sha) + "\n"
     + "Training provenance: manifest.json and run.json. Retain the base license/notices.\n")
 shutil.copy(DATA_DIR / "manifest.json", OUT / "manifest.json")
+shutil.copy(DATA_DIR / "coverage.json", OUT / "coverage.json")
 llama_sha = None
 if EXPORT_GGUF:
     llama_dir = Path("/tmp/luna-llama.cpp")
@@ -219,16 +261,20 @@ if EXPORT_GGUF:
                     "-DGGML_CUDA=OFF", "-DGGML_NATIVE=OFF", "-DLLAMA_CURL=OFF",
                     "-DLLAMA_BUILD_TESTS=OFF"], check=True)
     subprocess.run(["cmake", "--build", str(llama_dir / "build"), "--target", "llama-quantize", "-j", "2"], check=True)
+    supported = subprocess.check_output([export_python, str(llama_dir / "convert_hf_to_gguf.py"), "--print-supported-models"], stderr=subprocess.STDOUT, text=True)
+    if "Gemma4" not in supported:
+        raise RuntimeError("Pinned llama.cpp lacks Gemma4 conversion; update LLAMA_REF inside Kaggle")
     f16 = Path("/tmp/luna-f16.gguf")
     subprocess.run([export_python, str(llama_dir / "convert_hf_to_gguf.py"), str(merged_dir),
                     "--outfile", str(f16), "--outtype", "f16"], check=True)
-    gguf = OUT / "luna-talk-aloud-Q4_K_M.gguf"
+    gguf = OUT / "luna-gemma4-concepts-Q4_K_M.gguf"
     subprocess.run([str(llama_dir / "build/bin/llama-quantize"), str(f16), str(gguf), "Q4_K_M"], check=True)
     gguf_sha = hashlib.file_digest(gguf.open("rb"), "sha256").hexdigest()
     f16.unlink()
     # Adapter + GGUF are durable outputs; intermediate HF weights and caches remain /tmp.
     shutil.rmtree(merged_dir)
     shutil.rmtree(llama_dir)
+(OUT / "Modelfile").write_text("FROM ./luna-gemma4-concepts-Q4_K_M.gguf\nPARAMETER num_ctx 8192\n")
 run = {"model": MODEL_ID, "modelRevision": resolved_model_sha, "llamaCppRevision": llama_sha,
        "ggufSha256": gguf_sha if EXPORT_GGUF else None,
        "seed": SEED, "maxLength": MAX_LENGTH, "maxSteps": args.max_steps,

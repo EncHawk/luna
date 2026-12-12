@@ -40,7 +40,7 @@ export function interrupts() {
   return { signal: controller.signal, close() { process.removeListener("SIGINT", stop); process.removeListener("SIGTERM", stop); } };
 }
 export function engine(stockfish: string, depth: number, multipv: number, movetime?: number) {
-  const pool = new EnginePool([new UciProcess(stockfish, { threads: 1, hashMb: 32, timeoutMs: 120000 })]);
+  const pool = new EnginePool([new UciProcess(stockfish, { threads: 1, hashMb: 64, timeoutMs: 120000 })]);
   class BudgetAnalyzer extends Analyzer {
     override analyze(fen: string, opts: AnalyzeOptions = {}, progress?: (p: AnalysisProgress) => void) {
       return super.analyze(fen, { ...opts, ...(movetime === undefined ? {} : { movetime }) }, progress);

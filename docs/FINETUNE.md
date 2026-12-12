@@ -1,115 +1,80 @@
-# Train Luna's walkthrough writer on Kaggle
+# Gemma 4 E2B concept selector on Kaggle
 
-This recipe teaches **formatting and selection of independently verified evidence**, not chess judgement. Stockfish and the app’s shared board-checked verifier remain the authority. No training, package installation or model download is needed on the Mac. Kaggle performs training and export; the local steps use the repo's existing Bun dependencies, installed Stockfish and, when evaluating GGUF, installed llama-server.
+Code perceives chess concepts and writes every explanation. Training teaches the optional model to select/order existing fact IDs; it does not teach a model to invent chess prose. Targets are deterministic salience selections. JSON validity is not proof of better teaching, and code order remains the default.
 
-Use `finetune/kaggle_lfm2_lora.ipynb` or the equivalent `finetune/kaggle_lfm2_lora.py`. The backend is **TRL + PEFT** with ordinary FP16 LoRA, no Unsloth, bitsandbytes, custom CUDA or FlashAttention dependency. LiquidAI provides a [TRL fine-tuning example](https://huggingface.co/LiquidAI/LFM2-350M#-how-to-fine-tune-lfm2), and Transformers supports the [LFM2 architecture](https://huggingface.co/docs/transformers/model_doc/lfm2). The recipe pins Transformers 4.57.3, TRL 0.24.0 and PEFT 0.17.1. Training and GGUF conversion have **not been executed here**; the notebook checks compatibility rather than claiming a measured Kaggle success or guaranteed quality gain.
+The user has authorized a local dataset using repository CC0 opening lines, their engine-PV continuations and labelled authored concept fixtures. No scraped commentary is used. Training, packages and weight downloads happen **only on Kaggle**. The Mac runs the existing Bun/Stockfish code and optional installed local teacher only when authorized.
 
-## 1. Generate the dataset locally
+## Generate and inspect
 
-From this checkout, with the installed Stockfish path (adjust if necessary):
-
-```sh
-bun finetune/generate.ts --out /tmp/luna-dataset-smoke --limit 9 --depth 6 --stockfish /opt/homebrew/bin/stockfish
-```
-
-This analyzes nine source positions **plus three reserved benchmarks**, sequentially with one Stockfish process, one thread and 32 MB hash. It writes only into the explicit output directory. A tiny smoke dataset can have empty validation/test splits and is unsuitable for training. To make the first useful dataset:
+Reserve the heavy slot before generation. Example first run:
 
 ```sh
-bun finetune/generate.ts --out /path/to/luna-talk-aloud --limit 350 --depth 18 --multipv 3 --seed luna-v1 --stockfish /opt/homebrew/bin/stockfish
+bun finetune/generate.ts --out /path/to/finetune-gemma-concepts --work-dir /tmp/luna-concepts-resume --limit 800 --depth 18 --multipv 3 --pv-positions 2 --seed luna-concepts-v2 --stockfish /opt/homebrew/bin/stockfish
 ```
 
-`--limit` counts source positions, not examples. Three levels, up to two distinct narrative targets per level and one wrapper target yield **up to 2,450 examples** by default, often fewer after rejection/deduplication. `--variants 3 --limit 1500` is a larger run (up to 15,000 examples); start small and inspect the manifest first. Engine time depends on position complexity and includes after-move analysis and the app's depth-14 threat probes. Nothing trains or calls a model by default.
+One Stockfish process uses one thread and 64 MB hash. `--limit` bounds **all non-benchmark positions**, including PV continuations; three levels yield up to 2,400 JSON examples, plus Rd2/pin/fork benchmarks. `--pv-positions 2` includes at most two replayed continuations per opening root, without recursive expansion. For a heat/time budget, `--movetime-ms 250` caps each search, including probes; requested depth and actual completed evidence depth are both retained. Time-limited fresh searches are not bitwise deterministic. `--limit 3000` is a larger future run, not required to start.
 
-`--movetime-ms 1000` caps **each** engine search instead of using fixed depth, including probes. Depth remains the requested setting; packet metadata records the actual completed depth. Wall-time mode is faster to budget but is not bitwise deterministic. Fixed-depth searches use clean hashes. The app's real `evidenceFor`, move replay, claim verification and template builder produce every packet and target.
+Resume with the same command and checkout. `--work-dir` holds atomic per-position checkpoints and the source plan; final train/val/test/benchmark JSONL, manifest, template-parity and coverage files go to `--out`. Changing options, source contents, prompt version or git SHA requires a new output/work directory. One writer owns a directory. Never point the optional `--games-db` at a live writable app database; it reads an explicitly provided consistent backup only.
 
-Sources are CC0 opening mainlines in `vendor/chess-openings`, existing narration fixture **positions** (analyzed afresh, no synthetic evaluations copied), and optionally imported games. Source positions are deduplicated, seeded and selected deterministically. Normal examples cover the played opening/game move (`why_mistake`, which also classifies good moves from evidence) or the engine best move. Inspect the dataset's mix: opening-only data contains many reasonable moves, so add middle/endgame game positions for more refutations.
+Each example includes `messages`, request, exact evidence packet, `source`, `provenance`, `family`, `split` and `chatFormat`. Source tags for this corpus are `repo_opening`, `repo_pv` and `authored_fixture`. Authored examples are capped at 25% overall and have no engine scores until analyzed by the real evidence builder. Authored seeds live in `finetune/concept-fixtures.json`; legal king-placement variants retain the seed's board-checked concept, normal material and move legality. They are labelled curricula, never presented as historical games. No clock-only duplication is used.
 
-For imported games, make a consistent SQLite backup/export **outside the live app DB**, then opt in:
+Splits are a seeded 80/10/10 hash by opening ECO family or authored fixture family; derived PV positions inherit their opening family. Related bishop-diagonal and mating fixture seeds share a family. FEN keys ignore clocks and are globally deduplicated, and both the notebook and local evaluator reject cross-split family/FEN leakage. Benchmarks are excluded from every source set and held out separately. This is stronger than a FEN-only split, but similar strategic ideas can still occur in unrelated openings.
+
+Inspect `coverage.json`: it reports distinct example counts per concept, level and phase, distinguishing **available candidates** from **actually rendered emphasis**. The goal is at least 30 examples for every required concept. Missing/rare concepts are listed honestly; neither a large total nor duplicated rows establishes coverage. Inspect source counts, split sizes and sample explanations before training.
+
+## Selection contract
+
+Prompt version `narrator.concept-selection.v2`, manifest schema `luna.concept-selection.v2`. `draftMessages`, the fact builder, salience ranker, renderer and `checkSelection` are shared with production. The assistant target is exactly `{"factIds":[...]}`: at most ten unique optional IDs, no extra fields. Production validates schema and ID membership only; it never parses model English. Required concepts/outcomes survive all selections, and key moments stay chronological. Word variation is deterministic code, not contradictory labels for one prompt.
+
+An optional teacher is rejection-sampled only for training rows:
 
 ```sh
-bun finetune/generate.ts --out /path/to/luna-with-games --games-db /path/to/app-backup.db --limit 350 --stockfish /opt/homebrew/bin/stockfish
+bun finetune/generate.ts --out /path/to/distilled --work-dir /tmp/luna-distilled-resume --limit 800 --teacher-url http://127.0.0.1:11434 --teacher-model gemma4:e2b --teacher-ollama
 ```
 
-The importer opens that file read-only, reads stored `games.game_json` plies, and drops player identities/headers/comments. Board positions can still identify a game; keep the Kaggle Dataset private and use only games you have permission to use. No database is auto-discovered, opened for writing or migrated.
+Teacher calls require their own authorized heavy slot. Native Ollama receives `think:false`, per-position `format` schema and 256 output tokens. OpenAI-compatible teachers receive `response_format.json_schema`, `reasoning_effort:"none"` and the same budget. Invalid IDs, extra English or reasoning fields are discarded. `TEACHER_API_KEY`, if needed for an explicitly chosen remote teacher, is never persisted. A remote teacher sends the evidence off-machine; local Ollama is the intended option. The generator never downloads/starts/stops a teacher or manages its daemon. The first corpus uses **no teacher**.
 
-An interrupted run resumes with **the identical command and checkout**. Each completed position has an atomic checkpoint. Changing options, source contents or git SHA requires a new output directory; this prevents mixing experiments. Resume starts/stops its own engine but reuses completed evidence. Use one writer per directory. Teacher nondeterminism and time-limited search are frozen by checkpoints, not promised reproducible across fresh runs.
+## Kaggle steps
 
-### Wording diversity with board verification
+1. Create a private Kaggle Dataset and upload `train.jsonl`, `val.jsonl`, `test.jsonl`, `benchmarks.jsonl`, `manifest.json`, `coverage.json` and `template-parity.json`. Keep checkpoints/work files local.
+2. Import [kaggle_gemma4_lora.ipynb](../finetune/kaggle_gemma4_lora.ipynb), or use the equivalent `.py`. Choose one T4 or P100 GPU, Internet on, and output saving on. Set `DATA_DIR` to the attached input path.
+3. Keep `MODEL_ID="google/gemma-4-E2B-it"`. If Hugging Face requires access, obtain it yourself and add read-only `HF_TOKEN` as a Kaggle secret; do not paste it into cells or outputs. The recipe refuses to execute outside Kaggle.
+4. Run cells. Pinned Transformers 5.10.1, TRL 1.0.0 and PEFT 0.19.0 support the Gemma path; bitsandbytes provides NF4 QLoRA. The base, embedding tables and multimodal components are frozen. Rank-16 adapters target the seven text attention/MLP projections. FP16/SDPA avoids a BF16 or FlashAttention requirement on older GPUs. The approach follows [Gemma's official QLoRA guide](https://gemma.ai/tuning/qlora/).
+5. Verify chat-template assertions **before training**. Both messages and text-only no-thinking Gemma formatting must match the tokenizer exactly. Gemma 4 uses its own turn markers, not LFM ChatML. The original tokenizer/template is retained for GGUF. See [canonical Gemma formatting](https://gemma.ai/get-started/prompt-formatting/).
+6. Defaults: batch one, accumulate 16, learning rate 1e-4, rank 16/alpha 32, 5% dropout/warmup, gradient checkpointing, two epochs/400-step and three-hour training caps. Only the final assistant JSON/turn-stop tokens receive loss. A custom loss requests logits for completion positions only, avoiding a full 8192-by-vocabulary tensor. Rows exceeding the 8192-token context are explicitly dropped/count-reported; non-empty train/val/test are required. Inspect validation loss and stop if it rises.
+7. Test generation saves raw `generations.jsonl` for the first 100 held-out rows plus every benchmark, at 256 tokens with thinking disabled. HF generation is unconstrained; score it locally before calling it valid.
+8. Export releases the quantized GPU base, reloads a fresh FP16 CPU base, merges the adapter, preserves the template and converts/quantizes to `luna-gemma4-concepts-Q4_K_M.gguf`. It also saves the LoRA adapter, `Modelfile`, license/notices, provenance and logs. Conversion runs in a separate Kaggle environment and checks pinned llama.cpp for Gemma4 support. Only export outputs remain in `/kaggle/working/luna-output`, with a 19 GB guard under the 20 GB output budget.
+9. Save Version with output and download that directory. There is no automatic Hub upload or publishing.
 
-Every target is tested against the same `checkDraft` acceptance gate that production calls, plus the same move-reference link check. It checks whole parsed board statements against the current/replayed board, the required supplied move sequence, move references and level word limits. Supplied engine evaluations/intent restrictions stay exact; unknown grammatical forms still fail closed.
+This recipe has **not been executed on Kaggle**. PLE/embedding tables make E2B larger than its effective parameter label; memory and package assertions are safeguards, not measured T4/P100 success. Installation, test generation and CPU export consume additional session time beyond the training cap. If memory is insufficient, inspect lengths/drops or use a larger authorized Kaggle GPU; do not silently truncate evidence or claim parity. [Gemma's tuning guidance](https://gemma.ai/tuning/best-practices/) describes its architecture and freezing requirements.
 
-`claimPhrasings` proposes canonical, beginner-definition and two conversational variants for every selected claim type. Only admitted variants survive. The current verifier admits alternate board statements with named pieces/squares, counts, attacks/defences, checks, hanging/pins, captures and explicitly scoped PV positions. It also retains fixed evidence and neutral sentences; unsupported paraphrases are rejected. The manifest reports candidate/rejection counts. This is deliberately modest diversity, not a claim that every fact can be reworded. The main target is the short template script, **never the entire allowed-sentence inventory** that caused Gemma's 246-word Rd2 answer. The recipe imports the app’s verifier, rather than implementing a more permissive training-only checker.
+## Evaluate downloaded outputs
 
-### Optional rejection-sampling teacher
-
-Use this only when you explicitly want model calls and have reserved the heavy slot. It adds accepted teacher targets **only to the training split**, with one attempt per level by default. Validation/test and benchmarks stay template-derived.
-
-For the user's existing Ollama, with the model already installed:
+No model/engine is started for offline scoring:
 
 ```sh
-bun finetune/generate.ts --out /path/to/luna-distilled --limit 350 --depth 18 --stockfish /opt/homebrew/bin/stockfish --teacher-url http://127.0.0.1:11434 --teacher-model gemma4:e2b --teacher-ollama --teacher-attempts 1
+bun finetune/evaluate.ts --data /path/to/finetune-gemma-concepts --generations /path/to/luna-output/generations.jsonl --limit 100 --out /tmp/luna-gemma-score
 ```
 
-Ollama native `/api/chat` gets `think:false`, `num_predict:640`, temperature 0.3. Other OpenAI-compatible origins use `/v1/chat/completions`, `max_tokens:640`, `reasoning_effort:"none"`; servers must honour it. Responses containing a reasoning field are discarded. Set `TEACHER_API_KEY` only if the chosen server needs it; it is never saved. A non-local URL sends the evidence there, so choose it deliberately. The generator never downloads, starts, unloads or stops a teacher/daemon. It records attempts, accepted counts and transport failures; rejected drafts are not training examples. The same exact verifier can legitimately reject every teacher response.
+The scorer joins exact IDs, rejects missing/failed/duplicate/unknown responses, checks prompt/target parity and family/FEN leakage, and records JSON validity, rejection reasons, latency, selected IDs and rendered text in `report.json`. GPU latency is not directly comparable with Mac CPU latency. Validation loss or JSON validity alone does not establish teaching quality.
 
-## 2. Upload a private Kaggle Dataset
-
-In Kaggle, create a **private** Dataset named e.g. `luna-talk-aloud`. Upload these files from the output directory:
-
-- `train.jsonl`, `val.jsonl`, `test.jsonl`, `benchmarks.jsonl`
-- `manifest.json`, `template-parity.json`
-
-Keep `checkpoints/` and `plan.json` locally for resuming; the notebook does not need them. Each JSONL row has a standard `messages` chat array plus `id`, split/source/kind metadata, request and evidence packet. The final assistant message is the target. Few-shot assistant messages remain context and receive no training loss.
-
-Splits use an 80/10/10 seeded hash of board/side/castling/en-passant; clocks are ignored. All wording variants and levels of the same position remain together. Rd2, pin and fork are always excluded from train/val and written separately to `benchmarks.jsonl`. Adjacent positions from a game/opening can still be similar across splits; this is FEN holdout, not game-family holdout. For a stronger final evaluation, reserve entire games separately.
-
-## 3. Configure and run Kaggle
-
-1. Create a Notebook → Import Notebook → upload `finetune/kaggle_lfm2_lora.ipynb`.
-2. Settings: **GPU T4 or P100**, **Internet on**, persistence/output saving on. Use one GPU; dual T4 is not required. Have sufficient remaining GPU quota. The notebook refuses to run outside Kaggle.
-3. Add Input → attach the private dataset above. Edit `DATA_DIR` to its actual `/kaggle/input/...` mount (nested version paths can vary).
-4. Keep `MODEL_ID = "LiquidAI/LFM2-350M"` initially. Change only that line to `"LiquidAI/LFM2-1.2B"` for the larger LFM. This recipe does not claim that Gemma's different architecture/template fits the same settings; Gemma E2B is optional as a **teacher**.
-5. Run all cells. They install the pinned packages **inside Kaggle**, download the original HF model there, verify its tokenizer output against the dataset's runtime-format oracle, and train a rank-16 LoRA over all linear layers (including hybrid block projections).
-6. Inspect validation loss in `eval-metrics.json`. Defaults: batch 1, accumulate 16, learning rate 1e-4, cosine schedule, 5% warmup, 0.05 LoRA dropout, gradient checkpointing, FP16, at most two epochs/400 steps and three training hours. This is a small first experiment, not tuned hyperparameters. Non-empty splits are required. Rows over 8,192 tokens are dropped and counted; targets are never silently truncated.
-7. Test generation uses the first 100 held-out rows plus all three benchmarks, the production first-attempt token budgets (640 narrative, 80 wrapper), and writes raw `generations.jsonl`. These are **not verifier-approved** until scored locally. `test-selection.json` records the selected limit.
-8. Export merges the adapter on CPU, preserves the original chat template, builds only llama.cpp's CPU quantizer, creates F16 GGUF temporarily, then produces **Q4_K_M GGUF**. Adapter, GGUF, license files, data manifest, resolved model/llama.cpp SHAs and generation logs are saved under `/kaggle/working/luna-output`.
-9. Save Version with output files, then download that directory. No automatic Hub push or publishing occurs.
-
-No BF16, FlashAttention 2 or 4-bit GPU training is required on these older GPUs. Gradient checkpointing and batch 1 are intended for their 16 GB VRAM; this has not been measured on Kaggle. If OOM occurs, start with 350M, reduce `MAX_LENGTH` (increases explicit drops), or stop and inspect lengths before rerunning. Do not truncate evidence and pretend it matches runtime. Package/API/template assertions must pass before spending training time.
-
-Training and conversion are separated: conversion dependencies get their own environment. `LLAMA_REF` pins the [llama.cpp v1.1.1 release commit](https://github.com/ggml-org/llama.cpp/releases/tag/v1.1.1); `run.json` records it. `LLAMA_REF` accepts a branch, tag or commit SHA. HF `MODEL_REVISION` can be pinned to its saved SHA. If you change that pin, conversion requirements may change; export failures must be fixed in Kaggle, not by installing packages locally. Intermediate base/merged weights, caches, compiler files and F16 GGUF live in `/tmp`; output includes only adapter, quantized model and small logs, with an explicit 19 GB safety check below the requested 20 GB budget. The training time cap does not cover installation, generation or conversion; leave several hours of session allowance. There is no guarantee of finishing before Kaggle's current account/session quota.
-
-## 4. Score the downloaded generations without a model
-
-Use the original local dataset directory and the downloaded file. Match the notebook's `MAX_TEST_ROWS` (default 100):
+For a local GGUF comparison, reserve the heavy slot:
 
 ```sh
-bun finetune/evaluate.ts --data /path/to/luna-talk-aloud --generations /path/to/luna-output/generations.jsonl --limit 100 --out /tmp/luna-notebook-score
+bun finetune/evaluate.ts --data /path/to/finetune-gemma-concepts --model /path/to/luna-gemma4-concepts-Q4_K_M.gguf --limit 100 --threads 1 --gpu-layers 0 --out /tmp/luna-gemma-gguf-score
 ```
 
-This starts **no engine or model**. It joins by ID, re-verifies packets/targets/prompt parity, rejects cross-split FEN leakage, duplicate or unknown IDs, counts missing/failed responses as rejected, and writes `report.json`. Read acceptance by narrative/wrapper, latency percentiles and exact rejection sentences. Notebook GPU latency is not directly comparable with Mac CPU latency. Validation loss alone does not establish success.
+This starts its own offline llama-server on a free loopback port, verifies `/apply-template` against the Gemma no-thinking oracle, makes one schema-constrained request per row and closes its process in `finally`, including interruption. `--limit 0` evaluates only benchmarks. It never manages Ollama. Historical free-text accept rates (LFM350M 0/3, LFM1.2B 0/3, Gemma thinking-off 2/3) used the retired English verifier and are **not comparable** to JSON validity. Compare code-only and selected explanations with the same stored evidence.
 
-## 5. Evaluate the GGUF through the real runtime
+## Import after evaluation
 
-Reserve a heavy slot, then run sequentially (no Stockfish needed because packets are stored):
-
-```sh
-bun finetune/evaluate.ts --data /path/to/luna-talk-aloud --model /path/to/luna-output/luna-talk-aloud-Q4_K_M.gguf --llama-server /opt/homebrew/bin/llama-server --threads 1 --gpu-layers 0 --limit 100 --out /tmp/luna-gguf-score
-```
-
-The evaluator starts its **own** offline llama-server on a free loopback port, checks `/apply-template` matches the LFM2 format, runs the actual narrator retries/wrapper/fallback pipeline, and closes that server in `finally` (also on Ctrl-C). It never touches the app or Ollama. `attempts.jsonl` contains raw drafts and rejection reasons; `report.json` reports narrative/wrapper acceptance, case modes and latency. Template fallback is **never counted as model success**. Compare first attempts as well as final mode, and use the same evidence directory/settings for baseline and trained GGUF. `--limit 0` runs just Rd2/pin/fork.
-
-Historical observations included for context: LFM 350M 0/3 fixture cases, LFM2 1.2B 0/3, Gemma E2B thinking-off 2/3. Rd2 specifically rejected all three narrative and all three wrapper attempts in each comparison: LFM models invented facts/continuations; Gemma's facts passed but its narrative was 246 words versus 115 allowed, and its harmless wrapper paraphrases were outside the exact whitelist. Approximate Rd2 pipeline times were 23.3 s / 79 s / 44 s. These are tiny historical samples, **not fresh controlled benchmark results**; the installed 350M baseline was LFM2.5-350M, whereas this training recipe starts with the requested LFM2-350M. Re-evaluate any base model you want a controlled before/after comparison against.
-
-## 6. Import after evaluation
-
-Open Luna → Settings → **Narrator models** → **Import a local GGUF**. Enter the downloaded Q4_K_M file’s absolute path, choose Reference (keep the existing file) or Copy, then click **Import local model**. Activate it from the installed list as the explanation model. Keep the base model available for comparison. The manager validates the GGUF and installed llama.cpp support; no custom runtime template override is needed because the exported tokenizer template is embedded. Use Model narration, explain a held-out mistake, and hover the highlighted moves. Keep template fallback and the verifier enabled.
+Luna → Settings → Narrator models → Import a local GGUF → choose the downloaded Q4_K_M file → Reference or Copy → Import local model → activate. Select **Optional model fact selection**, then hover highlighted moves in a held-out lesson. Code order remains available and writes the same terminology without a model. For an explicit Ollama import instead, the exported Modelfile can create a separate model on the user's machine; do not overwrite the existing `gemma4:e2b`. The app's built-in Ollama provider currently names that installed base; use the GGUF/llama-server provider for the trained model.
 
 ## Licenses and provenance
 
-- **LFM2 weights/adapter/merged GGUF:** [LFM Open License v1.0](https://huggingface.co/LiquidAI/LFM2-350M/blob/main/LICENSE), not Apache/MIT. It permits modification and redistribution subject to conditions. Commercial use is conditioned on the legal entity not exceeding the USD 10 million annual-revenue threshold; commercial use above it requires a separate license. Qualified nonprofits have the stated exception for noncommercial/research use. Redistribution must include the license, mark modifications, and retain applicable copyright/patent/trademark/attribution and NOTICE information. Read the full terms for your use. The notebook saves license/NOTICE files and a modification notice with the adapter/GGUF. Do not relabel model derivatives CC0.
-- **Openings:** CC0 1.0 public-domain dedication. Pinned origin/hash and the full legal text are in [vendor/chess-openings/SOURCE.md](../vendor/chess-openings/SOURCE.md) and `COPYING.txt`. Only its data was included; no Lichess code/CSS/assets were copied.
-- **Stockfish:** run the separately installed engine via UCI. The dataset stores analysis output and Luna-authored factual text, not engine source/weights/binaries. Running a GPL program does not automatically license its output under GPL ([GNU FAQ on output](https://www.gnu.org/licenses/gpl-faq.html#GPLOutput)); independently applicable rights still matter. [Stockfish's GPL obligations](https://stockfishchess.org/about/#about-the-gpl) apply if distributing its binaries/modified source; this recipe distributes neither and copies no Stockfish GPL code.
-- **Imported games/teacher:** use only authorized game data and comply with the teacher's model/license terms. Acceptance by the chess verifier checks factual form, not redistribution rights. A teacher URL is opt-in and does not give this script permission to download models.
+- Gemma 4 E2B weights: [Apache 2.0, as stated in Google's model card](https://huggingface.co/google/gemma-4-E2B-it). Preserve the license, applicable notices and mark modifications; the notebook includes them with adapter/GGUF output. Model weights and source datasets retain separate rights.
+- CC0 opening data: pinned source and legal text in [vendor/chess-openings/SOURCE.md](../vendor/chess-openings/SOURCE.md). No Lichess code, CSS or assets are copied.
+- Authored fixture/prose/selection targets: authored in this repository, board checked and separately engine analyzed. No GameKnot/forum/book commentary or relabelled scraped dataset is used.
+- Stockfish is separately installed and accessed by UCI. The corpus contains analysis output, not GPL source or engine binaries. [GNU's output FAQ](https://www.gnu.org/licenses/gpl-faq.html#GPLOutput) explains that program output is not automatically GPL; this recipe copies no Stockfish GPL code.
 
-The generator/scorer/notebook have focused tests for determinism, target acceptance, runtime message/template parity, temporary writes, leakage grouping and rejection scoring. Kaggle GPU execution, adapter quality and export/import of a **trained** GGUF remain validation steps for the user's Kaggle run.
+Focused checks cover concept predicates, false near misses, delta terminology, deterministic salience/targets, exact refs, family/FEN holdout, rejection scoring, temporary writes and notebook/chat parity. Actual training quality, Kaggle execution and import of a trained model remain user-run validation steps.

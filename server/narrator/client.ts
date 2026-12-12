@@ -1,5 +1,5 @@
 export interface ChatMessage { role: "system" | "user" | "assistant"; content: string }
-export interface GenerationOptions { maxTokens: number; temperature: number; onUsage?: (tokens: number) => void }
+export interface GenerationOptions { maxTokens: number; temperature: number; jsonSchema?: Record<string, unknown>; onUsage?: (tokens: number) => void }
 export interface ModelRuntime {
   state: string; modelHash: string; loadMs: number; peakMemoryBytes: number | null;
   error?: string | undefined;
@@ -25,7 +25,7 @@ export class LocalChatClient {
     assertDirectLocalRequests();
     const response = await fetch(new URL("/v1/chat/completions", this.baseUrl), {
       method: "POST", redirect: "error", signal, headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages, stream: true, stream_options: { include_usage: true }, max_tokens: options.maxTokens, temperature: options.temperature, cache_prompt: true }),
+      body: JSON.stringify({ messages, stream: true, stream_options: { include_usage: true }, max_tokens: options.maxTokens, temperature: options.temperature, cache_prompt: true, ...(options.jsonSchema ? { response_format: { type: "json_schema", json_schema: { name: "fact_selection", strict: true, schema: options.jsonSchema } } } : {}) }),
     });
     if (!response.ok || !response.body) throw new Error(`Narrator HTTP ${response.status}`);
     const reader = response.body.getReader(), decoder = new TextDecoder();

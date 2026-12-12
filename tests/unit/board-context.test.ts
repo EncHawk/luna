@@ -1,113 +1,87 @@
-import { expect, test } from "bun:test";
+import { expect,test } from "bun:test";
 import { Position } from "../../server/chess/position";
 import { buildEvidencePacket } from "../../server/facts";
 import { verificationContext } from "../../server/facts/narration";
-import { postCheck } from "../../server/narrator/verify";
-import { renderBrief, PROMPT_VERSION } from "../../server/narrator/prompts";
-import { levels, renderTemplateNarration } from "../../server/narrator/levels";
-import { checkDraft } from "../../server/narrator/explain";
-import { factsFor } from "../../finetune/core";
-import { evidencePacketSchema } from "../../shared/schemas";
-import type { AnalysisResult, EvidencePacket, ExplainRequest } from "../../shared/types";
-const request = (p: EvidencePacket): ExplainRequest => ({fen:p.position.fen,type:p.playedMove?"why_mistake":"why_best",level:"intermediate"});
-const packet = (fen: string, line: string[] = []): EvidencePacket => {
-  const p=Position.fromStrictFen(fen);let q=p;
-  const moves=line.map(uci=>{const move=q.legalMoves().find(m=>m.uci===uci)!;q=q.play(uci);return move;});
-  const score={cp:0,mate:null,winPct:50};
-  const a:AnalysisResult={fen:p.fen(),depth:18,multipv:1,engine:"fixture",terminal:null,winner:null,score,evidence:null,lines:moves[0]?[{rank:1,move:moves[0],score,depth:18,pvUci:line,pvSan:moves.map(m=>m.san)}]:[]};
-  return buildEvidencePacket(p,a);
+import { buildCoachingPlan } from "../../server/facts/coach-plan";
+import { checkSelection,codeSelection,renderCoachingPlan,selectionSchema } from "../../server/narrator/render";
+import { draftMessages,PROMPT_VERSION } from "../../server/narrator/prompts";
+import type { AnalysisResult,EvidencePacket,ExplainRequest } from "../../shared/types";
+const analysis=(fen:string,path:string[],winPct=50):AnalysisResult=>{
+  let p=Position.fromStrictFen(fen);const moves=path.map(uci=>{const m=p.legalMoves().find(m=>m.uci===uci)!;p=p.play(uci);return m;});
+  const score={cp:0,mate:null,winPct};return {fen,depth:18,multipv:1,engine:"fixture",terminal:null,winner:null,score,evidence:null,lines:moves[0]?[{rank:1,move:moves[0],score,depth:18,pvUci:path,pvSan:moves.map(m=>m.san)}]:[]};
 };
-const board=packet("4k3/8/8/3q4/8/8/8/3RK3 w - - 0 1",["d1d5","e8e7","e1e2"]);
-const pin=packet("4r1k1/8/8/8/8/8/4N3/4K3 w - - 0 1");
-function check(text:string,p=board){const r=request(p),{context,claims}=factsFor(p,r);return postCheck(text,p,claims,context).ok;}
-for(const [truth,falsehood]of[
- ["White's rook is on d1.","White's rook is on d2."],
- ["There is a black queen on d5.","There is a white queen on d5."],
- ["The rook on d1 attacks the queen on d5.","The rook on d1 defends the queen on d5."],
- ["The rook on d1 has 1 defender.","The rook on d1 has 2 defenders."],
- ["The queen on d5 is hanging.","The rook on d1 is hanging."],
- ["The queen on d5 is undefended.","The rook on d1 is undefended."],
- ["White is not in check.","White is in check."],
- ["White has one rook.","White has two rooks."],
- ["Black has 9 points of material.","Black has 8 points of material."],
- ["Black is 4 pawns ahead in material.","White is 4 pawns ahead in material."],
- ["Rxd5 captures the queen on d5.","Rxd5 captures the knight on d5."],
- ["After 1 plies of line 1, White's rook is on d5.","After 1 plies of line 1, Black has 9 points of material."],
- ["After 2 plies of line 1, Black's king is on e7.","After 4 plies of line 1, Black's king is on e7."],
-] as const)test(`board-checked wording: ${truth}`,()=>{expect(check(truth)).toBe(true);expect(check(falsehood)).toBe(false);});
-test("pin, checks and defence require the real piece identities and board",()=>{
- expect(check("The rook on e8 pins the knight on e2 to the king on e1.",pin)).toBe(true);
- expect(check("The rook on e8 pins the king on e1 to the knight on e2.",pin)).toBe(false);
- expect(check("The knight on e2 is pinned.",pin)).toBe(true);
- const inCheck=packet("4r1k1/8/8/8/8/8/8/4K3 w - - 0 1");
- expect(check("White is in check.",inCheck)).toBe(true);expect(check("Black is in check.",inCheck)).toBe(false);
- expect(check("The king on e1 protects the knight on e2.",pin)).toBe(true);
- expect(check("The king on e1 attacks the knight on e2.",pin)).toBe(false);
+const fen="4k3/8/8/3q4/8/8/8/3RK3 w - - 0 1",root=Position.fromStrictFen(fen);
+const packet=buildEvidencePacket(root,analysis(fen,["d1d5","e8e7","e1e2"],90),"d1d2",undefined,undefined,analysis(root.play("d1d2").fen(),["d5c4","e1f2","e8e7"],10));
+const req=(level:ExplainRequest["level"]="intermediate"):ExplainRequest=>({fen,type:"why_mistake",move:"d1d2",level});
+test("code facts ignore forged packet prose, SAN and material arrays",()=>{
+  const forged=structuredClone(packet);forged.lines[0]!.move.san="HACK";forged.lines[0]!.pvSan=["HACK"];forged.lines[0]!.materialAlongPv=[999];for(const f of [...forged.facts.w,...forged.facts.b])f.text="HACK";
+  expect(buildCoachingPlan(forged,req())).toEqual(buildCoachingPlan(packet,req()));
+  expect(renderCoachingPlan(buildCoachingPlan(forged,req())).text).not.toContain("HACK");
 });
-test("new prose cannot smuggle false clauses, invented evaluation, intent, moves or line order",()=>{
- for(const text of ["White's rook is on d1 and wins the game.","White's rook is on d1, so Black is lost.","White has 900 points of material.","You wanted to trap the queen.","The engine says White is winning by 20 points.","White plays Rd4.","Line 2: Rxd5 Ke7.","The continuation is Rxd5 Ke2 Ke7.","After 0 plies of line 5, White has one rook."])expect(check(text)).toBe(false);
- expect(check("The continuation is Rxd5 Ke7 Ke2.")).toBe(true);
- expect(check("Let's start with Rxd5. Then Black plays Ke7. Then White plays Ke2.")).toBe(true);
- expect(check("Let's start with Rxd5. Then White plays Ke2. Then Black plays Ke7.")).toBe(false);
+test("endpoint material is replayed separately for the bad move and better line",()=>{
+  const plan=buildCoachingPlan(packet,req()),main=plan.facts.find(f=>f.section==="endpoint"&&f.kind==="material")!,better=plan.facts.find(f=>f.section==="better_endpoint"&&f.kind==="material")!;
+  expect(Position.fromStrictFen(String(main.data.fen)).material().balance).toBe(-4);
+  expect(Position.fromStrictFen(String(better.data.fen)).material().balance).toBe(5);
+  const text=renderCoachingPlan(plan).text;expect(text).toContain("Black is 4 points ahead");expect(text).toContain("White is 5 points ahead");expect(text).toContain("Instead, try Rxd5");
 });
-test("all levels include complete deterministic root board; deeper levels include end positions",()=>{
- const r=request(board),{context,claims}=factsFor(board,r);
- for(const level of ["beginner","intermediate","advanced"] as const){
-  const brief=renderBrief(board,claims,level,{...r,level},context);
-  expect(brief).toContain(board.position.fen);expect(brief).toContain("White: Rd1 Ke1");expect(brief).toContain("Black: Qd5 Ke8");expect(brief).toContain("a=enemy attackers");
-  expect(brief.includes("PV END BOARDS")).toBe(level!=="beginner");
-  expect(renderBrief(board,claims,level,{...r,level},context)).toBe(brief);
-  expect(PROMPT_VERSION).toBe("narrator.board-context.v3");
- }
- expect(levels.intermediate.plies).toBe(8);expect(levels.advanced.plies).toBe(12);
+test("key moments identify a queen escaping attack rather than narrating every quiet ply",()=>{
+  const plan=buildCoachingPlan(packet,req());const escape=plan.facts.find(f=>f.kind==="escape"&&f.section==="main")!;
+  expect(escape.data.uci).toBe("d5c4");expect(escape.variants.flat().map(p=>p.text).join("")).toContain("queen");
+  expect(renderCoachingPlan(plan).text).not.toContain("Then:");expect(renderCoachingPlan(plan).text).not.toContain("moving the king");
 });
-test("free introduction wording passes full gates, while missing concrete replies still fails",()=>{
- const r=request(board),{context,claims}=factsFor(board,r),template=renderTemplateNarration(board,r.level,claims,r,context);
- expect(checkDraft(template.replace("Let's start with Rxd5.","The engine recommends Rxd5."),board,r,claims,context).ok).toBe(true);
- expect(checkDraft("The engine recommends Rxd5.",board,r,claims,context).ok).toBe(false);
+test("beginner keeps a short reply walkthrough; deeper levels retain 8/12-ply horizons",()=>{
+  const plan=buildCoachingPlan(packet,req("beginner")),line=plan.facts.find(f=>f.kind==="short_line")!;
+  expect(line.variants[0]!.filter(p=>p.move).map(p=>p.text)).toEqual(["Qc4","Kf2"]);
+  expect(buildCoachingPlan(packet,req()).horizon).toBe(8);expect(buildCoachingPlan(packet,req("advanced")).horizon).toBe(12);
 });
-test("evidence retains a supplied 12-ply line instead of truncating at eight",()=>{
- const p=packet("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",["e2e4","e7e5","g1f3","b8c6","f1b5","a7a6","b5a4","g8f6","e1g1","f8e7","f1e1","b7b5"]);
- evidencePacketSchema.parse(p);expect(p.lines[0]!.pvUci).toHaveLength(12);
- expect(verificationContext(p).boardContext(12,1)).toContain("Line 1 after 12 plies");
- expect(check("After 12 plies of line 1, White's rook is on e1.",p)).toBe(true);
+test("every selectable order renders exact, replayable move refs with no English parsing",()=>{
+  for(const level of ["beginner","intermediate","advanced"] as const){const plan=buildCoachingPlan(packet,req(level));
+    for(const selection of [codeSelection(plan),{factIds:[]},{factIds:plan.facts.filter(f=>!f.required).slice(0,10).map(f=>f.id).reverse()}]){
+      const out=renderCoachingPlan(plan,selection);expect(out.text).toContain("You played Rd2");expect(out.text).toContain("Instead, try Rxd5");
+      for(const ref of out.moveRefs){expect(out.text.slice(ref.start,ref.end)).toBe(ref.san);let p=Position.fromStrictFen(ref.fenBefore);for(const [i,uci]of ref.line.entries()){expect(p.legalMoves().find(m=>m.uci===uci)?.san).toBe(ref.lineSan[i]);p=p.play(uci);}}
+      expect(out.factIds).toEqual(expect.arrayContaining(plan.facts.filter(f=>f.required).map(f=>f.id)));
+    }
+  }
 });
-test("history context is replayed; last-move SAN is linkable and false history is rejected before analysis",async()=>{
- const root=Position.fromStrictFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"),p=packet(root.play("e2e4").fen(),["e7e5"]);
- p.lastMove={fenBefore:root.fen(),move:root.legalMoves().find(m=>m.uci==="e2e4")!};
- const ctx=verificationContext(p);expect(ctx.boardContext(3,1)).toContain("last move before FEN e4");
- expect(check("White just played e4.",p)).toBe(true);expect(check("Black just played e4.",p)).toBe(false);
- expect(ctx.moveRefs("White just played e4.").moveRefs[0]!.fenBefore).toBe(root.fen());
- const {evidenceFor}=await import("../../server/http/handlers/evidence");
- const analyzer={analyze(){throw new Error("Must not analyze false history");}} as unknown as import("../../server/engine/analyze").Analyzer;
- await expect(evidenceFor({fen:root.fen(),lastMove:{fenBefore:root.fen(),uci:"e2e4"}},analyzer,new AbortController().signal)).rejects.toThrow("Last move does not reach");
+test("only strict JSON with unique optional member IDs is accepted",()=>{
+  const plan=buildCoachingPlan(packet,req());expect(checkSelection(JSON.stringify(codeSelection(plan)),plan).ok).toBe(true);
+  const id=plan.facts.find(f=>!f.required)!.id;
+  for(const text of ["White wins.","```json\n{\"factIds\":[]}\n```",'{"factIds":["dragon"]}',JSON.stringify({factIds:[id,id]}),JSON.stringify({factIds:[plan.facts[0]!.id]}),'{"factIds":[],"prose":"White wins"}',JSON.stringify({factIds:Array(11).fill(id)})])expect(checkSelection(text,plan).ok).toBe(false);
+  expect(selectionSchema(plan)).toMatchObject({additionalProperties:false,required:["factIds"]});
 });
-test("recognized false statements cannot borrow an old approved sentence at the wrong narrated ply",()=>{
- expect(check("Let's start with Rxd5. By this point, you have lost 9 pawns of material on balance.")).toBe(false);
- expect(check("Let's start with Rxd5. By this point, you have gained 9 pawns of material on balance.")).toBe(true);
- const checked=packet("3k4/8/8/3q4/8/8/8/3RK3 w - - 0 1",["d1d5","d8e8"]);
- expect(check("Rxd5+ gives check.",checked)).toBe(true);expect(check("Rxd5+ captures the pawn.",checked)).toBe(false);
- expect(check("After 1 plies of line 1, White has gained 9 points of material.",checked)).toBe(true);
+test("endpoint structures come from their own board, including pawn structure, files and king zone",async()=>{
+  const p=await Bun.file(new URL("../fixtures/evidence/09-pawn-structure.json",import.meta.url)).json() as EvidencePacket;
+  const plan=buildCoachingPlan(p,{fen:p.position.fen,type:"why_best",level:"advanced"});
+  const endpoint=plan.facts.filter(f=>f.section==="endpoint");expect(endpoint.some(f=>f.kind==="pawn_structure")).toBe(true);
+  for(const f of endpoint)if(f.data.fen)expect(()=>Position.fromStrictFen(String(f.data.fen))).not.toThrow();
+  expect(plan.facts.some(f=>f.kind==="king_safety"||f.kind==="activity"||f.kind==="attacked")).toBe(true);
 });
-test("capture wording can describe the last narrated move; en-passant capture squares stay exact",()=>{
- expect(check("Let's start with Rxd5. Rxd5 captures the queen. Black replies with Ke7.")).toBe(true);
- expect(check("Rxd5 captures the queen. Black replies with Ke7.")).toBe(true);
- expect(check("The rook on d1 is attacked by 1 defender.")).toBe(false);
- const ep=packet("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1",["e5d6"]);
- expect(check("exd6 captures the pawn on d5.",ep)).toBe(true);
- expect(check("exd6 captures the pawn on d6.",ep)).toBe(false);
+test("selection messages match runtime and never ask for or include model prose",()=>{
+  const context=verificationContext(packet),messages=draftMessages(packet,[],req(),context);
+  expect(messages[0]!.content).toContain(PROMPT_VERSION);expect(messages[0]!.content).toContain("ONLY JSON");
+  const brief=JSON.parse(messages.at(-1)!.content);expect(brief.fen).toBe(fen);expect(brief.optional.length).toBeGreaterThan(0);expect(brief).not.toHaveProperty("script");
 });
-test("free pawn move introductions and repeated scoped SAN retain exact playable move references",()=>{
- const p=packet("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",["e2e4","e7e5","g1f3"]),ctx=verificationContext(p);
- const text="The engine recommends e4. Black replies with e5. Then White plays Nf3.";
- expect(check(text,p)).toBe(true);const refs=ctx.moveRefs(text);expect(refs.unsupported).toEqual([]);expect(refs.moveRefs.map(r=>r.san)).toEqual(["e4","e5","Nf3"]);
- expect(refs.moveRefs[1]!.fenBefore).toBe(Position.fromStrictFen(p.position.fen).play("e2e4").fen());
- const repeated=packet(p.position.fen,["g1f3","g8f6","f3g1","f6g8","g1f3","g8f6"]);
- const scoped="After 4 plies of line 1, White plays Nf3.";expect(check(scoped,repeated)).toBe(true);
- let frame=Position.fromStrictFen(p.position.fen);for(const uci of repeated.lines[0]!.pvUci.slice(0,4))frame=frame.play(uci);
- expect(verificationContext(repeated).moveRefs(scoped).moveRefs[0]!.fenBefore).toBe(frame.fen());
+test("12-ply evidence is retained and unknown history is never inferred",()=>{
+  const p=Position.fromStrictFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"),path=["e2e4","e7e5","g1f3","b8c6","f1b5","a7a6","b5a4","g8f6","e1g1","f8e7","f1e1","b7b5"];
+  const evidence=buildEvidencePacket(p,analysis(p.fen(),path));expect(evidence.lines[0]!.pvUci).toHaveLength(12);
+  const plan=buildCoachingPlan(evidence,{fen:p.fen(),level:"advanced",type:"why_best"});expect(plan.facts.find(f=>f.kind==="material")!.data.plies).toBe(12);
+  expect(verificationContext(evidence).boardContext(3,1)).toContain("unknown");
 });
-test("forged move labels cannot become approved board prose",()=>{
- const forged=structuredClone(board);forged.lines[0]!.move.san="dragon";
- expect(check("Instead, try dragon.",forged)).toBe(false);
+test("false last-move history is rejected before engine analysis",async()=>{
+  const {evidenceFor}=await import("../../server/http/handlers/evidence");const analyzer={analyze(){throw new Error("Must not analyze");}} as unknown as import("../../server/engine/analyze").Analyzer;
+  await expect(evidenceFor({fen:root.fen(),lastMove:{fenBefore:root.fen(),uci:"d1d2"}},analyzer,new AbortController().signal)).rejects.toThrow("Last move does not reach");
+});
+test("only-legal facts require an actual one-move legal set",()=>{
+  const p=Position.fromStrictFen("7k/4Q3/5K2/8/8/8/8/8 w - - 0 1"),path=["e7f8","h8h7"];
+  const evidence=buildEvidencePacket(p,analysis(p.fen(),path)),plan=buildCoachingPlan(evidence,{fen:p.fen(),level:"intermediate",type:"why_best"});
+  const only=plan.facts.find(f=>f.kind==="only_legal")!;expect(only).toBeDefined();expect(Position.fromStrictFen(String(only.data.fenBefore)).legalMoves()).toHaveLength(1);
+  expect(buildCoachingPlan(packet,req()).facts.some(f=>f.kind==="only_legal")).toBe(false);
+});
+test("a parried probe must be stopped by the actual played board",()=>{
+  const probeFen=fen.replace(" w "," b "),p=Position.fromStrictFen(probeFen),move=p.legalMoves().find(m=>m.uci==="d5d1")!;
+  const evidence=buildEvidencePacket(root,analysis(fen,["d1d5"],90),"d1d5",undefined,undefined,analysis(root.play("d1d5").fen(),["e8e7"],90));
+  evidence.threats.threatBefore={kind:"before",real:true,fen:probeFen,threatMove:move,pvUci:[move.uci],pvSan:[move.san]};
+  const r={fen,move:"d1d5",type:"why_good" as const,level:"intermediate" as const},plan=buildCoachingPlan(evidence,r);
+  expect(plan.facts.find(f=>f.kind==="threat_parried")?.data.replyLegal).toBe(false);
+  evidence.threats.threatBefore.real=false;expect(buildCoachingPlan(evidence,r).facts.some(f=>f.kind==="threat_parried")).toBe(false);
 });

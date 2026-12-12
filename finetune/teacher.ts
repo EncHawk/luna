@@ -1,11 +1,11 @@
 import type { ChatMessage } from "../server/narrator/client";
 export interface Teacher { url: string; model: string; ollama: boolean }
-export async function teacherDraft(teacher: Teacher, messages: ChatMessage[], signal: AbortSignal) {
+export async function teacherDraft(teacher: Teacher, messages: ChatMessage[], signal: AbortSignal, jsonSchema?: Record<string, unknown>) {
   const origin = new URL(teacher.url);
   if (!["http:", "https:"].includes(origin.protocol) || origin.username || origin.password || origin.pathname !== "/" || origin.search || origin.hash) throw new Error("Teacher URL must be an HTTP(S) origin");
   const body = teacher.ollama
-    ? { model: teacher.model, messages, stream: false, think: false, options: { num_predict: 640, temperature: .3, num_ctx: 8192 } }
-    : { model: teacher.model, messages, stream: false, max_tokens: 640, temperature: .3, reasoning_effort: "none" };
+    ? { model: teacher.model, messages, stream: false, think: false, ...(jsonSchema ? { format: jsonSchema } : {}), options: { num_predict: 256, temperature: .3, num_ctx: 8192 } }
+    : { model: teacher.model, messages, stream: false, ...(jsonSchema ? { response_format: { type: "json_schema", json_schema: { name: "fact_selection", strict: true, schema: jsonSchema } } } : {}), max_tokens: 256, temperature: .3, reasoning_effort: "none" };
   const response = await fetch(new URL(teacher.ollama ? "/api/chat" : "/v1/chat/completions", origin), {
     method: "POST", headers: { "Content-Type": "application/json", ...(process.env.TEACHER_API_KEY ? { Authorization: `Bearer ${process.env.TEACHER_API_KEY}` } : {}) },
     body: JSON.stringify(body), signal: AbortSignal.any([signal, AbortSignal.timeout(45000)]), redirect: "error",

@@ -41,11 +41,12 @@ export function discoveredByMove(position: Position, move: Move): Fact[] {
   }
   return result;
 }
-export function moveTactics(position: Position): Fact[] {
+export function moveTactics(position: Position, onlyMove?: string): Fact[] {
   const result: Fact[] = [];
   for (const side of ["w", "b"] as const) {
     const turn = forTurn(position, side); if (!turn) continue;
     for (const move of turn.legalMoves()) {
+      if (onlyMove && (side !== position.turn || move.uci !== onlyMove)) continue;
       const after = turn.play(move.uci), board = after.pieces(), forker = board.find(p => p.square === move.to)!;
       if (!move.flags.includes("castle") && !captureGains(board, move.to).some(g => g.gain > 0)) {
         const targets: Square[] = board.filter(p => p.color !== side && attacks(board, move.to, p.square) &&

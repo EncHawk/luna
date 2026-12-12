@@ -8,19 +8,14 @@ import { structureFacts } from "./structure";
 import { classifyMove } from "./classify";
 import { forSide } from "../../shared/winprob";
 
-import { coachingFacts, movePurpose, walkLine, lineOutcome, afterMoveFen } from "./coaching";
+import { buildCoachingPlan } from "./coach-plan";
+import type { CoachingPlan } from "../../shared/coaching";
+import type { ExplainRequest } from "../../shared/types";
 import { boardContext } from "./board-context";
-import { boardProseChecker, walkthroughCovered } from "./board-prose";
 import { buildMoveRefs } from "./move-refs";
 export interface VerificationContext {
   boardContext: (plies: number, lineCount: number) => string;
-  boardProse: () => ((sentence: string) => boolean | null) & { atRoot: () => boolean };
-  walkthroughCovered: (text: string, assessing: boolean, plies: number) => boolean;
-  coachingFacts: (claims: Claim[]) => string[];
-  movePurpose: typeof movePurpose;
-  walkLine: typeof walkLine;
-  lineOutcome: typeof lineOutcome;
-  afterMoveFen: typeof afterMoveFen;
+  coachingPlan: (request: ExplainRequest) => CoachingPlan;
   moveRefs: (text: string) => ReturnType<typeof buildMoveRefs>;
   verify(claim: Claim): { text: string; squares: Square[]; arrows: Claim["arrows"] } | null }
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -53,7 +48,7 @@ export function verificationContext(packet: EvidencePacket): VerificationContext
     } : undefined, at === "root" ? packet.threats : undefined));
     return freshFacts.get(at)!;
   };
-  return { boardContext: (plies, lines) => { const key = `${plies}:${lines}`; if (!boardBlocks.has(key)) boardBlocks.set(key, boardContext(packet, plies, lines)); return boardBlocks.get(key)!; }, boardProse: () => boardProseChecker(packet), walkthroughCovered: (text, assessing, plies) => walkthroughCovered(text, packet, assessing, plies), coachingFacts: claims => coachingFacts(packet, claims), movePurpose, walkLine, lineOutcome, afterMoveFen, moveRefs: text => buildMoveRefs(text, packet), verify(claim) {
+  return { boardContext: (plies, lines) => { const key = `${plies}:${lines}`; if (!boardBlocks.has(key)) boardBlocks.set(key, boardContext(packet, plies, lines)); return boardBlocks.get(key)!; }, coachingPlan: request => buildCoachingPlan(packet, request), moveRefs: text => buildMoveRefs(text, packet), verify(claim) {
     try {
       const p = getPosition(claim.at), pieces = p.pieces();
       let valid = false, text = "", squares: Square[] = [], arrows: Claim["arrows"] = [];

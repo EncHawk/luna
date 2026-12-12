@@ -13,12 +13,12 @@ test("Ollama defaults and streaming request: thinking off,8192 context,2m idle; 
   return new Response(new ReadableStream({start(c){for(let i=0;i<wire.length;i+=7)c.enqueue(encoder.encode(wire.slice(i,i+7)));c.close();}}));
  }) as unknown as typeof fetch;
  try{
-  const runtime=new OllamaRuntime(1024);let text="",usage=0;
-  for await(const delta of runtime.generate([{role:"system",content:"Coach"},{role:"user",content:"Position"}],{maxTokens:640,temperature:.3,onUsage:n=>usage=n},new AbortController().signal))text+=delta;
+  const runtime=new OllamaRuntime(1024);let text="",usage=0; const jsonSchema={type:"object",properties:{factIds:{type:"array",items:{type:"string"}}},required:["factIds"],additionalProperties:false};
+  for await(const delta of runtime.generate([{role:"system",content:"Coach"},{role:"user",content:"Position"}],{maxTokens:256,temperature:.3,jsonSchema,onUsage:n=>usage=n},new AbortController().signal))text+=delta;
   expect(text).toBe("You played Rd2. Look at the reply.");expect(usage).toBe(12);expect(runtime.promptTokens).toBe(1400);expect(runtime.loadMs).toBe(1);
-  expect(requests[1]!.body).toMatchObject({model:"gemma4:e2b",think:false,stream:true,keep_alive:"2m",options:{num_ctx:8192,num_predict:640}});
+  expect(requests[1]!.body).toMatchObject({model:"gemma4:e2b",think:false,stream:true,keep_alive:"2m",format:jsonSchema,options:{num_ctx:8192,num_predict:256}});
   await runtime.stop();expect(requests).toHaveLength(2);
-  expect(loadConfig({})).toMatchObject({NARRATOR_PROVIDER:"auto",NARRATOR_CTX:8192});
+  expect(loadConfig({})).toMatchObject({NARRATOR_MODE:"template",NARRATOR_PROVIDER:"auto",NARRATOR_CTX:8192});
  }finally{globalThis.fetch=original;}
 });
 test("Ollama rejects reasoning, missing done and redirects, and missing model remains unavailable",async()=>{

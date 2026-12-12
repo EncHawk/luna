@@ -4,29 +4,29 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { evidencePacketSchema } from "../../shared/schemas";
 import type { ExplainRequest } from "../../shared/types";
-import { claimPhrasings, factsFor, fenKey, formatLfm2, makeExample, score, splitFor, targets } from "../../finetune/core";
+import { factsFor, fenKey, formatLfm2, formatGemma4, makeExample, score, splitFor, targets } from "../../finetune/core";
 import { benchmarks, choosePositions, fromOpenings } from "../../finetune/sources";
 import { atomic, jsonl, writeJsonl } from "../../finetune/io";
 import { scoreGenerations, summarizeScores } from "../../finetune/evaluate";
-import { draftMessages, prefix, renderBrief, wrapperBrief } from "../../server/narrator/prompts";
+import { draftMessages, prefix, renderBrief } from "../../server/narrator/prompts";
 import { Narrator } from "../../server/narrator/explain";
 import type { ModelRuntime } from "../../server/narrator/client";
 const packets = await Promise.all(["01-start", "02-absolute-pin", "05-fork", "09-pawn-structure"].map(async id => evidencePacketSchema.parse(await Bun.file(new URL(`../fixtures/evidence/${id}.json`, import.meta.url)).json())));
 const request = (i: number, level: ExplainRequest["level"] = "intermediate"): ExplainRequest => ({ fen: packets[i]!.position.fen, ...(packets[i]!.playedMove ? { move: packets[i]!.playedMove!.move.uci } : {}), type: packets[i]!.playedMove ? "why_mistake" : "why_best", level });
 
 test("targets are deterministic, bounded, and every emitted wording passes the actual gates", () => {
-  let count = 0, rejected = 0;
-  for (const [i, p] of packets.entries()) for (const level of ["beginner", "intermediate", "advanced"] as const) for (const kind of ["narrative", "wrapper"] as const) {
-    const r = request(i, level), proposed = targets(p, r, kind);
-    expect(targets(p, r, kind)).toEqual(proposed); rejected += proposed.rejected;
+  let count = 0;
+  for (const [i, p] of packets.entries()) for (const level of ["beginner", "intermediate", "advanced"] as const) for (const kind of ["selection"] as const) {
+    const r = request(i, level), proposed = targets(p, r);
+    expect(targets(p, r)).toEqual(proposed);
     for (const target of proposed.accepted) {
       expect(score(target, p, r, kind).accepted).toBe(true);
       const a = makeExample(p, r, "fixture", "seed", target, kind);
       expect(makeExample(p, r, "fixture", "seed", target, kind)).toEqual(a); count++;
     }
-    for (const claim of factsFor(p, r).claims) expect(claimPhrasings(claim).length).toBeGreaterThanOrEqual(3);
+
   }
-  expect(count).toBeGreaterThan(30); expect(rejected).toBeGreaterThan(0);
+  expect(count).toBe(12);
 }, 30000);
 test("same FEN across clocks and all target variants share a split; benchmark FENs are reserved", () => {
   const p = packets[0]!, key = fenKey(p.position.fen);
@@ -46,7 +46,6 @@ test("same FEN across clocks and all target variants share a split; benchmark FE
 test("training messages match runtime system, few-shots, wrapper and evidence brief byte for byte", () => {
   const p = packets[1]!, r = request(1), { context, claims } = factsFor(p, r);
   expect(draftMessages(p, claims, r, context)).toEqual([...prefix(r.level), { role: "user", content: renderBrief(p, claims, r.level, r, context) }]);
-  expect(draftMessages(p, claims, r, context, true).at(-1)!.content).toBe(wrapperBrief);
   const prompt = [{ role: "system" as const, content: "Coach." }, { role: "user" as const, content: "Why?" }];
   expect(formatLfm2(prompt)).toBe("<|startoftext|><|im_start|>system\nCoach.<|im_end|>\n<|im_start|>user\nWhy?<|im_end|>\n<|im_start|>assistant\n");
   expect(formatLfm2([...prompt, { role: "assistant", content: "Answer." }], false)).toEndWith("assistant\nAnswer.<|im_end|>\n");
@@ -78,16 +77,16 @@ test("checkpoint and JSONL helpers only write to a temporary directory", async (
   finally { await rm(dir, { recursive: true, force: true }); }
 });
 test("Kaggle notebook code equals the Python recipe, compiles, and format oracle matches TypeScript", async () => {
-  const source = await Bun.file(new URL("../../finetune/kaggle_lfm2_lora.py", import.meta.url)).text();
-  const notebook = await Bun.file(new URL("../../finetune/kaggle_lfm2_lora.ipynb", import.meta.url)).json();
+  const source = await Bun.file(new URL("../../finetune/kaggle_gemma4_lora.py", import.meta.url)).text();
+  const notebook = await Bun.file(new URL("../../finetune/kaggle_gemma4_lora.ipynb", import.meta.url)).json();
   const code = notebook.cells.filter((c: { cell_type: string }) => c.cell_type === "code").map((c: { source: string[] }) => c.source.join("")).join("\n");
   const scriptCode = source.split("# %%").filter(s => s.trim() && !s.startsWith(" [markdown]")).map(s => s.replace(/^\n+/, "")).join("\n");
   expect(code).toBe(scriptCode);
   const prompt = [{ role: "system" as const, content: "Coach. ♟" }, { role: "user" as const, content: "Why?\nRd2" }];
-  const child = Bun.spawn(["python3", "-c", "import ast,json,sys; tree=ast.parse(sys.stdin.read()); node=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='format_lfm2'); ns={}; exec(compile(ast.Module(body=[node],type_ignores=[]),'formatter','exec'),ns); print(json.dumps(ns['format_lfm2'](json.loads(sys.argv[1]))))", JSON.stringify(prompt)], { stdin: "pipe", stdout: "pipe", stderr: "pipe" });
+  const child = Bun.spawn(["python3", "-c", "import ast,json,sys; tree=ast.parse(sys.stdin.read()); node=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='format_gemma4'); ns={}; exec(compile(ast.Module(body=[node],type_ignores=[]),'formatter','exec'),ns); print(json.dumps(ns['format_gemma4'](json.loads(sys.argv[1]))))", JSON.stringify(prompt)], { stdin: "pipe", stdout: "pipe", stderr: "pipe" });
   child.stdin.write(source); child.stdin.end();
   const result = await new Response(child.stdout).text();
-  expect(await child.exited).toBe(0); expect(JSON.parse(result)).toBe(formatLfm2(prompt));
+  expect(await child.exited).toBe(0); expect(JSON.parse(result)).toBe(formatGemma4(prompt));
   expect(source.indexOf('raise RuntimeError("Kaggle only')).toBeLessThan(source.indexOf('"pip", "install"'));
 });
 test("teacher is opt-in, requests thinking off, and rejects reasoning-bearing replies", async () => {
@@ -104,7 +103,7 @@ test("teacher is opt-in, requests thinking off, and rejects reasoning-bearing re
     await expect(teacherDraft(t, [{ role: "user", content: "Fixture" }], new AbortController().signal)).rejects.toThrow("thinking-off");
     reasoning = false;
     expect(await teacherDraft(t, [{ role: "user", content: "Fixture" }], new AbortController().signal)).toBe("Focus on the verified ideas.");
-    expect(bodies[0]).toMatchObject({ think: false, stream: false, options: { num_predict: 640, temperature: .3 } });
+    expect(bodies[0]).toMatchObject({ think: false, stream: false, options: { num_predict: 256, temperature: .3 } });
   } finally { globalThis.fetch = original; }
 });
 test("held-out loader refuses actual cross-split transpositions", async () => {
@@ -115,6 +114,23 @@ test("held-out loader refuses actual cross-split transpositions", async () => {
     const p = packets[1]!, r = request(1), row = makeExample(p, r, "fixture", "seed", targets(p, r).accepted[0]!);
     await atomic(join(dir, "manifest.json"), { config: { promptVersion: PROMPT_VERSION } });
     for (const name of ["train", "val", "test", "benchmarks"]) await writeJsonl(join(dir, name + ".jsonl"), name === "val" || name === "benchmarks" ? [] : [row]);
-    await expect(loadHeldOut(dir)).rejects.toThrow("FEN leakage");
+    await expect(loadHeldOut(dir)).rejects.toThrow("leakage");
   } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
+test("Gemma no-thinking formatter and concept coverage are deterministic",()=>{
+ const p=packets[1]!,r=request(1),row=makeExample(p,r,"fixture","seed",targets(p,r).accepted[0]!);
+ expect(row.chatFormat).toBe("gemma4");
+ expect(formatGemma4([{role:"system",content:"Coach"},{role:"user",content:"Why?"}])).toBe("<bos><|turn>system\nCoach<turn|>\n<|turn>user\nWhy?<turn|>\n<|turn>model\n");
+});
+test("coverage counts rows, levels, phases and actual emphasis without asserting missing concepts exist",async()=>{
+ const {conceptCoverage}=await import("../../finetune/coverage");
+ const rows=packets.map((p,i)=>makeExample(p,request(i),"fixture","seed",targets(p,request(i)).accepted[0]!));
+ const coverage=conceptCoverage(rows);expect(conceptCoverage(rows)).toEqual(coverage);expect(coverage.examples).toBe(rows.length);expect(coverage.allMeetMinimum).toBe(false);expect(coverage.concepts.some(c=>c.candidateExamples===0)).toBe(true);expect(coverage.byLevel).toHaveProperty("intermediate");
+ for(const c of coverage.concepts)expect(c.emphasizedExamples).toBeLessThanOrEqual(c.candidateExamples);
+});
+test("authored concept families are legal, deterministic and group-split without clock-only duplicates",async()=>{
+ const {authoredFixtures}=await import("../../finetune/concept-fixtures");const {splitForFamily}=await import("../../finetune/core");
+ const rows=authoredFixtures("unit",3,3);expect(rows).toHaveLength(3);expect(authoredFixtures("unit",3,3)).toEqual(rows);expect(new Set(rows.map(r=>fenKey(r.fen))).size).toBe(3);expect(new Set(rows.map(r=>splitForFamily(r.family!,"seed"))).size).toBe(1);
+ for(const row of rows){expect(row.sourceKind).toBe("authored_fixture");expect(row.family).toBeTruthy();const {Position}=await import("../../server/chess/position");expect(Position.fromStrictFen(row.fen).legalMoves().some(m=>m.uci===row.move)).toBe(true);}
 });

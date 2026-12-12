@@ -208,7 +208,7 @@ export const settingsSchema = z.object({
   prepDepth: z.number().int().min(8).max(30).default(30),
   prepMovetime: z.number().int().min(0).max(30000).default(0),
   reviewDepth: z.number().int().min(10).max(24).default(16),
-  narratorMode: z.enum(["model", "hybrid", "template"]).default("model"),
+  narratorMode: z.enum(["model", "hybrid", "template"]).default("template"),
   narratorProvider: z.enum(["auto", "ollama", "llama"]).default("auto"),
   narratorModelFile: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]*\.gguf$/i).nullable().default(null),
   humanRating: z.number().int().min(1100).max(1900).refine(n => (n - 1100) % 200 === 0, "Choose 1100, 1300, 1500, 1700 or 1900").default(1500),

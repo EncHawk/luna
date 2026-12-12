@@ -30,6 +30,8 @@ The UI renders a focusable `.narration-move` span with `data-move-ref={id}`.
 notifications. `MoveRefDelegate` consumes those tokens directly and plays `line`
 from `fenBefore` without changing the main board. See [HOVER-BOARD.md](HOVER-BOARD.md).
 
-Only verified, post-checked narration is released. Missing/ambiguous or unsupported
-move mentions reject model prose rather than inventing links. No raw model tokens
-are shown before verification.
+The code renderer writes each move token and its ref together from replayed evidence.
+Optional model responses contain only fact-selection JSON; they never supply words or
+move tokens. Invalid JSON/IDs use code order. The SSE `postcheck` event remains for
+compatibility with this construction guarantee, not an English claim parser. No raw
+model content is shown. See [BOARD-CONTEXT.md](BOARD-CONTEXT.md).

@@ -1,0 +1,303 @@
+[
+  {
+    "family": "open_file",
+    "concept": "open_file",
+    "fen": "6k1/8/8/8/8/8/P7/R5K1 w - - 0 1",
+    "move": "a1d1",
+    "change": "gains"
+  },
+  {
+    "family": "semi_open_file",
+    "concept": "semi_open_file",
+    "fen": "6k1/8/3p4/8/8/8/P7/R5K1 w - - 0 1",
+    "move": "a1d1",
+    "change": "gains"
+  },
+  {
+    "family": "seventh_rank",
+    "concept": "seventh_rank",
+    "fen": "6k1/8/8/8/8/8/8/3R2K1 w - - 0 1",
+    "move": "d1d7",
+    "change": "gains"
+  },
+  {
+    "family": "doubled_rooks",
+    "concept": "doubled_rooks",
+    "fen": "6k1/8/8/8/8/8/P2R4/R5K1 w - - 0 1",
+    "move": "a1d1",
+    "change": "gains"
+  },
+  {
+    "family": "qr_battery",
+    "concept": "qr_battery",
+    "fen": "6k1/8/8/8/8/8/P2R4/Q5K1 w - - 0 1",
+    "move": "a1d1",
+    "change": "gains"
+  },
+  {
+    "family": "connected_rooks",
+    "concept": "connected_rooks",
+    "fen": "6k1/8/8/8/8/8/6KR/R7 w - - 0 1",
+    "move": "h2h1",
+    "change": "gains"
+  },
+  {
+    "family": "fianchetto",
+    "concept": "fianchetto",
+    "fen": "4k3/8/8/8/8/1P6/8/2B1K3 w - - 0 1",
+    "move": "c1b2",
+    "change": "gains"
+  },
+  {
+    "family": "fianchetto",
+    "concept": "fianchetto",
+    "fen": "4k3/8/8/8/8/6P1/8/4KB2 w - - 0 1",
+    "move": "f1g2",
+    "change": "gains"
+  },
+  {
+    "family": "fianchetto",
+    "concept": "fianchetto",
+    "fen": "2b1k3/8/1p6/8/8/8/8/4K3 b - - 0 1",
+    "move": "c8b7",
+    "change": "gains"
+  },
+  {
+    "family": "fianchetto",
+    "concept": "fianchetto",
+    "fen": "4kb2/8/6p1/8/8/8/8/4K3 b - - 0 1",
+    "move": "f8g7",
+    "change": "gains"
+  },
+  {
+    "family": "long_diagonal_open",
+    "concept": "long_diagonal_open",
+    "fen": "4k3/8/8/8/8/1P6/8/2B1K3 w - - 0 1",
+    "move": "c1b2",
+    "change": "gains"
+  },
+  {
+    "family": "long_diagonal_blocked",
+    "concept": "long_diagonal_blocked",
+    "fen": "4k3/8/8/8/3p4/1P6/8/2B1K3 w - - 0 1",
+    "move": "c1b2",
+    "change": "gains"
+  },
+  {
+    "family": "qb_battery",
+    "concept": "qb_battery",
+    "fen": "4k3/8/8/8/8/8/1B6/3Q2K1 w - - 0 1",
+    "move": "d1d4",
+    "change": "gains"
+  },
+  {
+    "family": "bishop_pair",
+    "concept": "bishop_pair",
+    "fen": "5rk1/8/8/8/8/8/8/2B1KB2 b - - 0 1",
+    "move": "f8f1",
+    "change": "loses"
+  },
+  {
+    "family": "outpost",
+    "concept": "outpost",
+    "fen": "4k3/8/8/8/8/2NP4/8/4K3 w - - 0 1",
+    "move": "c3e4",
+    "change": "gains"
+  },
+  {
+    "family": "outpost",
+    "concept": "outpost",
+    "fen": "4k3/8/8/8/8/4P1B1/8/4K3 w - - 0 1",
+    "move": "g3f4",
+    "change": "gains"
+  },
+  {
+    "family": "centralisation",
+    "concept": "centralisation",
+    "fen": "4k3/8/8/8/8/8/8/1N2K3 w - - 0 1",
+    "move": "b1c3",
+    "change": "gains"
+  },
+  {
+    "family": "central_control",
+    "concept": "central_control",
+    "fen": "4k3/8/8/8/8/8/8/4K1N1 w - - 0 1",
+    "move": "g1f3",
+    "change": "gains"
+  },
+  {
+    "family": "hole",
+    "concept": "hole",
+    "fen": "4k3/8/8/8/5P2/8/3P4/4K3 w - - 0 1",
+    "move": "d2d4",
+    "change": "gains"
+  },
+  {
+    "family": "development",
+    "concept": "development",
+    "fen": "4k3/8/8/8/8/8/8/4K1N1 w - - 0 1",
+    "move": "g1f3",
+    "change": "gains"
+  },
+  {
+    "family": "castle_kingside",
+    "concept": "castle_kingside",
+    "fen": "4k3/8/8/8/8/8/8/4K2R w K - 0 1",
+    "move": "e1g1",
+    "change": "gains"
+  },
+  {
+    "family": "castle_queenside",
+    "concept": "castle_queenside",
+    "fen": "4k3/8/8/8/8/8/8/R3K3 w Q - 0 1",
+    "move": "e1c1",
+    "change": "gains"
+  },
+  {
+    "family": "pawn_shield",
+    "concept": "pawn_shield",
+    "fen": "4k3/8/8/8/8/8/5PPP/6K1 w - - 0 1",
+    "move": "g2g3",
+    "change": "gains"
+  },
+  {
+    "family": "king_file",
+    "concept": "king_file",
+    "fen": "4k3/8/8/8/8/7p/6P1/6K1 w - - 0 1",
+    "move": "g2h3",
+    "change": "gains"
+  },
+  {
+    "family": "king_centre",
+    "concept": "king_centre",
+    "fen": "qr2k3/8/8/8/8/8/8/Q3K2R w K - 0 1",
+    "move": "h1h2",
+    "change": "gains"
+  },
+  {
+    "family": "luft",
+    "concept": "luft",
+    "fen": "4k3/8/8/8/8/8/5PPP/6K1 w - - 0 1",
+    "move": "h2h3",
+    "change": "gains"
+  },
+  {
+    "family": "passed_pawn",
+    "concept": "passed_pawn",
+    "fen": "6k1/8/4p3/3P4/8/8/8/6K1 w - - 0 1",
+    "move": "d5e6",
+    "change": "gains"
+  },
+  {
+    "family": "isolated_pawn",
+    "concept": "isolated_pawn",
+    "fen": "6k1/8/8/4p3/3P4/2P5/8/6K1 w - - 0 1",
+    "move": "d4e5",
+    "change": "gains"
+  },
+  {
+    "family": "doubled_pawns",
+    "concept": "doubled_pawns",
+    "fen": "6k1/8/8/8/8/4p3/4PP2/6K1 w - - 0 1",
+    "move": "f2e3",
+    "change": "gains"
+  },
+  {
+    "family": "backward_pawn",
+    "concept": "backward_pawn",
+    "fen": "6k1/8/8/3P4/3p4/8/4PP2/6K1 w - - 0 1",
+    "move": "f2f4",
+    "change": "gains"
+  },
+  {
+    "family": "pawn_chain",
+    "concept": "pawn_chain",
+    "fen": "6k1/8/8/4P3/8/3P4/8/6K1 w - - 0 1",
+    "move": "d3d4",
+    "change": "gains"
+  },
+  {
+    "family": "pawn_majority",
+    "concept": "pawn_majority",
+    "fen": "6k1/p7/8/2p5/3P4/8/PP6/6K1 w - - 0 1",
+    "move": "d4c5",
+    "change": "gains"
+  },
+  {
+    "family": "pawn_break",
+    "concept": "pawn_break",
+    "fen": "6k1/8/8/3p4/8/8/4P3/6K1 w - - 0 1",
+    "move": "e2e4",
+    "change": "gains"
+  },
+  {
+    "family": "open_centre",
+    "concept": "open_centre",
+    "fen": "6k1/8/8/3p4/4P3/8/8/6K1 w - - 0 1",
+    "move": "e4d5",
+    "change": "gains"
+  },
+  {
+    "family": "closed_centre",
+    "concept": "closed_centre",
+    "fen": "6k1/8/3p4/8/3P4/8/8/6K1 w - - 0 1",
+    "move": "d4d5",
+    "change": "gains"
+  },
+  {
+    "family": "pin",
+    "concept": "pin",
+    "fen": "8/8/5k2/8/3n4/8/8/2B1K3 w - - 0 1",
+    "move": "c1b2",
+    "change": "gains"
+  },
+  {
+    "family": "skewer",
+    "concept": "skewer",
+    "fen": "6k1/8/8/8/3q1r2/8/8/R6K w - - 0 1",
+    "move": "a1a4",
+    "change": "gains"
+  },
+  {
+    "family": "fork",
+    "concept": "fork",
+    "fen": "4k3/1q3r2/8/8/2N5/8/8/4K3 w - - 0 1",
+    "move": "c4d6",
+    "change": "gains"
+  },
+  {
+    "family": "discovered_attack",
+    "concept": "discovered_attack",
+    "fen": "4q1k1/8/8/8/8/8/4B3/4R1K1 w - - 0 1",
+    "move": "e2f3",
+    "change": "gains"
+  },
+  {
+    "family": "hanging_piece",
+    "concept": "hanging_piece",
+    "fen": "3r2k1/8/8/8/8/2N5/8/6K1 w - - 0 1",
+    "move": "c3d5",
+    "change": "gains"
+  },
+  {
+    "family": "overloaded_defender",
+    "concept": "overloaded_defender",
+    "fen": "5rk1/8/8/8/5R2/r1N5/8/3Q2K1 w - - 0 1",
+    "move": "d1d4",
+    "change": "gains"
+  },
+  {
+    "family": "back_rank_mate",
+    "concept": "back_rank_mate",
+    "fen": "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1",
+    "move": "a1a8",
+    "change": "gains"
+  },
+  {
+    "family": "mating_threat",
+    "concept": "mating_threat",
+    "fen": "6k1/5ppp/8/8/8/8/P7/R5K1 w - - 0 1",
+    "move": "a1b1",
+    "change": "gains"
+  }
+]
