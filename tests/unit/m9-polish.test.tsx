@@ -65,10 +65,10 @@ test("Settings exposes all preferences, local model availability and the Maia in
   for (const label of ["Default explanation level", "Analysis depth", "Candidate lines", "Review depth", "Show opponent threat", "Narrator mode", "Local model file", "Board orientation", "Theme", "Human rating"]) expect(html).toContain(label);
   expect(html).toContain('value="large.gguf" disabled'); expect(html).toContain("LC0_PATH"); expect(html).toContain("install/import one in Narrator models");
 });
-test("board uses one keyboard tab stop, labels every square and threat status is explicit", () => {
+test("board tab stops are the movable pieces, every square is labelled and threat status is explicit", () => {
   const view = Position.fromStrictFen(START_FEN).view();
   const html = renderToStaticMarkup(<Board board={view.board} legalMoves={view.legalMoves} turn={view.turn} orientation="w" interactive onMove={() => {}} />);
-  expect(html.match(/tabindex="0"/g)).toHaveLength(1); expect(html).toContain('aria-label="a1 white rook"'); expect(html.match(/role="button"/g)).toHaveLength(64);
+  expect(html.match(/tabindex="0"/g)).toHaveLength(new Set(view.legalMoves.map(m => m.from)).size); expect(html).not.toContain("onkeydown"); expect(html).toContain('aria-label="a1 white rook"'); expect(html.match(/role="button"/g)).toHaveLength(64);
   const threat = renderToStaticMarkup(<ThreatToggle enabled toggle={() => {}} probe={{ kind: "before", real: false, skipped: "in_check" }} loading={false} error="" />);
   expect(threat).toContain('aria-pressed="true"'); expect(threat).toContain("in check"); expect(threat).toContain('aria-keyshortcuts="T"');
 });

@@ -876,7 +876,7 @@ One SVG with viewBox 0 0 800 800, 100 units per square. Layers from back to fron
 
 - Input: click a piece, click a target; or press, drag and release. Both use pointer events and work on touch.
 - Pieces are SVG files in `assets/pieces/` named by colour and letter. Use a piece set whose licence permits redistribution, and record it in the README.
-- Accessibility: squares are focusable with arrow keys, Enter selects, an `aria-live` region announces moves, and a text field accepts a move in SAN or UCI.
+- Accessibility: squares are focusable with Tab (movable pieces and the selected piece's targets), Enter/Space selects, arrow keys always navigate moves and never move square focus, an `aria-live` region announces moves, and a text field accepts a move in SAN or UCI.
 - Colours come from CSS variables in `tokens.css`: best arrow green, alternative blue, threat red, human-likely orange, claim purple.
 
 **Components**

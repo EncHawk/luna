@@ -1,5 +1,5 @@
 import "../styles/eval-graph.css";
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
 import type { AnalysisResult, Classification, ReviewPly } from "../../shared/types";
 
 /** Default drawing size, used for server rendering and before the container is measured. */
@@ -32,15 +32,6 @@ export function nearestPly(x: number, plies: number[], total: number, width = GR
   let best = 0;
   for (const ply of plies) if (Math.abs(ply - raw) < Math.abs(best - raw)) best = ply;
   return best;
-}
-
-/** Keyboard stepping on the focused graph: always one ply, never a full move. */
-export function keyTarget(key: string, current: number, last: number): number | null {
-  if (key === "ArrowLeft") return Math.max(0, current - 1);
-  if (key === "ArrowRight") return Math.min(Math.max(0, last), current + 1);
-  if (key === "Home") return 0;
-  if (key === "End") return Math.max(0, last);
-  return null;
 }
 
 /** Calls `onSelect` only for a real change; returns whether it did. */
@@ -105,20 +96,15 @@ export function EvalGraph({ plies, total, selectedPly, onSelect }: { plies: Revi
   };
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => { const ply = plyAt(event); setHover(ply); if (dragging.current) choose(ply); };
   const endDrag = () => { dragging.current = false; };
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const target = keyTarget(event.key, requested.current, last); if (target === null) return;
-    // preventDefault stops the app-wide arrow shortcut from stepping a second time.
-    event.preventDefault(); event.stopPropagation(); setHover(null); choose(target);
-  };
 
   const parts = tip ? tooltipParts(tip.move) : null, tipX = tip ? Math.min(Math.max(tip.x, 80), Math.max(80, width - 80)) : 0, below = tip ? tip.y < 44 : false;
   return <section className="panel eval-graph-panel" aria-label="Evaluation graph">
     <h2>Evaluation for White</h2>
-    <p className="muted eval-graph-hint">White above the line. Click or drag to jump; ←/→ step one ply.</p>
+    <p className="muted eval-graph-hint">White above the line. Click or drag to jump; ←/→ step one ply, wherever focus is.</p>
     <div ref={plotRef} className="eval-graph-plot" tabIndex={0} role="slider" aria-label="Evaluation by ply" aria-orientation="horizontal"
       aria-valuemin={0} aria-valuemax={last} aria-valuenow={selectedPly} aria-valuetext={selected ? tooltipText(selected.move) : selectedPly === 0 ? "Starting position" : `Ply ${selectedPly}`}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={endDrag} onPointerCancel={endDrag} onPointerLeave={() => { if (!dragging.current) setHover(null); }}
-      onKeyDown={onKeyDown} onFocus={() => setFocused(true)} onBlur={() => { setFocused(false); setHover(null); }}>
+      onFocus={() => setFocused(true)} onBlur={() => { setFocused(false); setHover(null); }}>
       <svg className="eval-graph-svg" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" focusable="false">
         <defs>
           <clipPath id={`${clip}-white`}><rect x={0} y={0} width={width} height={mid} /></clipPath>

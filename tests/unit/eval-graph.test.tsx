@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { EvalGraph, GRAPH_PAD, evalText, graphPoints, keyTarget, moveLabel, nearestPly, plyX, selectPly, tooltipText, whiteAfter, winY } from "../../web/components/EvalGraph";
+import { EvalGraph, GRAPH_PAD, evalText, graphPoints, moveLabel, nearestPly, plyX, selectPly, tooltipText, whiteAfter, winY } from "../../web/components/EvalGraph";
 import type { Classification, ReviewPly, Score } from "../../shared/types";
 
 const score = (cp: number | null, mate: number | null = null): Score => ({ cp, mate, winPct: 50 });
@@ -31,11 +31,7 @@ test("pointer positions snap to the nearest reviewed ply, including the starting
   expect(nearestPly(300, [], total, width, GRAPH_PAD)).toBe(0);
 });
 
-test("graph keys step exactly one ply and selection fires only on change", () => {
-  expect(keyTarget("ArrowRight", 23, 80)).toBe(24); expect(keyTarget("ArrowLeft", 24, 80)).toBe(23);
-  expect(keyTarget("ArrowLeft", 0, 80)).toBe(0); expect(keyTarget("ArrowRight", 80, 80)).toBe(80);
-  expect(keyTarget("Home", 40, 80)).toBe(0); expect(keyTarget("End", 4, 80)).toBe(80);
-  for (const key of ["ArrowUp", "ArrowDown", "Enter", "a"]) expect(keyTarget(key, 4, 80)).toBeNull();
+test("selection fires only on change (arrow keys are handled by the page shortcuts, not by the graph)", () => {
   const calls: number[] = [];
   expect(selectPly(12, 11, ply => calls.push(ply))).toBe(true);
   expect(selectPly(12, 12, ply => calls.push(ply))).toBe(false);
