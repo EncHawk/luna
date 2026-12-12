@@ -1,7 +1,8 @@
-.prep-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 4px 8px; font-size: 12px; max-height: 90px; overflow: auto; }
+/* Fixed height: busy/dirty state changes never resize the tools column header or the board. */
+.prep-status { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; height: 36px; box-sizing: border-box; padding: 0 8px; font-size: 12px; overflow: hidden; }
+.prep-status strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .prep-status strong { color: var(--accent); }
-.prep-status .error { overflow-wrap: anywhere; }
-.prep-status button { min-height: 28px; padding: 2px 8px; }
+.prep-status button { flex: 0 0 auto; min-height: 28px; padding: 2px 8px; }
 .prep-selectors { display: grid; gap: 4px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
 .prep-selectors label { display: grid; grid-template-columns: 58px minmax(0, 1fr); align-items: center; gap: 6px; margin: 0; font-size: 12px; }
 .prep-selectors select { width: 100%; max-width: 100%; min-width: 0; font-size: 12px; min-height: 30px; padding: 3px; }
