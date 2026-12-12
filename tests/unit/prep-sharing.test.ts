@@ -49,12 +49,17 @@ test("study-endpoint check lists catalog continuations the chapter does not cove
   expect(after.found.where).toBe("current"); expect(after.uncovered.map(move => move.san)).not.toContain("e4"); expect(after.uncovered.map(move => move.san)).toContain("e3");
 });
 
-test("a different chapter reaching the same position is reported with a way to open it, and its moves count as uncovered", () => {
+test("another chapter that reaches the position is linked as `covered`; off-catalog orders surface as other-chapter hits", () => {
   const mine = chapter("mine", "Mine", ["Nf3 g6 d4 Bg7"]), theirs = chapter("theirs", "Pterodactyl study", ["d4 g6 Nf3 Bg7 c4 c5"]);
-  const hit = find(mine, [theirs]).hits.find(item => item.other.chapterId === "theirs")!;
-  expect(hit.kind).toBe("other-chapter"); expect(hit.covered).toMatchObject({ chapterId: "theirs", chapterTitle: "Pterodactyl study", path: uci("d4 g6 Nf3 Bg7 c4 c5").slice(0, 4) });
-  expect(hit.uncovered.map(move => move.san)).toContain("c4"); expect(hit.preview.fenBefore).toBe(START_FEN);
-  expect(hit.preview.line.slice(0, 4)).toEqual(uci("d4 g6 Nf3 Bg7"));
+  const hit = find(mine, [theirs]).hits.find(item => item.other.uci.join(" ") === uci("d4 g6 Nf3 Bg7").join(" "))!;
+  // The catalog name wins the entry; the chapter with the same order only fills `covered` (no duplicate row).
+  expect(hit.other.source).toBe("catalog"); expect(hit.covered).toMatchObject({ chapterId: "theirs", chapterTitle: "Pterodactyl study", path: uci("d4 g6 Nf3 Bg7 c4 c5").slice(0, 4) });
+  expect(hit.uncovered.map(move => move.san)).toContain("c4"); expect(hit.preview.fenBefore).toBe(START_FEN); expect(hit.preview.line.slice(0, 4)).toEqual(uci("d4 g6 Nf3 Bg7"));
+  const odd = find(chapter("o1", "Odd A", ["a3 a6 h3 h6 Nf3 Nf6"]), [chapter("o2", "Odd B", ["Nf3 Nf6 a3 a6 h3 h6 e3 e6"])]).hits.find(item => item.other.chapterId === "o2")!;
+  expect(odd.kind).toBe("other-chapter"); expect(odd.other.source).toBe("chapter"); expect(odd.covered).toMatchObject({ chapterId: "o2", chapterTitle: "Odd B" }); expect(odd.uncovered.map(move => move.san)).toEqual(["e3"]);
+  expect(odd.preview.line).toEqual([...uci("Nf3 Nf6 a3 a6 h3 h6"), uci("e3", Position.fromStrictFen(START_FEN).play("g1f3").play("g8f6").play("a2a3").play("a7a6").play("h2h3").play("h7h6").fen())[0]!]);
+  // A same-titled chapter from the same start (the other repertoire colour) is a copy, not a transposition.
+  expect(find(chapter("c1", "Copy", ["a3 a6 h3 h6 Nf3 Nf6"]), [chapter("c2", "Copy", ["Nf3 Nf6 a3 a6 h3 h6"])]).hits.some(item => item.other.chapterId === "c2")).toBe(false);
 });
 
 test("shared positions are also found along engine candidate lines and explored positions", () => {

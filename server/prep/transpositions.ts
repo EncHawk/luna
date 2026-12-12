@@ -102,14 +102,15 @@ export function findSharedPositions({ theory, chapter, chapters, queries, limit 
       return [...moves.values()].slice(0, 8);
     };
     const add = (kind: SharedPositionHit["kind"], other: SharedPositionHit["other"]) => {
-      const id = `${key}|${other.source}:${other.chapterId ?? ""}:${other.uci.join(" ")}`, uncovered = uncoveredFor();
+      // One entry per (position, move order): the catalog name wins; a chapter with the same order only fills `covered`.
+      const id = `${key}|${other.uci.join(" ")}`, uncovered = uncoveredFor();
       const next: SharedPositionHit = {
         id, fen: end.fen, kind, found: { where: query.where, label: query.label, path: query.path, inChapter: query.inChapter }, route: { uci: [...query.route], san: end.san, initialFen: chapter.initialFen },
         routeOpening: opening ? `${opening.name} (${opening.eco})` : null, other, covered: covering ? covers(covering) : null, uncovered,
         preview: { fenBefore: other.initialFen, line: [...other.uci, ...(uncovered[0] ? [uncovered[0].uci] : [])], maxPlies: Math.min(24, other.uci.length + 2), label: `${other.name}${other.eco ? ` (${other.eco})` : ""} move order` },
       };
-      const old = hits.get(id);
-      if (!old || priority[next.found.where] < priority[old.found.where]) hits.set(id, next);
+      const old = hits.get(id), rank = (hit: SharedPositionHit) => (hit.other.source === "catalog" ? 0 : 10) + priority[hit.found.where];
+      if (!old || rank(next) < rank(old)) hits.set(id, next);
     };
     for (const arrival of catalog) {
       if (sameLine(arrival.path, query.route)) continue;
@@ -118,7 +119,10 @@ export function findSharedPositions({ theory, chapter, chapters, queries, limit 
       add(routeFamily && !families.has(routeFamily) ? "other-opening" : "move-order", { source: "catalog", eco: line.eco, name: line.name, uci: arrival.path, san: arrival.sans, initialFen: START_FEN });
     }
     for (const arrival of mine) {
-      if (arrival.chapterId === chapter.id && sameLine(arrival.path, query.route)) continue;
+      // The identical move order in another chapter is a duplicate, not a transposition (it still feeds `covered`).
+      if (sameLine(arrival.path, query.route)) continue;
+      // A same-titled chapter from the same start is a copy of this one (e.g. the other repertoire colour), not another opening.
+      if (arrival.chapterId !== chapter.id && arrival.title === chapter.title && positionKey(arrival.initialFen) === positionKey(chapter.initialFen)) continue;
       add(arrival.chapterId === chapter.id ? "move-order" : "other-chapter", { source: "chapter", eco: null, name: arrival.title, uci: arrival.path, san: arrival.sans, initialFen: arrival.initialFen, chapterId: arrival.chapterId, studyId: arrival.studyId, chapterTitle: arrival.title, chapterPath: arrival.path });
     }
   }
