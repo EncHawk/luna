@@ -100,3 +100,31 @@ export function renderCoachingPlan(plan: CoachingPlan, selection: FactSelection 
     return { text, moveRefs, factIds: facts.map(f => f.id) };
 }
 export function scriptCopyRatio(text: string, template: string) { const split = (s: string) => s.split(/(?<=[.!?])\s+/).filter(Boolean), sentences = split(text), source = new Set(split(template)); return sentences.length ? sentences.filter(s => source.has(s)).length / sentences.length : 0; }
+
+export type CoachingGap = { reason: string; detector?: string };
+/** Live recovery boundary. Dataset generation retains the raw renderer for reproducible targets. */
+export function renderCode(context: Pick<import("../facts/narration").VerificationContext, "coachingPlan" | "fallbackPlan">, request: import("../../shared/types").ExplainRequest) {
+    const gaps: CoachingGap[] = [];
+    let plan: CoachingPlan | undefined;
+    try {
+        plan = context.coachingPlan(request);
+        gaps.push(...plan.gaps ?? []);
+        if (!plan.facts.some(f => typeof f.data.conceptKind === "string")) gaps.push({ reason: "empty_concepts" });
+        else {
+            const rendered = renderCoachingPlan(plan);
+            if (rendered.text.trim() && wordCount(rendered.text) <= levels[plan.level].words) return { plan, rendered, gaps, fallback: false };
+            gaps.push({ reason: rendered.text.trim() ? "section_budget" : "empty_render" });
+        }
+    } catch { gaps.push({ reason: plan ? "render_failure" : "builder_failure" }); }
+    // Independent assembly: no concept detectors, ranking, selection or optional budget logic.
+    const fallback = context.fallbackPlan(request);
+    let text = ""; const moveRefs: MoveRef[] = [];
+    for (const fact of fallback.facts) {
+        if (text) text += " ";
+        for (const part of fact.variants[0] ?? []) {
+            const start = text.length; text += part.text;
+            if (part.move) moveRefs.push({ ...part.move, id: `move-${moveRefs.length + 1}`, start, end: text.length });
+        }
+    }
+    return { plan: fallback, rendered: { text, moveRefs, factIds: fallback.facts.map(f => f.id) }, gaps, fallback: true };
+}

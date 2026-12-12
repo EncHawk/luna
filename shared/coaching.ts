@@ -18,6 +18,7 @@ export interface CoachingPlan {
     level: Level;
     horizon: number;
     facts: CoachingFact[];
+    gaps?: {reason:string;detector?:string}[];
 }
 export interface FactSelection {
     factIds: string[];

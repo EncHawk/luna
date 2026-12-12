@@ -147,7 +147,7 @@ async function http(mode = "template") {
   const dir = directory(), enginePath = join(dir, "engine");
   writeFileSync(enginePath, `#!/bin/sh\nexec '${process.execPath}' '${new URL("../fixtures/fake-uci.ts", import.meta.url).pathname}' evidence\n`); chmodSync(enginePath, 0o755);
   const app = await startServer({ ...loadConfig({ NARRATOR_PROVIDER: "llama", STOCKFISH_PATH: enginePath, NARRATOR_MODE: mode, NARRATOR_MODEL_PATH: join(dir, "missing.gguf"), DB_PATH: join(dir, "app.db"), ENGINE_POOL_SIZE: "1", LOG_LEVEL: "error" }), PORT: 0 });
-  cleanups.push(() => app.close()); return app;
+  cleanups.push(() => app.close()); return { ...app, dir };
 }
 test("full app HTTP explains without model weights at all three levels", async () => {
   const { server } = await http();
@@ -253,4 +253,15 @@ test("ambient proxy configuration cannot receive model requests", async () => {
   } finally {
     for (const name of names) { if (original[name] === undefined) delete process.env[name]; else process.env[name] = original[name]; }
   }
+});
+
+test("local coaching gap export is a downloadable JSONL file beside the app database", async () => {
+  const {server,dir}=await http();
+  const url=new URL("/api/narration/gaps",server.url);
+  const empty=await fetch(url);expect(empty.status).toBe(200);expect(await empty.text()).toBe("");
+  expect(empty.headers.get("Content-Disposition")).toContain("narration-gaps.jsonl");
+  const row={fen:req.fen,move:"e2e4",level:"beginner",reason:"empty_concepts"};
+  writeFileSync(join(dir,"narration-gaps.jsonl"),JSON.stringify(row)+"\n");
+  const response=await fetch(url);expect(response.headers.get("Cache-Control")).toBe("no-store");expect(JSON.parse((await response.text()).trim())).toEqual(row);
+  expect((await fetch(url,{method:"POST"})).status).toBe(405);
 });

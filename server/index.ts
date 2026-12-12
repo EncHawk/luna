@@ -1,3 +1,5 @@
+import { dirname, join } from "node:path";
+import { FileGapLog } from "./narrator/gaps";
 import { SettingsService } from "./settings";
 import { cancelNarrations } from "./http/handlers/explain";
 import { Maia } from "./engine/maia";
@@ -47,7 +49,7 @@ export async function startServer(config = loadConfig()) {
   if (maia.health.error) log.warn("Maia unavailable", { error: maia.health.error });
   const reviewJobs = db ? new ReviewJobs(analyzer, reviewsRepository(db)) : null;
   const runtime = new NarratorRuntime(new LlamaServer(effectiveConfig, { inspect: (path, signal) => preferences.library.inspect(path, signal) }), saved.narratorProvider, effectiveConfig.NARRATOR_CTX);
-  const narrator = new Narrator(effectiveConfig, runtime, verificationContext);
+  const narrator = new Narrator(effectiveConfig, runtime, verificationContext, 15000, config.DB_PATH === ":memory:" ? undefined : new FileGapLog(join(dirname(config.DB_PATH), "narration-gaps.jsonl")));
   preferences.apply = async (next, previous) => {
     if (next.narratorMode !== previous.narratorMode || next.narratorModelFile !== previous.narratorModelFile || next.narratorProvider !== previous.narratorProvider) {
       cancelNarrations(narrator); await runtime.reconfigure(preferences.modelPath(next), next.narratorProvider); narrator.setMode(next.narratorMode);

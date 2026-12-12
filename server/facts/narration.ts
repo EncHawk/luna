@@ -1,3 +1,4 @@
+import { fallbackPlan } from "./fallback";
 import type { Claim, EvidencePacket, Fact, Square } from "../../shared/types";
 import { Position } from "../chess/position";
 import { attacks } from "../chess/attacks";
@@ -16,6 +17,7 @@ import { buildMoveRefs } from "./move-refs";
 export interface VerificationContext {
   boardContext: (plies: number, lineCount: number) => string;
   coachingPlan: (request: ExplainRequest) => CoachingPlan;
+  fallbackPlan: (request:ExplainRequest)=>CoachingPlan;
   moveRefs: (text: string) => ReturnType<typeof buildMoveRefs>;
   verify(claim: Claim): { text: string; squares: Square[]; arrows: Claim["arrows"] } | null }
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -48,7 +50,7 @@ export function verificationContext(packet: EvidencePacket): VerificationContext
     } : undefined, at === "root" ? packet.threats : undefined));
     return freshFacts.get(at)!;
   };
-  return { boardContext: (plies, lines) => { const key = `${plies}:${lines}`; if (!boardBlocks.has(key)) boardBlocks.set(key, boardContext(packet, plies, lines)); return boardBlocks.get(key)!; }, coachingPlan: request => buildCoachingPlan(packet, request), moveRefs: text => buildMoveRefs(text, packet), verify(claim) {
+  return { boardContext: (plies, lines) => { const key = `${plies}:${lines}`; if (!boardBlocks.has(key)) boardBlocks.set(key, boardContext(packet, plies, lines)); return boardBlocks.get(key)!; }, coachingPlan: request => buildCoachingPlan(packet, request), fallbackPlan:request=>fallbackPlan(packet,request), moveRefs: text => buildMoveRefs(text, packet), verify(claim) {
     try {
       const p = getPosition(claim.at), pieces = p.pieces();
       let valid = false, text = "", squares: Square[] = [], arrows: Claim["arrows"] = [];

@@ -4,7 +4,7 @@ import { allFacts, selectClaims } from "./claims";
 import type { ModelRuntime } from "./client";
 import { draftMessages, PROMPT_VERSION } from "./prompts";
 import { verifyClaims } from "./verify";
-import { checkSelection, codeSelection, renderCoachingPlan, scriptCopyRatio, selectionSchema } from "./render";
+import { checkSelection, codeSelection, renderCoachingPlan, scriptCopyRatio, selectionSchema, renderCode } from "./render";
 export { renderTemplateNarration } from "./levels";
 interface NarratorConfig {
     NARRATOR_MODE: NarratorMode;
@@ -25,16 +25,22 @@ export function canonicalJson(value: unknown): string {
         return `{${Object.entries(value).filter(([, v]) => v !== undefined).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(",")}}`;
     return JSON.stringify(value);
 }
+const importHeaders = { "Content-Type": "application/x-ndjson", "Content-Disposition": 'attachment; filename="narration-gaps.jsonl"' };
 export class Narrator {
     private cache = new Map<string, Result>();
-    constructor(public config: NarratorConfig, readonly runtime: ModelRuntime, readonly context: (packet: EvidencePacket) => VerificationContext, private readonly timeoutMs = 15000) { }
+    constructor(public config: NarratorConfig, readonly runtime: ModelRuntime, readonly context: (packet: EvidencePacket) => VerificationContext, private readonly timeoutMs = 15000, private readonly gaps?: import("./gaps").GapLog) { }
+    exportGaps() { return this.gaps?.export() ?? Promise.resolve(new Response("", { headers: importHeaders })); }
+    private async recordGaps(packet: EvidencePacket, request: ExplainRequest, gaps: import("./render").CoachingGap[]) {
+        for (const gap of gaps) try { await this.gaps?.record({ fen: packet.position.fen, ...((packet.playedMove?.move.uci ?? request.move ?? packet.lines[0]?.move.uci) ? {move: (packet.playedMove?.move.uci ?? request.move ?? packet.lines[0]?.move.uci)!} : {}), level: request.level, ...gap }); } catch { /* Logging must never prevent an explanation. */ }
+    }
     setMode(mode: NarratorMode) { this.config = { ...this.config, NARRATOR_MODE: mode }; }
     async *explain(packet: EvidencePacket, request: ExplainRequest, signal: AbortSignal): AsyncGenerator<NarrationEvent> {
         signal.throwIfAborted();
         const started = performance.now(), context = this.context(packet);
-        const claims = verifyClaims(selectClaims(packet, request), context), plan = context.coachingPlan(request), baseline = renderCoachingPlan(plan);
+        const claims = verifyClaims(selectClaims(packet, request), context), code = renderCode(context, request), { plan, rendered: baseline } = code;
+        await this.recordGaps(packet, request, code.gaps);
         let selection = codeSelection(plan), mode: NarratorMode = "template", firstToken: number | null = null;
-        const enabled = this.config.NARRATOR_MODE !== "template", cold = enabled && this.runtime.state !== "ready" && this.runtime.state !== "template";
+        const enabled = !code.fallback && this.config.NARRATOR_MODE !== "template", cold = enabled && this.runtime.state !== "ready" && this.runtime.state !== "template";
         if (enabled && this.runtime.state !== "ready" && this.runtime.state !== "template") {
             yield { event: "status", data: { state: "loading_model" } };
             try {
@@ -93,7 +99,10 @@ export class Narrator {
             if (mode === "template")
                 yield { event: "status", data: { state: "template", message: "Optional fact selection failed validation; using code order." } };
         }
-        const rendered = renderCoachingPlan(plan, selection), { text, moveRefs } = rendered;
+        let rendered = baseline;
+        if (mode === "model") try { rendered = renderCoachingPlan(plan, selection); } catch { mode = "template"; await this.recordGaps(packet, request, [{reason:"selected_render_failure"}]); }
+        if (metrics.selectionError) await this.recordGaps(packet, request, [{reason:"selection_failure"}]);
+        const { text, moveRefs } = rendered;
         metrics.selectedFactIds = rendered.factIds;
         metrics.scriptCopyRatio = scriptCopyRatio(text, baseline.text);
         metrics.firstTokenMs = firstToken;

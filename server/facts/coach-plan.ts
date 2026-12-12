@@ -9,7 +9,7 @@ import { kingSafetyFacts } from "./king-safety";
 const names: Record<PieceType, string> = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
 const side = (color: Color) => color === "w" ? "White" : "Black";
 const t = (text: string): CoachingPart => ({ text });
-interface Step {
+export interface Step {
     before: Position;
     after: Position;
     move: Move;
@@ -17,7 +17,7 @@ interface Step {
     ply: number;
 }
 /** Illegal evidence is discarded as a whole, never interpreted as prose. SAN is always recomputed. */
-function replay(root: Position, line: string[], limit: number, role: MoveRef["role"]): Step[] {
+export function replay(root: Position, line: string[], limit: number, role: MoveRef["role"]): Step[] {
     try {
         let p = root;
         const steps = line.map((uci, i) => {
@@ -59,12 +59,14 @@ const materialText = (root: Position, end: Position) => {
 export function buildCoachingPlan(packet: EvidencePacket, request: ExplainRequest, extraConcepts: readonly ConceptDetector[] = []): CoachingPlan {
     const root = Position.fromStrictFen(packet.position.fen), horizon = { beginner: 3, intermediate: 8, advanced: 12 }[request.level];
     const plan: CoachingPlan = { fen: root.fen(), level: request.level, horizon, facts: [] };
-    const snapshots = new Map<string, BoardConcept[]>(), deltas = new Map<string, ConceptDelta[]>();
+    const snapshots = new Map<string, BoardConcept[]>(), deltas = new Map<string, ConceptDelta[]>(), failedDetectors = new Set<string>();
+    const report=(detector:string,error:unknown)=>{failedDetectors.add(detector);for(const values of snapshots.values())for(let i=values.length-1;i>=0;i--)if(values[i]!.detector===detector)values.splice(i,1);const gap={reason:`detector_failure: ${String(error).slice(0,300)}`,detector};plan.gaps??=[];if(!plan.gaps.some(g=>g.reason===gap.reason&&g.detector===detector))plan.gaps.push(gap);};
+    const safe=<T>(name:string,fn:()=>T[],fallback:T[]=[]):T[]=>{try{return fn();}catch(error){report(name,error);return fallback;}};
     const snapshot = (p: Position) => { const fen = p.fen(); if (!snapshots.has(fen))
-        snapshots.set(fen, conceptsAt(p, extraConcepts)); return snapshots.get(fen)!; };
+        snapshots.set(fen, conceptsAt(p, extraConcepts, report).filter(c=>!c.detector||!failedDetectors.has(c.detector))); return snapshots.get(fen)!; };
     const scoreConcept = (c: ConceptDelta, s: Step) => Math.round(c.weight * (c.side === s.before.turn ? 1.25 : 1) * (c.data.moved ? 1.15 : 1) * c.newness / (1 + .035 * (s.ply - 1)));
     const concepts = (s: Step) => { const key = s.before.fen() + s.move.uci; if (!deltas.has(key))
-        deltas.set(key, conceptDeltas(s.before, s.move, extraConcepts, snapshot)); return deltas.get(key)!.sort((a, b) => scoreConcept(b, s) - scoreConcept(a, s) || a.key.localeCompare(b.key)); };
+        deltas.set(key, conceptDeltas(s.before, s.move, extraConcepts, snapshot,report)); return deltas.get(key)!.sort((a, b) => scoreConcept(b, s) - scoreConcept(a, s) || a.key.localeCompare(b.key)); };
     const primaryConcept = (s: Step) => concepts(s).find(c => c.change !== "loses" || c.kind === "pin" || c.kind === "hanging_piece");
     const add = (kind: string, section: CoachingSection, priority: number, data: Record<string, unknown>, variants: CoachingPart[][], required = false) => {
         const id = `${section}.${kind}.${plan.facts.filter(f => f.section === section && f.kind === kind).length + 1}`;
@@ -182,7 +184,7 @@ export function buildCoachingPlan(packet: EvidencePacket, request: ExplainReques
             plain("terminal", endpoint, 100, { fen: end.fen(), ...status }, `${scope}, ${status.checkmate ? `${side(end.turn)} is checkmated` : "the board is stalemate"}.`, `${scope}, the line ends in ${status.checkmate ? "checkmate" : "stalemate"}.`, true);
         else if (status.check)
             plain("check", endpoint, 95, { fen: end.fen() }, `${scope}, ${side(end.turn)} is in check.`, `${scope}, ${side(end.turn)} must answer check.`);
-        for (const f of [...hangingFacts(end), ...trappedFacts(end), ...kingSafetyFacts(end), ...structureFacts(end)]) {
+        for (const f of [...safe("hanging",()=>hangingFacts(end)), ...safe("trapped",()=>trappedFacts(end)), ...safe("king_safety",()=>kingSafetyFacts(end)), ...safe("pawn_structure",()=>structureFacts(end))]) {
             const data = { fen: end.fen(), ...f.data, side: f.side, plies: steps.length }, who = side(f.side);
             let a = "", b = "", priority = f.salience;
             if (f.type === "hanging") {

@@ -4,7 +4,7 @@ Code writes all explanation text. No model English enters the explanation, and t
 
 ## Shared renderer contract
 
-Call `verificationContext(packet).coachingPlan(request)` to build a `CoachingPlan`, then `renderCoachingPlan(plan, selection?)` from `server/narrator/render.ts`. It returns `{text, moveRefs, factIds}`. Omitting selection uses `codeSelection(plan)`. The plan must come from the trusted builder, not client/model input. Analyze, Review and Prep Studio use this renderer; Prep alternatives restrict their evidence to the selected PV.
+The live recovery entry point is `renderCode(verificationContext(packet), request).rendered`. To reproduce a dataset target, call `verificationContext(packet).coachingPlan(request)` to build a `CoachingPlan`, then `renderCoachingPlan(plan, selection?)` from `server/narrator/render.ts`. It returns `{text, moveRefs, factIds}`. Omitting selection uses `codeSelection(plan)`. The plan must come from the trusted builder, not client/model input. Analyze, Review and Prep Studio use this renderer; Prep alternatives restrict their evidence to the selected PV.
 
 `shared/coaching.ts` defines each fact's ID, kind, section, priority, required flag, structured data and deterministic phrasing variants. The builder in `server/facts/coach-plan.ts` independently replays legal UCI evidence, recomputes SAN and board observations, and ignores packet fact prose/SAN labels/material arrays. Engine scores and probe identities remain supplied engine evidence. It does not infer hidden intent or per-ply evaluation changes.
 
@@ -48,6 +48,26 @@ Ollama uses the installed `gemma4:e2b` via native `/api/chat` with `think:false`
 
 Model selection is off by default. JSON validity is not evidence of better teaching. Compare output with code ordering before enabling it or training a selector. Script-copy ratio is exact matching output sentences divided by output sentence count, against the code-order text. All text intentionally comes from code variants, so high overlap is expected; this metric no longer measures a model's prose originality.
 
-## Validation
+## Recovery and local gap collection
 
-Focused checks cover schema/ID rejection, deterministic targets, forged packet text/SAN, replayed endpoint material, key moments, exact move refs, code-only streaming/cache, cancellation, Prep integration and notebook/runtime chat-template parity. The post-rebase baseline was 694 passes/four Prep failures at the old English-checker boundary; the minimal shared-renderer switch resolves those focused failures. Full-suite and the eight-case real Gemma comparison are recorded here after their authorized heavy-slot run. The user has authorized a concept dataset; it is generated only in the reserved heavy slot and kept outside the repo. No local training, downloads or package installation occurs.
+The shipped default is **code-only**. `renderCode(context, request)` wraps the fact builder and renderer. No detected concept, a builder/render error, empty output or required sections exceeding the level budget switches to an independent short renderer. It uses legal replay and supplied engine scores only: the played move and expected-score change when available, a short reply line, the engine's preferred move, its expected score and main line. Missing/terminal evidence gets an explicit truthful message. No model is started for recovery. Raw `renderCoachingPlan` remains the reproducible dataset renderer.
+
+Each detector family runs transactionally: an exception discards that family's partial observations, retains independent concepts and reports its name. Before/after snapshots discard a failed detector on both boards, preventing a failure from inventing a gained/lost concept. Endpoint hanging, trapped, king-safety and pawn-structure detectors are isolated too. Diagnostics do not enter explanation prose.
+
+For every live narrator recovery or empty-concept case, and each isolated detector failure, the server appends a JSONL gap row beside its app database: `narration-gaps.jsonl`. Rows contain timestamp, FEN, played/requested/best move, level, reason and detector name when applicable. Repeated requests, including cache hits, are recorded. Optional selector validation failures are recorded too. No network is used; direct library/test callers do not write a log unless supplied a sink. In-memory database runs omit the file sink. Disk-write errors cannot prevent an explanation.
+
+**Settings → Export coaching gaps** downloads the log through `GET /api/narration/gaps`, as an attachment with no caching. The endpoint takes no path parameter, returns an empty file before any gaps, and does not delete the local original. These private positions are candidates for a later Gemma writer training set, not automatic uploads.
+
+## Measured result and future Gemma bar
+
+On eight sequential real-Stockfish fixtures with installed `gemma4:e2b`, JSON selection was valid in **7/8** attempts. One repeated ID was correctly rejected. Median explanation latency was **24.7 ms code-only versus 9,984 ms selected** (about 405×); six final texts were identical. No teaching improvement was established. The user chose code-only now; no further Gemma tuning is part of this change.
+
+Any later Gemma writer/selector must achieve **p50 below 2 seconds and p95 below 4 seconds on this Mac**, and beat the code explanations in a side-by-side comparison. Otherwise it stays off. JSON validity alone does not meet that bar.
+
+## Dataset and validation
+
+The base corpus was generated from commit `34b1da8`, before the live recovery guard: 800 positions, 2,400 main rows plus three reserved benchmarks. It stores JSON targets, the corresponding code-rendered explanation/refs and concept IDs/data/per-level phrasing. Sources are 603 repository-opening rows, 1,200 repository-PV rows and 597 authored-fixture rows (24.875%, under the 25% cap). All 39 required concept kinds have at least 30 candidate rows; coverage reports selectable versus emphasized counts separately. No shortfalls were hidden. Family/opening groups and FENs do not cross splits.
+
+The independent frozen-corpus audit passed all 2,403 rows: strict JSON membership, text/phrasing/ref parity, legal move slices and family/FEN holdout. Stockfish ran sequentially with one thread, 64 MB hash and 250 ms per search, requested depth 18/MultiPV 3. Completed depth varied by position; high depths on solved/trivial positions do not imply equivalent deep analysis of complex middlegames. No teacher outputs or training were used. The corpus is a base for a future writer experiment; it does not enable Gemma in the app.
+
+Focused tests cover schema/ID rejection, deterministic targets, forged packet text/SAN, endpoint material, exact move refs, code streaming/cache, cancellation, Prep integration, notebook/runtime template parity and deliberate recovery/logging failures. The final full suite passed **823 tests, 0 failures**, across 67 files (9,351 assertions); typecheck and import/cycle checks passed. The 25 focused narrator HTTP tests include the export route, and 11 recovery tests deliberately exercise failures. No local training, downloads or package installation occurs.

@@ -1,5 +1,7 @@
 # Gemma 4 E2B concept selector on Kaggle
 
+The current app ships **code-only coaching**. The base corpus is ready for later experiments; no further Gemma tuning is enabled now. A future model must beat code side by side and meet the latency bar in [BOARD-CONTEXT.md](BOARD-CONTEXT.md).
+
 Code perceives chess concepts and writes every explanation. Training teaches the optional model to select/order existing fact IDs; it does not teach a model to invent chess prose. Targets are deterministic salience selections. JSON validity is not proof of better teaching, and code order remains the default.
 
 The user has authorized a local dataset using repository CC0 opening lines, their engine-PV continuations and labelled authored concept fixtures. No scraped commentary is used. Training, packages and weight downloads happen **only on Kaggle**. The Mac runs the existing Bun/Stockfish code and optional installed local teacher only when authorized.

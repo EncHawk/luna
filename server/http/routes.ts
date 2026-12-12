@@ -39,6 +39,7 @@ export function createRoutes(config: Config, engine: EnginePool, db: Database | 
     ...gameRoutes(db, reviewJobs, route, narrator, () => preferences.get().reviewDepth, () => preferences.get().defaultLevel),
     ...deckRoutes(db, reviewJobs, analyzer, route),
     ...socraticRoutes(db, reviewJobs, analyzer, narrator, route, () => preferences.get().defaultLevel),
+    "/api/narration/gaps": route("GET", () => narrator?.exportGaps() ?? new Response("", { headers: { "Content-Type": "application/x-ndjson" } })),
     "/api/explain": route("POST", req => { if (!narrator) throw new Error("Narrator unavailable"); return explain(req, analyzer, narrator, maia, preferences.get()); }),
     "/api/health": route("GET", () => health(config, engine, db, startupError, narrator?.runtime, maia)),
     "/api/humanlike": route("GET", req => humanlike(req, maia, preferences.get().humanRating)),
