@@ -39,3 +39,22 @@
   .prep-fields { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .openings-page *, .openings-page *::before, .openings-page *::after { transition: none !important; animation: none !important; } }
+/* Phone layout keeps a touch-sized board; the confined workspace scrolls vertically. */
+@media (max-width: 600px) {
+  .openings-page .frame-host { overflow-y: auto; overscroll-behavior: contain; }
+}
+@container frame (max-width: 560px) {
+  .openings-page .frame {
+    --board: max(180px, min(100cqw - var(--bar) - var(--bgap) - var(--coord-l), 340px));
+    display: flex; flex-direction: column; gap: 6px; height: auto; min-height: 100cqh;
+  }
+  .openings-page .frame-board { order: 0; flex: none; align-self: center; margin-bottom: 0; }
+  .openings-page .frame-tools-body { order: 1; flex: none !important; height: 280px; min-height: 220px; width: 100%; }
+  .openings-page .frame-controls { order: 2; flex: none; width: 100%; margin: 0; }
+  .openings-page .under-tabs { order: 3; flex: none !important; width: 100%; }
+  .openings-page .under-tab-bar { height: auto; min-height: 44px; overflow-x: auto; padding: 2px; }
+  .openings-page .under-tab-bar button { min-height: 40px; }
+  .openings-page .under-tab-panel { height: clamp(220px, 50cqh, 440px); }
+  .openings-page .control-bar > button, .openings-page .frame-menu summary { min-height: 40px; }
+  .openings-page .prep-selectors select { min-height: 36px; }
+}
