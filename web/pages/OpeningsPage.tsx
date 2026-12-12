@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { START_FEN } from "../../shared/constants";
-import { exploreOptionsSchema, prepFen, type Chapter, type Exploration, type ExploredPosition, type ExploreOptions, type PrepInsight, type PrepMemory, type PrepObservation, type PrepShape, type Study, findChapterPosition } from "../../shared/prep";
+import { exploreOptionsSchema, prepFen, type Chapter, type Exploration, type ExploredPosition, type ExploreOptions, type PrepInsight, type PrepMemory, type PrepObservation, type PrepShape, type SharedPositionHit, type Study, type VariationBranch, type VariationGroup, findChapterPosition } from "../../shared/prep";
 import { searchOpenings, type OpeningLine } from "../../shared/openings";
 import type { AnalysisResult, Color, Line, PositionView, Square } from "../../shared/types";
 import { addLine, adoptPath, deleteNode, lineEntries, mainContinuation, nodeAt, promoteNode, setComment, setNodeShapes, toggleNag } from "../../shared/move-tree";
@@ -10,6 +10,7 @@ import { Board } from "../components/board/Board";
 import { MovePreviewProvider, PreviewMove } from "../components/board/preview";
 import { PvLines } from "../components/PvLines";
 import { exploredTarget } from "../components/prep/previews";
+import { SharedPositionsSection, VariationsSection, useExploreLookups } from "../components/prep/PrepSharing";
 import { hoverLine } from "../components/board/moveHover";
 import { EvalBar, evalLabel } from "../components/EvalBar";
 import { BoardFrame, ControlBar, EngineHeader, PlayerStrip } from "../components/frame/BoardFrame";
@@ -124,6 +125,7 @@ export function OpeningsPage() {
   const currentFen = path.length && chapter ? nodeAt(chapter, path)?.fen : chapter?.initialFen;
   const explored = [...[...jobs].reverse().flatMap(item => item.results), ...(job?.results ?? [])].findLast(result => prepFen(result.analysis.fen) === prepFen(currentFen ?? START_FEN));
   const analysis = explored?.analysis ?? (assessment && prepFen(assessment.view.fen) === prepFen(currentFen ?? "") ? assessment.afterAnalysis : null);
+  const lookups = useExploreLookups(chapter?.id, chapter?.revision, path, analysis?.lines.map(line => line.pvUci.slice(0, 16)) ?? [], jobs.reduce((count, item) => count + item.results.length, 0) + (job?.results.length ?? 0), !!chapter && openTab === "explore");
   const shownInsights = [...(explored?.insights ?? []), ...(position?.insights ?? [])].filter((item, index, all) => all.findIndex(other => other.id === item.id) === index);
   const matches = useMemo(() => searchOpenings(catalog, query), [catalog, query]);
   const createStudy = () => void act("Creating study", async signal => { await save(); const made = await prepRequest<Study>("studies", { title: newStudy }, "POST", signal); setStudies(await prepRequest<Study[]>("studies")); await loadStudy(made.id); });
@@ -160,11 +162,24 @@ export function OpeningsPage() {
     {query && <ul className="opening-results">{matches.slice(0, 50).map(line => <li key={line.id}><button disabled={!!busy || !studyId} onClick={() => void act("Adding opening", async signal => { await save(); const made = await prepRequest<Chapter>("from-opening", { studyId, openingId: line.id, repertoire: chapter?.repertoire ?? null }, "POST", signal); await loadStudy(studyId, made.id); setOpenTab("explore"); })}>{line.eco} · {line.name}</button></li>)}</ul>}
     {query && matches.length > 50 && <p>First 50 shown; refine the search to narrow the list.</p>}
   </section>;
+  const openCovered = (target: { chapterId: string; studyId: string; path: string[] }) => void act("Opening chapter", async () => { await save(); await loadStudy(target.studyId, target.chapterId); setPath(target.path); });
+  const addHit = (hit: SharedPositionHit) => void act("Adding transposition", async signal => {
+    const saved = await save(); if (!saved) return;
+    const grafted = await prepRequest<Chapter>("graft-transposition", { chapterId: saved.id, mode: hit.uncovered.length ? "both" : "order", route: hit.route.uci, alt: { fenBefore: hit.other.initialFen, uci: hit.other.uci }, continuations: hit.uncovered.slice(0, 6).map(move => move.uci) }, "POST", signal);
+    update(grafted); setNotice(`Added ${hit.other.name} as tagged variations. Not saved to memory as repertoire; delete the branch to undo, or save the chapter.`);
+  });
+  const addBranch = (group: VariationGroup, branch: VariationBranch) => void act("Adding branch", async signal => {
+    const saved = await save(); if (!saved) return;
+    update(await prepRequest<Chapter>("graft-branch", { chapterId: saved.id, route: group.path, line: branch.line.uci, source: branch.source === "engine" ? "engine" : "book" }, "POST", signal));
+    setNotice(`Added ${branch.first.san} line as a tagged variation. Delete the branch to undo, or save the chapter.`);
+  });
   const enginePanel = <section className="panel prep-panel"><h2>Beyond-theory discovery</h2><p>Explore is explicit and bounded. Start at the line endpoint to investigate the resulting middlegame. Completed positions remain cached; stop or leave at any time.</p>
     <div className="button-row"><button disabled={!chapter || !!busy} onClick={() => exploreFrom()}>Explore current position</button><button disabled={!chapter || !!busy} onClick={() => exploreFrom(undefined, true)}>Explore line endpoint</button>{busy && <button onClick={stop}>Stop engine work</button>}</div>
     <p role="status">{progress || "No exploration started."}</p><ExploreFields value={options} onChange={setOptions} disabled={!!busy} />
     {jobs.map(item => <div className="prep-job" key={item.id}><span>{item.results.length} saved positions · {item.status} · {Math.round(item.elapsedMs)} ms spent</span><button disabled={!!busy || item.status === "complete"} onClick={() => exploreFrom(item.id)}>Resume saved exploration</button></div>)}
     {job?.results.map(result => <article className="prep-discovery" key={result.path.join(".")}><PreviewMove as="button" target={exploredTarget(result, chapter?.initialFen ?? START_FEN, { fen: currentFen ?? START_FEN, path })} onClick={() => navigate(result.path)}>Inspect explored position after {result.path.length} plies</PreviewMove><p>Depth {result.analysis.depth} · {evalLabel(result.analysis.score)} · {result.insights.filter(item => item.source !== "board").map(item => item.kind).join(" · ") || "engine line"}</p></article>)}
+    <SharedPositionsSection hits={lookups.shared?.hits ?? []} truncated={!!lookups.shared?.truncated} loading={lookups.loading} error={lookups.error} busy={!!busy} onNavigate={navigate} onOpenChapter={openCovered} onAdd={addHit} />
+    <VariationsSection groups={lookups.variations?.groups ?? []} truncated={!!lookups.variations?.truncated} loading={lookups.loading} busy={!!busy} onNavigate={navigate} onAdd={addBranch} />
   </section>;
   const insightPanel = <section className="panel prep-panel"><h2>Position insights and walkthrough</h2><p>Board patterns are deterministic observations. Candidate plans and search-horizon differences do not prove a forced outcome.</p>
     {assessment?.narration && <article><h3>Last played move · verified assessment</h3><PrepNarration {...assessment.narration} orientation={orientation} /></article>}

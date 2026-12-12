@@ -52,7 +52,7 @@ export interface SharedPositionHit {
   kind: "other-opening" | "other-chapter" | "move-order";
   /** Where Prep Studio had this position in hand. `path` is the chapter path (explored/current/endpoint) or chapter path + engine PV prefix. */
   found: { where: "current" | "endpoint" | "explored" | "engine-line"; label: string; path: string[]; inChapter: boolean };
-  route: { uci: string[]; san: string[] };
+  route: { uci: string[]; san: string[]; initialFen: string };
   routeOpening: string | null;
   other: { source: "catalog" | "chapter"; eco: string | null; name: string; uci: string[]; san: string[]; initialFen: string; chapterId?: string; studyId?: string; chapterTitle?: string; chapterPath?: string[] };
   /** A user chapter (possibly the current one at another path) that already contains this position. */
@@ -92,3 +92,7 @@ export interface VariationBranch {
 export interface VariationGroup { id: string; path: string[]; fen: string; after: string; branches: VariationBranch[] }
 export interface VariationsResult { groups: VariationGroup[]; truncated: boolean }
 export const variationsRequestSchema = z.object({ chapterId: z.string(), path: z.array(z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/)).max(600).default([]) }).strict();
+export const graftBranchRequestSchema = z.object({
+  chapterId: z.string(), route: z.array(z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/)).max(600),
+  line: z.array(z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/)).min(1).max(24), source: z.enum(["engine", "book"]),
+}).strict();

@@ -9,9 +9,9 @@ import { explore, startExploration, graftExploration, repertoireMoves } from "..
 import { middlegameInsights } from "../prep/insights";
 import { Position } from "../chess/position";
 import { uciMoveSchema } from "../../shared/schemas";
-import { chapterInputSchema, exploreOptionsSchema, graftTranspositionRequestSchema, sharedPositionsRequestSchema, variationsRequestSchema } from "../../shared/prep";
+import { chapterInputSchema, exploreOptionsSchema, graftBranchRequestSchema, graftTranspositionRequestSchema, sharedPositionsRequestSchema, variationsRequestSchema } from "../../shared/prep";
 import { variationGroups } from "../prep/variations";
-import { findSharedPositions, graftTransposition, sharedQueries } from "../prep/transpositions";
+import { findSharedPositions, graftLine, graftTransposition, sharedQueries } from "../prep/transpositions";
 import { treeToPgn } from "../../shared/move-tree";
 import { studiesRepository } from "../db/repos/studies";
 import { loadTheory } from "../prep/theory";
@@ -45,6 +45,10 @@ export function prepRoutes(db: Database | null, route: Route, theoryPath?: () =>
       const input = await readJson(req, variationsRequestSchema), storage = repo(), chapter = storage.chapter(input.chapterId);
       const explored = storage.explorations(chapter.id).flatMap(snapshot => snapshot.results);
       return Response.json(variationGroups({ chapter, path: input.path, theory: theory(), explored }));
+    }),
+    "/api/prep/graft-branch": route("POST", async req => {
+      const input = await readJson(req, graftBranchRequestSchema);
+      return Response.json(graftLine(repo().chapter(input.chapterId), input.route, input.line, input.source === "book" ? "theory" : "engine"));
     }),
     "/api/prep/graft-transposition": route("POST", async req => {
       const input = await readJson(req, graftTranspositionRequestSchema), chapter = repo().chapter(input.chapterId);

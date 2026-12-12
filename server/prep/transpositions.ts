@@ -11,7 +11,12 @@ import type { CatalogArrival, Theory } from "./theory";
  * rights + an en-passant square only when a capture is actually legal (chessops normalises it), with move
  * counters dropped. Two move orders therefore share a key exactly when they reach the same position.
  */
-export const positionKey = prepFen;
+export function positionKey(fen: string): string {
+  const ep = fen.split(" ")[3];
+  // Stored node FENs come from Position and are already normalised; only a raw en-passant field needs re-reading.
+  if (ep && ep !== "-") { try { return prepFen(Position.fromFen(fen).fen()); } catch { /* fall through to the literal key */ } }
+  return prepFen(fen);
+}
 
 export interface ChapterArrival { chapterId: string; studyId: string; title: string; initialFen: string; path: string[]; sans: string[]; children: { uci: string; san: string }[]; leaf: boolean }
 export type ChapterIndex = Map<string, ChapterArrival[]>;
@@ -99,7 +104,7 @@ export function findSharedPositions({ theory, chapter, chapters, queries, limit 
     const add = (kind: SharedPositionHit["kind"], other: SharedPositionHit["other"]) => {
       const id = `${key}|${other.source}:${other.chapterId ?? ""}:${other.uci.join(" ")}`, uncovered = uncoveredFor();
       const next: SharedPositionHit = {
-        id, fen: end.fen, kind, found: { where: query.where, label: query.label, path: query.path, inChapter: query.inChapter }, route: { uci: [...query.route], san: end.san },
+        id, fen: end.fen, kind, found: { where: query.where, label: query.label, path: query.path, inChapter: query.inChapter }, route: { uci: [...query.route], san: end.san, initialFen: chapter.initialFen },
         routeOpening: opening ? `${opening.name} (${opening.eco})` : null, other, covered: covering ? covers(covering) : null, uncovered,
         preview: { fenBefore: other.initialFen, line: [...other.uci, ...(uncovered[0] ? [uncovered[0].uci] : [])], maxPlies: Math.min(24, other.uci.length + 2), label: `${other.name}${other.eco ? ` (${other.eco})` : ""} move order` },
       };
@@ -121,7 +126,21 @@ export function findSharedPositions({ theory, chapter, chapters, queries, limit 
   return { hits: sorted.slice(0, limit), checked, truncated: sorted.length > limit };
 }
 
+export type GraftStatus = "transposition" | "engine" | "theory";
 export interface GraftInput { mode: "both" | "order" | "continuations"; route: string[]; alt?: { fenBefore: string; uci: string[] } | undefined; continuations: string[] }
+/** Tag every node that did not exist before `previous` with `status` (the normal delete-branch control removes them). */
+function tagNew(tree: MoveTree, previous: MoveTree, status: GraftStatus): Chapter["children"] {
+  const visit = (nodes: Chapter["children"], here: string[]): Chapter["children"] => nodes.map(node => { const path = [...here, node.uci]; return { ...node, ...(!nodeAt(previous, path) ? { prepStatus: status as never } : {}), children: visit(node.children, path) }; });
+  return visit(tree.children, []);
+}
+/** Graft one full follow-up line (a "where it leads" branch) after `route`. Nothing is saved. */
+export function graftLine(chapter: Chapter, route: readonly string[], line: readonly string[], status: GraftStatus): Chapter {
+  let pos = Position.fromStrictFen(chapter.initialFen);
+  const entries = [...route, ...line].map(uci => { const move = pos.legalMoves().find(item => item.uci === uci); if (!move) throw new AppError("illegal_move", "Branch line is not legal from this chapter's position"); pos = pos.play(uci); return { uci, san: move.san, fen: pos.fen() }; });
+  if (!line.length) throw new AppError("bad_request", "Nothing to add");
+  const tree = addLine({ children: chapter.children }, [], entries);
+  return { ...chapter, children: tagNew(tree, chapter, status) };
+}
 /**
  * Pure graft: adds the alternative move order and/or the uncovered continuations as new variations tagged
  * `transposition`. Nothing is saved; the caller treats the result as an unsaved edit. Existing nodes are untouched,
@@ -150,6 +169,5 @@ export function graftTransposition(chapter: Chapter, input: GraftInput): Chapter
     const move = shared.legalMoves().find(item => item.uci === uci); if (!move) throw new AppError("illegal_move", `Continuation ${uci} is not legal at the shared position`);
     tree = addLine(tree, target, [{ uci, san: move.san, fen: shared.play(uci).fen() }]);
   }
-  const visit = (nodes: Chapter["children"], here: string[]): Chapter["children"] => nodes.map(node => { const path = [...here, node.uci]; return { ...node, ...(!nodeAt(chapter, path) ? { prepStatus: "transposition" as never } : {}), children: visit(node.children, path) }; });
-  return { ...chapter, children: visit(tree.children, []) };
+  return { ...chapter, children: tagNew(tree, chapter, "transposition") };
 }

@@ -26,14 +26,14 @@ export function outlineOf(position: Position, settled = true): Outline {
   const { phase, queensOff, nonPawn } = phaseOf(position), { counts } = position.material();
   const labels = formationInsights(position).map(item => { const [name, color] = [item.id.replace(/-[wb]$/, ""), item.id.slice(-1)]; return `${FORMATION_NAMES[name] ?? name} (${side(color)})`; });
   const features = [`phase:${phase}`, ...(queensOff ? ["queens off"] : []), ...labels];
-  const imbalances: string[] = [];
+  const imbalances: string[] = [], pairs: string[] = [];
   for (const color of settled ? (["w", "b"] as const) : []) {
     const other = color === "w" ? "b" : "w", mine = counts[color], theirs = counts[other];
-    if (mine.b >= 2 && theirs.b < 2) { imbalances.push(`${side(color)} has the bishop pair`); }
+    if (mine.b >= 2 && theirs.b < 2) pairs.push(`${side(color)} has the bishop pair`);
     const pawns = mine.p - theirs.p; if (pawns >= 1) imbalances.push(`${side(color)} is ${pawns} pawn${pawns > 1 ? "s" : ""} up`);
     const exchange = (mine.r - theirs.r) - ((theirs.b + theirs.n) - (mine.b + mine.n)); if (exchange >= 1 && mine.r > theirs.r && mine.b + mine.n < theirs.b + theirs.n) imbalances.push(`${side(color)} has the exchange`);
   }
-  features.push(...imbalances);
+  imbalances.push(...pairs); features.push(...imbalances);
   const phaseName = phase[0]!.toUpperCase() + phase.slice(1);
   return { phase, queensOff, labels, imbalance: imbalances[0] ?? null, nonPawn, features, summary: `${phaseName}${queensOff && phase !== "endgame" ? ", queens off" : ""}${labels.length ? ` · ${labels.slice(0, 2).join(", ")}` : ""}${imbalances.length ? ` · ${imbalances[0]}` : ""}` };
 }
