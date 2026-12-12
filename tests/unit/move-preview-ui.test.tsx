@@ -26,7 +26,7 @@ test("PreviewMove is a plain element without a provider and a focusable trigger 
   expect(renderToStaticMarkup(<PreviewMove {...props}>e4</PreviewMove>)).toBe("<span>e4</span>");
   expect(renderToStaticMarkup(<PreviewMove {...props} as="button">e4</PreviewMove>)).toBe('<button type="button">e4</button>');
   const wired = renderToStaticMarkup(<MovePreviewProvider orientation="w"><PreviewMove {...props}>e4</PreviewMove><PreviewMove {...props} as="button" className="x">e5</PreviewMove></MovePreviewProvider>);
-  expect(wired).toContain('<span class="preview-trigger" tabindex="0">e4</span>'); expect(wired).toContain('<button type="button" class="preview-trigger x">e5</button>');
+  expect(wired).toContain('<span class="preview-trigger" tabindex="0">e4</span>'); expect(wired).toContain('<button class="preview-trigger x" type="button">e5</button>');
 });
 test("narration MoveRefDelegate still renders its children with or without a page provider", () => {
   const refs = [{ id: "m1", san: "e4", start: 0, end: 2, fenBefore: START_FEN, line: ["e2e4"], lineSan: ["e4"], role: "played" as const }];
