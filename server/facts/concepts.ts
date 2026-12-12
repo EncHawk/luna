@@ -36,7 +36,7 @@ export function conceptsAt(p: Position, extra: readonly ConceptDetector[] = []):
         for (const piece of sliders) {
             const fp = pawns.some(x => file(x.square) === file(piece.square)), ep = enemyPawns.some(x => file(x.square) === file(piece.square));
             if (!fp)
-                add(ep ? "semi_open_file" : "open_file", side, `${piece.type}:${piece.square[0]}`, [piece.square], { piece: piece.type, file: piece.square[0] }, ep ? 60 : 75);
+                add(ep ? "semi_open_file" : "open_file", side, `${piece.type}:${piece.square[0]}`, [piece.square], { piece: piece.type, file: piece.square[0] }, piece.type === "q" ? (ep ? 30 : 40) : (ep ? 60 : 75));
             if (piece.type === "r" && rank(piece.square) === (side === "w" ? 6 : 1))
                 add("seventh_rank", side, piece.square[0]!, [piece.square], { rank: side === "w" ? 7 : 2 }, 80);
         }
@@ -140,6 +140,15 @@ export function conceptDeltas(before: Position, move: Move, extra: readonly Conc
     const changes: ConceptDelta[] = [...next.filter(c => !oldKeys.has(c.key)).map(c => ({ ...c, change: "gains" as const, newness: 1 })), ...old.filter(c => !nextKeys.has(c.key)).map(c => ({ ...c, change: "loses" as const, newness: .8 }))];
     // Count/position maintenance isn't the creation of a fresh concept.
     const filtered = changes.filter(c => !(c.kind === "pawn_shield" && !/[bcgh]/.test(String(c.data.king ?? "")[0] ?? "")) && !(c.kind === "centralisation" && c.change === "gains" && (c.squares[0] !== move.to || (file(move.from) >= 2 && file(move.from) <= 5 && rank(move.from) >= 2 && rank(move.from) <= 5))) && !(["development", "pawn_shield"].includes(c.kind) && c.change === "loses") && !(c.kind === "development" && Number(c.data.count) <= Number(old.find(x => x.kind === "development" && x.side === c.side)?.data.count ?? 0)) && !(c.kind === "pawn_shield" && (c.data.king !== old.find(x => x.kind === "pawn_shield" && x.side === c.side)?.data.king || Number(c.data.count) >= Number(old.find(x => x.kind === "pawn_shield" && x.side === c.side)?.data.count ?? 0))));
+    for(let i=filtered.length-1;i>=0;i--){const c=filtered[i]!;
+        if(["king_file","luft"].includes(c.kind)&&before.pieces().find(p=>p.type==="k"&&p.color===c.side)?.square!==after.pieces().find(p=>p.type==="k"&&p.color===c.side)?.square){filtered.splice(i,1);continue;}
+        if(c.kind==="hanging_piece"&&c.change==="loses"){
+            const square=c.side===before.turn&&c.squares[0]===move.from?move.to:c.squares[0];
+            const survivor=after.pieces().find(p=>p.square===square&&p.color===c.side);
+            if(!survivor){filtered.splice(i,1);continue;}c.data={...c.data,piece:survivor.type,rescued:true,square};
+        }
+    }
+
     for (let i = filtered.length - 1; i >= 0; i--) {
         const c = filtered[i]!;
         if (["passed_pawn", "isolated_pawn", "backward_pawn", "hanging_piece"].includes(c.kind) && ((c.change === "gains" && c.squares[0] === move.to && old.some(x => x.kind === c.kind && x.side === c.side && x.squares[0] === move.from)) || (c.change === "loses" && c.squares[0] === move.from && next.some(x => x.kind === c.kind && x.side === c.side && x.squares[0] === move.to))))
@@ -173,6 +182,8 @@ export function conceptDeltas(before: Position, move: Move, extra: readonly Conc
 export function conceptPhrase(c: ConceptDelta, level: Level, actor: Color): string {
     const yours = c.side === actor ? "your" : "the opponent's", lose = c.change === "loses", gloss = (word: string, definition: string) => level === "beginner" ? `${word} (${definition})` : word;
     const sq = c.squares[0], piece = names[c.data.piece as PieceType] ?? "piece", f = String(c.data.file ?? sq?.[0] ?? ""), diag = String(c.data.diagonal ?? "a1-h8");
+    if(lose&&c.kind==="pin")return `breaks the pin on the piece on ${c.squares[1]}`;
+    if(lose&&c.kind==="hanging_piece")return `gets ${yours} ${piece} out of a hanging-piece situation`;
     if (lose && c.kind === "central_control")
         return `gives up control of the central square ${sq}`;
     if (lose && c.kind === "centralisation")

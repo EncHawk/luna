@@ -143,7 +143,7 @@ export async function generate(options: DatasetOptions) {
             throw new Error("Authored examples exceed 25% cap");
         const coverage = conceptCoverage(records);
         await atomic(resolve(options.out, "coverage.json"), coverage);
-        const manifest = { schema: "luna.concept-selection.v2", fingerprint, config, engine: pool.name, conceptCoverage: { allMeetMinimum: coverage.allMeetMinimum, minimum: coverage.minimum }, counts, examples: records.length, sources,
+        const manifest = { schema: "luna.concept-selection.v2", extraFields:{renderedExplanation:true,conceptFactsWithPhrasing:true,currentTrainingTarget:"JSON selection only"}, fingerprint, config, engine: pool.name, conceptCoverage: { allMeetMinimum: coverage.allMeetMinimum, minimum: coverage.minimum }, counts, examples: records.length, sources,
             splits: Object.fromEntries(["train", "val", "test"].map(s => [s, records.filter(r => r.split === s).length])),
             kinds: Object.fromEntries(["selection"].map(k => [k, records.filter(r => r.kind === k).length])),
             benchmarkExamples: benchmarkRecords.length, uniqueFens: new Set(records.map(r => fenKey(r.request.fen))).size,

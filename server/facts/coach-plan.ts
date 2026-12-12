@@ -65,7 +65,7 @@ export function buildCoachingPlan(packet: EvidencePacket, request: ExplainReques
     const scoreConcept = (c: ConceptDelta, s: Step) => Math.round(c.weight * (c.side === s.before.turn ? 1.25 : 1) * (c.data.moved ? 1.15 : 1) * c.newness / (1 + .035 * (s.ply - 1)));
     const concepts = (s: Step) => { const key = s.before.fen() + s.move.uci; if (!deltas.has(key))
         deltas.set(key, conceptDeltas(s.before, s.move, extraConcepts, snapshot)); return deltas.get(key)!.sort((a, b) => scoreConcept(b, s) - scoreConcept(a, s) || a.key.localeCompare(b.key)); };
-    const primaryConcept = (s: Step) => concepts(s).find(c => c.change !== "loses" && c.side === s.before.turn);
+    const primaryConcept = (s: Step) => concepts(s).find(c => c.change !== "loses" || c.kind === "pin" || c.kind === "hanging_piece");
     const add = (kind: string, section: CoachingSection, priority: number, data: Record<string, unknown>, variants: CoachingPart[][], required = false) => {
         const id = `${section}.${kind}.${plan.facts.filter(f => f.section === section && f.kind === kind).length + 1}`;
         plan.facts.push({ id, kind, section, priority, data, variants, required });
@@ -142,7 +142,7 @@ export function buildCoachingPlan(packet: EvidencePacket, request: ExplainReques
             for (const c of concepts(step)) {
                 if (c === primary)
                     continue;
-                const phrase = conceptPhrase(c, request.level, root.turn);
+                const phrase = (step.move.captured ? effect(step).replace(/^taking/,"takes")+" and " : step.move.flags.includes("check")&&!step.move.flags.includes("mate") ? "gives check and " : "") + conceptPhrase(c, request.level, root.turn);
                 add(`concept_${c.kind}`, step.ply === 1 ? (section === "main" ? "opening" : "better") : section, scoreConcept(c, step), { conceptKind: c.kind, conceptChange: c.change, concept: c.data, fenBefore: step.before.fen(), fenAfter: step.after.fen(), uci: step.move.uci, ply: step.ply, newness: c.newness, weight: c.weight }, [[t(step.ply === 1 ? "The move " : `The line later reaches `), step.part, t(step.ply === 1 ? ` ${phrase}.` : `, which ${phrase}.`)]]);
             }
         }

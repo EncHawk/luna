@@ -86,3 +86,11 @@ test("near misses do not become open-file, fianchetto or outpost concepts",()=>{
  ["4k3/3p4/8/8/8/2NP4/8/4K3 w - - 0 1","c3e4","outpost"],
  ];for(const[fen,uci,kind]of work){const p=Position.fromStrictFen(fen),m=p.legalMoves().find(m=>m.uci===uci)!;expect(conceptDeltas(p,m).some(c=>c.kind===kind&&c.change==="gains"&&c.side==="w")).toBe(false);}
 });
+test("quiet king relocation is not a newly opened file or luft plan",()=>{
+ const p=Position.fromStrictFen("4r1k1/8/8/8/8/8/4N3/4K3 w - - 0 1"),m=p.legalMoves().find(m=>m.uci==="e1f1")!,delta=conceptDeltas(p,m);
+ expect(delta.some(c=>["king_file","luft"].includes(c.kind))).toBe(false);const pin=delta.find(c=>c.kind==="pin"&&c.change==="loses")!;expect(conceptPhrase(pin,"intermediate","w")).toContain("breaks the pin");
+});
+test("an escaping hanging queen is rescued, not described as removing a problem",()=>{
+ const p=Position.fromStrictFen("4k3/8/8/3q4/8/8/3R4/4K3 b - - 0 1"),m=p.legalMoves().find(m=>m.uci==="d5c4")!,c=conceptDeltas(p,m).find(c=>c.kind==="hanging_piece"&&c.change==="loses")!;
+ expect(conceptPhrase(c,"intermediate","w")).toBe("gets the opponent's queen out of a hanging-piece situation");
+});

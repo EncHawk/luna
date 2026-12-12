@@ -134,3 +134,9 @@ test("authored concept families are legal, deterministic and group-split without
  const rows=authoredFixtures("unit",3,3);expect(rows).toHaveLength(3);expect(authoredFixtures("unit",3,3)).toEqual(rows);expect(new Set(rows.map(r=>fenKey(r.fen))).size).toBe(3);expect(new Set(rows.map(r=>splitForFamily(r.family!,"seed"))).size).toBe(1);
  for(const row of rows){expect(row.sourceKind).toBe("authored_fixture");expect(row.family).toBeTruthy();const {Position}=await import("../../server/chess/position");expect(Position.fromStrictFen(row.fen).legalMoves().some(m=>m.uci===row.move)).toBe(true);}
 });
+test("JSON rows also preserve verified per-level prose and concept phrasings for later experiments",()=>{
+ const p=packets[2]!,r=request(2),row=makeExample(p,r,"fixture","seed",targets(p,r).accepted[0]!);
+ expect(row.renderedExplanation.text).toBe(score(row.messages.at(-1)!.content,p,r).renderedText!);expect(row.conceptFacts.length).toBeGreaterThan(0);
+ for(const f of row.conceptFacts){expect(f.id).toBeTruthy();expect(f.phrasing.length).toBeGreaterThan(0);}for(const ref of row.renderedExplanation.moveRefs)expect(row.renderedExplanation.text.slice(ref.start,ref.end)).toBe(ref.san);
+ expect(()=>JSON.parse(row.messages.at(-1)!.content)).not.toThrow();expect(JSON.parse(row.messages.at(-1)!.content)).toHaveProperty("factIds");
+});

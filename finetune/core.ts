@@ -18,6 +18,8 @@ export const splitFor = (fen: string, seed: string): Split => {
 export const splitForFamily = (family: string, seed: string): Split => { const bucket = parseInt(hash(seed + ":family:" + family).slice(0, 8), 16) % 100; return bucket < 80 ? "train" : bucket < 90 ? "val" : "test"; };
 export type Kind = "selection";
 export interface Example {
+    renderedExplanation:ReturnType<typeof renderCoachingPlan>;
+    conceptFacts:{id:string;kind:string;required:boolean;data:Record<string,unknown>;phrasing:string[]}[];
     family: string;
     provenance: string;
     chatFormat: "gemma4";
@@ -60,8 +62,8 @@ export function targets(packet: EvidencePacket, request: ExplainRequest) {
 export function makeExample(packet: EvidencePacket, request: ExplainRequest, source: string, seed: string, target: string, kind: Kind = "selection", targetSource: Example["targetSource"] = "code", split = splitFor(request.fen, seed), family = fenKey(request.fen), provenance = source): Example {
     if (!score(target, packet, request).accepted)
         throw new Error("Refusing an invalid JSON selection target");
-    const { context, claims } = factsFor(packet, request), messages = [...draftMessages(packet, claims, request, context), { role: "assistant" as const, content: target }];
-    return { family, provenance, chatFormat: "gemma4", id: hash(JSON.stringify([request, kind, messages])).slice(0, 24), split, source, kind, targetSource, messages, request, packet };
+    const { context, claims,plan } = factsFor(packet, request), messages = [...draftMessages(packet, claims, request, context), { role: "assistant" as const, content: target }];
+    return { renderedExplanation:renderCoachingPlan(plan,checkSelection(target,plan).selection), conceptFacts:plan.facts.filter(f=>typeof f.data.conceptKind==="string").map(f=>({id:f.id,kind:String(f.data.conceptKind),required:f.required,data:f.data,phrasing:f.variants.map(parts=>parts.map(p=>p.text).join(""))})), family, provenance, chatFormat: "gemma4", id: hash(JSON.stringify([request, kind, messages])).slice(0, 24), split, source, kind, targetSource, messages, request, packet };
 }
 /** The app has no separate ChatFormatter: llama-server applies tokenizer.chat_template
  * from GGUF. This independent oracle covers its text-only LFM2 ChatML subset. */
