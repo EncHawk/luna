@@ -130,7 +130,7 @@ export type GraftStatus = "transposition" | "engine" | "theory";
 export interface GraftInput { mode: "both" | "order" | "continuations"; route: string[]; alt?: { fenBefore: string; uci: string[] } | undefined; continuations: string[] }
 /** Tag every node that did not exist before `previous` with `status` (the normal delete-branch control removes them). */
 function tagNew(tree: MoveTree, previous: MoveTree, status: GraftStatus): Chapter["children"] {
-  const visit = (nodes: Chapter["children"], here: string[]): Chapter["children"] => nodes.map(node => { const path = [...here, node.uci]; return { ...node, ...(!nodeAt(previous, path) ? { prepStatus: status as never } : {}), children: visit(node.children, path) }; });
+  const visit = (nodes: Chapter["children"], here: string[]): Chapter["children"] => nodes.map(node => { const path = [...here, node.uci]; return { ...node, ...(!nodeAt(previous, path) ? { prepStatus: status } : {}), children: visit(node.children, path) }; });
   return visit(tree.children, []);
 }
 /** Graft one full follow-up line (a "where it leads" branch) after `route`. Nothing is saved. */

@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import { START_FEN } from "../../shared/constants";
-import { addLine, deleteNode, nodeAt, type MoveTree } from "../../shared/move-tree";
+import { addLine, deleteNode, nodeAt, treeToPgn, type MoveTree } from "../../shared/move-tree";
 import type { Chapter, ExploredPosition } from "../../shared/prep";
+import { parsePgnTree } from "../../server/chess/pgn-tree";
 import { Position } from "../../server/chess/position";
 import { loadTheory } from "../../server/prep/theory";
 import { findSharedPositions, graftLine, graftTransposition, positionKey, sharedQueries } from "../../server/prep/transpositions";
@@ -75,7 +76,7 @@ test("the same move order is never reported as a transposition of itself", () =>
 test("graft adds the alternative order and uncovered continuations as tagged variations, leaves existing nodes alone, and is undone by deleting the branch", () => {
   const study = chapter("g", "Graft", ["d4 g6 Nf3 Bg7"]), hit = find(study).hits.find(item => item.other.uci.join(" ") === uci("Nf3 g6 d4 Bg7").join(" "))!;
   const next = graftTransposition(study, { mode: "both", route: hit.route.uci, alt: { fenBefore: hit.other.initialFen, uci: hit.other.uci }, continuations: [hit.uncovered[0]!.uci] });
-  const alt = nodeAt(next, hit.other.uci)!; expect(alt.prepStatus).toBe("transposition" as never); expect(nodeAt(next, [...hit.other.uci, hit.uncovered[0]!.uci])?.prepStatus).toBe("transposition" as never);
+  const alt = nodeAt(next, hit.other.uci)!; expect(alt.prepStatus).toBe("transposition"); expect(nodeAt(next, [...hit.other.uci, hit.uncovered[0]!.uci])?.prepStatus).toBe("transposition");
   expect(nodeAt(next, hit.route.uci)?.prepStatus).toBeUndefined(); expect(nodeAt(next, uci("d4"))?.prepStatus).toBeUndefined();
   expect(nodeAt(next, [...hit.route.uci, hit.uncovered[0]!.uci])).not.toBeNull();
   expect(next.children.map(node => node.uci)).toEqual([uci("d4")[0]!, uci("Nf3")[0]!]); expect(study.children).toHaveLength(1);
@@ -141,4 +142,19 @@ test("engine alternatives from cached exploration become branches; branches endi
   expect(firsts).not.toContain("engine:Bb5"); expect(firsts).not.toContain("engine:Bc4");
   const bb5 = group.branches.find(branch => branch.first.san === "Bb5")!; expect(bb5.alsoVia).toEqual([{ source: "engine", san: "Bb5" }]);
   expect(group.branches.find(branch => branch.first.san === "d4")!.score).toMatchObject({ cp: 20 });
+});
+
+test("the transposition tag survives PGN export and import, and PGNs without it still parse", () => {
+  const study = chapter("p", "Pgn", ["d4 g6 Nf3 Bg7"]), hit = find(study).hits.find(item => item.other.uci.join(" ") === uci("Nf3 g6 d4 Bg7").join(" "))!;
+  const grafted = graftTransposition(study, { mode: "both", route: hit.route.uci, alt: { fenBefore: hit.other.initialFen, uci: hit.other.uci }, continuations: [hit.uncovered[0]!.uci] });
+  const pgn = treeToPgn({ children: grafted.children }, grafted.initialFen);
+  expect(pgn).toContain("[%prep transposition]");
+  const parsed = parsePgnTree(pgn);
+  expect(nodeAt({ children: parsed.children }, hit.other.uci)?.prepStatus).toBe("transposition");
+  expect(nodeAt({ children: parsed.children }, uci("d4"))?.prepStatus).toBeUndefined();
+  // The tag never leaks into comment text.
+  expect(JSON.stringify(parsed.children)).not.toContain("[%prep");
+  const legacy = parsePgnTree("1. e4 e5 {[%prep theory]} 2. Nf3 Nc6 *");
+  expect(nodeAt({ children: legacy.children }, uci("e4 e5"))?.prepStatus).toBe("theory"); expect(legacy.children).toHaveLength(1);
+  expect(parsePgnTree("1. d4 d5 2. c4 *").children[0]!.children[0]!.children[0]!.prepStatus).toBeUndefined();
 });
