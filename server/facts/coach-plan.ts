@@ -51,8 +51,8 @@ function effect(step: Step): string {
 }
 const materialText = (root: Position, end: Position) => {
     const balance = end.material().balance, change = balance - root.material().balance;
-    const net = change ? `${side(change > 0 ? "w" : "b")} has gained ${Math.abs(change)} material points on balance; ` : "";
-    return net + (balance ? `${side(balance > 0 ? "w" : "b")} is ${Math.abs(balance)} points ahead in material` : "material is level");
+    const net = change ? `${side(change > 0 ? "w" : "b")} has gained ${Math.abs(change)} material point${Math.abs(change)===1?"":"s"} on balance; ` : "";
+    return net + (balance ? `${side(balance > 0 ? "w" : "b")} is ${Math.abs(balance)} point${Math.abs(balance)===1?"":"s"} ahead in material` : "material is level");
 };
 /** Only facts from replay/board algorithms and supplied engine scores enter the plan.
  * No model English, packet fact text, guessed intent or per-ply evaluation is used. */

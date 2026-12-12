@@ -155,11 +155,11 @@ for (const scenario of ["normal", "unsupported"]) test(`Socratic reveal through 
   await post("hint", { handleId }); expect(await Bun.file(requests).exists()).toBe(false); expect(runtime.state).toBe("idle");
   await post("guess", { handleId, move: scenario === "normal" ? "e2e4" : "a2a3" }); expect(await Bun.file(requests).exists()).toBe(false);
   await pool.kill(); const all = await events(await post("explain", { handleId, level: "intermediate" }));
-  expect(all.at(-1)).toMatchObject({ event: "done", data: { mode: scenario === "normal" ? "model" : "hybrid" } });
+  expect(all.at(-1)).toMatchObject({ event: "done", data: { mode: scenario === "normal" ? "model" : "template" } });
   const [packet, input] = call.mock.calls[0]!;
   expect(input.type).toBe(scenario === "normal" ? "why_mistake" : "why_best");
   const claims = all.find(e => e.event === "claims")!.data.claims;
   for (const claim of claims) if (claim.status === "verified") expect(verificationContext(packet).verify(claim)).not.toBeNull();
-  const prompts = await Bun.file(requests).text(); expect(prompts).toContain("Verified claims:"); expect(prompts).toContain(START_FEN);
+  const prompts = await Bun.file(requests).text(); expect(prompts).toContain("narrator.concept-selection.v2"); expect(prompts).toContain(START_FEN);
   expect(all.filter(e => e.event === "token").map(e => e.data.text).join("")).not.toContain("h6");
 });

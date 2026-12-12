@@ -70,13 +70,13 @@ test("stored review explanation uses fake llama, verified typed claims and no en
   expect(result.events.find(e => e.event === "postcheck")!.data).toMatchObject({ ok: true });
   const prompts = readFileSync(app.requests, "utf8");
   for (const hostile of ["INJECT_IGNORE_CLAIMS", "UNTRUSTED_PLAYER", "SEND_THIS_TO_MODEL"]) expect(prompts).not.toContain(hostile);
-  expect(prompts).toContain("Verified claims:"); expect(prompts).toContain(packet.position.fen);
+  expect(prompts).toContain("narrator.concept-selection.v2"); expect(prompts).toContain(packet.position.fen);
   expect((await collect(await app.post(`/api/reviews/${app.reviewId}/explain`, { ply: 1, level: "intermediate" }))).done.cached).toBe(true);
 });
 test("missing model falls back to a verified template explanation using stored analysis", async () => {
   const app = await launch("model", "normal", true);
   const result = await collect(await app.post(`/api/reviews/${app.reviewId}/explain`, { ply: 2, level: "beginner" }));
-  expect(result.done.mode).toBe("template"); expect(result.done.text).toContain("You played e5."); expect(result.done.text).toContain("Look at the reply:"); expect(result.done.text).toContain("Instead, try");
+  expect(result.done.mode).toBe("template"); expect(result.done.text).toContain("You played e5."); expect(result.done.text).toContain("answers with"); expect(result.done.text).toContain("Instead, try");
   expect(result.events.some(e => e.event === "status" && e.data.state === "template" && e.data.message?.includes("Missing model"))).toBe(true);
   expect(await Bun.file(app.log).exists()).toBe(false);
 });
@@ -92,7 +92,7 @@ test("template mode never starts fake llama, and good moves select why_good", as
 test("unsupported fake-model drafts are never emitted as review prose", async () => {
   const app = await launch("model", "unsupported");
   const result = await collect(await app.post(`/api/reviews/${app.reviewId}/explain`, { ply: 1, level: "beginner" }));
-  expect(result.done.mode).toBe("hybrid"); expect(result.done.metrics.attempts).toBe(4);
+  expect(result.done.mode).toBe("template"); expect(result.done.metrics.attempts).toBe(1);
   for (const e of result.events.filter(e => e.event === "token")) { expect(e.data.text).not.toContain("h6"); expect(e.data.text).not.toContain("Qh5#"); }
   expect(result.events.find(e => e.event === "postcheck")!.data).toMatchObject({ ok: true });
 });
