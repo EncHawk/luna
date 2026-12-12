@@ -26,7 +26,7 @@ function inside(box: DOMRect, width: number, height: number) { return box.left >
 function disjoint(a: DOMRect, b: DOMRect) { return a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top; }
 const check = async (name: string, work: () => Promise<void>) => {
   try { await work(); cases.push({ name, passed: true }); } catch (error) { cases.push({ name, passed: false, error: String(error) }); }
-  for (const popup of popups()) popup.remove();
+  dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); pointer(document.body, "pointerdown", "touch"); await pause(30);
   const row = document.createElement("li"); row.textContent = `${cases.at(-1)!.passed ? "PASS" : "FAIL"}: ${name}${cases.at(-1)!.error ? ` — ${cases.at(-1)!.error}` : ""}`; document.getElementById("cases")?.append(row);
 };
 let recordCalls = 0;
@@ -66,9 +66,10 @@ async function desktop() {
     await until(() => Number(popups()[0]!.getAttribute("data-ply")) >= 1, "No follow-up frame");
   });
   await check("leaving closes after the grace period; entering the popup keeps it open", async () => {
-    const t = token(1, 1)!; hover(t); await until(() => popups()[0], "open"); unhover(t, popups()[0]!); popups()[0]!.dispatchEvent(new PointerEvent("pointerenter", { pointerType: "mouse" }));
+    const t = token(1, 1)!; hover(t); await until(() => popups()[0], "open"); unhover(t, popups()[0]!); pointer(popups()[0]!, "pointerover", "mouse", { relatedTarget: t }); // React derives enter/leave from over/out
+
     await pause(400); assert(popups().length === 1, "Popup closed although the pointer entered it");
-    popups()[0]!.dispatchEvent(new PointerEvent("pointerleave", { pointerType: "mouse" })); await pause(60); assert(popups().length === 1, "Popup closed before the grace period");
+    pointer(popups()[0]!, "pointerout", "mouse", { relatedTarget: document.body }); await pause(60); assert(popups().length === 1, "Popup closed before the grace period");
     await until(() => popups().length === 0, "Popup never closed after the grace period", 1500);
   });
   await check("Escape closes it and pointer movement does not reopen it", async () => {
