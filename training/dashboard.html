@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luna Insights training</title>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --surface-0: #f6f6f4;
+    --surface-1: #ffffff;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --grid: #e7e7e7;
+    --axis: #c2c2c2;
+    --border: rgba(11,11,11,0.10);
+    --series-1: #257de0;
+    --series-2: #f47230;
+    --track: #e7e7e7;
+    --good: #0aac23; --warning: #fbb315; --critical: #dc3c3d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --surface-0: #111111; --surface-1: #191919;
+      --text-primary: #efefef; --text-secondary: #9c9c9c;
+      --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+      --series-1: #338ced; --series-2: #e76624; --track: #303030;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .viz-root { min-height: 100vh; background: var(--surface-0); color: var(--text-primary);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 24px; }
+  .wrap { max-width: 1100px; margin: 0 auto; display: grid; gap: 16px; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px 16px; }
+  h1 { font-size: 20px; margin: 0; font-weight: 600; }
+  .muted { color: var(--text-secondary); }
+  a { color: var(--series-1); }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--surface-1); font-weight: 600; }
+  .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-secondary); }
+  .pill[data-state="running"] .dot { background: var(--series-1); animation: pulse 1.6s infinite; }
+  .pill[data-state="complete"] .dot { background: var(--good); }
+  .pill[data-state="error"] .dot, .pill[data-state="cancelacknowledged"] .dot { background: var(--critical); }
+  .pill[data-state="queued"] .dot { background: var(--warning); }
+  @keyframes pulse { 50% { opacity: .35; } }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+  .tile .label { color: var(--text-secondary); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .tile .value { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .tile .sub { color: var(--text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .bar { height: 6px; border-radius: 3px; background: var(--track); margin-top: 8px; overflow: hidden; }
+  .bar > span { display: block; height: 100%; width: 0; background: var(--series-1); border-radius: 3px; transition: width .6s; }
+  .chart-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+  .chart-head h2 { font-size: 15px; margin: 0; font-weight: 600; }
+  .legend { display: flex; gap: 16px; color: var(--text-secondary); font-size: 12px; }
+  .legend i { display: inline-block; width: 16px; height: 2px; vertical-align: middle; margin-right: 6px; border-radius: 1px; }
+  .chart { position: relative; margin-top: 8px; }
+  svg { display: block; width: 100%; height: 320px; overflow: visible; }
+  .tooltip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.12); display: none; min-width: 140px; }
+  .tooltip .row { display: flex; align-items: center; gap: 8px; }
+  .tooltip .row strong { font-variant-numeric: tabular-nums; }
+  .tooltip .key { width: 12px; height: 2px; border-radius: 1px; }
+  .empty { height: 320px; display: grid; place-items: center; color: var(--text-secondary); text-align: center; }
+  .error { border-color: var(--critical); }
+  .error h2 { color: var(--critical); font-size: 15px; margin: 0 0 8px; }
+  pre { margin: 0; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap;
+    word-break: break-word; max-height: 320px; overflow: auto; color: var(--text-primary); }
+  details summary { cursor: pointer; font-weight: 600; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 12px; margin-top: 8px; }
+  th, td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--grid); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--text-secondary); font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<div class="wrap">
+  <header>
+    <h1>Luna Insights · Gemma 4 E4B on Kaggle T4</h1>
+    <span class="pill" id="state" data-state="loading"><span class="dot"></span><span id="state-label">Loading</span></span>
+    <span class="muted" id="updated"></span>
+    <a id="kaggle-link" href="#" target="_blank" rel="noopener" hidden>Open on Kaggle</a>
+  </header>
+
+  <section class="tiles">
+    <div class="card tile"><div class="label">Epoch</div><div class="value" id="epoch">–</div>
+      <div class="sub" id="epoch-sub">&nbsp;</div><div class="bar"><span id="epoch-bar"></span></div></div>
+    <div class="card tile"><div class="label">Step</div><div class="value" id="step">–</div>
+      <div class="sub" id="step-sub">&nbsp;</div><div class="bar"><span id="step-bar"></span></div></div>
+    <div class="card tile"><div class="label">Train loss</div><div class="value" id="loss">–</div>
+      <div class="sub" id="loss-sub">&nbsp;</div></div>
+    <div class="card tile"><div class="label">Eval loss</div><div class="value" id="eval">–</div>
+      <div class="sub" id="eval-sub">&nbsp;</div></div>
+    <div class="card tile"><div class="label">Phase</div><div class="value" id="phase">–</div>
+      <div class="sub" id="phase-sub">&nbsp;</div><div class="bar"><span id="phase-bar"></span></div></div>
+    <div class="card tile"><div class="label">Last checkpoint</div><div class="value" id="ckpt">–</div>
+      <div class="sub" id="ckpt-sub">saved every minute while training</div></div>
+    <div class="card tile"><div class="label">GPU quota left</div><div class="value" id="quota">–</div>
+      <div class="sub" id="quota-sub">&nbsp;</div><div class="bar"><span id="quota-bar"></span></div></div>
+  </section>
+
+  <section class="card">
+    <div class="chart-head">
+      <h2>Loss by training step</h2>
+      <div class="legend"><span><i style="background:var(--series-1)"></i>Train loss</span>
+        <span><i style="background:var(--series-2)"></i>Eval loss</span></div>
+    </div>
+    <div class="chart" id="chart"><div class="empty">Waiting for the first logged step (every 5 steps)…</div></div>
+  </section>
+
+  <section class="card error" id="error-card" hidden>
+    <h2>✕ Run error</h2>
+    <pre id="error"></pre>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>Logged values (table)</summary>
+      <table><thead><tr><th>Step</th><th>Epoch</th><th>Train loss</th><th>Eval loss</th><th>Learning rate</th><th>Run time</th></tr></thead>
+        <tbody id="table"></tbody></table>
+    </details>
+  </section>
+
+  <section class="card">
+    <details open>
+      <summary>Kaggle log (last 40 lines)</summary>
+      <pre id="tail" style="margin-top:8px"></pre>
+    </details>
+  </section>
+</div>
+</div>
+
+<script>
+const POLL_MS = 10000;
+const $ = id => document.getElementById(id);
+let lastFetch = null, lastData = null;
+
+const fmt = (v, d = 3) => v == null || !Number.isFinite(v) ? "–" : Number(v).toFixed(d);
+const duration = s => {
+  if (s == null) return "–";
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = Math.floor(s % 60);
+  return h ? `${h}h ${m}m` : m ? `${m}m ${sec}s` : `${sec}s`;
+};
+const STATE_LABELS = { running: "Running", complete: "Complete", error: "Error", queued: "Queued",
+  cancelrequested: "Cancelling", cancelacknowledged: "Cancelled", loading: "Loading", unknown: "Unknown" };
+const PHASE_LABELS = { train: "Training", generate: "Generating", export: "Exporting GGUF", done: "Done" };
+
+async function poll() {
+  try {
+    const res = await fetch("/api/progress", { cache: "no-store" });
+    if (!res.ok) throw new Error(res.status + " " + res.statusText);
+    lastData = await res.json();
+    lastFetch = Date.now();
+    render(lastData);
+  } catch (e) {
+    $("state").dataset.state = "unknown";
+    $("state-label").textContent = location.protocol === "file:"
+      ? "Open through `bun training/kaggle.ts dashboard`" : "Dashboard server unreachable";
+  }
+}
+
+function render(d) {
+  $("state").dataset.state = d.state;
+  $("state-label").textContent = STATE_LABELS[d.state] ?? d.state;
+  if (d.url) { $("kaggle-link").href = d.url; $("kaggle-link").hidden = false; }
+
+  const all = d.progress ?? [];
+  const train = all.filter(p => p.phase === "train");
+  const losses = train.filter(p => p.loss != null && p.step != null);
+  const evals = train.filter(p => p.eval_loss != null && p.step != null);
+  const last = train[train.length - 1] ?? {};
+  const lastPoint = all[all.length - 1] ?? {};
+
+  const epochs = last.epochs ?? null;
+  $("epoch").textContent = last.epoch != null ? fmt(last.epoch, 2) : "–";
+  $("epoch-sub").textContent = epochs ? `of ${fmt(epochs, 2)} planned` : " ";
+  $("epoch-bar").style.width = epochs ? Math.min(100, 100 * (last.epoch ?? 0) / epochs) + "%" : "0";
+  $("step").textContent = last.step != null ? String(last.step) : "–";
+  $("step-sub").textContent = last.max_steps ? `of ${last.max_steps}` + eta(train) : " ";
+  $("step-bar").style.width = last.max_steps ? Math.min(100, 100 * (last.step ?? 0) / last.max_steps) + "%" : "0";
+
+  const lastLoss = losses[losses.length - 1], prevLoss = losses[losses.length - 2];
+  $("loss").textContent = lastLoss ? fmt(lastLoss.loss) : "–";
+  $("loss-sub").textContent = lastLoss ? `step ${lastLoss.step}` + (prevLoss ? ` · ${lastLoss.loss <= prevLoss.loss ? "▼" : "▲"} ${fmt(Math.abs(lastLoss.loss - prevLoss.loss))}` : "") : " ";
+  const lastEval = evals[evals.length - 1], bestEval = evals.reduce((b, p) => !b || p.eval_loss < b.eval_loss ? p : b, null);
+  $("eval").textContent = lastEval ? fmt(lastEval.eval_loss) : "–";
+  $("eval-sub").textContent = bestEval ? `best ${fmt(bestEval.eval_loss)} at step ${bestEval.step}` : " ";
+
+  const phase = lastPoint.phase ?? (d.state === "running" ? "starting" : "–");
+  $("phase").textContent = PHASE_LABELS[phase] ?? phase;
+  const runTime = lastPoint.elapsed ?? d.runSeconds;
+  $("phase-sub").textContent = (lastPoint.of ? `${lastPoint.done} / ${lastPoint.of} test prompts · ` : "") + `run time ${duration(runTime)}`;
+  $("phase-bar").style.width = lastPoint.of ? 100 * lastPoint.done / lastPoint.of + "%" : phase === "done" ? "100%" : "0";
+
+  const ckpts = d.checkpoints ?? [], ck = ckpts[ckpts.length - 1];
+  $("ckpt").textContent = ck ? `step ${ck.step}` : "–";
+  const ckAge = ck && runTime != null && ck.elapsed != null ? Math.max(0, runTime - ck.elapsed) : null;
+  $("ckpt-sub").textContent = ck
+    ? `${ckpts.length} saved this run` + (ck.loss != null ? ` · loss ${fmt(ck.loss)}` : "") + (ckAge != null ? ` · ${duration(ckAge)} before last log` : "")
+    : "saved every minute while training";
+  const gpu = d.quota?.gpu;
+  $("quota").textContent = gpu ? `${fmt(gpu.remaining, 1)} h` : "–";
+  $("quota-sub").textContent = gpu ? `of ${fmt(gpu.total, 0)} h · refreshes ${new Date(gpu.refreshAt).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" })}` : " ";
+  $("quota-bar").style.width = gpu ? Math.min(100, 100 * gpu.remaining / gpu.total) + "%" : "0";
+
+  drawChart(losses, evals);
+  $("error-card").hidden = !d.error;
+  $("error").textContent = d.error ?? "";
+  $("tail").textContent = (d.tail ?? []).join("\n") || (d.logError ? "Log unavailable: " + d.logError : "No log yet.");
+
+  const tbody = $("table");
+  tbody.replaceChildren();
+  for (const p of train.filter(p => p.loss != null || p.eval_loss != null)) {
+    const tr = document.createElement("tr");
+    for (const v of [p.step ?? "–", fmt(p.epoch, 2), fmt(p.loss), fmt(p.eval_loss), p.learning_rate != null ? p.learning_rate.toExponential(2) : "–", duration(p.elapsed)]) {
+      const td = document.createElement("td"); td.textContent = v; tr.append(td);
+    }
+    tbody.append(tr);
+  }
+}
+
+function eta(train) {
+  const pts = train.filter(p => p.step > 0 && p.elapsed != null);
+  if (pts.length < 2) return "";
+  const a = pts[0], b = pts[pts.length - 1];
+  const perStep = (b.elapsed - a.elapsed) / Math.max(1, b.step - a.step);
+  const left = (b.max_steps - b.step) * perStep;
+  return left > 0 ? ` · ~${duration(left)} left` : "";
+}
+
+function niceTicks(min, max, count = 5) {
+  const span = max - min || 1, step0 = span / count, mag = 10 ** Math.floor(Math.log10(step0));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => span / s <= count) ?? 10 * mag;
+  const ticks = [];
+  for (let v = Math.ceil(min / step) * step; v <= max + 1e-9; v += step) ticks.push(+v.toFixed(10));
+  return ticks;
+}
+
+function drawChart(losses, evals) {
+  const host = $("chart");
+  if (!losses.length && !evals.length) {
+    if (!host.querySelector(".empty")) host.innerHTML = '<div class="empty">Waiting for the first logged step (every 5 steps)…</div>';
+    return;
+  }
+  const W = host.clientWidth || 800, H = 320, M = { l: 48, r: 16, t: 12, b: 34 };
+  const steps = [...losses, ...evals].map(p => p.step);
+  const maxStep = Math.max(...steps, (losses[0] ?? evals[0]).max_steps ?? 0, 1);
+  const ys = [...losses.map(p => p.loss), ...evals.map(p => p.eval_loss)];
+  let yMin = Math.min(...ys), yMax = Math.max(...ys);
+  const pad = (yMax - yMin) * 0.1 || 0.1; yMin = Math.max(0, yMin - pad); yMax += pad;
+  const x = s => M.l + (W - M.l - M.r) * s / maxStep;
+  const y = v => M.t + (H - M.t - M.b) * (1 - (v - yMin) / (yMax - yMin));
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "Train and eval loss by step");
+  const el = (tag, attrs, parent = svg) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); parent.append(n); return n; };
+
+  for (const t of niceTicks(yMin, yMax)) {
+    el("line", { x1: M.l, x2: W - M.r, y1: y(t), y2: y(t), stroke: "var(--grid)", "stroke-width": 1 });
+    const label = el("text", { x: M.l - 8, y: y(t) + 4, "text-anchor": "end", fill: "var(--text-secondary)", "font-size": 11 });
+    label.textContent = t.toFixed(2);
+  }
+  for (const t of niceTicks(0, maxStep, 8)) {
+    const label = el("text", { x: x(t), y: H - M.b + 18, "text-anchor": "middle", fill: "var(--text-secondary)", "font-size": 11 });
+    label.textContent = t;
+  }
+  el("line", { x1: M.l, x2: W - M.r, y1: H - M.b, y2: H - M.b, stroke: "var(--axis)", "stroke-width": 1 });
+  const xTitle = el("text", { x: W - M.r, y: H - 2, "text-anchor": "end", fill: "var(--text-secondary)", "font-size": 11 });
+  xTitle.textContent = "step";
+
+  const path = (pts, key) => pts.map((p, i) => `${i ? "L" : "M"}${x(p.step).toFixed(1)},${y(p[key]).toFixed(1)}`).join("");
+  if (losses.length) el("path", { d: path(losses, "loss"), fill: "none", stroke: "var(--series-1)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" });
+  if (evals.length > 1) el("path", { d: path(evals, "eval_loss"), fill: "none", stroke: "var(--series-2)", "stroke-width": 2, "stroke-linejoin": "round" });
+  for (const p of evals) el("circle", { cx: x(p.step), cy: y(p.eval_loss), r: 4, fill: "var(--series-2)", stroke: "var(--surface-1)", "stroke-width": 2 });
+
+  const cross = el("line", { y1: M.t, y2: H - M.b, stroke: "var(--axis)", "stroke-width": 1, visibility: "hidden" });
+  const dotTrain = el("circle", { r: 4, fill: "var(--series-1)", stroke: "var(--surface-1)", "stroke-width": 2, visibility: "hidden" });
+  const hit = el("rect", { x: M.l, y: M.t, width: W - M.l - M.r, height: H - M.t - M.b, fill: "transparent" });
+  const tip = document.createElement("div"); tip.className = "tooltip";
+  host.replaceChildren(svg, tip);
+
+  const nearest = (pts, step) => pts.reduce((b, p) => !b || Math.abs(p.step - step) < Math.abs(b.step - step) ? p : b, null);
+  const row = (color, value, name) => {
+    const r = document.createElement("div"); r.className = "row";
+    const k = document.createElement("span"); k.className = "key"; k.style.background = color;
+    const s = document.createElement("strong"); s.textContent = value;
+    const n = document.createElement("span"); n.className = "muted"; n.textContent = name;
+    r.append(k, s, n); return r;
+  };
+  hit.addEventListener("pointermove", ev => {
+    const box = svg.getBoundingClientRect();
+    const sx = (ev.clientX - box.left) * W / box.width;
+    const step = (sx - M.l) / (W - M.l - M.r) * maxStep;
+    const t = nearest(losses, step), e = nearest(evals, step);
+    const at = t ?? e;
+    cross.setAttribute("x1", x(at.step)); cross.setAttribute("x2", x(at.step)); cross.setAttribute("visibility", "visible");
+    if (t) { dotTrain.setAttribute("cx", x(t.step)); dotTrain.setAttribute("cy", y(t.loss)); dotTrain.setAttribute("visibility", "visible"); }
+    tip.replaceChildren();
+    const head = document.createElement("div"); head.className = "muted";
+    head.textContent = `step ${at.step} · epoch ${fmt(at.epoch, 2)}`;
+    tip.append(head);
+    if (t) tip.append(row("var(--series-1)", fmt(t.loss), "train loss"));
+    if (e && Math.abs(e.step - at.step) <= maxStep * 0.03) tip.append(row("var(--series-2)", fmt(e.eval_loss), `eval loss (step ${e.step})`));
+    tip.style.display = "block";
+    const px = x(at.step) * box.width / W;
+    tip.style.left = Math.min(px + 12, box.width - tip.offsetWidth) + "px";
+    tip.style.top = "8px";
+  });
+  hit.addEventListener("pointerleave", () => { tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); dotTrain.setAttribute("visibility", "hidden"); });
+}
+
+setInterval(() => {
+  if (lastFetch) $("updated").textContent = `updated ${Math.round((Date.now() - lastFetch) / 1000)}s ago · refreshes every ${POLL_MS / 1000}s`;
+}, 1000);
+window.addEventListener("resize", () => lastData && render(lastData));
+poll();
+setInterval(poll, POLL_MS);
+</script>
+</body>
+</html>

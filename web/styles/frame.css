@@ -1,0 +1,204 @@
+/* Board-page frame: one static viewport (analysis-board pattern).
+   Wide (container >= 880px): [eval | board] | tools, centred. The board edge is bound by the HEIGHT
+   (viewport - header - two player strips), the tools column takes the spare width (360-440px) and holds,
+   top to bottom: engine/quiz content (move list = the flexible scroll region), the single-open tab
+   strip whose open panel shares the column height, and the pinned control bar.
+   Narrow (< 880px): the tab strip falls back to a row under board + tools; opening a tab trades
+   board height for a fixed-height panel. Nothing here ever makes the page scroll. */
+main.board-page { padding: 0 12px 4px; }
+.board-page .app-header { padding: 3px 0; gap: 10px; }
+.board-page .brand { font-size: 15px; }
+.board-page .brand small, .board-page .brand-mark { display: none; }
+.board-page .app-header nav a, .board-page .app-header nav button { min-height: 28px; padding: 2px 8px; font-size: 13px; }
+.board-page .offline { flex: 0 0 auto; margin: 4px 0 0; }
+.frame-host { flex: 1; min-height: 0; min-width: 0; container: frame / size; margin-top: 4px; }
+.frame {
+  --gap: 10px; --strip: 22px; --sgap: 3px; --bar: 14px; --bgap: 4px; --coord-l: 0px; --coord-b: 0px;
+  --board: max(200px, min(100cqh - 2 * var(--strip) - 2 * var(--sgap) - var(--coord-b), 100cqw - 360px - var(--gap) - var(--bar) - var(--bgap) - var(--coord-l)));
+  --tools-w: clamp(360px, 100cqw - var(--board) - var(--bar) - var(--bgap) - var(--coord-l) - var(--gap), 440px);
+  height: 100cqh; display: grid; justify-content: center; gap: var(--gap);
+  grid-template-columns: calc(var(--board) + var(--bar) + var(--bgap) + var(--coord-l)) var(--tools-w);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "board tools";
+}
+/* Board coordinates drawn outside the board (board.css: margin 0 0 18px 16px) are part of the frame size. */
+.frame:has(.board-shell.coords-outside) { --coord-l: 16px; --coord-b: 18px; }
+
+.frame-board { grid-area: board; min-height: 0; display: flex; flex-direction: column; gap: var(--sgap); }
+.frame-strip { flex: 0 0 var(--strip); height: var(--strip); min-width: 0; display: flex; align-items: center; padding-left: calc(var(--bar) + var(--bgap) + var(--coord-l)); }
+.frame-stage { flex: 0 0 auto; height: calc(var(--board) + var(--coord-b)); display: flex; align-items: flex-start; gap: var(--bgap); }
+.frame-board-shell { flex: 0 0 auto; width: calc(var(--board) + var(--coord-l)); height: calc(var(--board) + var(--coord-b)); }
+.frame-board-shell .board-shell, .frame-board-shell .board-loading { width: var(--board); height: var(--board); }
+.frame-board-shell .board-loading { display: grid; place-items: center; border: 1px dashed var(--line); border-radius: 8px; font-size: 13px; padding: 12px; text-align: center; }
+/* Slim eval bar: exactly the board's height, the number at the bottom (vertical, always readable). */
+.frame-stage .eval-bar { flex: 0 0 var(--bar); width: var(--bar); height: var(--board); border-radius: 3px; }
+.frame-stage .eval-label, .frame-stage .eval-bar.flipped .eval-label {
+  top: auto; bottom: 2px; left: 1px; width: calc(100% - 2px); padding: 3px 0; box-sizing: border-box;
+  writing-mode: vertical-rl; transform: rotate(180deg); font-size: 9px; line-height: 1; letter-spacing: .02em;
+  color: #f4f4ee; background: #000000a6; border-radius: 2px; font-variant-numeric: tabular-nums;
+}
+
+.player-strip { width: 100%; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.player-strip strong { white-space: nowrap; }
+.player-dot { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--line); }
+.player-strip.white .player-dot { background: #f4f4ee; }
+.player-strip.black .player-dot { background: #1d1f1d; }
+.player-strip.to-move strong { color: var(--accent); }
+.player-strip.to-move .player-dot { box-shadow: 0 0 0 2px var(--accent); }
+.player-detail { margin-left: auto; min-width: 0; color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.frame-tools { grid-area: tools; min-height: 0; min-width: 0; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.frame-tools-body { flex: 1 1 auto; min-height: 30%; display: flex; flex-direction: column; overflow: hidden; }
+.frame-tools-body > * { flex: 0 0 auto; }
+.frame-controls { flex: 0 0 auto; border-top: 1px solid var(--line); }
+.tools-note { margin: 0; padding: 4px 10px; font-size: 12px; }
+
+.engine-header { display: flex; align-items: center; gap: 10px; padding: 5px 10px; border-bottom: 1px solid var(--line); }
+.engine-eval { font-size: 20px; line-height: 1; font-variant-numeric: tabular-nums; min-width: 60px; }
+.engine-meta { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+.engine-switch { position: relative; width: 34px; height: 20px; min-height: 0; padding: 0; border-radius: 10px; flex: 0 0 auto; background: var(--input-bg); }
+.engine-switch span { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--muted); transition: left 120ms ease; }
+.engine-switch[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
+.engine-switch[aria-checked="true"] span { left: 16px; background: var(--accent-text); }
+
+/* One line per PV: "+0.30  e4 e5 Nf3 …", the whole line is the click target. */
+.frame-tools .pv-lines, .frame-tools .pv-skeleton { list-style: none; margin: 0; padding: 2px 0; max-height: none; overflow: visible; border-bottom: 1px solid var(--line); }
+.frame-tools .pv-lines li { display: block; padding: 0; border: 0; min-width: 0; }
+.frame-tools .pv-line { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; min-height: 0; padding: 2px 8px; border: 0; border-radius: 0; background: none; text-align: left; font-size: 12px; font-weight: 400; line-height: 18px; }
+.frame-tools .pv-line:hover:not(:disabled), .frame-tools .pv-line:focus-visible { background: var(--hover); }
+.frame-tools .pv-line .eval-badge { flex: 0 0 46px; padding: 0 4px; font-size: 11px; font-weight: 700; text-align: center; border-radius: 3px; background: var(--hover); font-variant-numeric: tabular-nums; }
+.frame-tools .pv-moves { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.frame-tools .pv-moves strong { color: var(--accent); }
+.frame-tools .pv-skeleton > div { font-size: 12px; padding: 2px 8px; line-height: 18px; color: var(--muted); }
+.frame-tools .preview-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 8px; margin: 0; width: auto; font-size: 12px; background: var(--hover); border-bottom: 1px solid var(--line); }
+.frame-tools .preview-controls span { margin-right: auto; }
+.frame-tools .preview-controls button { min-height: 0; padding: 2px 8px; font-size: 12px; }
+
+/* The move list is the one flexible region in the tools column. */
+.move-table-scroll { flex: 1 1 auto !important; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; position: relative; }
+.move-start { display: block; width: 100%; min-height: 0; padding: 4px 10px; border: 0; border-radius: 0; background: none; text-align: left; font-size: 11px; color: var(--muted); }
+.move-start[aria-current="step"] { background: var(--selected-bg); color: var(--text); }
+.move-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; }
+.move-table th { width: 42px; padding: 0; text-align: center; font-weight: 400; font-size: 12px; color: var(--muted); background: var(--hover); }
+.move-table td { padding: 0; }
+.move-cell { display: block; width: 100%; min-height: 0; padding: 4px 8px; border: 0; border-radius: 0; background: none; text-align: left; font-weight: 600; font-size: 13px; }
+.move-cell:hover { background: var(--hover); }
+.move-cell[aria-current="step"] { background: var(--selected-bg); box-shadow: inset 3px 0 0 var(--accent); }
+.move-cell.inaccuracy { color: #2f86bd; }
+.move-cell.mistake { color: #b8700a; }
+.move-cell.blunder { color: #c83b33; }
+.move-cell.only_move { color: var(--accent); }
+.move-empty { padding: 4px 8px; color: var(--muted); }
+.move-comment td { padding: 3px 10px 5px 50px; font-size: 11px; line-height: 1.35; color: var(--muted); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.move-table-scroll .empty-state { padding: 10px; }
+.under-tab-panel .move-form { margin: 0; }
+.move-form label { font-size: 12px; }
+.under-tab-panel .move-form input, .under-tab-panel .move-form button { min-height: 28px; padding: 3px 8px; font-size: 12px; }
+.material-row { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 0; font-size: 12px; }
+.material-row div { display: flex; gap: 4px; }
+.material-row dt { color: var(--muted); }
+.material-row dd { margin: 0; font-weight: 700; }
+
+.control-bar { display: flex; gap: 4px; padding: 4px; }
+.control-bar > button { flex: 1; min-height: 30px; padding: 3px 6px; font-size: 14px; }
+.control-bar > button[data-flip-board] { font-size: 12px; }
+.frame-menu { position: relative; flex: 1; display: flex; }
+.frame-menu summary { flex: 1; min-height: 30px; padding: 3px 6px; display: grid; place-items: center; list-style: none; border: 1px solid var(--line); border-radius: 7px; background: var(--input-bg); font-size: 15px; }
+.frame-menu summary::-webkit-details-marker { display: none; }
+.frame-menu[open] summary { background: var(--selected-bg); }
+.frame-menu-list { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 30; min-width: 230px; display: flex; flex-direction: column; gap: 2px; padding: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 10px 30px #0004; }
+.frame-menu-list > button, .frame-menu-list > a { min-height: 32px; padding: 6px 10px; border: 0; background: none; text-align: left; font-size: 13px; border-radius: 6px; display: flex; align-items: center; }
+.frame-menu-list > button:hover:not(:disabled), .frame-menu-list > a:hover { background: var(--hover); }
+.frame-menu-list p { margin: 4px 10px; font-size: 12px; }
+/* The tools column clips its rounded corners; the menu opens upward inside it, so let it escape. */
+.frame-tools:has(.frame-menu[open]) { overflow: visible; }
+
+/* Single-open secondary tabs. Wide: inside the tools column below the move list; the open panel
+   takes an equal flex share of the column with the tools body (which keeps at least 30%). */
+.under-tabs { flex: 0 0 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.frame.tab-open .frame-tools-body { flex: 1 1 0; }
+.frame.tab-open .under-tabs { flex: 1 1 0; }
+.under-tab-bar { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 2px; padding: 3px 4px; }
+.under-tab-bar button { min-height: 0; padding: 3px 8px; font-size: 11.5px; line-height: 16px; white-space: nowrap; border: 1px solid transparent; border-radius: 6px; background: none; }
+.under-tab-bar button:hover { background: var(--hover); }
+.under-tab-bar button[aria-expanded="true"] { background: var(--selected-bg); border-color: var(--accent); }
+.under-tab-panel { box-sizing: border-box; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow: auto; overscroll-behavior: contain; padding: 6px 10px 8px; border-top: 1px solid var(--line); }
+.under-tabs .under-tab-panel[hidden] { display: none; }
+.under-tab-panel > * { flex: 0 0 auto; }
+.under-tab-panel > .panel, .under-columns > .panel { margin: 0; padding: 0; border: 0; background: none; border-radius: 0; }
+.under-tab-panel .panel h2 { font-size: 13px; margin: 0 0 4px; }
+.under-tab-panel .panel p { font-size: 12.5px; margin: 0 0 6px; }
+.under-tab-panel > .panel.narration-compact { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 0; border: 0; background: none; }
+.narration-compact .panel-heading { flex: 0 0 auto; margin-bottom: 4px; }
+.narration-compact .narration-actions { flex: 0 0 auto; margin: 0 0 4px; gap: 4px; }
+.narration-compact .narration-actions button, .narration-compact .panel-heading select, .narration-compact .narration-actions select { min-height: 26px; padding: 2px 6px; font-size: 12px; }
+.narration-compact .narration-content { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.narration-compact .narration-detail { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+/* LessonText fills the space it is given and pages by whole sentences (see LessonText.tsx). */
+.lesson-text { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.lesson-text .lesson-body { position: relative; flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.lesson-text .narration-text { margin: 0; font-size: 12.5px; line-height: 1.45; }
+.lesson-text .button-row { flex: 0 0 auto; margin: 4px 0 0; gap: 4px; align-items: center; }
+.lesson-text .button-row button { min-height: 24px; padding: 1px 8px; font-size: 12px; }
+.lesson-text .button-row span { font-size: 11px; color: var(--muted); }
+.under-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 20px; align-items: start; }
+.under-tab-panel textarea { min-height: 0; height: 48px; }
+.under-tab-panel .panel label { margin: 4px 0; }
+.under-tab-panel .eyebrow { display: none; }
+.pgn-text { font-family: ui-monospace, Menlo, monospace; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.moment-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.moment-list button { min-height: 0; padding: 4px 10px; font-size: 12px; }
+.moment-list button[aria-current="step"] { border-color: var(--accent); background: var(--selected-bg); }
+/* Review graph: a fixed-height slot (the panel's height comes from the frame, never from its content);
+   EvalGraph fills it. */
+.under-tab-panel > .review-graph { flex: 1 1 auto; min-height: 72px; display: flex; flex-direction: column; overflow: hidden; }
+.review-graph > .panel { flex: 1; min-height: 0; margin: 0; padding: 0; border: 0; background: none; }
+.review-graph > .panel > h2, .review-graph > .panel > p { display: none; }
+.review-graph .eval-graph { display: block; width: 100%; height: 100%; max-height: none; }
+.under-tab-panel .classification-counts { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 4px; font-size: 12px; }
+.accuracy-row { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; font-size: 12px; margin-bottom: 4px; }
+.accuracy-row .classification-counts > div { display: flex; gap: 4px; }
+.accuracy-row dd { margin: 0; font-weight: 700; }
+
+/* Quiz pages: the quiz/result region takes the flexible slot instead of the move list. */
+.quiz-body { flex: 1 1 auto !important; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 8px 12px; }
+.quiz-body > .panel, .quiz-body .panel { margin: 0 0 8px; padding: 0; border: 0; background: none; }
+.quiz-body h2 { font-size: 15px; margin: 0 0 6px; }
+.quiz-body p, .quiz-body li { font-size: 13px; line-height: 1.4; margin: 0 0 6px; }
+.quiz-body button, .quiz-body select, .quiz-body input, .quiz-body textarea { font-size: 12px; }
+.quiz-body .button-row { gap: 4px; margin: 4px 0; }
+.quiz-body label { margin: 6px 0 4px; }
+.quiz-body select { max-width: 100%; }
+.quiz-body textarea { height: 64px; }
+.quiz-body button, .quiz-body select, .quiz-body input { min-height: 30px; padding: 4px 9px; }
+.quiz-body label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.quiz-body .panel-heading { margin-bottom: 6px; }
+.quiz-body .panel-heading h2 { margin: 0; }
+.quiz-body .lesson-text { flex: 0 0 auto; }
+.quiz-body .lesson-text .lesson-body { flex: none; overflow: visible; }
+.quiz-body .lesson-text p { font-size: 13px; }
+.deck-patterns .deck-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 14px; }
+.deck-patterns h2, .deck-patterns h3 { font-size: 13px; margin: 0 0 4px; }
+
+/* Narrow fallback: tabs return to a row under board + tools, and an open tab shrinks the board. */
+@container frame (max-width: 879px) {
+  .frame {
+    --tabbar: 30px; --panel-h: 0px; --tools-w: clamp(250px, 38cqw, 340px);
+    --board: max(160px, min(100cqw - var(--tools-w) - var(--gap) - var(--bar) - var(--bgap) - var(--coord-l), 100cqh - var(--tabbar) - var(--panel-h) - var(--gap) - 2 * var(--strip) - 2 * var(--sgap) - var(--coord-b)));
+    grid-template-columns: calc(var(--board) + var(--bar) + var(--bgap) + var(--coord-l)) var(--tools-w);
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    grid-template-areas: "board body" "board controls" "tabs tabs";
+    row-gap: 0;
+  }
+  .frame.tab-open { --panel-h: clamp(140px, 30cqh, 240px); }
+  .frame-tools { display: contents; }
+  .frame-board { margin-bottom: var(--gap); }
+  .frame-tools-body { grid-area: body; min-height: 0; background: var(--panel); border: 1px solid var(--line); border-bottom: 0; border-radius: 10px 10px 0 0; }
+  .frame.tab-open .frame-tools-body { flex: none; }
+  .frame-controls { grid-area: controls; align-self: end; margin-bottom: var(--gap); background: var(--panel); border: 1px solid var(--line); border-radius: 0 0 10px 10px; }
+  .under-tabs, .frame.tab-open .under-tabs { grid-area: tabs; flex: none; border-top: 0; }
+  .under-tab-bar { height: var(--tabbar); padding: 0; flex-wrap: nowrap; overflow: hidden; }
+  .under-tab-panel { flex: none; height: var(--panel-h); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+}
+.frame-tools .pv-line .pv-moves [data-pv-ply]:hover { text-decoration: underline dotted; text-underline-offset: 3px; }
+.frame-tools .pv-line[aria-disabled="true"] { cursor: default; opacity: .75; }

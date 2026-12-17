@@ -1,0 +1,570 @@
+{
+  "position": {
+    "fen": "4k3/8/8/2P5/P2P4/P7/8/4K3 w - - 0 25",
+    "turn": "w",
+    "moveNumber": 25,
+    "phase": "endgame",
+    "pieces": {
+      "w": [
+        "Ke1",
+        "Pa3",
+        "Pa4",
+        "Pd4",
+        "Pc5"
+      ],
+      "b": [
+        "Ke8"
+      ]
+    }
+  },
+  "eval": {
+    "cp": 30,
+    "mate": null,
+    "winPct": 65,
+    "wdl": [
+      400,
+      500,
+      100
+    ]
+  },
+  "lines": [
+    {
+      "rank": 1,
+      "move": {
+        "uci": "a4a5",
+        "san": "a5",
+        "from": "a4",
+        "to": "a5",
+        "flags": []
+      },
+      "score": {
+        "cp": 30,
+        "mate": null,
+        "winPct": 65,
+        "wdl": [
+          400,
+          500,
+          100
+        ]
+      },
+      "pvSan": [
+        "a5",
+        "Kd7",
+        "a4"
+      ],
+      "pvUci": [
+        "a4a5",
+        "e8d7",
+        "a3a4"
+      ],
+      "materialAlongPv": [
+        4,
+        4,
+        4
+      ]
+    },
+    {
+      "rank": 2,
+      "move": {
+        "uci": "c5c6",
+        "san": "c6",
+        "from": "c5",
+        "to": "c6",
+        "flags": []
+      },
+      "score": {
+        "cp": 20,
+        "mate": null,
+        "winPct": 65,
+        "wdl": [
+          400,
+          500,
+          100
+        ]
+      },
+      "pvSan": [
+        "c6",
+        "Kd8",
+        "a5"
+      ],
+      "pvUci": [
+        "c5c6",
+        "e8d8",
+        "a4a5"
+      ],
+      "materialAlongPv": [
+        4,
+        4,
+        4
+      ]
+    },
+    {
+      "rank": 3,
+      "move": {
+        "uci": "d4d5",
+        "san": "d5",
+        "from": "d4",
+        "to": "d5",
+        "flags": []
+      },
+      "score": {
+        "cp": 10,
+        "mate": null,
+        "winPct": 65,
+        "wdl": [
+          400,
+          500,
+          100
+        ]
+      },
+      "pvSan": [
+        "d5",
+        "Kd7",
+        "a5"
+      ],
+      "pvUci": [
+        "d4d5",
+        "e8d7",
+        "a4a5"
+      ],
+      "materialAlongPv": [
+        4,
+        4,
+        4
+      ]
+    }
+  ],
+  "playedMove": {
+    "move": {
+      "uci": "d4d5",
+      "san": "d5",
+      "from": "d4",
+      "to": "d5",
+      "flags": []
+    },
+    "rank": 3,
+    "winBefore": 65,
+    "winAfter": 35,
+    "loss": 30,
+    "classification": "blunder",
+    "refutationPv": [
+      "Kd7",
+      "a5",
+      "Kc7"
+    ],
+    "facts": {
+      "flags": [],
+      "seeAtDestination": 0,
+      "leavesHanging": [],
+      "defends": [],
+      "discoversAttack": [],
+      "parriesThreat": false,
+      "createsThreat": {
+        "kind": "after",
+        "fen": "4k3/8/8/2PP4/P7/P7/8/4K3 w - - 0 25",
+        "threatMove": {
+          "uci": "a4a5",
+          "san": "a5",
+          "from": "a4",
+          "to": "a5",
+          "flags": []
+        },
+        "pvUci": [
+          "a4a5",
+          "e8d7",
+          "a3a4"
+        ],
+        "pvSan": [
+          "a5",
+          "Kd7",
+          "a4"
+        ],
+        "swingPct": 30,
+        "real": true
+      },
+      "refutation": {
+        "move": {
+          "uci": "e8d7",
+          "san": "Kd7",
+          "from": "e8",
+          "to": "d7",
+          "flags": []
+        },
+        "pvSan": [
+          "Kd7",
+          "a5",
+          "Kc7"
+        ],
+        "pvUci": [
+          "e8d7",
+          "a4a5",
+          "d7c7"
+        ]
+      },
+      "materialAlongPv": [
+        4,
+        4,
+        4
+      ]
+    }
+  },
+  "facts": {
+    "w": [
+      {
+        "id": "f1",
+        "side": "w",
+        "squares": [
+          "a3",
+          "a8"
+        ],
+        "pieces": [
+          "Pa3"
+        ],
+        "salience": 50,
+        "text": "White pawn on a3 is 5 ranks from promotion.",
+        "type": "passed_race",
+        "data": {
+          "pawn": "a3",
+          "distance": 5,
+          "kingDistances": {
+            "w": 7,
+            "b": 4
+          }
+        }
+      },
+      {
+        "id": "f2",
+        "side": "w",
+        "squares": [
+          "a4",
+          "a8"
+        ],
+        "pieces": [
+          "Pa4"
+        ],
+        "salience": 50,
+        "text": "White pawn on a4 is 4 ranks from promotion.",
+        "type": "passed_race",
+        "data": {
+          "pawn": "a4",
+          "distance": 4,
+          "kingDistances": {
+            "w": 7,
+            "b": 4
+          }
+        }
+      },
+      {
+        "id": "f3",
+        "side": "w",
+        "squares": [
+          "c5",
+          "c8"
+        ],
+        "pieces": [
+          "Pc5"
+        ],
+        "salience": 50,
+        "text": "White pawn on c5 is 3 ranks from promotion.",
+        "type": "passed_race",
+        "data": {
+          "pawn": "c5",
+          "distance": 3,
+          "kingDistances": {
+            "w": 7,
+            "b": 2
+          }
+        }
+      },
+      {
+        "id": "f4",
+        "side": "w",
+        "squares": [
+          "d4",
+          "d8"
+        ],
+        "pieces": [
+          "Pd4"
+        ],
+        "salience": 50,
+        "text": "White pawn on d4 is 4 ranks from promotion.",
+        "type": "passed_race",
+        "data": {
+          "pawn": "d4",
+          "distance": 4,
+          "kingDistances": {
+            "w": 7,
+            "b": 1
+          }
+        }
+      },
+      {
+        "id": "f5",
+        "side": "w",
+        "squares": [
+          "a3"
+        ],
+        "pieces": [
+          "Pa3"
+        ],
+        "salience": 45,
+        "text": "White passed: a3.",
+        "type": "pawn_structure",
+        "data": {
+          "type": "passed",
+          "squares": [
+            "a3"
+          ]
+        }
+      },
+      {
+        "id": "f6",
+        "side": "w",
+        "squares": [
+          "a4"
+        ],
+        "pieces": [
+          "Pa4"
+        ],
+        "salience": 45,
+        "text": "White passed: a4.",
+        "type": "pawn_structure",
+        "data": {
+          "type": "passed",
+          "squares": [
+            "a4"
+          ]
+        }
+      },
+      {
+        "id": "f7",
+        "side": "w",
+        "squares": [
+          "c5"
+        ],
+        "pieces": [
+          "Pc5"
+        ],
+        "salience": 45,
+        "text": "White passed: c5.",
+        "type": "pawn_structure",
+        "data": {
+          "type": "passed",
+          "squares": [
+            "c5"
+          ]
+        }
+      },
+      {
+        "id": "f8",
+        "side": "w",
+        "squares": [
+          "d4"
+        ],
+        "pieces": [
+          "Pd4"
+        ],
+        "salience": 45,
+        "text": "White passed: d4.",
+        "type": "pawn_structure",
+        "data": {
+          "type": "passed",
+          "squares": [
+            "d4"
+          ]
+        }
+      },
+      {
+        "id": "f9",
+        "side": "w",
+        "squares": [
+          "c5"
+        ],
+        "pieces": [
+          "Pc5"
+        ],
+        "salience": 45,
+        "text": "White protected passed: c5.",
+        "type": "pawn_structure",
+        "data": {
+          "type": "protected_passed",
+          "squares": [
+            "c5"
+          ]
+        }
+      },
+      {
+        "id": "f10",
+        "side": "w",
+        "squares": [],
+        "pieces": [],
+        "salience": 30,
+        "text": "White material balance is 4 pawns (4 extra pawn(s)).",
+        "type": "material",
+        "data": {
+          "balance": 4,
+          "imbalance": [
+            "4 extra pawn(s)"
+          ]
+        }
+      },
+      {
+        "id": "f11",
+        "side": "w",
+        "squares": [
+          "e1"
+        ],
+        "pieces": [
+          "Ke1"
+        ],
+        "salience": 20,
+        "text": "White king on e1 has 0 shield pawns and 0 enemy attackers in its zone.",
+        "type": "king_safety",
+        "data": {
+          "king": "e1",
+          "shield": [],
+          "openFiles": [
+            {
+              "file": "e",
+              "kind": "open"
+            },
+            {
+              "file": "f",
+              "kind": "open"
+            }
+          ],
+          "attackers": [],
+          "castled": false
+        }
+      },
+      {
+        "id": "f12",
+        "side": "w",
+        "squares": [
+          "a3",
+          "a4"
+        ],
+        "pieces": [
+          "Pa3",
+          "Pa4"
+        ],
+        "salience": 20,
+        "text": "White doubled: a3, a4.",
+        "type": "pawn_structure",
+        "data": {
+          "type": "doubled",
+          "squares": [
+            "a3",
+            "a4"
+          ]
+        }
+      }
+    ],
+    "b": [
+      {
+        "id": "f13",
+        "side": "b",
+        "squares": [
+          "e8",
+          "c5"
+        ],
+        "pieces": [
+          "Ke8"
+        ],
+        "salience": 30,
+        "text": "Black king on e8 has 0 shield pawns and 1 enemy attackers in its zone.",
+        "type": "king_safety",
+        "data": {
+          "king": "e8",
+          "shield": [],
+          "openFiles": [
+            {
+              "file": "d",
+              "kind": "half_open"
+            },
+            {
+              "file": "e",
+              "kind": "open"
+            },
+            {
+              "file": "f",
+              "kind": "open"
+            }
+          ],
+          "attackers": [
+            "c5"
+          ],
+          "castled": false
+        }
+      },
+      {
+        "id": "f14",
+        "side": "b",
+        "squares": [],
+        "pieces": [],
+        "salience": 30,
+        "text": "Black material balance is -4 pawns.",
+        "type": "material",
+        "data": {
+          "balance": -4,
+          "imbalance": []
+        }
+      }
+    ]
+  },
+  "threats": {
+    "threatBefore": {
+      "kind": "before",
+      "fen": "4k3/8/8/2P5/P2P4/P7/8/4K3 b - - 0 25",
+      "threatMove": {
+        "uci": "e8d7",
+        "san": "Kd7",
+        "from": "e8",
+        "to": "d7",
+        "flags": []
+      },
+      "pvUci": [
+        "e8d7",
+        "a4a5",
+        "d7c6"
+      ],
+      "pvSan": [
+        "Kd7",
+        "a5",
+        "Kc6"
+      ],
+      "swingPct": 30,
+      "real": true
+    },
+    "threatAfter": {
+      "kind": "after",
+      "fen": "4k3/8/8/2PP4/P7/P7/8/4K3 w - - 0 25",
+      "threatMove": {
+        "uci": "a4a5",
+        "san": "a5",
+        "from": "a4",
+        "to": "a5",
+        "flags": []
+      },
+      "pvUci": [
+        "a4a5",
+        "e8d7",
+        "a3a4"
+      ],
+      "pvSan": [
+        "a5",
+        "Kd7",
+        "a4"
+      ],
+      "swingPct": 30,
+      "real": true
+    }
+  },
+  "meta": {
+    "evidenceVersion": "evidence.v1",
+    "engine": "Fake Stockfish 17.1",
+    "depth": 18,
+    "multipv": 3,
+    "generatedAt": null
+  }
+}

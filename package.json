@@ -1,0 +1,32 @@
+{
+  "name": "talking-stockfish",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "bun": ">=1.3.3 <2"
+  },
+  "scripts": {
+    "dev": "bun run scripts/dev.ts",
+    "start": "bun run server/index.ts",
+    "test": "bun run scripts/check-imports.ts && bun test",
+    "typecheck": "tsc --noEmit",
+    "doctor": "bun run scripts/doctor.ts",
+    "eval:narrator": "bun run scripts/eval-narrator.ts",
+    "models:fetch": "bun run scripts/fetch-models.ts"
+  },
+  "dependencies": {
+    "chessops": "0.15.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "zod": "4.1.13",
+    "zustand": "5.0.3"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
+    "@types/bun": "1.3.3",
+    "@types/react": "18.3.18",
+    "@types/react-dom": "18.3.5",
+    "typescript": "5.9.3"
+  }
+}

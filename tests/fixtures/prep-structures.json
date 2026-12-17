@@ -1,0 +1,60 @@
+[
+  {
+    "name": "IQP",
+    "fen": "7k/8/8/3p4/3P4/8/8/K7 w - - 0 15",
+    "expected": [
+      "iqp-w"
+    ]
+  },
+  {
+    "name": "Hanging pawns",
+    "fen": "7k/8/4p3/8/2PP4/8/8/K7 w - - 0 15",
+    "expected": [
+      "hanging-w"
+    ]
+  },
+  {
+    "name": "Carlsbad",
+    "fen": "7k/8/2p5/3p4/3P4/4P3/8/K7 w - - 0 15",
+    "expected": [
+      "carlsbad-w"
+    ]
+  },
+  {
+    "name": "Maroczy",
+    "fen": "7k/4p3/3p4/8/2P1P3/8/8/K7 w - - 0 15",
+    "expected": [
+      "maroczy-w"
+    ]
+  },
+  {
+    "name": "Hedgehog",
+    "fen": "7k/8/pp1pp3/8/2P1P3/8/8/K7 w - - 0 15",
+    "expected": [
+      "hedgehog-b"
+    ]
+  },
+  {
+    "name": "King Indian chain",
+    "fen": "7k/8/3p4/3Pp3/4P3/8/8/K7 w - - 0 15",
+    "expected": [
+      "kid-chain-w",
+      "closed-centre"
+    ]
+  },
+  {
+    "name": "French chain",
+    "fen": "7k/8/4p3/3pP3/3P4/8/8/K7 w - - 0 15",
+    "expected": [
+      "french-chain-w",
+      "closed-centre"
+    ]
+  },
+  {
+    "name": "Open centre",
+    "fen": "7k/8/8/8/8/8/8/K7 w - - 0 15",
+    "expected": [
+      "open-centre"
+    ]
+  }
+]

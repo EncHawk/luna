@@ -1,0 +1,108 @@
+import { prepMemoryRoutes } from "./prep-memory-routes";
+import { z } from "zod";
+import type { Database } from "bun:sqlite";
+import { AppError } from "../../shared/errors";
+import { sse } from "./sse";
+import type { Analyzer } from "../engine/analyze";
+import type { PrepAnalysis } from "../engine/prep";
+import { explore, startExploration, graftExploration, repertoireMoves } from "../prep/explore";
+import { middlegameInsights } from "../prep/insights";
+import { Position } from "../chess/position";
+import { uciMoveSchema } from "../../shared/schemas";
+import { chapterInputSchema, exploreOptionsSchema } from "../../shared/prep";
+import { treeToPgn } from "../../shared/move-tree";
+import { studiesRepository } from "../db/repos/studies";
+import { loadTheory } from "../prep/theory";
+import { chapterFromLines, curatedSeeds } from "../prep/seeds";
+import { canonicalChapter, importChapters } from "../prep/studies";
+import { readJson } from "./middleware";
+
+type Route = (methods: string, handler: (req: Request) => Response | Promise<Response>) => (req: Request) => Promise<Response>;
+const titleSchema = z.object({ title: z.string().trim().min(1).max(180) }).strict();
+export function prepRoutes(db: Database | null, route: Route, theoryPath?: () => string, analyzer?: Analyzer, engine?: PrepAnalysis) {
+  const repo = () => { if (!db) throw new AppError("internal", "Study storage unavailable"); return studiesRepository(db); };
+  const id = (req: Request) => decodeURIComponent(new URL(req.url).pathname.split("/")[4]!);
+  const theory = () => { if (!theoryPath) throw new AppError("internal", "Opening source unavailable"); return loadTheory(theoryPath()); };
+  let active: AbortController | null = null;
+  return {
+    ...prepMemoryRoutes(db, route, theory, engine),
+    "/api/prep/position": route("POST", async req => {
+      const input = await readJson(req, z.object({ fen: z.string().max(180), moves: z.array(uciMoveSchema).max(600).default([]) }).strict());
+      let pos = Position.fromStrictFen(input.fen); const history = [];
+      for (const uci of input.moves) { const move = pos.legalMoves().find(move => move.uci === uci); if (!move) throw new AppError("illegal_move", "Illegal prep move"); pos = pos.play(uci); history.push({ uci, san: move.san, fen: pos.fen() }); }
+      return Response.json({ view: pos.view(), history, theory: theory().at(pos.fen()), insights: middlegameInsights(pos) });
+    }),
+    "/api/prep/explorations": route("GET", req => Response.json(repo().explorations(new URL(req.url).searchParams.get("chapterId") ?? ""))),
+    "/api/prep/explore": route("POST", async req => {
+      if (!engine) throw new AppError("engine_unavailable", "Prep engine unavailable");
+      const input = await readJson(req, z.object({ chapterId: z.string(), path: z.array(uciMoveSchema).max(600).default([]), options: exploreOptionsSchema.prefault({}), resumeId: z.string().optional() }).strict());
+      const storage = repo(), chapter = storage.chapter(input.chapterId), book = theory();
+      const snapshot = input.resumeId ? storage.exploration(input.resumeId) : startExploration(chapter, input.path, input.options);
+      if (snapshot.chapterId !== chapter.id) throw new AppError("bad_request", "Wrong exploration chapter");
+      active?.abort(); const controller = new AbortController(); active = controller;
+      return sse(req, async (requestSignal, send) => {
+        const signal = AbortSignal.any([requestSignal, controller.signal]);
+        const preparedChapters = storage.list().flatMap(study => storage.chapters(study.id));
+        try {
+          await explore(chapter, snapshot, engine, book, fen => repertoireMoves(preparedChapters, fen), signal, (state, result, remaining) => {
+            db!.transaction(() => {
+              if (result) {
+                const latest = storage.chapter(chapter.id);
+                if (latest.initialFen !== chapter.initialFen) throw new AppError("bad_request", "Chapter starting position changed; start a new exploration");
+                const merged = graftExploration(latest, result, state.options, remaining);
+                const saved = storage.save(latest.id, latest.revision, merged); send("chapter", saved);
+              }
+              storage.saveExploration(state);
+            })();
+          }, send);
+        } finally { if (active === controller) active = null; }
+      });
+    }),
+    "/api/prep/seed": route("POST", () => {
+      const storage = repo(); const catalog = theory().lines;
+      const planned = (["w", "b"] as const).map(color => ({ color, chapters: curatedSeeds(catalog, color) }));
+      const result = db!.transaction(() => planned.map(({ color, chapters }) => {
+        const studyId = `prep-seed-${color}`;
+        if (!storage.list().some(study => study.id === studyId)) storage.create(`${color === "w" ? "White" : "Black"} · Mainstream starter repertoire`, studyId);
+        const existing = new Set(storage.chapters(studyId).map(chapter => chapter.id)); let created = 0;
+        for (const item of chapters) if (!existing.has(item.id)) { storage.add(item.chapter, item.id); created++; }
+        return { studyId, created, total: chapters.length };
+      }))();
+      return Response.json(result);
+    }),
+    "/api/prep/from-opening": route("POST", async req => {
+      const input = await readJson(req, z.object({ studyId: z.string(), openingId: z.string(), repertoire: z.enum(["w", "b"]).nullable().default(null) }).strict());
+      const line = theory().lines.find(line => line.id === input.openingId); if (!line) throw new AppError("not_found", "Opening line not found");
+      return Response.json(repo().add(chapterFromLines(input.studyId, line.name, [line], input.repertoire)));
+    }),
+    "/api/prep/studies": route("GET, POST", async req => req.method === "GET" ? Response.json(repo().list()) : Response.json(repo().create((await readJson(req, titleSchema)).title))),
+    "/api/prep/studies/:id": route("GET, PUT, DELETE", async req => {
+      const storage = repo(), key = id(req);
+      if (req.method === "DELETE") { storage.remove(key); return Response.json({ deleted: true }); }
+      if (req.method === "PUT") {
+        const input = await readJson(req, z.object({ title: titleSchema.shape.title.optional(), chapterIds: z.array(z.string()).max(2000).optional() }).strict());
+        if (input.title) storage.rename(key, input.title); if (input.chapterIds) storage.reorder(key, input.chapterIds);
+      }
+      return Response.json({ study: storage.study(key), chapters: storage.chapters(key) });
+    }),
+    "/api/prep/chapters": route("POST", async req => Response.json(repo().add(canonicalChapter(await readJson(req, chapterInputSchema))))),
+    "/api/prep/chapters/:id": route("GET, PUT, DELETE", async req => {
+      const storage = repo(), key = id(req);
+      if (req.method === "DELETE") { storage.removeChapter(key); return Response.json({ deleted: true }); }
+      if (req.method === "GET") return Response.json(storage.chapter(key));
+      const input = await readJson(req, chapterInputSchema.extend({ revision: z.number().int().nonnegative() }));
+      return Response.json(storage.save(key, input.revision, canonicalChapter(input)));
+    }),
+    "/api/prep/import": route("POST", async req => {
+      const input = await readJson(req, z.object({ studyId: z.string().min(1), pgn: z.string().min(1), repertoire: z.enum(["w", "b"]).nullable().optional() }).strict());
+      const storage = repo(); storage.study(input.studyId);
+      const chapters = importChapters(input.pgn, input.studyId, input.repertoire);
+      return Response.json(db!.transaction(() => chapters.map(chapter => storage.add(chapter)))());
+    }),
+    "/api/prep/export": route("GET", req => {
+      const storage = repo(), studyId = new URL(req.url).searchParams.get("studyId") ?? "";
+      const pgn = storage.chapters(studyId).map(chapter => treeToPgn(chapter, chapter.initialFen, { ...chapter.headers, Event: storage.study(studyId).title, ChapterName: chapter.title, ...(chapter.repertoire ? { Repertoire: chapter.repertoire } : {}) })).join("\n");
+      return new Response(pgn, { headers: { "Content-Type": "application/x-chess-pgn; charset=utf-8", "Content-Disposition": "attachment; filename=study.pgn" } });
+    }),
+  };
+}

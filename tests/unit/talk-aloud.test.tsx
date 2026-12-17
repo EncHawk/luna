@@ -1,0 +1,118 @@
+import { renderCoachingPlan } from "../../server/narrator/render";
+import { expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { evidencePacketSchema, moveRefSchema } from "../../shared/schemas";
+import type { Claim, EvidencePacket, ExplainRequest, NarrationEvent } from "../../shared/types";
+import type { Analyzer } from "../../server/engine/analyze";
+import { explain } from "../../server/http/handlers/explain";
+import { readSse } from "../../web/api/stream";
+import { Position } from "../../server/chess/position";
+import { selectClaims } from "../../server/narrator/claims";
+import { verifyClaims } from "../../server/narrator/verify";
+import { verificationContext } from "../../server/facts/narration";
+import { levels, renderTemplateNarration as templateProse, wordCount } from "../../server/narrator/levels";
+import { buildMoveRefs, moveTokens } from "../../server/facts/move-refs";
+import { prefix } from "../../server/narrator/prompts";
+import { Narrator } from "../../server/narrator/explain";
+import { MoveText } from "../../web/components/MoveText";
+import cases from "../fixtures/evidence-cases.json";
+const renderTemplateNarration = (packet: EvidencePacket, level: ExplainRequest["level"], claims: Claim[], request?: ExplainRequest) => templateProse(packet, level, claims, request, verificationContext(packet));
+const packets = await Promise.all(cases.map(async c => evidencePacketSchema.parse(await Bun.file(new URL(`../fixtures/evidence/${c.id}.json`, import.meta.url)).json())));
+const root = packets[0]!;
+function request(packet = root, level: ExplainRequest["level"] = "intermediate"): ExplainRequest { return { fen: packet.position.fen, ...(packet.playedMove ? { move: packet.playedMove.move.uci } : {}), type: "why_mistake", level }; }
+function narration(packet = root, level: ExplainRequest["level"] = "intermediate") {
+  const req = request(packet, level), claims = verifyClaims(selectClaims(packet, req), verificationContext(packet));
+  return { ...renderCoachingPlan(verificationContext(packet).coachingPlan(req)), claims };
+}
+for (const level of ["beginner", "intermediate", "advanced"] as const) test(`talk-aloud ${level} names move, purpose, concrete reply and better move in order`, () => {
+  const { text, claims } = narration(root, level), played = root.playedMove!;
+  expect(text).toStartWith(`You played ${played.move.san}`);
+  expect(text).toMatch(/(?:attacking|putting|taking|giving)/);
+  expect(text).toContain(level === "beginner" ? "After these replies" : "reply line");
+  expect(text).toContain(`Instead, try ${root.lines[0]!.move.san}`);
+  expect(text.indexOf("Instead, try")).toBeGreaterThan(text.indexOf(level === "beginner" ? "After these replies" : "reply line"));
+  expect(wordCount(text)).toBeLessThanOrEqual(levels[level].words);
+  expect(prefix(level)[0]!.content).toContain("ONLY JSON");
+});
+test("all template move occurrences have exact UTF-16 offsets, legal evidence suffixes and stable IDs", () => {
+  for (const packet of packets) for (const level of ["beginner", "intermediate", "advanced"] as const) {
+    const { text, moveRefs } = narration(packet, level);
+
+    for (const ref of moveRefs) {
+      moveRefSchema.parse(ref); expect(text.slice(ref.start, ref.end)).toBe(ref.san);
+      let p = Position.fromStrictFen(ref.fenBefore);
+      for (const [i, uci] of ref.line.entries()) { expect(p.legalMoves().find(m => m.uci === uci)?.san).toBe(ref.lineSan[i]); p = p.play(uci); }
+    }
+    expect(narration(packet, level).moveRefs).toEqual(moveRefs);
+  }
+});
+test("played ref includes the concrete refutation; repeated occurrences are distinct and root correctly", () => {
+  const played = root.playedMove!, best = root.lines[0]!;
+  const text = `♟ You played ${played.move.san}. Instead, try ${best.move.san}. Then try ${best.move.san}.`;
+  const { moveRefs } = buildMoveRefs(text, root);
+  expect(moveRefs[0]!.start).toBe(text.indexOf(played.move.san));
+  expect(moveRefs[0]!.line).toEqual([played.move.uci, ...played.facts.refutation!.pvUci]);
+  const walkthrough = narration().moveRefs;
+  expect(walkthrough[0]!.role).toBe("played"); expect(walkthrough[0]!.line).toEqual([played.move.uci,...played.facts.refutation!.pvUci]);
+  expect(moveRefs[1]!.role).toBe("better"); expect(moveRefs[1]!.fenBefore).toBe(root.position.fen);
+  expect(moveRefs[1]!.id).not.toBe(moveRefs[2]!.id);
+  expect(moveTokens("A knight on e4 guards the pawn on d6.")).toHaveLength(0);
+  expect(buildMoveRefs("Try Qh9.", root).moveRefs).toHaveLength(0);
+});
+test("a repeated reply SAN stays rooted in the previously narrated line", () => {
+  const best = root.lines[0]!;
+  const text = `Let's start with ${best.pvSan[0]}. Look at the reply: Black plays ${best.pvSan[1]}, moving the pawn.`;
+  const { moveRefs } = buildMoveRefs(text, root);
+  expect(moveRefs[0]!.role).toBe("better");
+  expect(moveRefs[1]!.fenBefore).toBe(Position.fromStrictFen(root.position.fen).play(best.pvUci[0]!).fen());
+  expect(moveRefs[1]!.line).toEqual(best.pvUci.slice(1));
+});
+test("refs precede verified tokens and are repeated on done and cache hits", async () => {
+  const runtime = { state: "template" as const, modelHash: "none", loadMs: 0, peakMemoryBytes: null, async ensureReady() {}, async *generate() {}, async stop() {} };
+  const narrator = new Narrator({ NARRATOR_MODE: "template", NARRATOR_MAX_TOKENS: 220, NARRATOR_TEMPERATURE: 0 }, runtime, verificationContext);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const events: NarrationEvent[] = []; for await (const e of narrator.explain(root, request(), new AbortController().signal)) events.push(e);
+    const refEvent = events.find(e => e.event === "move_refs")!, done = events.find(e => e.event === "done")!;
+    expect(events.indexOf(refEvent)).toBeLessThan(events.findIndex(e => e.event === "token"));
+    if (done.event !== "done" || refEvent.event !== "move_refs") throw new Error("Missing result");
+    expect(done.data.moveRefs).toEqual(refEvent.data.moveRefs); expect(done.data.cached).toBe(attempt === 1);
+    expect(done.data.text).toStartWith("You played");
+  }
+});
+test("move markup is keyboard focusable, highlighted and carries the contract ID", () => {
+  const { text } = narration(), { moveRefs } = buildMoveRefs(text, root);
+  const html = renderToStaticMarkup(<MoveText text={text} moveRefs={moveRefs} />);
+  expect(html).toContain('data-move-ref="move-1"'); expect(html).toContain('tabindex="0"'); expect(html).toContain('class="narration-move"');
+});
+test("Train and Socratic Read actions reuse the guarded badge trigger", async () => {
+  for (const page of ["TrainPage", "SocraticPage"]) {
+    const source = await Bun.file(new URL(`../../web/pages/${page}.tsx`, import.meta.url)).text();
+    expect(source).toContain("const explain = () => explainFromBadge(setOpenTab)");
+    expect(source).not.toContain('document.querySelector<HTMLButtonElement>');
+  }
+  const panel = await Bun.file(new URL("../../web/components/NarrationPanel.tsx", import.meta.url)).text();
+  expect(panel).toContain("preferences.saving || pending.current");
+  expect(panel).not.toContain("if (socratic) void start()");
+  expect(panel).toContain("if (event.data.message) setNotice(event.data.message)");
+});
+
+test("played-move HTTP explanation analyzes the original FEN before the after-position", async () => {
+  const fens: string[] = [], played = root.playedMove!.move;
+  const analyzer = {
+    pool: { engines: [{ options: { threads: 1 } }] },
+    async analyze(fen: string) {
+      fens.push(fen); const p = Position.fromStrictFen(fen), move = p.legalMoves()[0]!;
+      const score = { cp: 0, mate: null, winPct: fen === root.position.fen ? 65 : 35 };
+      return { fen, depth: 8, multipv: 1, engine: "test", terminal: null, winner: null, score, evidence: null,
+        lines: [{ rank: 1, move, score, depth: 8, pvUci: [move.uci], pvSan: [move.san] }] };
+    },
+  } as unknown as Analyzer;
+  const runtime = { state: "template" as const, modelHash: "none", loadMs: 0, peakMemoryBytes: null, async ensureReady() {}, async *generate() {}, async stop() {} };
+  const narrator = new Narrator({ NARRATOR_MODE: "template", NARRATOR_MAX_TOKENS: 220, NARRATOR_TEMPERATURE: 0 }, runtime, verificationContext);
+  const response = await explain(new Request("http://localhost/api/explain", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request()) }), analyzer, narrator);
+  const events = []; for await (const e of readSse(response)) events.push(e);
+  expect(events.some(e => e.event === "error")).toBe(false);
+  expect(fens[0]).toBe(root.position.fen); expect(fens[1]).toBe(Position.fromStrictFen(root.position.fen).play(played.uci).fen());
+  const done = JSON.parse(events.find(e => e.event === "done")!.data);
+  expect(done.text).toContain(`You played ${played.san}`); expect(done.moveRefs[0].role).toBe("played");
+});

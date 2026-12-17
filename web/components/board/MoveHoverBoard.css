@@ -1,0 +1,14 @@
+.move-hover-board { position: fixed; z-index: 1000; width: min(216px, calc(100vw - 16px)); padding: 8px; box-sizing: border-box; pointer-events: auto; background: var(--panel, #fff); color: var(--text, #162c27); border: 1px solid var(--line, #aaa); border-radius: 10px; box-shadow: 0 8px 28px #0005; touch-action: none; }
+.move-hover-board *, .move-hover-board .chessboard { pointer-events: none; }
+.move-hover-board .move-hover-steps button { pointer-events: auto; }
+.move-hover-board .board-shell { box-shadow: none; }
+.move-hover-head { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; margin-bottom: 5px; font-size: 11px; }
+.move-hover-tag { font-weight: 700; }
+.move-hover-label { opacity: .8; }
+.move-hover-eval { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; }
+.move-hover-caption { font-size: 12px; line-height: 1.4; margin-top: 6px; max-height: 4.2em; overflow: auto; overflow-wrap: anywhere; }
+.move-hover-steps { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 6px; font-size: 12px; }
+.move-hover-steps button { min-width: 32px; min-height: 28px; }
+/* Triggers: no text selection or callout menu while a touch long-press is pending. */
+.preview-trigger { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+@media (prefers-reduced-motion: reduce) { .move-hover-board .piece-slide { animation: none; } }

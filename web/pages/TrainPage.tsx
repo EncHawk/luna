@@ -1,0 +1,62 @@
+import { useEffect, useState } from "react";
+import { analysisResultSchema } from "../../shared/schemas";
+import type { AnalysisResult, Line } from "../../shared/types";
+import { request } from "../api/client";
+import { DeckCard, DeckPatterns } from "../components/DeckPanel";
+import { EvalBar } from "../components/EvalBar";
+import { BoardFrame, ControlBar, EngineHeader, PlayerStrip, type FrameTab } from "../components/frame/BoardFrame";
+import { NarrationPanel } from "../components/NarrationPanel";
+import { PvLines } from "../components/PvLines";
+import { Board } from "../components/board/Board";
+import { ExplainBadge, explainFromBadge, revealBadge } from "../components/board/ExplainBadge";
+import { useShortcuts } from "../hooks/shortcuts";
+import { useBoardOrientation } from "../state/orientation";
+import { useTrainStore } from "../state/train";
+
+export function TrainPage() {
+  const state = useTrainStore();
+  const [openTab, setOpenTab] = useState<string | null>(null);
+  useEffect(() => { void useTrainStore.getState().load(); return () => useTrainStore.getState().stop(); }, []);
+  const view = state.view, turn = view?.turn ?? "w";
+  // The quiz board is oriented once per card: the side to move sits at the bottom.
+  const { orientation, flip } = useBoardOrientation("quiz", { turn });
+  // No engine request is made before grading, so nothing can leak the answer.
+  const [analysis, setAnalysis] = useState<AnalysisResult | null>(null), [line, setLine] = useState<Line | null>(null);
+  useEffect(() => {
+    setAnalysis(null); setLine(null);
+    if (!state.result || !view) return;
+    const controller = new AbortController();
+    void request("/api/analyze", analysisResultSchema, controller.signal, { fen: view.fen, depth: 8, multipv: 3 })
+      .then(result => { if (!controller.signal.aborted) setAnalysis(result); }).catch(() => {});
+    return () => controller.abort();
+  }, [state.result, view?.fen]);
+  useEffect(() => { if (!state.result && openTab === "explain") setOpenTab(null); }, [state.result, openTab]);
+  const explain = () => explainFromBadge(setOpenTab);
+  useShortcuts({ flip, explain: () => { if (state.result) explain(); } });
+  const badge = revealBadge(state.result?.answer.bestMove, !!state.result && !!state.current);
+  const guess = view?.legalMoves.find(m => m.uci === state.guess), card = state.current, result = state.result;
+  const strip = (color: "w" | "b") => <PlayerStrip color={color} name={color === turn ? `You · ${color === "w" ? "White" : "Black"}` : color === "w" ? "White" : "Black"} toMove={view?.turn === color}
+    detail={color === turn ? result ? `${result.correct ? "Correct" : "Missed"} · theme ${card?.tags.map(t => t.replaceAll("_", " ")).join(", ")}` : guess ? `Your move: ${guess.san}` : view ? "Choose your move" : "" : ""} />;
+  const tabs: FrameTab[] = [
+    ...(result && card ? [{ id: "explain", label: "Explanation", content: <NarrationPanel orientation={orientation} compact key={card.id} fen={card.fen} disabled={false} played={{ fen: card.fen, move: result.answer.playedMove.uci }} onHighlight={() => {}} /> }] : []),
+    { id: "patterns", label: "Your patterns", content: <DeckPatterns stats={state.stats} /> },
+    { id: "fen", label: "Position FEN", content: <section className="panel" aria-label="Card FEN"><h2>FEN</h2><p className="pgn-text">{view?.fen ?? "—"}</p></section> },
+  ];
+  return <BoardFrame page="train" title="Your blunder deck." label="Training position" openTab={openTab} onOpenTab={setOpenTab} tabs={tabs}
+    top={strip(orientation === "w" ? "b" : "w")} bottom={strip(orientation)}
+    evalBar={<EvalBar score={result ? analysis?.score ?? null : null} orientation={orientation} loading={false} />}
+    board={view ? <Board key={card?.id} board={view.board} turn={turn} orientation={orientation} legalMoves={view.legalMoves} interactive={!state.loading && !state.grading && !result} onMove={state.choose}
+      highlights={badge ? [badge.square] : []} overlay={badge && <ExplainBadge spot={badge} orientation={orientation} onExplain={() => explainFromBadge(setOpenTab)} />}
+      arrows={result ? [line ? { from: line.move.from, to: line.move.to } : { from: result.answer.bestMove.from, to: result.answer.bestMove.to }] : guess ? [{ from: guess.from, to: guess.to, kind: "claim" as const }] : []} /> : <div className="board-loading">{state.loading ? "Loading position…" : "Your next position will appear here."}</div>}
+    tools={<>
+      <EngineHeader label="Evaluation for White" score={result ? analysis?.score ?? null : null} depth={result && analysis ? analysis.depth : null} status={result ? analysis ? "after grading" : "evaluating…" : "hidden until you grade"} />
+      {result && <PvLines lines={analysis?.lines ?? []} loading={!analysis} disabled={false} onHover={() => {}} onPreview={next => setLine(current => current?.rank === next.rank ? null : next)} />}
+      <div className="quiz-body"><DeckCard card={card} view={view} guess={state.guess} result={result} stats={state.stats} loading={state.loading} grading={state.grading} error={state.error}
+        choose={state.choose} grade={() => void state.grade()} next={() => void state.nextCard()} explain={explain} /></div>
+    </>}
+    controls={<ControlBar onFlip={flip} menu={<>
+      {card && <a href={`#/socratic?cardId=${encodeURIComponent(card.id)}`}>Practise this card with hints</a>}
+      <button onClick={() => void state.nextCard()}>{result ? "Next card" : "Skip to next card"}</button>
+      <button onClick={() => setOpenTab("patterns")}>Your patterns</button>
+    </>} />} />;
+}

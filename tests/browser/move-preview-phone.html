@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Move preview checks (phone)</title>
+<style>body{margin:0;padding:12px;font:14px system-ui}iframe{display:block;width:390px;height:844px;border:2px solid #789;border-radius:12px}</style></head>
+<body><h1>Move preview checks (390 × 844 phone viewport)</h1><p id="result" role="status">Running…</p><ol id="cases"></ol><iframe title="Prep Studio at phone width" src="/phone-app"></iframe>
+<script>
+  const rows = document.getElementById("cases");
+  addEventListener("message", async event => {
+    if (event.data?.type !== "move-preview-phone") return;
+    rows.replaceChildren(...event.data.cases.map(c => Object.assign(document.createElement("li"), { textContent: `${c.passed ? "PASS" : "FAIL"}: ${c.name}${c.error ? " — " + c.error : ""}` })));
+    const failed = event.data.cases.filter(c => !c.passed).length, total = event.data.cases.length;
+    document.getElementById("result").textContent = failed ? `Phone move preview checks FAILED: ${failed}/${total}` : `Phone move preview checks passed: ${total}/${total}`;
+    await fetch("/test/result", { method: "POST", body: JSON.stringify({ phone: true, cases: event.data.cases }) });
+  });
+</script></body></html>
