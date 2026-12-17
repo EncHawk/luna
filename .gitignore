@@ -13,3 +13,6 @@ models/.narrator-*.json.tmp
 models/maia/*.pb
 models/maia/*.pb.gz
 dataset/
+training/.staging/
+training/runs/
+training/*.log

@@ -33,7 +33,8 @@ from trl import SFTConfig, SFTTrainer
 
 MODEL_ID = "google/gemma-4-E4B-it"  # Student for the Insights tab (E2B was too weak for prose).
 MODEL_REVISION = "main"  # Resolved commit SHA is saved in run.json; pin it on repeat runs.
-DATA_DIR = Path("/kaggle/input/luna-insights")  # Edit to the attached Dataset's path.
+DATA_DIR = Path("/kaggle/input/luna-insights")  # Fallback; the attached Dataset is found by its manifest.
+KAGGLE_MODEL = "google/gemma-4/transformers/gemma-4-e4b-it/1"  # Attached by training/kaggle.ts (Apache 2.0).
 OUT = Path("/kaggle/working/luna-output")
 CACHE = Path("/tmp/luna-hf-cache")
 LLAMA_REF = "1579b02545274244eb159d204218d8dfab37baf0"  # llama.cpp v1.1.1
@@ -57,6 +58,25 @@ try:
         os.environ["HF_TOKEN"] = token
 except Exception:
     pass  # Public access or an existing HF_TOKEN may already be sufficient.
+def find_dataset_dir():
+    # Kaggle has changed mount layouts before: locate the Luna manifest instead of trusting one path.
+    for manifest_file in sorted(Path("/kaggle/input").rglob("manifest.json"), key=lambda p: len(p.parts)):
+        try:
+            if json.loads(manifest_file.read_text()).get("schema") == "luna.insights.v1":
+                return manifest_file.parent
+        except (OSError, ValueError):
+            continue
+    return DATA_DIR
+
+def find_kaggle_model():
+    # The exact "gemma-4-e4b-it" variation only (not the QAT, GGUF or assistant variants).
+    configs = [c for c in Path("/kaggle/input").rglob("config.json") if "gemma-4-e4b-it" in c.parts]
+    return min(configs, key=lambda p: len(p.parts)).parent if configs else None
+
+DATA_DIR = find_dataset_dir()
+LOCAL_MODEL = find_kaggle_model()
+MODEL_SOURCE = str(LOCAL_MODEL) if LOCAL_MODEL else MODEL_ID  # Mounted Kaggle Model, else Hugging Face.
+print("dataset:", DATA_DIR, "| model:", MODEL_SOURCE)
 set_seed(SEED)
 OUT.mkdir(parents=True, exist_ok=True)
 manifest = json.loads((DATA_DIR / "manifest.json").read_text())
@@ -82,7 +102,7 @@ for split, rows in raw.items():
             raise RuntimeError("FEN leakage between splits")
         seen[key] = split
 
-tokenizer = AutoTokenizer.from_pretrained(MODEL_ID, revision=MODEL_REVISION, cache_dir=CACHE)
+tokenizer = AutoTokenizer.from_pretrained(MODEL_SOURCE, revision=MODEL_REVISION, cache_dir=CACHE)
 # Keep the official template; save it unchanged into the merged model/GGUF.
 # Text-only Gemma 4 no-thinking formatting must match our independent runtime oracle exactly.
 def format_gemma4(messages, generation_prompt=True):
@@ -128,11 +148,11 @@ val = tokenize_rows(raw["val"], "val")
 # multimodal towers stay frozen. P100/T4 use FP16 compute and ordinary SDPA.
 quantization = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
             bnb_4bit_use_double_quant=True, bnb_4bit_compute_dtype=torch.float16)
-model = AutoModelForCausalLM.from_pretrained(MODEL_ID, revision=MODEL_REVISION,
+model = AutoModelForCausalLM.from_pretrained(MODEL_SOURCE, revision=MODEL_REVISION,
             cache_dir=CACHE, dtype=torch.float16, attn_implementation="sdpa",
             quantization_config=quantization, device_map={"": 0})
 model.config.use_cache = False
-resolved_model_sha = getattr(model.config, "_commit_hash", None)
+resolved_model_sha = "kaggle:" + KAGGLE_MODEL if LOCAL_MODEL else getattr(model.config, "_commit_hash", None)
 model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
 # PEFT may upcast frozen embedding/PLE tables; keep those large tables in FP16.
 for module in model.modules():
@@ -219,7 +239,7 @@ with (OUT / "generations.jsonl").open("w") as stream:
 del trainer, model
 gc.collect()
 torch.cuda.empty_cache()
-base = AutoModelForCausalLM.from_pretrained(MODEL_ID, revision=resolved_model_sha or MODEL_REVISION,
+base = AutoModelForCausalLM.from_pretrained(MODEL_SOURCE, revision=MODEL_REVISION if LOCAL_MODEL else (resolved_model_sha or MODEL_REVISION),
             cache_dir=CACHE, dtype=torch.float16, device_map={"": "cpu"}, low_cpu_mem_usage=True)
 merged = PeftModel.from_pretrained(base, OUT / "adapter").merge_and_unload()
 merged_dir = Path("/tmp/luna-merged")
@@ -233,10 +253,18 @@ torch.cuda.empty_cache()
 from huggingface_hub import hf_hub_download, list_repo_files
 license_dir = OUT / "license"
 license_dir.mkdir(exist_ok=True)
-for filename in list_repo_files(MODEL_ID, revision=resolved_model_sha or MODEL_REVISION):
-    if filename.upper() in ("LICENSE", "LICENSE.TXT", "NOTICE", "NOTICE.TXT"):
-        src = hf_hub_download(MODEL_ID, filename, revision=resolved_model_sha or MODEL_REVISION, cache_dir=CACHE)
-        shutil.copy(src, license_dir / Path(filename).name)
+LICENSE_NAMES = ("LICENSE", "LICENSE.TXT", "LICENSE.MD", "NOTICE", "NOTICE.TXT")
+if LOCAL_MODEL:
+    for src in LOCAL_MODEL.iterdir():
+        if src.name.upper() in LICENSE_NAMES:
+            shutil.copy(src, license_dir / src.name)
+else:
+    for filename in list_repo_files(MODEL_ID, revision=resolved_model_sha or MODEL_REVISION):
+        if filename.upper() in LICENSE_NAMES:
+            src = hf_hub_download(MODEL_ID, filename, revision=resolved_model_sha or MODEL_REVISION, cache_dir=CACHE)
+            shutil.copy(src, license_dir / Path(filename).name)
+if not any(license_dir.iterdir()):
+    (license_dir / "LICENSE-NOTE.txt").write_text("Gemma 4 is released under the Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0\n")
 (license_dir / "MODIFICATIONS.txt").write_text(
     "Luna LoRA SFT modified the base model weights. Merged and quantized Q4_K_M.\n"
     + "Base: " + MODEL_ID + " at " + str(resolved_model_sha) + "\n"
