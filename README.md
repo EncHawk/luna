@@ -1,4 +1,4 @@
-# Talking Stockfish
+# Luna : The Talking Stockfish
 
 A local Bun/TypeScript chess workspace: Analyze, game Review, Opening prep, a spaced-repetition Blunder deck, and Settings. Socratic practice remains available through Review and deck links. This branch integrates **M0–M9**. Deterministic chess code and engine evidence supply the facts; narration emits typed, verified claims and falls back to templates. See [SPEC.md](SPEC.md).
 
