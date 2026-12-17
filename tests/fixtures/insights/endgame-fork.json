@@ -1,0 +1,248 @@
+{
+  "version": "insight-features.v1",
+  "puzzleId": "0Gew6",
+  "phase": "endgame",
+  "themes": [
+    "advantage",
+    "endgame",
+    "fork",
+    "master",
+    "short"
+  ],
+  "solution": [
+    "g5h3",
+    "f4e5",
+    "h3g1"
+  ],
+  "puzzleRating": 967,
+  "fen": "8/p1pk4/bp6/3p2n1/3P1KP1/2P2P2/PP6/6R1 b - - 3 29",
+  "turn": "b",
+  "fullmove": 29,
+  "rating": 1500,
+  "depth": 18,
+  "engine": "Stockfish 19",
+  "lastMove": {
+    "fenBefore": "8/p1pk4/bp6/3p2n1/3P2P1/2P1KP2/PP6/6R1 w - - 2 29",
+    "uci": "e3f4",
+    "san": "Kf4"
+  },
+  "eval": {
+    "cp": -603,
+    "mate": null,
+    "winPct": 0
+  },
+  "lines": [
+    {
+      "san": "Nh3+",
+      "uci": "g5h3",
+      "pvSan": [
+        "Nh3+",
+        "Ke5",
+        "Nxg1",
+        "f4",
+        "Nh3",
+        "f5",
+        "Ke7",
+        "b3"
+      ],
+      "pvUci": [
+        "g5h3",
+        "f4e5",
+        "h3g1",
+        "f3f4",
+        "g1h3",
+        "f4f5",
+        "d7e7",
+        "b2b3"
+      ],
+      "cp": -603,
+      "mate": null,
+      "winPct": 0
+    },
+    {
+      "san": "Ne6+",
+      "uci": "g5e6",
+      "pvSan": [
+        "Ne6+",
+        "Ke3",
+        "Ng5",
+        "Rh1",
+        "Ke7",
+        "f4",
+        "Nf7",
+        "f5"
+      ],
+      "pvUci": [
+        "g5e6",
+        "f4e3",
+        "e6g5",
+        "g1h1",
+        "d7e7",
+        "f3f4",
+        "g5f7",
+        "f4f5"
+      ],
+      "cp": 433,
+      "mate": null,
+      "winPct": 100
+    },
+    {
+      "san": "Nh7",
+      "uci": "g5h7",
+      "pvSan": [
+        "Nh7",
+        "g5",
+        "Bd3",
+        "g6",
+        "Nf6",
+        "Kg5",
+        "Ne8",
+        "Rh1"
+      ],
+      "pvUci": [
+        "g5h7",
+        "g4g5",
+        "a6d3",
+        "g5g6",
+        "h7f6",
+        "f4g5",
+        "f6e8",
+        "g1h1"
+      ],
+      "cp": 543,
+      "mate": null,
+      "winPct": 100
+    }
+  ],
+  "human": {
+    "moves": [
+      {
+        "uci": "g5h3",
+        "san": "Nh3+",
+        "prob": 52
+      },
+      {
+        "uci": "g5e6",
+        "san": "Ne6+",
+        "prob": 31
+      },
+      {
+        "uci": "g5f7",
+        "san": "Nf7",
+        "prob": 8.2
+      },
+      {
+        "uci": "a6e2",
+        "san": "Be2",
+        "prob": 4.1
+      },
+      {
+        "uci": "g5h7",
+        "san": "Nh7",
+        "prob": 2.1
+      }
+    ],
+    "flags": []
+  },
+  "facts": [
+    {
+      "side": "b",
+      "type": "fork",
+      "text": "Nh3+ forks g1 and f4.",
+      "squares": [
+        "g5",
+        "h3",
+        "g1",
+        "f4"
+      ]
+    },
+    {
+      "side": "b",
+      "type": "only_move",
+      "text": "Nh3+ is the only good move; the alternatives are much worse.",
+      "squares": [
+        "g5",
+        "h3"
+      ]
+    },
+    {
+      "side": "b",
+      "type": "hanging",
+      "text": "Black knight on g5 is attacked and undefended.",
+      "squares": [
+        "g5"
+      ]
+    },
+    {
+      "side": "w",
+      "type": "king_safety",
+      "text": "White king on f4 has 0 shield pawns and 3 enemy attackers in its zone.",
+      "squares": [
+        "f4",
+        "d5",
+        "d7",
+        "g5"
+      ]
+    },
+    {
+      "side": "w",
+      "type": "passed_race",
+      "text": "White pawn on f3 is 5 ranks from promotion.",
+      "squares": [
+        "f3",
+        "f8"
+      ]
+    },
+    {
+      "side": "w",
+      "type": "passed_race",
+      "text": "White pawn on g4 is 4 ranks from promotion.",
+      "squares": [
+        "g4",
+        "g8"
+      ]
+    },
+    {
+      "side": "w",
+      "type": "pawn_structure",
+      "text": "White passed: f3.",
+      "squares": [
+        "f3"
+      ]
+    },
+    {
+      "side": "w",
+      "type": "pawn_structure",
+      "text": "White passed: g4.",
+      "squares": [
+        "g4"
+      ]
+    }
+  ],
+  "threat": {
+    "fen": "8/p1pk4/bp6/3p2n1/3P1KP1/2P2P2/PP6/6R1 w - - 3 29",
+    "side": "w",
+    "san": "Kxg5",
+    "pvSan": [
+      "Kxg5",
+      "Ke7",
+      "Kg6",
+      "Kf8",
+      "f4",
+      "Bb5",
+      "Kf6",
+      "Be8"
+    ],
+    "pvUci": [
+      "f4g5",
+      "d7e7",
+      "g5g6",
+      "e7f8",
+      "f3f4",
+      "a6b5",
+      "g6f6",
+      "b5e8"
+    ],
+    "swingPct": 100
+  }
+}

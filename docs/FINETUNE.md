@@ -80,3 +80,61 @@ Luna → Settings → Narrator models → Import a local GGUF → choose the dow
 - Stockfish is separately installed and accessed by UCI. The corpus contains analysis output, not GPL source or engine binaries. [GNU's output FAQ](https://www.gnu.org/licenses/gpl-faq.html#GPLOutput) explains that program output is not automatically GPL; this recipe copies no Stockfish GPL code.
 
 Focused checks cover concept predicates, false near misses, delta terminology, deterministic salience/targets, exact refs, family/FEN holdout, rejection scoring, temporary writes and notebook/chat parity. Actual training quality, Kaggle execution and import of a trained model remain user-run validation steps.
+
+# Gemma 4 E4B Insights model (Maia + Stockfish -> coach prose)
+
+A second, separate recipe for the Insights tab. Maia (lc0, `go nodes 1`) and Stockfish are the "encoder": they run at analysis time and their output is rendered as a short text brief. The fine-tuned Gemma 4 E4B turns that brief into a 50-130 word coaching paragraph. There is no neural fusion, so the result stays a normal GGUF for the existing Ollama/llama.cpp runtime. The code narrator stays the default: this model ships only if local p50 latency is under 2 s and it beats the code output.
+
+## Data
+
+Lichess puzzle database (CC0), in two samples. The phase sample is stratified by opening, middlegame and endgame (700 each by default). The theme sample gives each of 47 fundamental ideas at least `--per-theme` puzzles with no difficulty cap: tactics such as attraction, deflection, fork, pin and skewer, the named mates, and rook, pawn, bishop, knight and queen endgames. A rare theme the CSV cannot fill is reported as `short` in `plan-themes.json`. A puzzle row's FEN is before the opponent's setup move; the generator plays `Moves[0]` and uses the resulting position. Themes and the solution are kept as row metadata only. They never reach the prompt, because the app has neither at runtime.
+
+```sh
+mkdir -p dataset/puzzles
+curl -fL -C - -o dataset/puzzles/lichess_db_puzzle.csv.zst https://database.lichess.org/lichess_db_puzzle.csv.zst
+zstd -d dataset/puzzles/lichess_db_puzzle.csv.zst   # any complete prefix of the CSV also works
+```
+
+## Generate
+
+Phase 1, local engines only (no API calls, resumable per puzzle). Depth defaults to `DEFAULT_DEPTH` from `.env`. The phase sample spreads Maia ratings over the installed nets (1100-1900). The theme sample coaches at 1700-2400; above 1900 there is no human data, so those prompts have no "what players choose" section and the checker rejects any popularity or "hard to find" claim. Keep `--engines` low on a laptop: each engine is one Stockfish plus one lc0 process.
+
+```sh
+bun finetune/insights/generate.ts features --puzzles dataset/puzzles/lichess_db_puzzle.csv --out dataset --per-phase 700 --engines 2
+bun finetune/insights/generate.ts themes --puzzles dataset/puzzles/lichess_db_puzzle.csv --out dataset --per-theme 30 --engines 2
+bun finetune/insights/generate.ts preview --out dataset --n 5      # inspect prompts before spending anything
+```
+
+Phase 2, local teacher (default; no API key): a Claude Code Sonnet subagent writes the drafts in `dataset/teacher/`. `prompts` writes batches of 50 prompts that contain only what the student will see. The subagent follows `dataset/teacher/README.md`: it writes `batch-NNN.drafts.jsonl`, runs `check` and rewrites its rejections, for up to 3 rounds. `assemble` re-runs the checker on every draft and builds the splits.
+
+```sh
+bun finetune/insights/generate.ts prompts                       # appends dataset/teacher/batch-NNN.prompts.jsonl for unbatched puzzles
+bun finetune/insights/generate.ts check --batch batch-001       # used by the subagent
+bun finetune/insights/generate.ts assemble                      # dataset/train|val|test.jsonl + manifest.json
+```
+
+Phase 2, API alternative: the teacher (Claude Sonnet 5.5 via the Anthropic SDK; billed per token; resumable per puzzle). Credentials: `ant auth login`, or set `ANTHROPIC_API_KEY`. Try `--limit 20` first and read `drafts/` and `rejected.jsonl`.
+
+```sh
+bun finetune/insights/generate.ts teach --out dataset --limit 20
+bun finetune/insights/generate.ts teach --out dataset               # the rest; accepted drafts are reused
+```
+
+The teacher sees exactly the student's prompt. Every draft must pass `finetune/insights/check.ts`, a hardcoded checker with these rules:
+
+- **Moves:** every SAN must be in the engine lines, Maia's candidates, the previous move, the threat line or a board note, and the best move must be named.
+- **Squares and pieces:** every square and every "knight on f4" placement must exist in the position or along the lines.
+- **Claims:** "White is winning" and "equal" claims must match the score of the position, or of the alternative named in the same sentence. Mate needs a mating line. "Most players" must name Maia's top move. "Hard to find" needs Maia evidence.
+- **Style:** 40-160 words. No percentages, eval numbers, move numbers, markdown, or mention of engines or Maia.
+
+A rejected draft is sent back with the reasons, up to `--attempts` (3) tries. Only accepted drafts become rows. Server-side refusal fallback is on (`fallbacks: "default"`).
+
+Outputs in `--out`: `train/val/test.jsonl` (FEN-keyed 80/10/10 split), `manifest.json` (`luna.insights.v1`, counts, rating and theme coverage, USD estimate), `template-parity.json` and `rejected.jsonl`.
+
+## Kaggle and evaluation
+
+Upload the output folder as a private Kaggle Dataset named `luna-insights` and run `finetune/kaggle_gemma4_insights.py` on a T4 or P100. It has the same guards as the E2B recipe: Kaggle-only, template parity, FEN leakage check, completion-only loss and Q4_K_M GGUF export. Then score the held-out generations with the same checker:
+
+```sh
+bun finetune/insights/evaluate.ts --dataset dataset --generations luna-output/generations.jsonl
+```
