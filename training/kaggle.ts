@@ -7,9 +7,14 @@
  *   bun training/kaggle.ts push             # finetune/kaggle_gemma4_insights.py -> kernel <user>/luna-insights-e4b
  *   bun training/kaggle.ts status | wait    # poll the kernel
  *   bun training/kaggle.ts output           # download /kaggle/working into training/runs/<stamp>/ and score it
+ *   bun training/kaggle.ts export --adapter training/runs/<run>/luna-output
+ *                                           # CPU only (no GPU hours): upload a trained adapter, merge it, build the GGUF
+ *   bun training/kaggle.ts quota            # weekly Kaggle GPU hours used / left and when they refresh
+ *   bun training/kaggle.ts dashboard        # live loss/epoch dashboard at http://127.0.0.1:8787 (refreshes every 10 s)
  *
  * Flags: --dataset <dir> (default dataset), --accelerator <name> (default NvidiaTeslaT4),
- *        --timeout <seconds>, --dry-run (stage files and print metadata, no API calls).
+ *        --timeout <seconds>, --dry-run (stage files and print metadata, no API calls), --port <n> (dashboard),
+ *        --adapter <dir> (export: a downloaded luna-output/ holding adapter/ and generations.jsonl).
  *
  * Credentials: KAGGLE_API_TOKEN from luna/.env, passed only to the Kaggle CLI's environment.
  * The CLI runs through `uvx` (ephemeral, pinned), so nothing is installed into the project or system Python.
@@ -25,6 +30,10 @@ const RUNS = join(ROOT, "training", "runs");
 const SCRIPT = join(ROOT, "finetune", "kaggle_gemma4_insights.py");
 const DATASET_SLUG = "luna-insights";
 const KERNEL_SLUG = "luna-insights-e4b";
+const EXPORT_SLUG = "luna-insights-e4b-export";
+// Kaggle only attaches the output of a kernel run that completed, so export uploads the adapter as a dataset.
+const ADAPTER_SLUG = "luna-insights-adapter";
+const ADAPTER_RESULTS = ["generations.jsonl", "eval-metrics.json", "test-selection.json", "checkpoints.json"];
 const MODEL_SOURCE = "google/gemma-4/transformers/gemma-4-e4b-it/1"; // Apache 2.0, mounted read-only
 const DATASET_FILES = ["train.jsonl", "val.jsonl", "test.jsonl", "manifest.json", "template-parity.json"];
 const KAGGLE_CLI = ["uvx", "-q", "--python", "3.12", "--with", "six", "kaggle==2.2.5"];
@@ -37,6 +46,8 @@ const { values: flags, positionals } = parseArgs({
     accelerator: { type: "string", default: "NvidiaTeslaT4" },
     timeout: { type: "string" },
     "dry-run": { type: "boolean", default: false },
+    port: { type: "string", default: "8787" },
+    adapter: { type: "string" },
   },
 });
 const command = positionals[0] ?? "help";
@@ -50,10 +61,12 @@ async function kaggleEnv(): Promise<Record<string, string>> {
   if (await file.exists()) {
     for (const line of (await file.text()).split("\n")) {
       const m = line.match(/^\s*KAGGLE_API_TOKEN\s*=\s*(.*)\s*$/);
-      if (m) env.KAGGLE_API_TOKEN = m[1].replace(/^["']|["']$/g, "");
+      if (m) env.KAGGLE_API_TOKEN = m[1]!.replace(/^["']|["']$/g, "");
     }
   }
   if (!env.KAGGLE_API_TOKEN) throw new Error("KAGGLE_API_TOKEN is missing from luna/.env");
+  env.PYTHONUNBUFFERED = "1"; // stream `kernels logs -f` without pipe buffering
+  env.PYTHONIOENCODING = "utf-8"; // tqdm bars are UTF-8
   return env;
 }
 
@@ -101,7 +114,8 @@ async function upload(user: string) {
   if (exists) await kaggle(["datasets", "version", "-p", dir, "-m", `insights ${manifest.counts?.accepted ?? "?"} rows ${new Date().toISOString()}`]);
   else await kaggle(["datasets", "create", "-p", dir]); // private unless --public is passed
   for (let i = 0; i < 30; i++) {
-    const { text } = await kaggle(["datasets", "status", id], { quiet: true, allowFail: true });
+    const { code, text } = await kaggle(["datasets", "status", id], { quiet: true, allowFail: true });
+    if (code !== 0) { await Bun.sleep(10_000); continue; } // a new dataset briefly answers 403/404
     if (/ready/i.test(text)) { console.log(`dataset ${id} is ready`); return id; }
     if (/error/i.test(text)) throw new Error(`dataset ${id} failed processing: ${text}`);
     await Bun.sleep(10_000);
@@ -109,23 +123,63 @@ async function upload(user: string) {
   throw new Error(`dataset ${id} did not become ready in 5 minutes`);
 }
 
-async function push(user: string) {
-  const dir = join(STAGING, "kernel");
+/**
+ * Training pushes run on the GPU. An export push runs the same script CPU-only with the adapter
+ * dataset attached: the script then finds the trained adapter and skips training and generation.
+ */
+/** Uploads adapter files plus their run results, flat, as the private dataset <user>/luna-insights-adapter. */
+async function uploadAdapter(user: string) {
+  if (!flags.adapter) throw new Error("export needs --adapter <dir>, a downloaded luna-output/ with adapter/ and generations.jsonl");
+  const source = resolve(ROOT, flags.adapter);
+  const adapter = join(source, "adapter");
+  for (const need of [join(adapter, "adapter_config.json"), join(adapter, "adapter_model.safetensors"), join(source, "generations.jsonl")]) {
+    if (!existsSync(need)) throw new Error(`${need} is missing`);
+  }
+  const dir = join(STAGING, "adapter");
+  await rm(dir, { recursive: true, force: true });
+  await mkdir(dir, { recursive: true });
+  for (const entry of await readdir(adapter, { withFileTypes: true })) {
+    if (entry.isFile()) await cp(join(adapter, entry.name), join(dir, entry.name));
+  }
+  for (const name of ADAPTER_RESULTS) if (existsSync(join(source, name))) await cp(join(source, name), join(dir, name));
+  const id = `${user}/${ADAPTER_SLUG}`;
+  await Bun.write(join(dir, "dataset-metadata.json"), JSON.stringify({ title: "Luna Insights Adapter", id,
+    licenses: [{ name: "unknown" }], subtitle: "LoRA adapter for Gemma 4 E4B (Apache 2.0 base), export input" }, null, 2));
+  console.log(`adapter dataset ${id} from ${source} (staged in ${dir})`);
+  if (dryRun) return id;
+  const exists = (await kaggle(["datasets", "status", id], { quiet: true, allowFail: true })).code === 0;
+  if (exists) await kaggle(["datasets", "version", "-p", dir, "-m", `adapter ${new Date().toISOString()}`]);
+  else await kaggle(["datasets", "create", "-p", dir]); // private unless --public is passed
+  for (let i = 0; i < 60; i++) {
+    const { code, text } = await kaggle(["datasets", "status", id], { quiet: true, allowFail: true });
+    if (code !== 0) { await Bun.sleep(10_000); continue; } // a new dataset briefly answers 403/404
+    if (/ready/i.test(text)) { console.log(`dataset ${id} is ready`); return id; }
+    if (/error/i.test(text)) throw new Error(`dataset ${id} failed processing: ${text}`);
+    await Bun.sleep(10_000);
+  }
+  throw new Error(`dataset ${id} did not become ready in 10 minutes`);
+}
+
+async function push(user: string, mode: "train" | "export" = "train") {
+  const exporting = mode === "export";
+  const dir = join(STAGING, exporting ? "export" : "kernel");
   await rm(dir, { recursive: true, force: true });
   await mkdir(dir, { recursive: true });
   await cp(SCRIPT, join(dir, "kaggle_gemma4_insights.py"));
-  const id = `${user}/${KERNEL_SLUG}`;
+  const id = `${user}/${exporting ? EXPORT_SLUG : KERNEL_SLUG}`;
   const meta = {
-    id, title: "Luna Insights E4B", code_file: "kaggle_gemma4_insights.py",
+    id, title: exporting ? "Luna Insights E4B Export" : "Luna Insights E4B", code_file: "kaggle_gemma4_insights.py",
     language: "python", kernel_type: "script", is_private: "true",
-    enable_gpu: "true", enable_tpu: "false", enable_internet: "true", machine_shape: "",
-    dataset_sources: [`${user}/${DATASET_SLUG}`], competition_sources: [], kernel_sources: [],
+    enable_gpu: exporting ? "false" : "true", enable_tpu: "false", enable_internet: "true", machine_shape: "",
+    dataset_sources: exporting ? [`${user}/${DATASET_SLUG}`, `${user}/${ADAPTER_SLUG}`] : [`${user}/${DATASET_SLUG}`],
+    competition_sources: [], kernel_sources: [],
     model_sources: [MODEL_SOURCE],
   };
   await Bun.write(join(dir, "kernel-metadata.json"), JSON.stringify(meta, null, 2));
-  console.log(`kernel ${id} on ${flags.accelerator} (staged in ${dir})`);
+  console.log(`kernel ${id} on ${exporting ? "CPU" : flags.accelerator} (staged in ${dir})`);
   if (dryRun) return id;
-  const args = ["kernels", "push", "-p", dir, "--accelerator", flags.accelerator!];
+  const args = ["kernels", "push", "-p", dir];
+  if (!exporting) args.push("--accelerator", flags.accelerator!);
   if (flags.timeout) args.push("-t", flags.timeout);
   await kaggle(args);
   console.log(`https://www.kaggle.com/code/${id}`);
@@ -170,7 +224,146 @@ async function findFile(dir: string, name: string): Promise<string | undefined> 
   }
 }
 
-const HELP = (await Bun.file(import.meta.path).text()).match(/\/\*\*([\s\S]*?)\*\//)![1].replace(/^ \* ?/gm, "");
+type ProgressPoint = { phase: string; elapsed?: number; step?: number; max_steps?: number; epoch?: number;
+  epochs?: number; loss?: number; eval_loss?: number; learning_rate?: number; grad_norm?: number; done?: number; of?: number };
+
+type CheckpointPoint = { step: number; epoch?: number; loss?: number | null; elapsed?: number; path?: string; count?: number; max_steps?: number };
+
+/** Parses `kaggle quota` table output into {resource: {used, remaining, total, refreshAt}} (hours). */
+export function parseQuota(text: string) {
+  const quota: Record<string, { used: number; remaining: number; total: number; refreshAt: string }> = {};
+  for (const line of text.split("\n")) {
+    const m = line.trim().match(/^(\w+)\s+([\d.]+)h\s+([\d.]+)h\s+([\d.]+)h\s+(\S+)/);
+    if (m) quota[m[1]!] = { used: Number(m[2]), remaining: Number(m[3]), total: Number(m[4]), refreshAt: m[5]! };
+  }
+  return quota;
+}
+
+async function quota() {
+  const { text } = await kaggle(["quota"], { quiet: true });
+  return parseQuota(text);
+}
+
+/** Parses the Kaggle log (a JSON list of {stream_name, time, data}) into progress points and a readable tail. */
+export function parseKernelLog(raw: string) {
+  let events: { stream_name?: string; time?: number; data?: string }[] = [];
+  try { events = JSON.parse(raw); } catch { events = [{ data: raw }]; }
+  if (!Array.isArray(events)) events = [];
+  const lines: string[] = [];
+  let runSeconds = 0;
+  for (const event of events) {
+    runSeconds = Math.max(runSeconds, event.time ?? 0);
+    for (const line of (event.data ?? "").split("\n")) {
+      const shown = line.split("\r").filter(part => part.trim()).pop()?.trimEnd(); // last tqdm frame only
+      if (shown) lines.push(shown);
+    }
+  }
+  const points: ProgressPoint[] = [];
+  const legacy: ProgressPoint[] = [];
+  const checkpoints: CheckpointPoint[] = [];
+  for (const line of lines) {
+    const saved = line.indexOf("LUNA_CHECKPOINT ");
+    if (saved >= 0) {
+      try { checkpoints.push(JSON.parse(line.slice(saved + 16))); } catch { /* partial line */ }
+      continue;
+    }
+    const marker = line.indexOf("LUNA_PROGRESS ");
+    if (marker >= 0) {
+      try { points.push(JSON.parse(line.slice(marker + 14))); } catch { /* partial line */ }
+    } else if (/^\{'(loss|eval_loss)'/.test(line.trim())) {
+      // Trainer's own log dict, for runs started before the progress callback existed.
+      try {
+        const dict = JSON.parse(line.trim().replace(/'/g, '"'));
+        const point: ProgressPoint = { phase: "train" };
+        for (const [k, v] of Object.entries(dict)) if (Number.isFinite(Number(v))) (point as any)[k] = Number(v);
+        legacy.push(point);
+      } catch { /* not a plain dict */ }
+    }
+  }
+  const progress = points.length ? points : legacy;
+  const traceback = lines.findLastIndex(l => l.includes("Traceback (most recent call last):"));
+  const error = traceback >= 0 ? lines.slice(traceback, traceback + 40).filter(l => !/SyntaxWarning|NbConvertApp|cells\[i\]|text = re\.sub/.test(l)).join("\n") : null;
+  const tail = lines.filter(l => !l.startsWith("LUNA_PROGRESS ") && !l.startsWith("LUNA_CHECKPOINT ")).slice(-40);
+  return { runSeconds: Math.round(runSeconds), progress, checkpoints, error, tail };
+}
+
+async function dashboard(user: string) {
+  const id = `${user}/${KERNEL_SLUG}`;
+  const page = join(ROOT, "training", "dashboard.html");
+  const REFRESH_MS = 10_000;
+  let snapshot: Record<string, unknown> = { kernel: id, state: "loading", fetchedAt: null };
+  let inFlight: Promise<void> | null = null;
+  let fetchedAt = 0;
+  const QUOTA_MS = 5 * 60_000; // quota moves slowly; don't ask Kaggle every refresh
+  let quotaInfo: { gpu?: ReturnType<typeof parseQuota>[string]; fetchedAt?: string } = {};
+  let quotaAt = 0;
+
+  // `kernels logs` is empty while a kernel runs; `kernels logs -f` streams it live (replaying from the
+  // start), so keep one follower open during a run and restart it if the stream drops.
+  let follower: ReturnType<typeof Bun.spawn> | null = null;
+  let followText = "";
+  let shownText = "";
+  const follow = async () => {
+    if (follower) return;
+    followText = "";
+    const proc = Bun.spawn([...KAGGLE_CLI, "kernels", "logs", "-f", id], { cwd: ROOT, env: await kaggleEnv(), stdout: "pipe", stderr: "pipe" });
+    follower = proc;
+    const pump = async (stream: ReadableStream<Uint8Array>) => {
+      const decoder = new TextDecoder();
+      for await (const chunk of stream) followText += decoder.decode(chunk, { stream: true });
+    };
+    void pump(proc.stdout as ReadableStream<Uint8Array>);
+    void pump(proc.stderr as ReadableStream<Uint8Array>);
+    void proc.exited.then(() => { if (follower === proc) follower = null; });
+  };
+  const stopFollowing = () => { follower?.kill(); follower = null; };
+  process.on("SIGINT", () => { stopFollowing(); process.exit(0); });
+
+  const refresh = () => inFlight ??= (async () => {
+    try {
+      const st = await status(id).catch(e => ({ state: "unknown", text: String(e.message ?? e) }));
+      let text = "";
+      let logError: string | null = null;
+      if (/running|queued|unknown/.test(st.state)) {
+        await follow();
+        text = followText;
+      } else {
+        stopFollowing();
+        const logs = await kaggle(["kernels", "logs", id], { quiet: true, allowFail: true });
+        if (logs.code === 0 && logs.text.length > 2) text = logs.text;
+        else { text = followText; logError = logs.code === 0 ? null : logs.text.slice(-500); }
+      }
+      // A restarted follower replays from the start: keep the longer view until it catches up.
+      if (text.length >= shownText.length || !/running|queued/.test(st.state)) shownText = text;
+      if (Date.now() - quotaAt > QUOTA_MS) {
+        quotaAt = Date.now();
+        const q = await quota().catch(() => null);
+        if (q?.GPU) quotaInfo = { gpu: q.GPU, fetchedAt: new Date().toISOString() };
+      }
+      snapshot = { kernel: id, url: `https://www.kaggle.com/code/${id}`, state: st.state, statusText: st.text,
+        fetchedAt: new Date().toISOString(), refreshMs: REFRESH_MS, live: !!follower, logError, quota: quotaInfo,
+        ...parseKernelLog(shownText || "[]") };
+    } finally { fetchedAt = Date.now(); inFlight = null; }
+  })();
+  const server = Bun.serve({
+    hostname: "127.0.0.1", port: Number(flags.port),
+    async fetch(req) {
+      const path = new URL(req.url).pathname;
+      if (path === "/api/progress") {
+        if (Date.now() - fetchedAt > REFRESH_MS) await refresh();
+        return Response.json(snapshot, { headers: { "cache-control": "no-store" } });
+      }
+      if (path === "/" || path === "/dashboard.html") return new Response(Bun.file(page), { headers: { "content-type": "text/html; charset=utf-8" } });
+      return new Response("not found", { status: 404 });
+    },
+  });
+  console.log(`dashboard for ${id}: http://${server.hostname}:${server.port}  (Ctrl+C to stop)`);
+  await refresh();
+  setInterval(() => { if (Date.now() - fetchedAt > REFRESH_MS) void refresh(); }, REFRESH_MS); // keep the stream warm
+  await new Promise(() => {}); // serve until interrupted
+}
+
+const HELP = (await Bun.file(import.meta.path).text()).match(/\/\*\*([\s\S]*?)\*\//)![1]!.replace(/^ \* ?/gm, "");
 
 async function main() {
   if (command === "help") return console.log(HELP.trim());
@@ -180,8 +373,23 @@ async function main() {
     case "upload": await upload(user); break;
     case "push": await push(user); break;
     case "status": console.log((await status(kernel)).text); break;
+    case "quota": {
+      const gpu = (await quota()).GPU;
+      if (!gpu) throw new Error("Kaggle returned no GPU quota");
+      console.log(`GPU: ${gpu.used}h used, ${gpu.remaining}h of ${gpu.total}h left, refreshes ${new Date(gpu.refreshAt).toString()}`);
+      break;
+    }
     case "wait": await wait(kernel); break;
     case "output": await output(kernel); break;
+    case "dashboard": await dashboard(user); break;
+    case "export": {
+      await uploadAdapter(user);
+      const exportKernel = await push(user, "export");
+      if (dryRun) break;
+      await wait(exportKernel);
+      await output(exportKernel);
+      break;
+    }
     case "run":
       await upload(user);
       await push(user);
@@ -193,4 +401,4 @@ async function main() {
   }
 }
 
-await main();
+if (import.meta.main) await main();
