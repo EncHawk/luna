@@ -389,7 +389,7 @@ async function dashboard(user: string) {
     } finally { fetchedAt = Date.now(); inFlight = null; }
   })();
   const server = Bun.serve({
-    hostname: "127.0.0.1", port: Number(flags.port),
+    hostname: "127.0.0.1", port: Number(flags.port), idleTimeout: 120, // the first Kaggle refresh can take longer than 10 s
     async fetch(req) {
       const path = new URL(req.url).pathname;
       if (path === "/api/progress") {
