@@ -1,33 +1,33 @@
 import { assertDirectLocalRequests, type ChatMessage, type GenerationOptions, type ModelRuntime } from "./client";
 export const OLLAMA_ORIGIN = "http://127.0.0.1:11434";
 export const OLLAMA_MODEL = "gemma4:e2b";
-export async function installedOllama(signal?: AbortSignal) {
+export async function installedOllama(signal?: AbortSignal, name = OLLAMA_MODEL) {
   try {
     assertDirectLocalRequests();
     const response = await fetch(`${OLLAMA_ORIGIN}/api/tags`, { signal: AbortSignal.any([AbortSignal.timeout(1500), ...(signal ? [signal] : [])]), redirect: "error" });
-    if (!response.ok) return { available: false, model: OLLAMA_MODEL, digest: null as string | null };
-    const data = await response.json(), model = data.models?.find((m: { name?: string; model?: string }) => (m.name ?? m.model) === OLLAMA_MODEL);
-    return { available: !!model, model: OLLAMA_MODEL, digest: typeof model?.digest === "string" ? model.digest : null };
-  } catch { signal?.throwIfAborted(); return { available: false, model: OLLAMA_MODEL, digest: null as string | null }; }
+    if (!response.ok) return { available: false, model: name, digest: null as string | null };
+    const data = await response.json(), model = data.models?.find((m: { name?: string; model?: string }) => [name, `${name}:latest`].includes(m.name ?? m.model ?? ""));
+    return { available: !!model, model: name, digest: typeof model?.digest === "string" ? model.digest : null };
+  } catch { signal?.throwIfAborted(); return { available: false, model: name, digest: null as string | null }; }
 }
 /** Talks only to an existing local daemon/model. Never pulls, stops or deletes either. */
 export class OllamaRuntime implements ModelRuntime {
-  state = "idle"; modelHash = `ollama:${OLLAMA_MODEL}`; modelFile = `Ollama ${OLLAMA_MODEL}`;
+  state = "idle"; modelHash: string; modelFile: string;
   loadMs = 0; peakMemoryBytes = null; promptTokens: number | undefined; error: string | undefined;
   private requests = new Set<AbortController>();
-  constructor(readonly contextSize = 8192) {}
+  constructor(readonly contextSize = 8192, readonly model = OLLAMA_MODEL, private readonly setupHint = "using the existing GGUF or template fallback") { this.modelHash = `ollama:${model}`; this.modelFile = `Ollama ${model}`; }
   async ensureReady(signal: AbortSignal) {
     signal.throwIfAborted(); if(this.state === "ready")return;
-    const model=await installedOllama(signal);
-    if(!model.available)throw new Error(`Ollama ${OLLAMA_MODEL} is not installed/running; using the existing GGUF or template fallback`);
-    this.modelHash=`ollama:${model.digest??OLLAMA_MODEL}`;this.state="ready";this.error=undefined;
+    const model=await installedOllama(signal,this.model);
+    if(!model.available)throw new Error(`Ollama ${this.model} is not installed/running; ${this.setupHint}`);
+    this.modelHash=`ollama:${model.digest??this.model}`;this.state="ready";this.error=undefined;
   }
   async *generate(messages: ChatMessage[], options: GenerationOptions, signal: AbortSignal) {
     await this.ensureReady(signal); assertDirectLocalRequests();
     const controller=new AbortController();this.requests.add(controller);
     let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
     try {
-      const response=await fetch(`${OLLAMA_ORIGIN}/api/chat`, {method:"POST",headers:{"Content-Type":"application/json"},redirect:"error",signal:AbortSignal.any([signal,controller.signal]),body:JSON.stringify({model:OLLAMA_MODEL,messages,stream:true,think:false,keep_alive:"2m",...(options.jsonSchema?{format:options.jsonSchema}:{}),options:{num_ctx:Math.max(8192,this.contextSize),num_predict:options.maxTokens,temperature:options.temperature}})});
+      const response=await fetch(`${OLLAMA_ORIGIN}/api/chat`, {method:"POST",headers:{"Content-Type":"application/json"},redirect:"error",signal:AbortSignal.any([signal,controller.signal]),body:JSON.stringify({model:this.model,messages,stream:true,think:false,keep_alive:"2m",...(options.jsonSchema?{format:options.jsonSchema}:{}),options:{num_ctx:Math.max(8192,this.contextSize),num_predict:options.maxTokens,temperature:options.temperature}})});
       if(!response.ok||!response.body)throw new Error(`Ollama HTTP ${response.status}`);
       reader=response.body.getReader();const decoder=new TextDecoder();let buffer="",total=0,done=false;
       const parse=(line:string)=>{const event=JSON.parse(line);if(event.error)throw new Error(`Ollama: ${event.error}`);if(event.message?.thinking)throw new Error("Ollama returned thinking despite think:false");

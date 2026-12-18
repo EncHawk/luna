@@ -3,7 +3,8 @@ import { Position } from "../chess/position";
 
 type Source = Omit<MoveRef, "id" | "start" | "end">;
 /** Recompute every SAN and FEN; packet text is never authoritative. */
-export function moveSources(packet: EvidencePacket): Source[] {
+/** `extra` adds moves the packet does not carry (for example the moves human players choose). */
+export function moveSources(packet: EvidencePacket, extra: { fen: string; line: string[]; role: MoveRef["role"] }[] = []): Source[] {
   const sources: Source[] = [];
   const add = (fen: string, line: string[], role: MoveRef["role"]) => {
     try {
@@ -26,6 +27,7 @@ export function moveSources(packet: EvidencePacket): Source[] {
   for (const line of packet.lines) add(fen, line.pvUci, "better");
   for (const threat of Object.values(packet.threats)) if (threat.real && threat.fen) add(threat.fen, threat.pvUci ?? (threat.threatMove ? [threat.threatMove.uci] : []), "threat");
   for (const fact of [...packet.facts.w, ...packet.facts.b]) if ("move" in fact.data) add(fen, [fact.data.move.uci], "better");
+  for (const item of extra) add(item.fen, item.line, item.role);
   return sources;
 }
 
@@ -40,8 +42,8 @@ export const moveTokens = (text: string) => [...text.matchAll(/\b(?:[KQRBN][a-h1
       || /^\s*(?:\d+\.*\s*)?$/.test(sentence);
   });
 
-export function buildMoveRefs(text: string, packet: EvidencePacket): { moveRefs: MoveRef[]; unsupported: string[] } {
-  const sources = moveSources(packet), moveRefs: MoveRef[] = [], unsupported: string[] = [];
+export function buildMoveRefs(text: string, packet: EvidencePacket, extra: Parameters<typeof moveSources>[1] = []): { moveRefs: MoveRef[]; unsupported: string[] } {
+  const sources = moveSources(packet, extra), moveRefs: MoveRef[] = [], unsupported: string[] = [];
   let previous: Source | undefined;
   let currentFen = packet.position.fen;
   for (const token of moveTokens(text)) {
@@ -67,7 +69,7 @@ export function buildMoveRefs(text: string, packet: EvidencePacket): { moveRefs:
     const frame = scopedFen ?? currentFen;
     const candidate = candidates.find(s=>s.fenBefore===frame && (!role || s.role===role))
       ?? candidates.find(s=>s.fenBefore===frame)
-      ?? (scopedFen ? undefined : previous?.san===token[0] ? previous : candidates.find(s=>s.role===role) ?? candidates[0]);
+      ?? (scopedFen ? undefined : previous?.san===token[0] ? previous : candidates.find(s=>s.role===role) ?? candidates.find(s=>s.fenBefore===packet.position.fen) ?? candidates[0]);
     if (!candidate) { unsupported.push(token[0]); continue; }
     moveRefs.push({ ...candidate, id: `move-${moveRefs.length + 1}`, start, end: start + token[0].length }); previous = candidate;
     currentFen = Position.fromStrictFen(candidate.fenBefore).play(candidate.line[0]!).fen();

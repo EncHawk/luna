@@ -1,0 +1,15 @@
+# Luna (Gemma 4 E4B fine-tune) for Ollama. From the luna/ root:
+#   ollama create luna -f models/luna.Modelfile
+# The template reproduces the training format exactly: <|turn>role\n...<turn|>\n per message,
+# assistant rendered as "model", thinking disabled. Ollama adds <bos> from the tokenizer.
+FROM ./luna-gemma4-insights-E4B-Q4_K_M.gguf
+TEMPLATE """{{- range .Messages }}<|turn>{{ if eq .Role "assistant" }}model{{ else }}{{ .Role }}{{ end }}
+{{ .Content }}<turn|>
+{{ end }}<|turn>model
+"""
+PARAMETER stop "<turn|>"
+PARAMETER stop "<|turn>"
+PARAMETER temperature 0.3
+PARAMETER top_p 0.95
+PARAMETER top_k 40
+PARAMETER num_ctx 4096

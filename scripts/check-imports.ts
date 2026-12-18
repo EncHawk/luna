@@ -11,6 +11,7 @@ const allowed: Record<string, string[]> = {
   "server/prep": ["shared", "server/chess", "server/engine", "server/facts", "server/narrator"],
   "server/review": ["shared", "server/chess", "server/engine", "server/facts", "server/narrator"],
   "server/importers": ["shared", "server/chess", "server/engine", "server/facts", "server/narrator"],
+  "server/insights": ["shared", "server/chess", "server/engine", "server/facts", "server/narrator"],
   "server/db": ["shared"], web: ["shared"],
 };
 function layer(file: string): string {

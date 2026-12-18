@@ -8,6 +8,7 @@ import { prepRequest } from "../api/prep";
 import { readSse } from "../api/stream";
 import { Board } from "../components/board/Board";
 import { MovePreviewProvider, PreviewMove } from "../components/board/preview";
+import { LunaPanel } from "../components/LunaPanel";
 import { PvLines } from "../components/PvLines";
 import { exploredTarget } from "../components/prep/previews";
 import { hoverLine } from "../components/board/moveHover";
@@ -166,12 +167,14 @@ export function OpeningsPage() {
     {jobs.map(item => <div className="prep-job" key={item.id}><span>{item.results.length} saved positions · {item.status} · {Math.round(item.elapsedMs)} ms spent</span><button disabled={!!busy || item.status === "complete"} onClick={() => exploreFrom(item.id)}>Resume saved exploration</button></div>)}
     {job?.results.map(result => <article className="prep-discovery" key={result.path.join(".")}><PreviewMove as="button" target={exploredTarget(result, chapter?.initialFen ?? START_FEN, { fen: currentFen ?? START_FEN, path })} onClick={() => navigate(result.path)}>Inspect explored position after {result.path.length} plies</PreviewMove><p>Depth {result.analysis.depth} · {evalLabel(result.analysis.score)} · {result.insights.filter(item => item.source !== "board").map(item => item.kind).join(" · ") || "engine line"}</p></article>)}
   </section>;
-  const insightPanel = <section className="panel prep-panel"><h2>Position insights and walkthrough</h2><p>Board patterns are deterministic observations. Candidate plans and search-horizon differences do not prove a forced outcome.</p>
+  const lunaLastMove = path.length && chapter ? { fenBefore: (path.length > 1 ? nodeAt(chapter, path.slice(0, -1))?.fen : chapter.initialFen) ?? chapter.initialFen, uci: path.at(-1)! } : undefined;
+  const insightPanel = <><LunaPanel fen={currentFen} lastMove={lunaLastMove} orientation={orientation} disabled={!chapter || positionLoading} title="Luna insights" />
+  <details className="panel prep-panel"><summary>Board patterns and verified walkthrough</summary><p>Board patterns are deterministic observations. Candidate plans and search-horizon differences do not prove a forced outcome.</p>
     {assessment?.narration && <article><h3>Last played move · verified assessment</h3><PrepNarration {...assessment.narration} orientation={orientation} /></article>}
     {explored?.narration.map((text, index) => <article key={index}><h3>{text.title} · {evalLabel(text.score)}</h3><PrepNarration {...text} orientation={orientation} /></article>)}
     {!explored && !assessment?.narration && <p>Explore or play a move for verified engine lines and on-screen explanations.</p>}
     <ul className="prep-insight-list">{shownInsights.map(item => <li key={item.id}><button onMouseEnter={() => setHighlight(item.squares)} onMouseLeave={() => setHighlight([])} onFocus={() => setHighlight(item.squares)} onBlur={() => setHighlight([])} onClick={() => setHighlight(item.squares)}><strong>{item.kind} · {item.source}</strong><span>{item.text}</span></button></li>)}</ul>
-  </section>;
+  </details></>;
   const memoryPanel = <section className="panel prep-panel"><h2>Where it goes wrong</h2><p>Recurring local practice errors, repertoire deviations and opponent surprises. Pending verdicts are never guessed.</p><div className="button-row"><label>Fallback player colour for imported PGNs<select value={scanSide} onChange={event => setScanSide(event.target.value as Color)}><option value="w">White</option><option value="b">Black</option></select></label><button disabled={!!busy} onClick={scan}>Scan already-imported games</button><a href="#/train">Spaced review deck</a></div>
     {memory.filter(item => item.errorCount || item.flags.includes("unpreparedSurprise") || item.observation.classification === null).map(item => <MemoryPosition key={prepFen(item.fen)} item={item} orientation={orientation} disabled={!!busy} onOpen={() => openMemory(item)} onAssess={() => void act("Assessing saved move", async signal => { await prepRequest("assess", { observationId: item.observation.id, options: checkedOptions() }, "POST", signal); await refreshMemory(); })} onReview={() => void act("Adding review card", async signal => { const result = await prepRequest<{ created: number; skipped: number }>("review", { observationId: item.observation.id }, "POST", signal); setNotice(`${result.created} card created; ${result.skipped} already present. Review uses the existing SM-2 schedule.`); })} />)}
     {!memory.length && <p>Play moves or scan your local imported games to build repertoire memory.</p>}

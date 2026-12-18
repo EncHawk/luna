@@ -9,6 +9,8 @@ import { verificationContext } from "./facts/narration";
 import { NarratorRuntime } from "./narrator/provider";
 import { LlamaServer } from "./narrator/llama-server";
 import { Narrator } from "./narrator/explain";
+import { OllamaRuntime } from "./narrator/ollama";
+import { LunaInsights } from "./insights/luna";
 import type { Database } from "bun:sqlite";
 import { loadConfig } from "./config";
 import { createLogger } from "./log";
@@ -58,7 +60,10 @@ export async function startServer(config = loadConfig()) {
     analysisDefaults.depth = next.depth; analysisDefaults.multipv = next.multipv;
   };
   if (effectiveConfig.NARRATOR_PRELOAD && effectiveConfig.NARRATOR_MODE !== "template") void runtime.ensureReady(new AbortController().signal).catch(error => log.warn("Narrator unavailable", { error: String(error) }));
-  const routes = createRoutes(effectiveConfig, engine, db, log, analyzer, engineError, reviewJobs, narrator, maia, preferences);
+  // Luna, the fine-tuned Insights model, served by the local Ollama daemon (models/luna.Modelfile).
+  const lunaRuntime = new OllamaRuntime(4096, config.LUNA_MODEL, "create it with: ollama create luna -f models/luna.Modelfile");
+  const insights = new LunaInsights(lunaRuntime);
+  const routes = createRoutes(effectiveConfig, engine, db, log, analyzer, engineError, reviewJobs, narrator, maia, preferences, insights);
   const handler = withRequestLog((req: Request) => {
     return Response.json({ error: { code: "not_found", message: "Route not found", details: {} } }, { status: 404 });
   }, log);
@@ -76,7 +81,7 @@ export async function startServer(config = loadConfig()) {
   log.info("Server listening", { host: server.hostname, port: server.port, engine: engine.name });
   return {
     server, engine, maia,
-    async close() { await server.stop(true); await preferences.library.close(); await reviewJobs?.close(); await runtime.close(); await maia.close(); await engine.kill(); db?.close(); },
+    async close() { await server.stop(true); await preferences.library.close(); await reviewJobs?.close(); await runtime.close(); await lunaRuntime.stop(); await maia.close(); await engine.kill(); db?.close(); },
   };
 }
 

@@ -1,0 +1,96 @@
+import "./LunaPanel.css";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import type { Color, MoveRef } from "../../shared/types";
+import type { LunaCheck, LunaEvent, LunaTurn } from "../../shared/luna";
+import { readSse } from "../api/stream";
+import { useSettingsStore } from "../state/settings";
+import { MoveRefDelegate } from "./board/MoveRefDelegate";
+import { MoveText } from "./MoveText";
+
+interface Message { role: "user" | "assistant"; text: string; moveRefs: MoveRef[]; check?: LunaCheck; streaming?: boolean }
+interface Props { fen: string | undefined; lastMove?: { fenBefore: string; uci: string } | undefined; orientation: Color; disabled?: boolean; title?: string }
+
+const SUGGESTIONS = ["What's the plan here?", "Why is the best move best?", "What should I avoid?"];
+
+/**
+ * Talk to Luna, the fine-tuned Insights model, about the position on the board. Every word here is
+ * Luna's; the server checks each answer against the engine brief, and every move Luna names opens
+ * the hover mini-board for that line.
+ */
+export function LunaPanel({ fen, lastMove, orientation, disabled = false, title = "Luna" }: Props) {
+  const settings = useSettingsStore(s => s.settings);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [status, setStatus] = useState(""), [error, setError] = useState(""), [brief, setBrief] = useState("");
+  const [draft, setDraft] = useState("");
+  const pending = useRef<AbortController | null>(null), client = useRef(crypto.randomUUID()), log = useRef<HTMLDivElement>(null);
+  const stop = () => { pending.current?.abort(); pending.current = null; setStatus(""); setMessages(m => m.filter(x => !x.streaming || x.text)); };
+  // A new position is a new conversation.
+  useEffect(() => { stop(); setMessages([]); setError(""); setBrief(""); return stop; }, [fen, lastMove?.uci, lastMove?.fenBefore, settings.humanRating]);
+  useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [messages, status]);
+
+  /** Streams one Luna answer into a new assistant message; resolves to it (or null when stopped). */
+  const ask = async (history: LunaTurn[], controller: AbortController): Promise<Message | null> => {
+    const response = await fetch("/api/luna", { method: "POST", signal: controller.signal, headers: { "Content-Type": "application/json", "x-luna-client": client.current },
+      body: JSON.stringify({ fen, ...(lastMove ? { lastMove } : {}), rating: settings.humanRating, history }) });
+    if (!response.ok) { const body = await response.json().catch(() => ({})); throw new Error(body.error?.message ?? "Luna is unavailable"); }
+    setMessages(m => [...m, { role: "assistant", text: "", moveRefs: [], streaming: true }]);
+    const patch = (next: Partial<Message>) => setMessages(m => m.map((x, i) => i === m.length - 1 ? { ...x, ...next } : x));
+    for await (const item of readSse(response)) {
+      if (pending.current !== controller) return null;
+      const data = JSON.parse(item.data);
+      if (item.event === "error") throw new Error(data.error?.message ?? "Luna is unavailable");
+      const event = { event: item.event, data } as LunaEvent;
+      if (event.event === "status") setStatus(event.data.message ?? event.data.state);
+      if (event.event === "brief") setBrief(`${event.data.assessment} · best ${event.data.best}`);
+      if (event.event === "retry") patch({ text: "" });
+      if (event.event === "token") { setStatus(""); setMessages(m => m.map((x, i) => i === m.length - 1 ? { ...x, text: x.text + event.data.text } : x)); }
+      if (event.event === "done") {
+        const done: Message = { role: "assistant", text: event.data.text, check: event.data.check, moveRefs: event.data.moveRefs.map(r => ({ ...r, id: `${Date.now().toString(36)}-${r.id}` })) };
+        patch({ ...done, streaming: false }); return done;
+      }
+    }
+    throw new Error("Luna stopped before finishing");
+  };
+
+  const run = async (question?: string) => {
+    if (!fen || disabled || pending.current) return;
+    const controller = new AbortController(); pending.current = controller; setError("");
+    try {
+      let thread = messages;
+      // Questions build on Luna's own read of the position, so the insight always comes first.
+      if (!thread.length) { const insight = await ask([], controller); if (!insight) return; thread = [insight]; }
+      if (question) {
+        const turn: Message = { role: "user", text: question, moveRefs: [] };
+        setMessages(m => [...m, turn]); thread = [...thread, turn];
+        await ask(thread.slice(-23).map(x => ({ role: x.role, content: x.text })), controller);
+      }
+    } catch (e) {
+      if (!controller.signal.aborted && pending.current === controller) { setError(e instanceof Error ? e.message : "Luna is unavailable"); setMessages(m => m.filter(x => !x.streaming)); }
+    } finally { if (pending.current === controller) { pending.current = null; setStatus(""); } }
+  };
+  const submit = (e: FormEvent) => { e.preventDefault(); const q = draft.trim(); if (!q) return; setDraft(""); void run(q); };
+  const busy = !!pending.current || !!status;
+  const unavailable = !fen || disabled;
+  const refs = messages.flatMap(m => m.moveRefs);
+  return <section className="panel luna-panel" aria-label="Talk to Luna">
+    <MoveRefDelegate moveRefs={refs} orientation={orientation} className="luna-delegate">
+      <div className="panel-heading"><h2>{title}</h2>{brief && <span className="luna-brief" title="What Luna was told about this position">{brief}</span>}
+        {busy ? <button className="small" onClick={stop}>Stop</button> : !messages.length && <button className="small" data-luna-action="" disabled={unavailable} onClick={() => void run()}>Explain this position</button>}
+      </div>
+      <div className="luna-log" ref={log} aria-live="polite">
+        {!messages.length && !busy && <p className="luna-empty">{unavailable ? "Luna is waiting for a position." : "Ask Luna what is going on. Point at any move Luna names to see it on a mini-board."}</p>}
+        {messages.map((m, i) => <div key={i} className={`luna-msg luna-${m.role}`}>
+          <p><MoveText text={m.text} moveRefs={m.streaming ? [] : m.moveRefs} />{m.streaming && <span className="luna-caret" aria-hidden="true">▍</span>}</p>
+          {m.role === "assistant" && m.check && !m.streaming && <span className={m.check.ok ? "luna-check ok" : "luna-check warn"} title={m.check.reasons.join("\n") || "Every move, square and claim matches the engine brief"}>{m.check.ok ? "✓ checked" : `⚠ ${m.check.reasons.length} unverified`}</span>}
+        </div>)}
+        {status && <p className="luna-status" role="status">{status}</p>}
+        {error && <p className="error" role="alert">{error}</p>}
+      </div>
+      {!messages.length && !busy && !unavailable && <div className="luna-suggestions">{SUGGESTIONS.map(s => <button key={s} className="small" onClick={() => void run(s)}>{s}</button>)}</div>}
+      <form className="luna-ask" onSubmit={submit}>
+        <input aria-label="Ask Luna about this position" placeholder="Ask Luna about this position…" value={draft} maxLength={500} disabled={unavailable} onChange={e => setDraft(e.target.value)} />
+        <button type="submit" disabled={unavailable || busy || !draft.trim()}>Ask</button>
+      </form>
+    </MoveRefDelegate>
+  </section>;
+}

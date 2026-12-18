@@ -1,0 +1,42 @@
+import { AppError } from "../../../shared/errors";
+import { MAIA_RATINGS } from "../../../shared/constants";
+import { lunaRequestSchema } from "../../../shared/luna";
+import type { Analyzer } from "../../engine/analyze";
+import type { Maia } from "../../engine/maia";
+import type { LunaInsights } from "../../insights/luna";
+import { readJson } from "../middleware";
+import { sse } from "../sse";
+import { evidenceFor } from "./evidence";
+
+// Luna was trained on depth-18 (DEFAULT_DEPTH), MultiPV 3 briefs with 8-ply lines; the live brief must match,
+// so it ignores the analysis board's own depth and MultiPV settings.
+const MULTIPV = 3;
+const clients = new Map<string, AbortController>();
+
+export async function luna(req: Request, analyzer: Analyzer, insights: LunaInsights, maia: Maia | undefined, defaults: { depth: number; humanRating: number }) {
+  const input = lunaRequestSchema.parse(await readJson(req, lunaRequestSchema));
+  const client = req.headers.get("x-luna-client") ?? "local";
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(client)) throw new AppError("bad_request", "Invalid Luna client id");
+  if (!clients.has(client) && clients.size >= 128) throw new AppError("bad_request", "Too many active Luna clients");
+  // One conversation per tab: a new question or position supersedes the previous answer.
+  clients.get(client)?.abort(new AppError("aborted", "Superseded by a newer question"));
+  const controller = new AbortController(); clients.set(client, controller);
+  const rating = input.rating ?? defaults.humanRating, depth = input.depth ?? defaults.depth;
+  const key = [input.fen, input.lastMove?.fenBefore ?? "", input.lastMove?.uci ?? "", rating, depth].join("|");
+  return sse(req, async (requestSignal, send) => {
+    const signal = AbortSignal.any([requestSignal, controller.signal]);
+    try {
+      let brief = insights.cachedBrief(key);
+      if (!brief) {
+        send("status", { state: "evidence", message: "Reading the position…" });
+        const packet = await evidenceFor({ fen: input.fen, ...(input.lastMove ? { lastMove: input.lastMove } : {}), depth, multipv: MULTIPV }, analyzer, signal);
+        // Human-move data exists only up to Maia's 1900 ceiling; without lc0 Luna speaks from the engine alone.
+        const human = maia?.health.available && (MAIA_RATINGS as readonly number[]).includes(rating)
+          ? await maia.humanMoves(input.fen, rating, signal, { depth, multipv: MULTIPV }).catch(error => { signal.throwIfAborted(); void error; return null; })
+          : null;
+        brief = insights.brief(key, packet, human, rating);
+      }
+      for await (const item of insights.talk(brief, input.history, signal)) send(item.event, item.data);
+    } finally { if (clients.get(client) === controller) clients.delete(client); }
+  });
+}

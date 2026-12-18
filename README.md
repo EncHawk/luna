@@ -109,6 +109,13 @@ bun run start
 
 Open **http://127.0.0.1:3000** and paste a FEN, import a game, or just start playing.
 
+**Talk to Luna.** The **Insights** tab streams the Luna model's read of the position, and you can ask it follow-up questions in plain English. Every move Luna names opens a mini-board on hover. To set it up, install [Ollama](https://ollama.com) and add the model once:
+
+```sh
+hf download D-Leap07/Luna luna-gemma4-insights-E4B-Q4_K_M.gguf --local-dir models
+ollama create luna -f models/luna.Modelfile
+```
+
 Want human-move predictions as well? Add [lc0](https://github.com/LeelaChessZero/lc0) and the original [Maia](https://github.com/CSSLab/maia-chess) weights. The [development guide](docs/DEVELOPMENT.md) covers every engine, setting and option.
 
 ## ⌨️ Made for the keyboard

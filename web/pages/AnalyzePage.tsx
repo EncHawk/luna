@@ -8,6 +8,7 @@ import { BoardFrame, ControlBar, EngineHeader, PlayerStrip, type FrameTab } from
 import { TreeMoveTable } from "../components/frame/TreeMoveTable";
 import { HumanVsEngine } from "../components/HumanVsEngine";
 import { NarrationPanel } from "../components/NarrationPanel";
+import { LunaPanel } from "../components/LunaPanel";
 import { PvLines } from "../components/PvLines";
 import { MovePreviewProvider } from "../components/board/preview";
 import { ThreatToggle, useThreat } from "../components/ThreatToggle";
@@ -67,6 +68,7 @@ export function AnalyzePage() {
   const rows = moveListModel(state.tree, state.line.slice(0, state.cursor), state.initialFen);
   const previousMove = (cursor: number) => cursor > 0 ? { fenBefore: cursor === 1 ? state.initialFen : state.history[cursor - 2]!.fen, uci: state.history[cursor - 1]!.uci } : undefined;
   const tabs: FrameTab[] = [
+    { id: "luna", label: "Insights", content: <LunaPanel fen={state.view?.fen} lastMove={previousMove(state.cursor)} orientation={orientation} disabled={state.loading || !!preview} /> },
     { id: "explain", label: "Explanation", content: <NarrationPanel lastMove={previousMove(state.cursor)} orientation={orientation} compact played={state.cursor > 0 ? { fen: state.cursor === 1 ? state.initialFen : state.history[state.cursor - 2]!.fen, move: state.history[state.cursor - 1]!.uci, ...(previousMove(state.cursor - 1) ? { lastMove: previousMove(state.cursor - 1)! } : {}) } : undefined} fen={state.view?.fen} disabled={state.loading || !!preview} onHighlight={setHighlight} /> },
     { id: "evidence", label: "Evidence", content: <EvidenceDrawer state={state.evidence} disabled={!state.view || state.loading || !!preview} onOpen={() => void state.showEvidence()} onClose={state.closeEvidence} /> },
     { id: "threat", label: "Threats", content: <ThreatToggle enabled={threats} toggle={() => setThreats(value => !value)} {...threat} /> },

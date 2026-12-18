@@ -26,6 +26,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     NARRATOR_MAX_TOKENS: integer(256),
     NARRATOR_TEMPERATURE: z.string().regex(/^(?:\d+\.?\d*|\.\d+)$/).transform(Number).pipe(z.number().min(0).max(2)).default(0.3),
     NARRATOR_PORT: autoInt(0, 1, 65535),
+    LUNA_MODEL: z.string().trim().regex(/^[A-Za-z0-9._:/-]{1,120}$/, "must be an Ollama model name").default("luna"),
     LC0_PATH: optionalPath, MAIA_WEIGHTS_DIR: optionalPath,
     DB_PATH: path("./data/app.db"), LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
   });
