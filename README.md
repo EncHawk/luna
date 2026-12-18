@@ -1,6 +1,4 @@
-<p align="center">
-  <img src="docs/assets/banner.svg" alt="Luna: the chess coach that tells you why" width="100%">
-</p>
+# Luna : The Talking Stockfish
 
 <p align="center">
   <a href="https://huggingface.co/D-Leap07/Luna"><img alt="Model on Hugging Face" src="https://img.shields.io/badge/%F0%9F%A4%97%20Model-D--Leap07%2FLuna-ffcc4d?style=for-the-badge"></a>
