@@ -4,7 +4,7 @@ import { lunaRequestSchema } from "../../../shared/luna";
 import type { Analyzer } from "../../engine/analyze";
 import type { Maia } from "../../engine/maia";
 import type { LunaInsights } from "../../insights/luna";
-import { questionLine } from "../../insights/questions";
+import { questionMoves } from "../../insights/questions";
 import { readJson } from "../middleware";
 import { sse } from "../sse";
 import { evidenceFor } from "./evidence";
@@ -39,22 +39,15 @@ export async function luna(req: Request, analyzer: Analyzer, insights: LunaInsig
   return sse(req, async (requestSignal, send) => {
     const signal = AbortSignal.any([requestSignal, controller.signal]);
     try {
-      const question = input.history.at(-1)?.role === "user" ? input.history.at(-1)!.content : undefined;
-      const line = question ? questionLine(input.fen, question) : null;
-      if (line) {
-        // Luna explains positions; it does not calculate. A question that names moves gets fresh
-        // engine evidence for the position those moves reach, and Luna explains that position.
-        const last = line.played.at(-1)!;
-        send("focus", { label: line.label, fen: line.fen, skipped: line.skipped });
-        const brief = await briefFor(line.fen, { fenBefore: last.fenBefore, uci: last.uci }, signal, send);
-        for await (const item of insights.talk(brief, [], signal)) send(item.event, item.data);
-      } else {
-        // The model only sees the conversation from Luna's first answer on. A first question with no answer
-        // before it gets Luna's insight, which is what it would repeat anyway.
-        const first = input.history.findIndex(t => t.role === "assistant");
-        const brief = await briefFor(input.fen, input.lastMove, signal, send);
-        for await (const item of insights.talk(brief, first < 0 ? [] : input.history.slice(first), signal)) send(item.event, item.data);
-      }
+      const question = input.history.at(-1)?.role === "user" ? input.history.at(-1)!.content : "";
+      const brief = await briefFor(input.fen, input.lastMove, signal, send);
+      // Follow-ups run in the chat prompt, where Luna asks the engine about lines (server/insights/tools.ts).
+      const tools = { briefAt: (fen: string, lastMove: { fenBefore: string; uci: string }) => briefFor(fen, lastMove, signal, send) };
+      // A first question with no answer before it: one that names moves goes straight to the chat;
+      // an open one ("what's going on?") gets Luna's insight, which is what it would say anyway.
+      const first = input.history.findIndex(t => t.role === "assistant");
+      const history = first >= 0 ? input.history.slice(first) : questionMoves(question).length ? input.history.slice(-1) : [];
+      for await (const item of insights.talk(brief, history, signal, tools)) send(item.event, item.data);
     } finally { if (clients.get(client) === controller) clients.delete(client); }
   });
 }

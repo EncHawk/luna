@@ -1,4 +1,12 @@
 export interface ChatMessage { role: "system" | "user" | "assistant"; content: string }
+/** Tool calling (Ollama's /api/chat format): the model asks, the app runs the tool and answers. */
+export interface ToolCall { name: string; arguments: Record<string, unknown> }
+export type ToolChatMessage = ChatMessage
+  | { role: "assistant"; content: string; tool_calls: { function: { name: string; arguments: Record<string, unknown> } }[] }
+  | { role: "tool"; tool_name: string; content: string };
+export interface ToolChat {
+  chat(messages: ToolChatMessage[], options: GenerationOptions & { tools?: unknown[] }, signal: AbortSignal): Promise<{ content: string; toolCalls: ToolCall[] }>;
+}
 export interface GenerationOptions { maxTokens: number; temperature: number; jsonSchema?: Record<string, unknown>; onUsage?: (tokens: number) => void }
 export interface ModelRuntime {
   state: string; modelHash: string; loadMs: number; peakMemoryBytes: number | null;

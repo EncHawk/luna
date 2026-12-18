@@ -30,12 +30,15 @@ function allowed(f: InsightFeatures): Allowed {
   const moves = new Set<string>(), squares = new Set<string>(), placements = new Set<string>();
   const place = (p: Position) => { for (const piece of p.pieces()) { squares.add(piece.square); placements.add(`${piece.type}@${piece.square}`); } };
   const walk = (fen: string, pvUci: string[], pvSan: string[]) => {
-    let p = Position.fromStrictFen(fen);
     pvSan.forEach(s => moves.add(strip(s)));
-    for (const uci of pvUci) { squares.add(uci.slice(0, 2)); squares.add(uci.slice(2, 4)); p = p.play(uci); place(p); }
+    // A line that cannot be replayed adds its moves but no squares, rather than failing the whole check.
+    try {
+      let p = Position.fromStrictFen(fen);
+      for (const uci of pvUci) { squares.add(uci.slice(0, 2)); squares.add(uci.slice(2, 4)); p = p.play(uci); place(p); }
+    } catch { /* stop at the first unplayable move */ }
   };
   place(Position.fromStrictFen(f.fen));
-  for (const line of f.lines) walk(f.fen, line.pvUci, line.pvSan);
+  for (const line of f.lines) walk(line.fen ?? f.fen, line.pvUci, line.pvSan);
   for (const m of f.human?.moves ?? []) { moves.add(strip(m.san)); squares.add(m.uci.slice(0, 2)); squares.add(m.uci.slice(2, 4)); }
   if (f.lastMove) { moves.add(strip(f.lastMove.san)); squares.add(f.lastMove.uci.slice(0, 2)); squares.add(f.lastMove.uci.slice(2, 4)); place(Position.fromStrictFen(f.lastMove.fenBefore)); }
   if (f.threat) walk(f.threat.fen, f.threat.pvUci, f.threat.pvSan);
@@ -85,7 +88,8 @@ export function checkInsight(text: string, f: InsightFeatures): CheckResult {
   // the position after that alternative: it must agree with at least one of those scores.
   for (const sentence of sentences(trimmed)) {
     const named = new Set([...sentence.matchAll(SAN)].map(m => strip(m[0])));
-    const scores = [f.eval, ...f.lines.slice(1).filter(l => named.has(strip(l.san)))];
+    // Lines that start elsewhere (positions Luna asked the engine about) are what a reply discusses: their scores always count.
+    const scores = [f.eval, ...f.lines.slice(1).filter(l => l.fen !== undefined || named.has(strip(l.san)))];
     for (const claim of CLAIMS) for (const m of sentence.matchAll(claim.re)) {
       const side = m[1] as "White" | "Black";
       if (!scores.some(score => { const edge = edgeFor(score, side); return claim.min < 0 ? edge <= 45 : edge >= claim.min; }))

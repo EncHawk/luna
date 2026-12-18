@@ -89,18 +89,24 @@ test("the request contract keeps conversations well formed", () => {
   expect(lunaRequestSchema.safeParse({ fen, rating: 2000 }).success).toBe(false);
 });
 
-test("a question that names moves is answered from the position they reach", async () => {
-  const { questionLine } = await import("../../server/insights/questions");
+test("the analyse tool plays named moves, explains illegal ones from the board, and pairs its lines", async () => {
+  const { questionMoves } = await import("../../server/insights/questions");
+  const { playRequest, illegalReason, analysisResult } = await import("../../server/insights/tools");
+  const { Position } = await import("../../server/chess/position");
   const sicilian = "rnbqkbnr/pp2pppp/3p4/8/3pP3/5N2/PPP2PPP/RNBQKB1R w KQkq - 0 4";
-  const asked = questionLine(sicilian, "after Bc4 isnt there Nxe4 for black ??")!;
-  expect(asked.label).toBe("4. Bc4");
-  expect(asked.skipped).toEqual(["Nxe4"]);
-  expect(asked.fen.split(" ")[1]).toBe("b");
-  expect(questionLine(sicilian, "What if Bc4 Nf6 and then Nc3?")!.label).toBe("4. Bc4 Nf6 5. Nc3");
-  // Locations, lowercase pieces and illegal first moves are not moves to play.
-  expect(questionLine(sicilian, "why is the pawn on d4 weak?")).toBeNull();
-  expect(questionLine(sicilian, "what about bc4?")).toBeNull();
-  expect(questionLine(sicilian, "What's the plan here?")).toBeNull();
+  expect(questionMoves("after Bc4 isnt there Nxe4 for black ??")).toEqual(["Bc4", "Nxe4"]);
+  expect(questionMoves("why is the pawn on d4 weak?")).toEqual([]);
+  expect(questionMoves("what about bc4?")).toEqual([]);
+  const asked = playRequest(sicilian, ["Bc4", "Nxe4"]);
+  expect(asked.played.map(m => m.san)).toEqual(["Bc4"]);
+  expect(asked.notLegal).toEqual({ move: "Nxe4", reason: "Black has no knight that can move to e4 in this position." });
+  // Lenient SAN: a missing capture sign still finds the move; the other side's move is named as such.
+  expect(playRequest(sicilian, ["Nd4"]).played.map(m => m.san)).toEqual(["Nxd4"]);
+  expect(illegalReason(Position.fromStrictFen(sicilian), "e5")).toBe("It is White's move, and e5 is a Black move.");
+  const result = analysisResult("w", ["Bc4"], { turn: "b", eval: { cp: 13, mate: null, winPct: 51 }, lines: [{ pvSan: ["Nf6", "Nxd4", "e6", "Bd3"], cp: 13, mate: null, winPct: 51 }] });
+  expect(result.played).toBe("Bc4");
+  expect(result.sideToMove).toBe("Black");
+  expect(result.lines[0]!.line).toBe("..Nf6, Nxd4 e6, Bd3");
 });
 
 test("an open follow-up that repeats an earlier answer is retried, then flagged instead of shown twice", async () => {
@@ -129,4 +135,49 @@ test("the panel sends each question once, after the answers it follows", async (
   // A question answered only by a note is dropped, so turns still alternate.
   expect(lunaHistory([msg("user", "plan?"), msg("assistant", "A"), msg("user", "again?"), msg("note", "nothing new")], "what if Nf6?"))
     .toEqual([{ role: "user", content: "plan?" }, { role: "assistant", content: "A" }, { role: "user", content: "what if Nf6?" }]);
+});
+
+test("prompts load from prompts/ by pinned version; the trained prompt never changes", async () => {
+  const { createHash } = await import("node:crypto");
+  const { prompt, parsePrompt, PROMPT_VERSIONS } = await import("../../server/insights/prompts");
+  // prompts/insights/v1.md is what Luna was fine-tuned on: this hash must never move.
+  expect(createHash("sha256").update(INSIGHTS_SYSTEM).digest("hex").slice(0, 16)).toBe("8a62a8b67959e206");
+  for (const name of Object.keys(PROMPT_VERSIONS) as (keyof typeof PROMPT_VERSIONS)[]) expect(() => prompt(name, { paired_lines: "x", brief: "y" })).not.toThrow();
+  expect(() => prompt("coach-chat", { paired_lines: "x" })).toThrow("needs {{brief}}");
+  const parsed = parsePrompt("---\nname: t\nversion: v1\nvars: a\n---\nOne\nline.\n\nTwo {{a}}.\n");
+  expect(parsed.body).toBe("One line.\nTwo {{a}}.");
+});
+
+/** A tool-calling Luna: each chat turn is scripted, every request recorded. */
+class FakeToolLuna extends FakeLuna {
+  chats: { messages: unknown[]; tools: boolean }[] = [];
+  constructor(private turns: { content: string; toolCalls: { name: string; arguments: Record<string, unknown> }[] }[]) { super([]); }
+  async chat(messages: unknown[], options: { tools?: unknown[] }) {
+    this.chats.push({ messages: structuredClone(messages), tools: !!options.tools?.length });
+    return this.turns.shift() ?? { content: "", toolCalls: [] };
+  }
+}
+
+test("follow-ups run in the chat prompt: named moves are analysed first, Luna can ask for more, answers are checked against every line it saw", async () => {
+  const fake = new FakeToolLuna([
+    { content: "", toolCalls: [{ name: "analyse", arguments: { moves: ["Na3"] } }] },
+    { content: "a4 gains space on the queenside, and Black answers a5. Na3 is the other idea, and after Na3 Black plays a5 as well, so neither move changes the balance.", toolCalls: [] },
+  ]);
+  const luna = new LunaInsights(fake), brief = luna.brief("k", start, null, 1900), events: LunaEvent[] = [], asked: string[] = [];
+  // Each reached position (after a4, after Na3) gets its own Black-to-move line: ..a5, Nf3.
+  const tools = { briefAt: async (fen: string) => { asked.push(fen); return { ...brief, features: { ...brief.features, fen, turn: "b" as const, lines: [{ ...brief.features.lines[0]!, san: "a5", uci: "a7a5", pvSan: ["a5", "Nf3"], pvUci: ["a7a5", "g1f3"] }] } }; } };
+  for await (const e of luna.talk(brief, [{ role: "assistant", content: GOOD }, { role: "user", content: "What about a4?" }], new AbortController().signal, tools)) events.push(e);
+  expect(events.filter(e => e.event === "tool").map(e => (e.data as { label: string }).label)).toEqual(["1. a4", "1. Na3"]);
+  expect(asked.map(f => f.split(" ")[1])).toEqual(["b", "b"]);
+  const first = fake.chats[0]!.messages as { role: string; content: string; tool_calls?: unknown }[];
+  expect(first[0]!.content).toContain("Notes on the current position:");
+  expect(first[0]!.content).toContain("Main line: 1. a3 a5 2. Ra2");
+  expect(first.map(m => m.role)).toEqual(["system", "assistant", "user", "assistant", "tool"]);
+  expect(JSON.parse(first.at(-1)!.content).played).toBe("a4");
+  expect(JSON.parse(first.at(-1)!.content).lines[0].line).toMatch(/^\.\./);
+  expect(fake.chats[0]!.tools).toBe(true);
+  const done = events.find(e => e.event === "done")!.data as Extract<LunaEvent, { event: "done" }>["data"];
+  expect(done.kind).toBe("reply");
+  expect(done.check).toEqual({ ok: true, reasons: [] });
+  expect(done.moveRefs.map(r => r.san)).toContain("Na3");
 });

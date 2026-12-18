@@ -1,5 +1,6 @@
 import type { ChatMessage } from "../narrator/client";
 import { fullPieceNames } from "../facts/narration";
+import { prompt } from "./prompts";
 import type { EvidencePacket, HumanLike } from "../../shared/types";
 
 /**
@@ -14,7 +15,8 @@ export const FEATURES_VERSION = "insight-features.v1";
 export type Side = "w" | "b";
 /** Scores are from White's point of view, as everywhere else in the app. */
 export interface InsightScore { cp: number | null; mate: number | null; winPct: number }
-export interface InsightLine extends InsightScore { san: string; uci: string; pvSan: string[]; pvUci: string[] }
+/** `fen`: where the line starts when it is not the brief's own position (lines Luna got from the analyse tool). */
+export interface InsightLine extends InsightScore { san: string; uci: string; pvSan: string[]; pvUci: string[]; fen?: string }
 export interface InsightFeatures {
   version: typeof FEATURES_VERSION;
   puzzleId: string;
@@ -101,15 +103,8 @@ export function numbered(sans: string[], turn: Side, fullmove: number): string {
   }).join(" ");
 }
 
-export const INSIGHTS_SYSTEM = [
-  "You are Luna, a chess coach writing the Insights panel for one position.",
-  "Explain what is going on: the key idea for the side to move, why the main line works, and what a player at the given rating is likely to play or miss.",
-  "Use only the information given. Mention only moves that appear in it, written in SAN exactly as given, and describe pieces only on the squares it gives.",
-  "Write 50 to 130 words of plain prose in one or two short paragraphs. No headings, lists, markdown or move numbers.",
-  "Never quote percentages, evaluations in pawns, or search depth, and never mention engines, Stockfish, Maia, or 'the information'. Describe how popular a move is in words.",
-  "Name concepts (pin, fork, back rank, passed pawn, opposition and so on) when the moves and notes support them; do not recite the whole position.",
-  "Reply with the insight text only.",
-].join(" ");
+/** Luna's trained system prompt: prompts/insights/v1.md, byte for byte. */
+export const INSIGHTS_SYSTEM = prompt("insights");
 
 export function renderInsightPrompt(f: InsightFeatures): ChatMessage[] {
   const [best, ...alternatives] = f.lines;

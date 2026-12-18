@@ -36,3 +36,25 @@ The kernel finds the dataset by its `luna.insights.v1` manifest and the base mod
 While training, the kernel saves a checkpoint (LoRA adapter, optimizer, scaler and RNG state) about **every minute** into `/kaggle/working/luna-output/checkpoints/`, keeping the newest two. Each save prints a `LUNA_CHECKPOINT` line, which the dashboard shows as "Last checkpoint", and is appended to `luna-output/checkpoints.json`. A session that dies or runs out of time loses at most about a minute of training. On start, the script resumes from the newest `checkpoint-*` it finds in `/kaggle/working` or under `/kaggle/input`, so attaching an earlier run's output to the kernel continues that run.
 
 `bun training/kaggle.ts quota` prints the weekly Kaggle GPU hours used and left, and when they refresh. The dashboard shows the same, refreshed every 5 minutes.
+
+## Did the training work? Run the benchmark
+
+`bun run eval:luna -- --model <ollama model>` is the yardstick for every new Luna. It runs locally through Ollama on the held-out `dataset/test.jsonl` with no engines and no network, scores answers with deterministic rules only (no LLM judge), and writes `dataset/bench/<model>-<time>.json` plus a per-case `.results.jsonl`.
+
+| Suite | Weight | What it measures | A case passes when |
+|---|---|---|---|
+| insight | 40 | The trained task: the exact training prompt for 45 test positions, 15 per phase | the dataset checker accepts the insight |
+| lines | 20 | Reading paired engine lines (`W B, W B` or `..B, W B`): list one side's moves, whose move a SAN is, what comes next | the answer is exactly right |
+| followup | 20 | A question after its own insight that the brief answers: the best reply, which of two moves is better, what is threatened | it gives the move, passes the checker and does not repeat the insight |
+| tools | 20 | "What happens if I play <alternative>?": the continuation is not in the brief, so it must call `analyse` | it asks about that move, gives the engine's reply, passes the checker and does not repeat itself |
+
+The `analyse` tool is frozen: it answers from the depth-18 lines already in each test row, so runs are reproducible. Generation is greedy (`temperature 0`, `seed 0`).
+
+To judge a new model, import its GGUF into Ollama under a new name, then compare it with the current model's report:
+
+```sh
+ollama create luna-v2 -f models/luna-v2.Modelfile
+bun run eval:luna -- --model luna-v2 --baseline dataset/bench/luna-<time>.json
+```
+
+The comparison is case by case and only runs between reports from the same case set (same test split, `BENCH_VERSION` and `--quick` setting). The verdict is **improved** when the overall score rises by 2 points or more and no suite falls by more than 3. It is **regressed** when any suite falls by more than 3, or the overall score falls by 2 or more. Anything in between is **no clear change**, which is within the noise at these sizes. `--quick` runs about a third of the cases for a fast smoke test, and `--suites insight,lines` runs only some suites. Prompts come from the versioned files in [`prompts/`](../prompts/README.md), and each report records the pinned versions. Bump `BENCH_VERSION` in `finetune/insights/bench/cases.ts` whenever a pinned prompt or a question changes, because that changes what is being measured. Since `luna-bench.v2`, the followup and tools suites run in the same chat prompt (`prompts/coach-chat`) and with the same `analyse` tool result format as the app.

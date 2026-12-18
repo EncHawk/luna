@@ -1,13 +1,20 @@
-import type { ChatMessage, ModelRuntime } from "../narrator/client";
+import type { ChatMessage, ModelRuntime, ToolChat, ToolChatMessage } from "../narrator/client";
 import { buildMoveRefs, moveSources } from "../facts/move-refs";
 import type { EvidencePacket, HumanLike, MoveRef } from "../../shared/types";
 import type { LunaCheck, LunaEvent, LunaTurn } from "../../shared/luna";
 import { checkInsight } from "./check";
-import { assessment, featuresFromPacket, renderInsightPrompt, type InsightFeatures } from "./features";
+import { assessment, featuresFromPacket, numbered, renderInsightPrompt, type InsightFeatures, type InsightLine } from "./features";
+import { pairedLine } from "./lines";
+import { questionMoves } from "./questions";
+import { analysisResult, ANALYSE_TOOL, playRequest, reachedLines, renderChatPrompt, type ToolReach } from "./tools";
 
 /** One position's evidence, kept so follow-up questions never rerun the engines. */
 export interface LunaBrief { packet: EvidencePacket; human: HumanLike | null; features: InsightFeatures; messages: ChatMessage[] }
 interface Options { maxTokens: number; temperature: number }
+/** How the chat reaches other positions: the handler's engine + Maia brief for any position. */
+export interface LunaTools { briefAt(fen: string, lastMove: { fenBefore: string; uci: string }): Promise<LunaBrief> }
+const canChat = (runtime: ModelRuntime): runtime is ModelRuntime & ToolChat => typeof (runtime as Partial<ToolChat>).chat === "function";
+const MAX_TOOL_ROUNDS = 3;
 
 // A reply to a follow-up question is not an insight: its length and whether it names the best
 // move are free, but every move, square, piece placement and evaluation claim is still checked.
@@ -46,9 +53,10 @@ export class LunaInsights {
   }
   cachedBrief(key: string) { return this.briefs.get(key); }
 
-  moveRefs(text: string, brief: LunaBrief): MoveRef[] {
+  moveRefs(text: string, brief: LunaBrief, extra: InsightLine[] = []): MoveRef[] {
     const fen = brief.packet.position.fen;
-    const human = (brief.human?.moves ?? []).map(m => ({ fen, line: [m.uci], role: "better" as const }));
+    const human = [...(brief.human?.moves ?? []).map(m => ({ fen, line: [m.uci], role: "better" as const })),
+      ...extra.filter(l => l.pvUci.length).map(l => ({ fen: l.fen ?? fen, line: l.pvUci, role: "better" as const }))];
     const refs = buildMoveRefs(text, brief.packet, human).moveRefs;
     // A bare pawn push ("f4") reads like a square, so the shared matcher skips it outside move prose.
     // Luna names candidate moves in lists ("Qxd4 and f4 both lose"): link a bare push when it is one
@@ -62,8 +70,11 @@ export class LunaInsights {
     return refs.sort((a, b) => a.start - b.start).map((r, i) => ({ ...r, id: `move-${i + 1}` }));
   }
 
-  /** history empty: Luna's insight on the position. Otherwise it answers the player's last question. */
-  async *talk(brief: LunaBrief, history: LunaTurn[], signal: AbortSignal): AsyncGenerator<LunaEvent> {
+  /**
+   * history empty: Luna's insight on the position, from the trained prompt. Otherwise it answers the
+   * player's last question; with `tools` it does so in the chat prompt and asks the engine for lines.
+   */
+  async *talk(brief: LunaBrief, history: LunaTurn[], signal: AbortSignal, tools?: LunaTools): AsyncGenerator<LunaEvent> {
     const kind = history.length ? "reply" : "insight";
     if (this.runtime.state !== "ready") {
       yield { event: "status", data: { state: "loading_model", message: "Waking Luna…" } };
@@ -71,6 +82,7 @@ export class LunaInsights {
     }
     const f = brief.features;
     yield { event: "brief", data: { assessment: assessment(f.eval), best: f.lines[0]!.san, human: !!f.human, rating: f.rating, depth: f.depth } };
+    if (kind === "reply" && tools && canChat(this.runtime)) { yield* this.chatReply(this.runtime, brief, history, signal, tools); return; }
     const messages: ChatMessage[] = [...brief.messages, ...history.map(t => ({ role: t.role, content: t.content }))];
     // Luna was trained on single insights, so an open follow-up often comes back as an earlier answer
     // word for word. That is retried once, hotter; a reply that still repeats is flagged, not shown twice.
@@ -94,5 +106,69 @@ export class LunaInsights {
     }
     const moveRefs = this.moveRefs(best!.text, brief);
     yield { event: "done", data: { kind, text: best!.text, moveRefs, check: best!.check, model: this.runtime.modelFile ?? "Luna", ...(best!.repeat ? { repeat: true } : {}) } };
+  }
+
+  /**
+   * A follow-up in the chat prompt (prompts/coach-chat). Luna never calculates: moves named in the
+   * question are analysed before Luna answers, and Luna can ask the engine about more lines itself.
+   * Every line a tool returned becomes checkable and hoverable, just like the brief's own lines.
+   */
+  private async *chatReply(runtime: ModelRuntime & ToolChat, brief: LunaBrief, history: LunaTurn[], signal: AbortSignal, tools: LunaTools): AsyncGenerator<LunaEvent> {
+    const f = brief.features, reaches: ToolReach[] = [], notLegal: string[] = [];
+    const messages: ToolChatMessage[] = [renderChatPrompt(f), ...history.map(t => ({ role: t.role, content: t.content }))];
+    const analyse = async (moves: unknown) => {
+      const request = playRequest(f.fen, moves), last = request.played.at(-1);
+      let reached = brief;
+      if (last) {
+        try { reached = await tools.briefAt(request.fen, { fenBefore: last.fenBefore, uci: last.uci }); }
+        catch (error) { signal.throwIfAborted(); return { result: { played: pairedLine(request.played.map(m => m.san), f.turn), gameOver: error instanceof Error ? error.message : "The game is over." }, request }; }
+      }
+      const r = reached.features;
+      reaches.push({ played: request.played.map(({ san, uci }) => ({ san, uci })), features: r });
+      const notes = [...r.facts.slice(0, 5).map(x => x.text), ...(r.threat ? [`If it were their move, ${r.threat.side === "w" ? "White" : "Black"} would play ${pairedLine(r.threat.pvSan, r.threat.side)}`] : [])];
+      return { result: analysisResult(f.turn, request.played.map(m => m.san), { turn: r.turn, eval: r.eval, lines: r.lines, notes }, request.notLegal), request };
+    };
+    const call = async function* (moves: unknown): AsyncGenerator<LunaEvent, string> {
+      const label = Array.isArray(moves) ? moves.map(String).join(" ") : "";
+      yield { event: "status", data: { state: "tool", message: `Checking ${label || "the position"}…` } };
+      const { result, request } = await analyse(moves);
+      if (request.notLegal) notLegal.push(request.notLegal.move);
+      yield { event: "tool", data: { label: request.played.length ? numbered(request.played.map(m => m.san), f.turn, f.fullmove) : "", ...(request.notLegal ? { notLegal: request.notLegal } : {}) } };
+      return JSON.stringify(result);
+    };
+    // Moves the player named are always analysed, whether or not Luna would have asked.
+    const question = history.at(-1)?.role === "user" ? history.at(-1)!.content : "", named = questionMoves(question);
+    if (named.length && (named[0]!.length > 2 || playRequest(f.fen, [named[0]]).played.length)) {
+      const content = yield* call(named);
+      messages.push({ role: "assistant", content: "", tool_calls: [{ function: { name: "analyse", arguments: { moves: named } } }] }, { role: "tool", tool_name: "analyse", content });
+    }
+    const earlier = history.filter(t => t.role === "assistant").map(t => t.content);
+    let text = "";
+    yield { event: "status", data: { state: "generating", message: "Luna is thinking…" } };
+    for (let round = 0; round <= MAX_TOOL_ROUNDS && !text; round++) {
+      const last = round === MAX_TOOL_ROUNDS;
+      const reply = await runtime.chat(messages, { maxTokens: this.options.maxTokens, temperature: this.options.temperature, ...(last ? {} : { tools: [ANALYSE_TOOL] }) }, signal);
+      if (!reply.toolCalls.length || last) { text = reply.content.trim(); break; }
+      messages.push({ role: "assistant", content: reply.content, tool_calls: reply.toolCalls.map(c => ({ function: { name: c.name, arguments: c.arguments } })) });
+      for (const c of reply.toolCalls) {
+        const content = c.name === "analyse" ? yield* call(c.arguments.moves) : JSON.stringify({ error: `Unknown tool ${c.name}` });
+        messages.push({ role: "tool", tool_name: c.name, content });
+      }
+      yield { event: "status", data: { state: "generating", message: "Luna is thinking…" } };
+    }
+    let repeat = earlier.some(e => repeats(e, text));
+    if (repeat || !text) {
+      yield { event: "retry", data: { attempt: 2, reasons: [text ? "repeats an earlier answer" : "empty answer"] } };
+      const again = (await runtime.chat(messages, { maxTokens: this.options.maxTokens, temperature: 0.8 }, signal)).content.trim();
+      if (again && !earlier.some(e => repeats(e, again))) { text = again; repeat = false; }
+      else if (!text) text = again;
+    }
+    for (let i = 0; i < text.length; i += 24) yield { event: "token", data: { text: text.slice(i, i + 24) } };
+    const extra = reachedLines(f.fen, reaches), raw = checkReply(text, { ...f, lines: [...f.lines, ...extra] }, "reply");
+    // A move the tool reported as illegal may be named: saying it cannot be played is the point.
+    const illegal = new Set(notLegal.map(m => m.replace(/[+#!?]+$/, "")));
+    const reasons = raw.reasons.filter(r => !illegal.has(/^move (\S+) is not in the lines/.exec(r)?.[1]?.replace(/[+#!?]+$/, "") ?? "\0"));
+    const check = { ok: reasons.length === 0, reasons };
+    yield { event: "done", data: { kind: "reply", text, moveRefs: this.moveRefs(text, brief, extra), check, model: this.runtime.modelFile ?? "Luna", ...(repeat ? { repeat: true } : {}) } };
   }
 }

@@ -1,4 +1,4 @@
-import { assertDirectLocalRequests, type ChatMessage, type GenerationOptions, type ModelRuntime } from "./client";
+import { assertDirectLocalRequests, type ChatMessage, type GenerationOptions, type ModelRuntime, type ToolCall, type ToolChat, type ToolChatMessage } from "./client";
 export const OLLAMA_ORIGIN = "http://127.0.0.1:11434";
 export const OLLAMA_MODEL = "gemma4:e2b";
 export async function installedOllama(signal?: AbortSignal, name = OLLAMA_MODEL) {
@@ -11,7 +11,7 @@ export async function installedOllama(signal?: AbortSignal, name = OLLAMA_MODEL)
   } catch { signal?.throwIfAborted(); return { available: false, model: name, digest: null as string | null }; }
 }
 /** Talks only to an existing local daemon/model. Never pulls, stops or deletes either. */
-export class OllamaRuntime implements ModelRuntime {
+export class OllamaRuntime implements ModelRuntime, ToolChat {
   state = "idle"; modelHash: string; modelFile: string;
   loadMs = 0; peakMemoryBytes = null; promptTokens: number | undefined; error: string | undefined;
   private requests = new Set<AbortController>();
@@ -41,6 +41,25 @@ export class OllamaRuntime implements ModelRuntime {
       }
     }catch(error){this.error=error instanceof Error?error.message:String(error);throw error;}
     finally{this.requests.delete(controller);await reader?.cancel().catch(()=>{});reader?.releaseLock();}
+  }
+  /** One non-streamed turn that may come back as tool calls instead of text. */
+  async chat(messages: ToolChatMessage[], options: GenerationOptions & { tools?: unknown[] }, signal: AbortSignal) {
+    await this.ensureReady(signal); assertDirectLocalRequests();
+    const controller = new AbortController(); this.requests.add(controller);
+    try {
+      const response = await fetch(`${OLLAMA_ORIGIN}/api/chat`, { method: "POST", headers: { "Content-Type": "application/json" }, redirect: "error", signal: AbortSignal.any([signal, controller.signal]),
+        body: JSON.stringify({ model: this.model, messages, stream: false, think: false, keep_alive: "2m", ...(options.tools?.length ? { tools: options.tools } : {}), options: { num_ctx: Math.max(8192, this.contextSize), num_predict: options.maxTokens, temperature: options.temperature } }) });
+      if (!response.ok) throw new Error(`Ollama HTTP ${response.status}`);
+      const data = await response.json();
+      if (data.error) throw new Error(`Ollama: ${data.error}`);
+      if (Number.isInteger(data.eval_count)) options.onUsage?.(data.eval_count);
+      if (Number.isInteger(data.prompt_eval_count)) this.promptTokens = data.prompt_eval_count;
+      const content = typeof data.message?.content === "string" ? data.message.content : "";
+      const toolCalls: ToolCall[] = (Array.isArray(data.message?.tool_calls) ? data.message.tool_calls : []).flatMap((c: { function?: { name?: unknown; arguments?: unknown } }) =>
+        typeof c.function?.name === "string" ? [{ name: c.function.name, arguments: c.function.arguments && typeof c.function.arguments === "object" ? c.function.arguments as Record<string, unknown> : {} }] : []);
+      return { content, toolCalls };
+    } catch (error) { this.error = error instanceof Error ? error.message : String(error); throw error; }
+    finally { this.requests.delete(controller); }
   }
   async stop(){for(const c of this.requests)c.abort(new Error("Explanation stopped"));this.requests.clear();this.state="idle";}
 }
