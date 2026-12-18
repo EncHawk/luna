@@ -5,6 +5,7 @@ import type { LunaCheck, LunaEvent, LunaTurn } from "../../shared/luna";
 import { checkInsight } from "./check";
 import { assessment, featuresFromPacket, numbered, renderInsightPrompt, type InsightFeatures, type InsightLine } from "./features";
 import { questionMoves } from "./questions";
+import { dropRatingTalk } from "./rating";
 import { analysisResult, ANALYSE_TOOL, movesFrom, playRequest, reachedLines, renderChatPrompt, type ToolReach } from "./tools";
 
 /** One position's evidence, kept so follow-up questions never rerun the engines. */
@@ -95,7 +96,8 @@ export class LunaInsights {
         text += delta;
         yield { event: "token", data: { text: delta } };
       }
-      text = text.trim();
+      // Rating talk ("at this rating") is a trained habit, removed before the check and the move links.
+      text = dropRatingTalk(text.trim());
       const check = checkReply(text, f, kind), repeat = earlier.some(e => repeats(e, text));
       const score = (x: { check: LunaCheck; repeat: boolean }) => x.check.reasons.length + (x.repeat ? 100 : 0);
       if (!best || score({ check, repeat }) < score(best)) best = { text, check, repeat };
@@ -147,7 +149,7 @@ export class LunaInsights {
     for (let round = 0; round <= MAX_TOOL_ROUNDS && !text; round++) {
       const last = round === MAX_TOOL_ROUNDS;
       const reply = await runtime.chat(messages, { maxTokens: this.options.maxTokens, temperature: this.options.temperature, ...(last ? {} : { tools: [ANALYSE_TOOL] }) }, signal);
-      if (!reply.toolCalls.length || last) { text = reply.content.trim(); break; }
+      if (!reply.toolCalls.length || last) { text = dropRatingTalk(reply.content.trim()); break; }
       messages.push({ role: "assistant", content: reply.content, tool_calls: reply.toolCalls.map(c => ({ function: { name: c.name, arguments: c.arguments } })) });
       for (const c of reply.toolCalls) {
         const content = c.name === "analyse" ? yield* call(c.arguments.moves) : JSON.stringify({ error: `Unknown tool ${c.name}` });
@@ -158,7 +160,7 @@ export class LunaInsights {
     let repeat = earlier.some(e => repeats(e, text));
     if (repeat || !text) {
       yield { event: "retry", data: { attempt: 2, reasons: [text ? "repeats an earlier answer" : "empty answer"] } };
-      const again = (await runtime.chat(messages, { maxTokens: this.options.maxTokens, temperature: 0.8 }, signal)).content.trim();
+      const again = dropRatingTalk((await runtime.chat(messages, { maxTokens: this.options.maxTokens, temperature: 0.8 }, signal)).content.trim());
       if (again && !earlier.some(e => repeats(e, again))) { text = again; repeat = false; }
       else if (!text) text = again;
     }

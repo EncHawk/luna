@@ -186,3 +186,17 @@ test("follow-ups run in the chat prompt: named moves are analysed first, Luna ca
   expect(done.check).toEqual({ ok: true, reasons: [] });
   expect(done.moveRefs.map(r => r.san)).toContain("Na3");
 });
+
+test("rating talk is removed from Luna's answers, moves and casing intact", async () => {
+  const { dropRatingTalk } = await import("../../server/insights/rating");
+  expect(dropRatingTalk("Rxe6 is the only good move, and it is hard to find at this rating.")).toBe("Rxe6 is the only good move, and it is hard to find.");
+  expect(dropRatingTalk("dxc3 is the move almost everyone at this level plays, and it is correct.")).toBe("dxc3 is the move almost everyone plays, and it is correct.");
+  expect(dropRatingTalk("At this rating, most players choose Nc6, but Nf6 is better.")).toBe("Most players choose Nc6, but Nf6 is better.");
+  expect(dropRatingTalk("At this level, dxc3 is what most players play.")).toBe("dxc3 is what most players play.");
+  expect(dropRatingTalk("A 1500-rated player would usually play e5 here.")).toBe("A player would usually play e5 here.");
+  expect(dropRatingTalk("Qh3+ is the only good move because it checks the king on g2.")).toBe("Qh3+ is the only good move because it checks the king on g2.");
+  // End to end: the insight Luna streams is cleaned before the check and the hover links.
+  const { done } = await run(new LunaInsights(new FakeLuna([`${GOOD} Na3 is hard to find at this rating.`])));
+  expect(done.text).not.toMatch(/rating|level/i);
+  expect(done.moveRefs.every(r => done.text.slice(r.start, r.end) === r.san)).toBe(true);
+});
