@@ -3,7 +3,8 @@
 Replicates section 3.2 of Bhaskar, Cheng & Chen, "Language Models that Play Chess and Explain Their
 Moves" (arXiv:2610.03695v1):
   * encoder: Leela Chess Zero BT5-1024x15x32h, frozen. All 16 hidden states (input embedding plus 15
-    layers) of the 64 square tokens, un-flipped so index 0 is always a1 (the paper's absolute mode).
+    layers) of the 64 square tokens, un-flipped so index 0 is always a1, plus learned square and
+    side-to-move embeddings (ours: attention ignores key order, and our text names absolute squares).
   * decoder: SmolLM3-3B, frozen.
   * bridge: 16 Flamingo-style gated cross-attention blocks; block i reads encoder state i and sits
     before decoder layer 2i. Trained, with 77 new square/piece token embeddings.
@@ -20,6 +21,7 @@ princeton-nlp/queen_pawn-8 (lc0/ only; the trained Queen weights are not used).
 Outputs under /kaggle/working/bridge-output: bridge.safetensors (fp16), generations-stage*.jsonl
 (scored locally by finetune/bridge/score.ts), run.json and the log.
 """
+import gc
 import json
 import math
 import os
@@ -38,8 +40,11 @@ CFG = {
     "n_xattn": 16,
     "ffn_mult": 2,             # paper: FFN hidden = 2 x decoder dim, relu^2
     "alpha_init": 1.0,         # authors' default: W_O zero-init, gate open
-    "micro_batch": 4,
-    "grad_accum": 8,           # x 2 GPUs -> effective 64
+    "rows_per_gpu": 32,        # x 2 GPUs -> effective 64
+    # (micro-batch, decoder gradient checkpointing): the startup benchmark picks the fastest that fits.
+    "batch_options": [[4, False], [8, False], [16, True], [32, True]],
+    "memory_margin_gib": 1.0,
+    "min_stage1_exact": 0.5,   # stop after stage 1 if the bridge cannot read the board yet
     "stage_lr": [1e-4, 8e-5, 7.5e-5, 2e-4],
     "stage_share": [50, 60, 30, 100],
     "embed_lr_mult": 0.1,
@@ -101,10 +106,10 @@ def build_modules(torch, nn, F):
             self.fc1 = nn.Linear(dec_dim, ffn_mult * dec_dim, bias=False)
             self.fc2 = nn.Linear(ffn_mult * dec_dim, dec_dim, bias=False)
 
-        def forward(self, y, x):
+        def forward(self, y, x, where):
             B, S, _ = y.shape
             q = self.W_Q(self.norm_y(y)).view(B, S, self.n_heads, self.head_dim).transpose(1, 2)
-            xn = self.norm_x(x)
+            xn = self.norm_x(x) + where
             k = self.W_K(xn).view(B, x.shape[1], self.n_heads, self.head_dim).transpose(1, 2)
             v = self.W_V(xn).view(B, x.shape[1], self.n_heads, self.head_dim).transpose(1, 2)
             a = F.scaled_dot_product_attention(q, k, v).transpose(1, 2).reshape(B, S, -1)
@@ -116,6 +121,11 @@ def build_modules(torch, nn, F):
         def __init__(self, enc_dim, dec_dim, n_new, cfg):
             super().__init__()
             self.xattn = nn.ModuleList([XAttn(enc_dim, dec_dim, ffn_mult=cfg["ffn_mult"], alpha_init=cfg["alpha_init"]) for _ in range(cfg["n_xattn"])])
+            # Attention ignores the order of its 64 keys, so un-flipping Black's board tells it nothing by
+            # itself: without these, Leela's side-to-move features name the mirrored square for Black.
+            # (The authors avoid this with side-to-move square tokens; our text uses absolute squares.)
+            self.square_embed = nn.Parameter(torch.randn(64, enc_dim) * 0.5)
+            self.turn_embed = nn.Parameter(torch.randn(2, enc_dim) * 0.5)
             self.new_embed = nn.Embedding(n_new, dec_dim)
             self.new_head = nn.Linear(dec_dim, n_new, bias=False)
 
@@ -128,7 +138,7 @@ def main(rank, world):
     import torch.nn as nn
     import torch.nn.functional as F
     from huggingface_hub import snapshot_download
-    from safetensors.torch import save_file, load_file
+    from safetensors.torch import save_file
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     global IS_LEAD
@@ -228,18 +238,27 @@ def main(rank, world):
     n_params = sum(p.numel() for p in bridge.parameters())
     log(f"bridge params {n_params / 1e6:.1f}M on {world} GPU(s); new tokens {len(special)}; decoder vocab {V}")
 
-    state = {"enc": None}
+    state = {"enc": None, "black": None}
+
+    def set_boards(rows):
+        fens = [r["fen"] for r in rows]
+        state["enc"] = encoder_states(fens)
+        state["black"] = torch.tensor([int(f.split()[1] == "b") for f in fens], device=dev)
 
     def make_hook(i):
         def hook(module, args, kwargs):
             hs = args[0] if args else kwargs["hidden_states"]
-            out = bridge.xattn[i](hs, state["enc"][:, i])
+            where = bridge.square_embed + bridge.turn_embed[state["black"]].unsqueeze(1)
+            out = bridge.xattn[i](hs, state["enc"][:, i], where)
             if args:
                 return (out,) + tuple(args[1:]), kwargs
             kwargs["hidden_states"] = out
             return args, kwargs
         return hook
 
+    # Checkpointing is active only in train mode (SmolLM3 has no dropout, so the mode changes nothing else).
+    decoder.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+    decoder.eval()
     layers = decoder.model.layers
     for i, pos in enumerate(positions):
         layers[pos].register_forward_pre_hook(make_hook(i), with_kwargs=True)
@@ -282,7 +301,7 @@ def main(rank, world):
 
     def loss_of(rows):
         ids, mask, lab = batch_of(rows)
-        state["enc"] = encoder_states([r["fen"] for r in rows])
+        set_boards(rows)
         with torch.autocast("cuda", dtype=torch.float16):
             h = decoder.model(inputs_embeds=embed_ids(ids), attention_mask=mask, use_cache=False).last_hidden_state
             sel = lab[:, 1:]
@@ -301,7 +320,7 @@ def main(rank, world):
         for j, p in enumerate(prompts):
             ids[j, L - len(p):] = torch.tensor(p, device=dev)
             mask[j, L - len(p):] = 1
-        state["enc"] = encoder_states([r["fen"] for r in rows])
+        set_boards(rows)
         pos = (mask.cumsum(-1) - 1).clamp(min=0)
         out_tokens = [[] for _ in rows]
         done = torch.zeros(len(rows), dtype=torch.bool, device=dev)
@@ -335,6 +354,24 @@ def main(rank, world):
         return [{"params": rest, "lr": lr, "base_lr": lr}, {"params": emb, "lr": lr * CFG["embed_lr_mult"], "base_lr": lr * CFG["embed_lr_mult"]}]
 
     flat_params = [p for p in bridge.parameters()]
+
+    # Each rank draws its own random weights, and averaged gradients only make sense on identical models.
+    if distributed:
+        with torch.no_grad():
+            for p in flat_params:
+                dist.broadcast(p, 0)
+
+    def check_in_sync(when):
+        if not distributed:
+            return
+        mine = torch.stack([p.detach().double().sum() for p in flat_params] + [p.detach().double().square().sum() for p in flat_params])
+        lead_sums = mine.clone()
+        dist.broadcast(lead_sums, 0)
+        gap = ((mine - lead_sums).abs() / lead_sums.abs().clamp(min=1.0)).max()
+        dist.all_reduce(gap, op=dist.ReduceOp.MAX)
+        log(f"weights across GPUs {when}: largest relative gap {float(gap):.1e}")
+        if not float(gap) < 1e-3:
+            raise SystemExit(f"the GPUs hold different bridge weights {when}")
 
     def allreduce_grads():
         if not distributed:
@@ -388,7 +425,9 @@ def main(rank, world):
 
     def run_tests(stage_names, label):
         if not lead:
-            return
+            return 0.0
+        decoder.eval()  # generation needs the KV cache, which checkpointing turns off
+        passed = asked = 0
         for name in stage_names:
             rows = read_jsonl(data_dir / f"{name}-test.jsonl")
             out = []
@@ -400,22 +439,73 @@ def main(rank, world):
             (OUT / f"generations-{name}{label}.jsonl").write_text("".join(json.dumps(o) + "\n" for o in out))
             exact = sum(o["output"].strip() == next(r["answer"] for r in rows if r["id"] == o["id"]).strip() for o in out)
             log(f"{name}{label}: exact-text {exact}/{len(out)}")
+            passed, asked = passed + exact, asked + len(out)
+        return passed / max(asked, 1)
 
-    # ---------------- self-test: one step and one generation before the long run
+    def free_memory():
+        gc.collect()
+        torch.cuda.empty_cache()
+        torch.cuda.reset_peak_memory_stats(dev)
+
+    def accumulate(rows, micro):
+        """Forward and backward over this GPU's rows; gradients stay local until allreduce_grads."""
+        total = 0.0
+        for b in range(0, len(rows), micro):
+            part = rows[b:b + micro]
+            loss, _ = loss_of(part)
+            scaler.scale(loss * len(part) / len(rows)).backward()
+            total += float(loss.detach()) * len(part) / len(rows)
+        return total
+
+    # ---------------- self-test: pick a batch layout on the longest rows of any stage, then generate
     stages = manifest["stages"]
-    sample = read_jsonl(data_dir / "stage1-val.jsonl")[:4]
-    opt = bnb.optim.AdamW8bit(groups(1e-5), betas=(0.9, 0.95), weight_decay=0.0)
+    n_rows = CFG["rows_per_gpu"]
+    everything = [r for st in stages for r in read_jsonl(data_dir / f"{st['name']}-train.jsonl")]
+    everything.sort(key=lambda r: len(r["prompt"]) + len(r["answer"]), reverse=True)
+    longest = sorted(everything[:200], key=lambda r: len(prompt_ids(r)) + len(answer_ids(r)), reverse=True)[:n_rows]
+    del everything
+    typical = read_jsonl(data_dir / "stage1-train.jsonl")[:n_rows]
     scaler = torch.amp.GradScaler("cuda")
-    loss, _ = loss_of(sample)
-    scaler.scale(loss).backward()
-    allreduce_grads()
-    opt.zero_grad(set_to_none=True)
-    log(f"self-test loss {float(loss):.3f}; finite {math.isfinite(float(loss))}; "
-        f"max memory {torch.cuda.max_memory_allocated(dev) / 2**30:.2f} GiB of {torch.cuda.get_device_properties(dev).total_memory / 2**30:.1f}")
+    total_gib = torch.cuda.get_device_properties(dev).total_memory / 2**30
+    layout, best_seconds = None, float("inf")
+    for micro, ckpt in CFG["batch_options"]:
+        moments = None
+        free_memory()
+        decoder.train(ckpt)
+        fits, seconds, first = True, 0.0, float("nan")
+        try:
+            # Stands in for AdamW8bit's two one-byte moments, which are resident during real steps.
+            moments = torch.zeros(int(2.1 * n_params), dtype=torch.uint8, device=dev)
+            first = accumulate(longest, micro)
+            bridge.zero_grad(set_to_none=True)
+            t0 = time.monotonic()
+            accumulate(typical, micro)
+            torch.cuda.synchronize(dev)
+            seconds = time.monotonic() - t0
+        except torch.OutOfMemoryError:
+            fits = False
+        bridge.zero_grad(set_to_none=True)
+        peak = torch.cuda.max_memory_allocated(dev) / 2**30
+        fits = fits and peak <= total_gib - CFG["memory_margin_gib"]
+        # Every GPU must fit it and all must agree on the choice.
+        fits = mean_across(float(fits)) > 0.999
+        seconds = mean_across(seconds)
+        log(f"layout micro {micro} checkpointing {ckpt}: fits {fits}; peak {peak:.2f} of {total_gib:.1f} GiB; "
+            f"{seconds:.2f} s per {n_rows} rows; loss {first:.3f}")
+        if fits and not math.isfinite(first):
+            raise SystemExit("non-finite loss in fp16 self-test")
+        if fits and seconds < best_seconds:
+            layout, best_seconds = (micro, ckpt), seconds
+    if layout is None:
+        raise SystemExit("no batch layout fits in GPU memory")
+    moments = None
+    free_memory()
+    check_in_sync("at the start")
+    micro, ckpt = layout
+    log(f"using micro {micro}, checkpointing {ckpt}")
     if lead:
-        log("self-test generation:", generate(sample[:2]))
-    if not math.isfinite(float(loss)):
-        raise SystemExit("non-finite loss in fp16 self-test")
+        decoder.eval()
+        log("self-test generation:", generate(read_jsonl(data_dir / "stage1-val.jsonl")[:2]))
 
     # ---------------- curriculum
     budget = CFG["train_hours"] * 3600
@@ -430,9 +520,13 @@ def main(rank, world):
         remaining = budget - (time.monotonic() - train_start)
         stage_seconds = remaining * shares[si] / sum(shares[si:])
         lr = CFG["stage_lr"][si]
-        per_step = CFG["micro_batch"] * CFG["grad_accum"] * world
+        per_step = n_rows * world
         # Estimate steps from the time budget once the first steps are timed; start with one epoch.
         max_steps = max(1, len(train_rows) // per_step)
+        # Drop the previous stage's optimizer state before allocating this one (v2 ran out of memory here).
+        opt = None
+        free_memory()
+        decoder.train(ckpt)
         opt = bnb.optim.AdamW8bit(groups(lr), betas=(0.9, 0.95), weight_decay=0.0)
         mine = train_rows[rank::world]
         cursor = 0
@@ -450,15 +544,10 @@ def main(rank, world):
             scale = (step + 1) / (w * max_steps + 1) if frac < w else CFG["final_lr_frac"] + (1 - CFG["final_lr_frac"]) * 0.5 * (1 + math.cos(math.pi * min(1.0, (frac - w) / (1 - w))))
             for g in opt.param_groups:
                 g["lr"] = g["base_lr"] * min(1.0, scale)
-            total = 0.0
-            for _ in range(CFG["grad_accum"]):
-                if cursor + CFG["micro_batch"] > len(mine):
-                    cursor = 0
-                rows = mine[cursor:cursor + CFG["micro_batch"]]
-                cursor += CFG["micro_batch"]
-                loss, _ = loss_of(rows)
-                scaler.scale(loss / CFG["grad_accum"]).backward()
-                total += float(loss) / CFG["grad_accum"]
+            if cursor + n_rows > len(mine):
+                cursor = 0
+            total = accumulate(mine[cursor:cursor + n_rows], micro)
+            cursor += n_rows
             allreduce_grads()
             scaler.unscale_(opt)
             gn = torch.nn.utils.clip_grad_norm_(bridge.parameters(), 1.0)
@@ -479,6 +568,7 @@ def main(rank, world):
             # Every rank must take the same branch: val_loss is a collective.
             if sync_flag(time.monotonic() - last_eval > CFG["eval_every_minutes"] * 60 or step >= max_steps or elapsed > stage_seconds):
                 last_eval = time.monotonic()
+                check_in_sync(f"at {name} step {step}")
                 v = val_loss(val_rows)
                 progress("eval", stage=name, step=step, max_steps=max_steps, eval_loss=v)
                 log(f"{name} step {step}/{max_steps}: train {total:.4f} val {v:.4f}")
@@ -498,9 +588,14 @@ def main(rank, world):
         history.append({"stage": name, "steps": step, "best_val_loss": best, "hours": round((time.monotonic() - stage_start) / 3600, 2)})
         if lead:
             (OUT / "run.json").write_text(json.dumps({"config": CFG, "world": world, "history": history}, indent=2))
-        run_tests([name], "")
+        log(f"{name}: peak memory {torch.cuda.max_memory_allocated(dev) / 2**30:.2f} of {total_gib:.1f} GiB")
+        score = run_tests([name], "")
         if distributed:
             dist.barrier()
+        if si == 0 and sync_flag(score < CFG["min_stage1_exact"]):
+            log(f"stopping: stage 1 exact-text {score:.0%} is below {CFG['min_stage1_exact']:.0%}; later stages build on it")
+            stages = stages[:1]
+            break
 
     if lead:
         save_bridge(OUT / "bridge.safetensors")
