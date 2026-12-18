@@ -42,8 +42,9 @@ CFG = {
     "alpha_init": 1.0,         # authors' default: W_O zero-init, gate open
     "rows_per_gpu": 32,        # x 2 GPUs -> effective 64
     # (micro-batch, decoder gradient checkpointing): the startup benchmark picks the fastest that fits.
-    "batch_options": [[4, False], [8, False], [16, True], [32, True]],
-    "memory_margin_gib": 1.0,
+    "batch_options": [[4, True], [8, True], [16, True], [32, True], [4, False], [8, False]],
+    "memory_margin_gib": 0.8,
+    "loss_chunk": 128,         # answer tokens scored against the 128K vocabulary at a time
     "min_stage1_exact": 0.5,   # stop after stage 1 if the bridge cannot read the board yet
     "stage_lr": [1e-4, 8e-5, 7.5e-5, 2e-4],
     "stage_share": [50, 60, 30, 100],
@@ -139,6 +140,7 @@ def main(rank, world):
     import torch.nn.functional as F
     from huggingface_hub import snapshot_download
     from safetensors.torch import save_file
+    from torch.utils.checkpoint import checkpoint
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     global IS_LEAD
@@ -299,6 +301,9 @@ def main(rank, world):
             lab[j, :len(s)] = torch.tensor(l, dtype=torch.bool)
         return ids.to(dev), mask.to(dev), lab.to(dev)
 
+    def chunk_loss(h, targets):
+        return F.cross_entropy(logits_of(h), targets, reduction="sum")
+
     def loss_of(rows):
         ids, mask, lab = batch_of(rows)
         set_boards(rows)
@@ -307,7 +312,10 @@ def main(rank, world):
             sel = lab[:, 1:]
             hs = h[:, :-1][sel]
             targets = ids[:, 1:][sel]
-            loss = F.cross_entropy(logits_of(hs), targets)
+            # Full-vocabulary float logits for a whole batch take gigabytes: keep only one chunk alive at a time.
+            size = CFG["loss_chunk"]
+            parts = [checkpoint(chunk_loss, hs[i:i + size], targets[i:i + size], use_reentrant=False) for i in range(0, len(targets), size)]
+            loss = torch.stack(parts).sum() / len(targets)
         return loss, int(sel.sum())
 
     @torch.no_grad()
@@ -471,6 +479,7 @@ def main(rank, world):
     for micro, ckpt in CFG["batch_options"]:
         moments = None
         free_memory()
+        resident = torch.cuda.memory_allocated(dev) / 2**30
         decoder.train(ckpt)
         fits, seconds, first = True, 0.0, float("nan")
         try:
@@ -490,7 +499,7 @@ def main(rank, world):
         # Every GPU must fit it and all must agree on the choice.
         fits = mean_across(float(fits)) > 0.999
         seconds = mean_across(seconds)
-        log(f"layout micro {micro} checkpointing {ckpt}: fits {fits}; peak {peak:.2f} of {total_gib:.1f} GiB; "
+        log(f"layout micro {micro} checkpointing {ckpt}: fits {fits}; resident {resident:.2f}, peak {peak:.2f} of {total_gib:.1f} GiB; "
             f"{seconds:.2f} s per {n_rows} rows; loss {first:.3f}")
         if fits and not math.isfinite(first):
             raise SystemExit("non-finite loss in fp16 self-test")
@@ -609,6 +618,7 @@ def main(rank, world):
 
 
 if __name__ == "__main__":
+    os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")  # inherited by both ranks
     sh(f"{sys.executable} -m pip install -q chess==1.11.2 transformers==4.57.6 bitsandbytes safetensors huggingface_hub")
     from huggingface_hub import snapshot_download
     snapshot_download(CFG["decoder"])  # once, before the ranks start
