@@ -4,9 +4,8 @@ import type { EvidencePacket, HumanLike, MoveRef } from "../../shared/types";
 import type { LunaCheck, LunaEvent, LunaTurn } from "../../shared/luna";
 import { checkInsight } from "./check";
 import { assessment, featuresFromPacket, numbered, renderInsightPrompt, type InsightFeatures, type InsightLine } from "./features";
-import { pairedLine } from "./lines";
 import { questionMoves } from "./questions";
-import { analysisResult, ANALYSE_TOOL, playRequest, reachedLines, renderChatPrompt, type ToolReach } from "./tools";
+import { analysisResult, ANALYSE_TOOL, movesFrom, playRequest, reachedLines, renderChatPrompt, type ToolReach } from "./tools";
 
 /** One position's evidence, kept so follow-up questions never rerun the engines. */
 export interface LunaBrief { packet: EvidencePacket; human: HumanLike | null; features: InsightFeatures; messages: ChatMessage[] }
@@ -121,12 +120,12 @@ export class LunaInsights {
       let reached = brief;
       if (last) {
         try { reached = await tools.briefAt(request.fen, { fenBefore: last.fenBefore, uci: last.uci }); }
-        catch (error) { signal.throwIfAborted(); return { result: { played: pairedLine(request.played.map(m => m.san), f.turn), gameOver: error instanceof Error ? error.message : "The game is over." }, request }; }
+        catch (error) { signal.throwIfAborted(); return { result: { turn: null, played: movesFrom(f.fen, request.played.map(m => m.san)), gameOver: error instanceof Error ? error.message : "The game is over." }, request }; }
       }
       const r = reached.features;
       reaches.push({ played: request.played.map(({ san, uci }) => ({ san, uci })), features: r });
-      const notes = [...r.facts.slice(0, 5).map(x => x.text), ...(r.threat ? [`If it were their move, ${r.threat.side === "w" ? "White" : "Black"} would play ${pairedLine(r.threat.pvSan, r.threat.side)}`] : [])];
-      return { result: analysisResult(f.turn, request.played.map(m => m.san), { turn: r.turn, eval: r.eval, lines: r.lines, notes }, request.notLegal), request };
+      const notes = [...r.facts.slice(0, 5).map(x => x.text), ...(r.threat ? [`If it were their move, ${r.threat.side === "w" ? "White" : "Black"} would play ${movesFrom(r.threat.fen, r.threat.pvSan)}`] : [])];
+      return { result: analysisResult(f.fen, request.played.map(m => m.san), { fen: r.fen, eval: r.eval, lines: r.lines, notes }, request.notLegal), request };
     };
     const call = async function* (moves: unknown): AsyncGenerator<LunaEvent, string> {
       const label = Array.isArray(moves) ? moves.map(String).join(" ") : "";

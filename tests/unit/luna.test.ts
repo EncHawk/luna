@@ -103,10 +103,12 @@ test("the analyse tool plays named moves, explains illegal ones from the board, 
   // Lenient SAN: a missing capture sign still finds the move; the other side's move is named as such.
   expect(playRequest(sicilian, ["Nd4"]).played.map(m => m.san)).toEqual(["Nxd4"]);
   expect(illegalReason(Position.fromStrictFen(sicilian), "e5")).toBe("It is White's move, and e5 is a Black move.");
-  const result = analysisResult("w", ["Bc4"], { turn: "b", eval: { cp: 13, mate: null, winPct: 51 }, lines: [{ pvSan: ["Nf6", "Nxd4", "e6", "Bd3"], cp: 13, mate: null, winPct: 51 }] });
-  expect(result.played).toBe("Bc4");
-  expect(result.sideToMove).toBe("Black");
-  expect(result.lines[0]!.line).toBe("..Nf6, Nxd4 e6, Bd3");
+  // The engine layer, not Luna, decides whose move it is: one `turn`, Lichess numbers from the real move counter.
+  const result = analysisResult(sicilian, ["Bc4"], { fen: asked.fen, eval: { cp: 13, mate: null, winPct: 51 }, lines: [{ pvSan: ["Nf6", "Nxd4", "e6", "Bd3"], cp: 13, mate: null, winPct: 51 }] });
+  expect(result.turn).toBe("black");
+  expect(result.played).toBe("4. Bc4");
+  expect(result.lines[0]!.moves).toBe("4... Nf6 5. Nxd4 e6 6. Bd3");
+  expect(Object.keys(result)[0]).toBe("turn");
 });
 
 test("an open follow-up that repeats an earlier answer is retried, then flagged instead of shown twice", async () => {
@@ -142,8 +144,8 @@ test("prompts load from prompts/ by pinned version; the trained prompt never cha
   const { prompt, parsePrompt, PROMPT_VERSIONS } = await import("../../server/insights/prompts");
   // prompts/insights/v1.md is what Luna was fine-tuned on: this hash must never move.
   expect(createHash("sha256").update(INSIGHTS_SYSTEM).digest("hex").slice(0, 16)).toBe("8a62a8b67959e206");
-  for (const name of Object.keys(PROMPT_VERSIONS) as (keyof typeof PROMPT_VERSIONS)[]) expect(() => prompt(name, { paired_lines: "x", brief: "y" })).not.toThrow();
-  expect(() => prompt("coach-chat", { paired_lines: "x" })).toThrow("needs {{brief}}");
+  for (const name of Object.keys(PROMPT_VERSIONS) as (keyof typeof PROMPT_VERSIONS)[]) expect(() => prompt(name, { move_rule: "x", brief: "y" })).not.toThrow();
+  expect(() => prompt("coach-chat", { move_rule: "x" })).toThrow("needs {{brief}}");
   const parsed = parsePrompt("---\nname: t\nversion: v1\nvars: a\n---\nOne\nline.\n\nTwo {{a}}.\n");
   expect(parsed.body).toBe("One line.\nTwo {{a}}.");
 });
@@ -173,8 +175,11 @@ test("follow-ups run in the chat prompt: named moves are analysed first, Luna ca
   expect(first[0]!.content).toContain("Notes on the current position:");
   expect(first[0]!.content).toContain("Main line: 1. a3 a5 2. Ra2");
   expect(first.map(m => m.role)).toEqual(["system", "assistant", "user", "assistant", "tool"]);
-  expect(JSON.parse(first.at(-1)!.content).played).toBe("a4");
-  expect(JSON.parse(first.at(-1)!.content).lines[0].line).toMatch(/^\.\./);
+  const seeded = JSON.parse(first.at(-1)!.content);
+  expect(seeded.played).toBe("1. a4");
+  expect(seeded.turn).toBe("black");
+  expect(seeded.lines[0].moves).toBe("1... a5 2. Nf3");
+  expect(first[0]!.content).toContain("Lichess");
   expect(fake.chats[0]!.tools).toBe(true);
   const done = events.find(e => e.event === "done")!.data as Extract<LunaEvent, { event: "done" }>["data"];
   expect(done.kind).toBe("reply");

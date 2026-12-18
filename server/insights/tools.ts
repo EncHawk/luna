@@ -1,15 +1,25 @@
 import type { ChatMessage } from "../narrator/client";
 import { Position } from "../chess/position";
-import { assessment, renderInsightPrompt, type InsightFeatures, type InsightLine, type InsightScore, type Side } from "./features";
-import { pairedLine, PAIRED_LINE_RULE } from "./lines";
+import { assessment, numbered, renderInsightPrompt, type InsightFeatures, type InsightLine, type InsightScore, type Side } from "./features";
 import { prompt } from "./prompts";
 
 /** The engine as a tool: Luna names moves, the app plays them and asks Stockfish. */
 export const ANALYSE_TOOL = { type: "function", function: { name: "analyse", description: prompt("analyse-tool"), parameters: { type: "object", properties: { moves: { type: "array", items: { type: "string" }, description: "SAN moves to play first, in order, e.g. [\"Bc4\", \"Nf6\"]" } }, required: ["moves"] } } };
 
+/** How Luna is told to read moves (prompts/move-numbers): Lichess numbering plus the tool's `turn`. */
+export const MOVE_RULE = prompt("move-numbers");
+
 /** Luna's chat system prompt (prompts/coach-chat): the conversation rules plus the trained brief as notes. */
 export function renderChatPrompt(f: InsightFeatures): ChatMessage {
-  return { role: "system", content: prompt("coach-chat", { paired_lines: PAIRED_LINE_RULE, brief: renderInsightPrompt(f)[1]!.content }) };
+  return { role: "system", content: prompt("coach-chat", { move_rule: MOVE_RULE, brief: renderInsightPrompt(f)[1]!.content }) };
+}
+
+/** Whose move it is in a FEN, as the tool's `turn` field. */
+export const turnOf = (fen: string): "white" | "black" => fen.split(" ")[1] === "b" ? "black" : "white";
+/** SAN moves from a position, numbered the way Lichess writes them: "4... Nf6 5. Nxd4 e6". */
+export function movesFrom(fen: string, sans: readonly string[]): string {
+  const [, turn, , , , fullmove] = fen.split(" ");
+  return numbered([...sans], turn as Side, Number(fullmove) || 1);
 }
 
 const sideName = (s: Side) => s === "w" ? "White" : "Black";
@@ -40,13 +50,18 @@ export function illegalReason(p: Position, san: string): string {
   return `${sideName(turn)} has no ${piece} that can move to ${to} in this position.`;
 }
 
-export interface AnalysedLine { line: string; assessment: string }
+export interface AnalysedLine { moves: string; assessment: string }
+/**
+ * What Luna sees from the engine. This layer, not the model, decides whose move it is: `turn` is
+ * read from the reached position, and every line carries Lichess move numbers from that position.
+ */
 export interface AnalyseResult {
-  /** The moves that were played from the current position, paired. */
+  /** Whose move it is in the position the lines start from. */
+  turn: "white" | "black";
+  /** The moves played from the current position, numbered. */
   played: string;
   /** Present when a requested move could not be played: everything after it was ignored. */
   notLegal?: { move: string; reason: string };
-  sideToMove: string;
   assessment: string;
   lines: AnalysedLine[];
   notes?: string[];
@@ -68,14 +83,14 @@ export function playRequest(rootFen: string, moves: unknown): { played: { san: s
   return { played, fen: p.fen() };
 }
 
-/** The tool's answer, in the paired format Luna reads best. Shared by the app and the benchmark. */
-export function analysisResult(rootTurn: Side, played: string[], reached: { turn: Side; eval: InsightScore; lines: Pick<InsightLine, "pvSan" | "cp" | "mate" | "winPct">[]; notes?: string[] }, notLegal?: { move: string; reason: string }): AnalyseResult {
+/** The tool's answer for a position reached from the current one. Shared by the app and the benchmark. */
+export function analysisResult(rootFen: string, played: string[], reached: { fen: string; eval: InsightScore; lines: Pick<InsightLine, "pvSan" | "cp" | "mate" | "winPct">[]; notes?: string[] }, notLegal?: { move: string; reason: string }): AnalyseResult {
   return {
-    played: played.length ? pairedLine(played, rootTurn) : "(nothing: still the current position)",
+    turn: turnOf(reached.fen),
+    played: played.length ? movesFrom(rootFen, played) : "(none: this is the current position)",
     ...(notLegal ? { notLegal } : {}),
-    sideToMove: sideName(reached.turn),
     assessment: assessment(reached.eval),
-    lines: reached.lines.map(l => ({ line: pairedLine(l.pvSan, reached.turn), assessment: assessment(l) })),
+    lines: reached.lines.map(l => ({ moves: movesFrom(reached.fen, l.pvSan), assessment: assessment(l) })),
     ...(reached.notes?.length ? { notes: reached.notes } : {}),
   };
 }

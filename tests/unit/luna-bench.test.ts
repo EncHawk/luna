@@ -22,8 +22,9 @@ test("cases are deterministic and the case-set hash pins them", () => {
 test("line probes know whose move is whose from the side to move", () => {
   const lines = buildCases(rows, SIZES.full, ["lines"]);
   const black = lines.find(c => c.kind === "list-black"), white = lines.find(c => c.kind === "list-white");
-  // Black to move: Nh3+ Ke5 Nxg1 f4 Nh3 f5 Ke7 b3, written "..Nh3+, Ke5 Nxg1, f4 Nh3, f5 Ke7, b3".
-  expect(black?.messages[1]!.content).toContain("Engine line: ..Nh3+, Ke5 Nxg1, f4 Nh3, f5 Ke7, b3");
+  // Black to move at move 29: one turn field, then the line as Lichess writes it.
+  expect(black?.messages[1]!.content).toContain("turn: black\nEngine line: 29... Nh3+ 30. Ke5 Nxg1 31. f4 Nh3 32. f5 Ke7 33. b3");
+  expect(scoreLines("29... Nh3+ 30... Nxg1 31... Nh3 32... Ke7", ["Nh3", "Nxg1", "Nh3", "Ke7"])).toBe(true);
   if (black) expect(black.want).toEqual(["Nh3", "Nxg1", "Nh3", "Ke7"]);
   if (white) expect(white.want).toEqual(["Ke5", "f4", "f5", "b3"]);
   expect(scoreLines("Ke5, f4, f5, b3", ["Ke5", "f4", "f5", "b3"])).toBe(true);
@@ -35,8 +36,8 @@ test("line probes know whose move is whose from the side to move", () => {
 
 test("the frozen analyse tool answers from the brief's depth-18 lines, paired by side", () => {
   // The same shape and paired format the app's engine-backed tool returns (server/insights/tools.ts).
-  expect(analyseFromFeatures(fork, ["Ne6+"])).toEqual({ played: "..Ne6+", sideToMove: "White", assessment: expect.any(String), lines: [{ line: "Ke3 Ng5, Rh1 Ke7, f4 Nf7, f5", assessment: expect.any(String) }] });
-  expect(analyseFromFeatures(fork, ["Ne6", "Ke3"])).toMatchObject({ played: "..Ne6+, Ke3", sideToMove: "Black", lines: [{ line: "..Ng5, Rh1 Ke7, f4 Nf7, f5" }] });
+  expect(analyseFromFeatures(fork, ["Ne6+"])).toEqual({ turn: "white", played: expect.stringMatching(/^\d+\.\.\. Ne6\+$/), assessment: expect.any(String), lines: [{ moves: expect.stringMatching(/^\d+\. Ke3 Ng5 \d+\. Rh1 Ke7 \d+\. f4 Nf7 \d+\. f5$/), assessment: expect.any(String) }] });
+  expect(analyseFromFeatures(fork, ["Ne6", "Ke3"])).toMatchObject({ turn: "black", played: expect.stringMatching(/^\d+\.\.\. Ne6\+ \d+\. Ke3$/), lines: [{ moves: expect.stringMatching(/^\d+\.\.\. Ng5 \d+\. Rh1 Ke7/) }] });
   expect(analyseFromFeatures(fork, ["Kd6"])).toHaveProperty("error");
   expect(analyseFromFeatures(fork, "Ne6")).toHaveProperty("error");
 });

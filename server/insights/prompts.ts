@@ -6,10 +6,10 @@ import { readFileSync } from "node:fs";
  */
 export const PROMPT_VERSIONS = {
   insights: "v1",
-  "paired-lines": "v1",
-  "coach-chat": "v1",
+  "move-numbers": "v1",
+  "coach-chat": "v2",
   "analyse-tool": "v1",
-  "bench-lines": "v1",
+  "bench-lines": "v2",
 } as const;
 export type PromptName = keyof typeof PROMPT_VERSIONS;
 

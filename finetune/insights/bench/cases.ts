@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import type { ChatMessage } from "../../../server/narrator/client";
-import { pairedLine, PAIRED_LINE_RULE } from "../../../server/insights/lines";
 import { prompt, PROMPT_VERSIONS } from "../../../server/insights/prompts";
-import { analysisResult, ANALYSE_TOOL, renderChatPrompt, type AnalyseResult } from "../../../server/insights/tools";
+import { analysisResult, ANALYSE_TOOL, MOVE_RULE, movesFrom, renderChatPrompt, turnOf, type AnalyseResult } from "../../../server/insights/tools";
+import { Position } from "../../../server/chess/position";
 export { ANALYSE_TOOL };
 import { type InsightFeatures, type InsightLine, type Side } from "../../../server/insights/features";
 import type { InsightExample } from "../generate";
@@ -13,7 +13,8 @@ import type { InsightExample } from "../generate";
  * Changing a prompt or question below changes what is measured: bump BENCH_VERSION when you do.
  */
 // v2: followup and tools run in the chat prompt (prompts/coach-chat) with the app's analyse tool and result format.
-export const BENCH_VERSION = "luna-bench.v2";
+// v3: Lichess move numbers and a `turn` field everywhere, in place of paired lines.
+export const BENCH_VERSION = "luna-bench.v3";
 export type Suite = "insight" | "lines" | "followup" | "tools";
 export const SUITES: Suite[] = ["insight", "lines", "followup", "tools"];
 /** Writing the panel insight is Luna's main job; the other three measure reading and conversation. */
@@ -42,7 +43,7 @@ const coin = (salt: string, id: string, n: number) => parseInt(rank(salt, id).sl
 const sideAt = (turn: Side, i: number): Side => i % 2 === 0 ? turn : other(turn);
 const unique = (line: string[], i: number) => line.filter(s => strip(s) === strip(line[i]!)).length === 1;
 
-export const LINES_SYSTEM = prompt("bench-lines", { paired_lines: PAIRED_LINE_RULE });
+export const LINES_SYSTEM = prompt("bench-lines", { move_rule: MOVE_RULE });
 
 /** Insight: the exact trained prompt, scored by the dataset checker. Stratified by phase. */
 function insightCases(rows: InsightExample[], n: number): Case[] {
@@ -59,7 +60,7 @@ function lineCases(rows: InsightExample[], n: number): Case[] {
   for (const r of order(rows.filter(r => r.features.lines[0]!.pvSan.length >= 6), "lines")) {
     if (out.length >= n) break;
     const f = r.features, line = f.lines[0]!.pvSan.slice(0, 8), turn = f.turn;
-    const user = (q: string) => `Position (FEN): ${f.fen}. ${sideName(turn)} to move.\nEngine line: ${pairedLine(line, turn)}\n${q}`;
+    const user = (q: string) => `Position (FEN): ${f.fen}\nturn: ${turnOf(f.fen)}\nEngine line: ${movesFrom(f.fen, line)}\n${q}`;
     const add = (kind: string, q: string, want: string[]) => out.length < n && out.push({ suite: "lines", id: `lines:${r.id}:${kind}`, rowId: r.id, phase: r.phase, kind,
       messages: [{ role: "system", content: LINES_SYSTEM }, { role: "user", content: user(q) }], want, features: f });
     const side: Side = coin("list", r.id, 2) ? "w" : "b";
@@ -117,7 +118,9 @@ export function analyseFromFeatures(f: InsightFeatures, moves: unknown): Analyse
   const line = known.find(l => asked.length < l.pvSan.length && asked.every((m, i) => strip(l.pvSan[i]!) === m));
   if (!line) return { error: `No engine data for ${asked.join(" ")} in this benchmark. Ask about one of the candidate moves from the current position.` };
   const turn = asked.length % 2 ? other(f.turn) : f.turn;
-  return analysisResult(f.turn, line.pvSan.slice(0, asked.length), { turn, eval: line, lines: [{ ...line, pvSan: line.pvSan.slice(asked.length) }] });
+  let reached = Position.fromStrictFen(f.fen);
+  for (const uci of line.pvUci.slice(0, asked.length)) reached = reached.play(uci);
+  return analysisResult(f.fen, line.pvSan.slice(0, asked.length), { fen: reached.fen(), eval: line, lines: [{ ...line, pvSan: line.pvSan.slice(asked.length) }] });
 }
 
 export function buildCases(rows: InsightExample[], sizes: Record<Suite, number>, suites: Suite[] = SUITES): Case[] {
