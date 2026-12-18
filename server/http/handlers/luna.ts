@@ -49,8 +49,11 @@ export async function luna(req: Request, analyzer: Analyzer, insights: LunaInsig
         const brief = await briefFor(line.fen, { fenBefore: last.fenBefore, uci: last.uci }, signal, send);
         for await (const item of insights.talk(brief, [], signal)) send(item.event, item.data);
       } else {
+        // The model only sees the conversation from Luna's first answer on. A first question with no answer
+        // before it gets Luna's insight, which is what it would repeat anyway.
+        const first = input.history.findIndex(t => t.role === "assistant");
         const brief = await briefFor(input.fen, input.lastMove, signal, send);
-        for await (const item of insights.talk(brief, input.history, signal)) send(item.event, item.data);
+        for await (const item of insights.talk(brief, first < 0 ? [] : input.history.slice(first), signal)) send(item.event, item.data);
       }
     } finally { if (clients.get(client) === controller) clients.delete(client); }
   });

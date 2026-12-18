@@ -83,7 +83,8 @@ test("the request contract keeps conversations well formed", () => {
   const fen = start.position.fen;
   expect(lunaRequestSchema.safeParse({ fen }).success).toBe(true);
   expect(lunaRequestSchema.safeParse({ fen, history: [{ role: "assistant", content: "x" }, { role: "user", content: "why?" }] }).success).toBe(true);
-  expect(lunaRequestSchema.safeParse({ fen, history: [{ role: "user", content: "why?" }] }).success).toBe(false);
+  expect(lunaRequestSchema.safeParse({ fen, history: [{ role: "user", content: "why?" }] }).success).toBe(true);
+  expect(lunaRequestSchema.safeParse({ fen, history: [{ role: "user", content: "a" }, { role: "user", content: "b" }] }).success).toBe(false);
   expect(lunaRequestSchema.safeParse({ fen, history: [{ role: "assistant", content: "x" }] }).success).toBe(false);
   expect(lunaRequestSchema.safeParse({ fen, rating: 2000 }).success).toBe(false);
 });
@@ -100,4 +101,32 @@ test("a question that names moves is answered from the position they reach", asy
   expect(questionLine(sicilian, "why is the pawn on d4 weak?")).toBeNull();
   expect(questionLine(sicilian, "what about bc4?")).toBeNull();
   expect(questionLine(sicilian, "What's the plan here?")).toBeNull();
+});
+
+test("an open follow-up that repeats an earlier answer is retried, then flagged instead of shown twice", async () => {
+  const fake = new FakeLuna([GOOD, GOOD]);
+  const { events, done } = await run(new LunaInsights(fake), [{ role: "assistant", content: GOOD }, { role: "user", content: "What's the plan?" }]);
+  expect(events.find(e => e.event === "retry")?.data).toEqual({ attempt: 2, reasons: ["repeats an earlier answer"] });
+  expect(fake.prompts[1]!.options.temperature).toBe(0.8);
+  expect(done.repeat).toBe(true);
+  const fresh = new FakeLuna([GOOD, "White can expand with a4 and Na3 later, keeping the position calm."]);
+  const second = await run(new LunaInsights(fresh), [{ role: "assistant", content: GOOD }, { role: "user", content: "What's the plan?" }]);
+  expect(second.done.repeat).toBeUndefined();
+  expect(second.done.text).toStartWith("White can expand");
+});
+
+test("repeats() catches restated answers but not new ones", async () => {
+  const { repeats } = await import("../../server/insights/luna");
+  expect(repeats(GOOD, GOOD)).toBe(true);
+  expect(repeats(GOOD, GOOD.replace("calmly", "quietly"))).toBe(true);
+  expect(repeats(GOOD, "Na3 puts the knight on the rim, so a3 is calmer.")).toBe(false);
+});
+
+test("the panel sends each question once, after the answers it follows", async () => {
+  const { lunaHistory } = await import("../../web/components/LunaPanel");
+  const msg = (role: "user" | "assistant" | "note", text: string) => ({ role, text, moveRefs: [] });
+  expect(lunaHistory([], "why?")).toEqual([{ role: "user", content: "why?" }]);
+  // A question answered only by a note is dropped, so turns still alternate.
+  expect(lunaHistory([msg("user", "plan?"), msg("assistant", "A"), msg("user", "again?"), msg("note", "nothing new")], "what if Nf6?"))
+    .toEqual([{ role: "user", content: "plan?" }, { role: "assistant", content: "A" }, { role: "user", content: "what if Nf6?" }]);
 });

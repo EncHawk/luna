@@ -7,10 +7,25 @@ import { useSettingsStore } from "../state/settings";
 import { MoveRefDelegate } from "./board/MoveRefDelegate";
 import { MoveText } from "./MoveText";
 
-interface Message { role: "user" | "assistant"; text: string; moveRefs: MoveRef[]; check?: LunaCheck; streaming?: boolean; focus?: { label: string; skipped: string[] } }
+interface Message { role: "user" | "assistant" | "note"; text: string; moveRefs: MoveRef[]; check?: LunaCheck; streaming?: boolean; focus?: { label: string; skipped: string[] } }
 interface Props { fen: string | undefined; lastMove?: { fenBefore: string; uci: string } | undefined; orientation: Color; disabled?: boolean; title?: string }
 
 const SUGGESTIONS = ["What's the plan here?", "Why is the best move best?", "What should I avoid?"];
+const REPEAT_NOTE = "Luna has nothing new to add to that beyond its answer above. Name a move, like “what if Nf6?”, and Luna will look at the position it leads to.";
+
+/** The conversation as the server takes it: alternating turns ending with the new question. Notes, and
+ *  questions that got no answer from Luna, are left out so every turn the model sees is a real exchange. */
+export function lunaHistory(messages: readonly Message[], question: string): LunaTurn[] {
+  const turns: LunaTurn[] = [];
+  for (const m of messages) {
+    if (m.role === "note" || m.streaming || !m.text) continue;
+    const turn: LunaTurn = { role: m.role, content: m.text };
+    if (turns.at(-1)?.role === m.role) turns[turns.length - 1] = turn; else turns.push(turn);
+  }
+  if (turns.at(-1)?.role === "user") turns.pop();
+  turns.push({ role: "user", content: question });
+  return turns.slice(-24);
+}
 
 /**
  * Talk to Luna, the fine-tuned Insights model, about the position on the board. Every word here is
@@ -48,6 +63,8 @@ export function LunaPanel({ fen, lastMove, orientation, disabled = false, title 
       if (event.event === "retry") patch({ text: "" });
       if (event.event === "token") { setStatus(""); setMessages(m => m.map((x, i) => i === m.length - 1 ? { ...x, text: x.text + event.data.text } : x)); }
       if (event.event === "done") {
+        // A reply that only repeats an earlier answer is not shown a second time.
+        if (event.data.repeat) { const note: Message = { role: "note", text: REPEAT_NOTE, moveRefs: [] }; setMessages(m => m.map((x, i) => i === m.length - 1 ? note : x)); return note; }
         const done: Message = { role: "assistant", text: event.data.text, check: event.data.check, moveRefs: event.data.moveRefs.map(r => ({ ...r, id: `${Date.now().toString(36)}-${r.id}` })) };
         patch({ ...done, streaming: false }); return done;
       }
@@ -59,14 +76,11 @@ export function LunaPanel({ fen, lastMove, orientation, disabled = false, title 
     if (!fen || disabled || pending.current) return;
     const controller = new AbortController(); pending.current = controller; setError("");
     try {
-      let thread = messages;
-      // Questions build on Luna's own read of the position, so the insight always comes first.
-      if (!thread.length) { const insight = await ask([], controller); if (!insight) return; thread = [insight]; }
-      if (question) {
-        const turn: Message = { role: "user", text: question, moveRefs: [] };
-        setMessages(m => [...m, turn]); thread = [...thread, turn];
-        await ask(thread.slice(-23).map(x => ({ role: x.role, content: x.text })), controller);
-      }
+      // One answer per message: the player's question appears first and Luna answers it once. A first
+      // question with nothing before it is answered with Luna's insight (the server decides).
+      if (!question) { if (!messages.length) await ask([], controller); return; }
+      setMessages(m => [...m, { role: "user", text: question, moveRefs: [] }]);
+      await ask(lunaHistory(messages, question), controller);
     } catch (e) {
       if (!controller.signal.aborted && pending.current === controller) { setError(e instanceof Error ? e.message : "Luna is unavailable"); setMessages(m => m.filter(x => !x.streaming)); }
     } finally { if (pending.current === controller) { pending.current = null; setStatus(""); } }

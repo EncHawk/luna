@@ -17,6 +17,16 @@ export function checkReply(text: string, features: InsightFeatures, kind: "insig
   return { ok: reasons.length === 0, reasons };
 }
 
+const words = (text: string) => new Set(text.toLowerCase().match(/[a-z0-9+#=-]+/g) ?? []);
+/** Near-identical answers: the same opening or most of the same words. */
+export function repeats(earlier: string, text: string): boolean {
+  if (!text) return false;
+  if (earlier.slice(0, 80).trim() === text.slice(0, 80).trim()) return true;
+  const a = words(earlier), b = words(text);
+  let shared = 0; for (const w of b) if (a.has(w)) shared++;
+  return shared / Math.max(1, new Set([...a, ...b]).size) >= 0.7;
+}
+
 /**
  * Luna, the fine-tuned Insights model, talking about one position. The brief is the exact prompt
  * Luna was trained on; every answer is checked against it and its moves become hover-board links.
@@ -62,22 +72,27 @@ export class LunaInsights {
     const f = brief.features;
     yield { event: "brief", data: { assessment: assessment(f.eval), best: f.lines[0]!.san, human: !!f.human, rating: f.rating, depth: f.depth } };
     const messages: ChatMessage[] = [...brief.messages, ...history.map(t => ({ role: t.role, content: t.content }))];
-    const attempts = kind === "insight" ? 2 : 1;
-    let best: { text: string; check: LunaCheck } | undefined;
-    for (let attempt = 1; attempt <= attempts; attempt++) {
-      if (attempt > 1) yield { event: "retry", data: { attempt, reasons: best!.check.reasons } };
+    // Luna was trained on single insights, so an open follow-up often comes back as an earlier answer
+    // word for word. That is retried once, hotter; a reply that still repeats is flagged, not shown twice.
+    const earlier = history.filter(t => t.role === "assistant").map(t => t.content);
+    let best: { text: string; check: LunaCheck; repeat: boolean } | undefined, last: string[] = [];
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      if (attempt > 1) yield { event: "retry", data: { attempt, reasons: last } };
       yield { event: "status", data: { state: "generating", message: attempt > 1 ? "Luna is taking another look…" : "Luna is thinking…" } };
       let text = "";
-      for await (const delta of this.runtime.generate(messages, { maxTokens: this.options.maxTokens, temperature: attempt > 1 ? 0.6 : this.options.temperature }, signal)) {
+      for await (const delta of this.runtime.generate(messages, { maxTokens: this.options.maxTokens, temperature: attempt > 1 ? (kind === "reply" ? 0.8 : 0.6) : this.options.temperature }, signal)) {
         text += delta;
         yield { event: "token", data: { text: delta } };
       }
       text = text.trim();
-      const check = checkReply(text, f, kind);
-      if (!best || check.reasons.length < best.check.reasons.length) best = { text, check };
-      if (check.ok) break;
+      const check = checkReply(text, f, kind), repeat = earlier.some(e => repeats(e, text));
+      const score = (x: { check: LunaCheck; repeat: boolean }) => x.check.reasons.length + (x.repeat ? 100 : 0);
+      if (!best || score({ check, repeat }) < score(best)) best = { text, check, repeat };
+      last = repeat ? ["repeats an earlier answer"] : check.reasons;
+      // Insights retry on a failed check; replies only on a repeat (their check is advisory).
+      if (!repeat && (check.ok || kind === "reply")) break;
     }
     const moveRefs = this.moveRefs(best!.text, brief);
-    yield { event: "done", data: { kind, text: best!.text, moveRefs, check: best!.check, model: this.runtime.modelFile ?? "Luna" } };
+    yield { event: "done", data: { kind, text: best!.text, moveRefs, check: best!.check, model: this.runtime.modelFile ?? "Luna", ...(best!.repeat ? { repeat: true } : {}) } };
   }
 }

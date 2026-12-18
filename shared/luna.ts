@@ -9,9 +9,10 @@ export const lunaRequestSchema = z.object({
   lastMove: z.object({ fenBefore: z.string().min(1).max(120), uci: uciMoveSchema }).strict().optional(),
   rating: z.number().int().min(1100).max(1900).refine(n => (n - 1100) % 200 === 0, "Choose 1100, 1300, 1500, 1700 or 1900").optional(),
   depth: z.number().int().min(1).max(30).optional(),
-  // Empty: Luna's insight. Otherwise Luna's insight first, then alternating turns ending with the player's question.
+  // Empty: Luna's insight. Otherwise alternating turns ending with the player's question; a first question with no
+  // insight before it is answered with the insight itself.
   history: z.array(lunaTurnSchema).max(24).default([])
-    .refine(h => !h.length || (h[0]!.role === "assistant" && h.at(-1)!.role === "user" && h.every((t, i) => t.role === (i % 2 ? "user" : "assistant"))), "History must start with Luna's insight and alternate, ending with a question"),
+    .refine(h => !h.length || (h.at(-1)!.role === "user" && h.every((t, i) => i === 0 || t.role !== h[i - 1]!.role)), "History must alternate and end with a question"),
 }).strict();
 export type LunaTurn = z.infer<typeof lunaTurnSchema>;
 export type LunaRequest = z.input<typeof lunaRequestSchema>;
@@ -23,4 +24,4 @@ export type LunaEvent =
   | { event: "focus"; data: { label: string; fen: string; skipped: string[] } }
   | { event: "retry"; data: { attempt: number; reasons: string[] } }
   | { event: "token"; data: { text: string } }
-  | { event: "done"; data: { kind: "insight" | "reply"; text: string; moveRefs: MoveRef[]; check: LunaCheck; model: string } };
+  | { event: "done"; data: { kind: "insight" | "reply"; text: string; moveRefs: MoveRef[]; check: LunaCheck; model: string; repeat?: boolean } };
