@@ -317,7 +317,7 @@ export function parseKernelLog(raw: string) {
   const progress = points.length ? points : legacy;
   const traceback = lines.findLastIndex(l => l.includes("Traceback (most recent call last):"));
   const error = traceback >= 0 ? lines.slice(traceback, traceback + 40).filter(l => !/SyntaxWarning|NbConvertApp|cells\[i\]|text = re\.sub/.test(l)).join("\n") : null;
-  const tail = lines.filter(l => !l.startsWith("LUNA_PROGRESS ") && !l.startsWith("LUNA_CHECKPOINT ")).slice(-40);
+  const tail = lines.filter(l => !l.startsWith("LUNA_PROGRESS ") && !l.startsWith("LUNA_CHECKPOINT ") && !/^Log stream connection lost/.test(l)).slice(-40);
   // Bridge runs print "stage1: exact-text 312/350" after each stage's test and "stage1-final: ..." at the end.
   const tests: Record<string, { pass: number; total: number }> = {};
   for (const line of lines) {
@@ -346,21 +346,37 @@ async function dashboard(user: string) {
   let follower: ReturnType<typeof Bun.spawn> | null = null;
   let followText = "";
   let shownText = "";
+  let followDataAt = 0;
+  // The Kaggle CLI's own reconnect after "Log stream connection lost, reconnecting..." can hang for good,
+  // leaving the dashboard frozen. Restart a follower that has gone quiet: after a dropped connection
+  // quickly, otherwise only after a long silence (a stage-end test prints nothing for ~10 minutes).
+  const DROPPED_MS = 45_000, SILENT_MS = 5 * 60_000;
+  const stalled = () => {
+    const quiet = Date.now() - followDataAt;
+    const dropped = /connection lost, reconnecting\.*\s*$/i.test(followText.slice(-300));
+    return quiet > (dropped ? DROPPED_MS : SILENT_MS);
+  };
   const follow = async () => {
+    if (follower && stalled()) { console.log("log stream stalled; restarting it"); stopFollowing(); }
     if (follower) return;
     followText = "";
+    followDataAt = Date.now();
     const proc = Bun.spawn([...KAGGLE_CLI, "kernels", "logs", "-f", id], { cwd: ROOT, env: await kaggleEnv(), stdout: "pipe", stderr: "pipe" });
     follower = proc;
     const pump = async (stream: ReadableStream<Uint8Array>) => {
       const decoder = new TextDecoder();
-      for await (const chunk of stream) followText += decoder.decode(chunk, { stream: true });
+      for await (const chunk of stream) { followText += decoder.decode(chunk, { stream: true }); followDataAt = Date.now(); }
     };
     void pump(proc.stdout as ReadableStream<Uint8Array>);
     void pump(proc.stderr as ReadableStream<Uint8Array>);
     void proc.exited.then(() => { if (follower === proc) follower = null; });
   };
-  const stopFollowing = () => { follower?.kill(); follower = null; };
-  process.on("SIGINT", () => { stopFollowing(); process.exit(0); });
+  // uvx starts the Kaggle CLI as a child process: stop both, or the old stream keeps running.
+  const stopFollowing = () => {
+    if (follower) { Bun.spawnSync(["pkill", "-P", String(follower.pid)]); follower.kill(); }
+    follower = null;
+  };
+  for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => { stopFollowing(); process.exit(0); });
 
   const refresh = () => inFlight ??= (async () => {
     try {
