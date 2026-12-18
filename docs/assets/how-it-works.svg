@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="300" viewBox="0 0 1280 300" role="img" aria-label="How Luna works: your position goes to the engines, their findings become verified facts, and Luna explains them">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a0f1f"/>
+      <stop offset="1" stop-color="#1c1640"/>
+    </linearGradient>
+    <linearGradient id="hl" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3a2f7a"/>
+      <stop offset="1" stop-color="#5b3f8f"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#e9c46a"/>
+    </marker>
+    <style>
+      .t { font-family: ui-sans-serif, -apple-system, 'Segoe UI', Inter, Helvetica, Arial, sans-serif; }
+      .k { font-size: 15px; font-weight: 700; letter-spacing: 2px; fill: #e9c46a; }
+      .h { font-size: 24px; font-weight: 700; fill: #ffffff; }
+      .b { font-size: 16px; fill: #b8b4d6; }
+    </style>
+  </defs>
+  <rect width="1280" height="300" rx="20" fill="url(#bg)"/>
+
+  <g class="t">
+    <rect x="40" y="60" width="260" height="180" rx="16" fill="#151b3a" stroke="#2c2f5c" stroke-width="2"/>
+    <text x="64" y="100" class="k">01 · POSITION</text>
+    <text x="64" y="138" class="h">Your game</text>
+    <text x="64" y="172" class="b">A move, a game from Lichess</text>
+    <text x="64" y="196" class="b">or chess.com, or any FEN.</text>
+
+    <rect x="350" y="60" width="260" height="180" rx="16" fill="#151b3a" stroke="#2c2f5c" stroke-width="2"/>
+    <text x="374" y="100" class="k">02 · ENGINES</text>
+    <text x="374" y="138" class="h">The truth</text>
+    <text x="374" y="172" class="b">Stockfish finds the best lines;</text>
+    <text x="374" y="196" class="b">a human-move model finds</text>
+    <text x="374" y="220" class="b">what players really pick.</text>
+
+    <rect x="660" y="60" width="260" height="180" rx="16" fill="#151b3a" stroke="#2c2f5c" stroke-width="2"/>
+    <text x="684" y="100" class="k">03 · FACTS</text>
+    <text x="684" y="138" class="h">Verified evidence</text>
+    <text x="684" y="172" class="b">Pins, forks, threats, king</text>
+    <text x="684" y="196" class="b">safety and swings: computed,</text>
+    <text x="684" y="220" class="b">never guessed.</text>
+
+    <rect x="970" y="60" width="270" height="180" rx="16" fill="url(#hl)" stroke="#e9c46a" stroke-width="2"/>
+    <text x="994" y="100" class="k">04 · LUNA</text>
+    <text x="994" y="138" class="h">The explanation</text>
+    <text x="994" y="172" class="b" style="fill:#e6e1ff">The idea, the line that proves</text>
+    <text x="994" y="196" class="b" style="fill:#e6e1ff">it, and the trap players at</text>
+    <text x="994" y="220" class="b" style="fill:#e6e1ff">your level fall into.</text>
+  </g>
+
+  <g stroke="#e9c46a" stroke-width="3" fill="none" marker-end="url(#arrow)">
+    <line x1="304" y1="150" x2="344" y2="150"/>
+    <line x1="614" y1="150" x2="654" y2="150"/>
+    <line x1="924" y1="150" x2="964" y2="150"/>
+  </g>
+</svg>
