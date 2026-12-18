@@ -19,6 +19,8 @@ export interface LunaCheck { ok: boolean; reasons: string[] }
 export type LunaEvent =
   | { event: "status"; data: { state: string; message?: string } }
   | { event: "brief"; data: { assessment: string; best: string; human: boolean; rating: number; depth: number } }
+  /** The question named moves: Luna answers about the position they reach. `skipped` moves were not legal on the way. */
+  | { event: "focus"; data: { label: string; fen: string; skipped: string[] } }
   | { event: "retry"; data: { attempt: number; reasons: string[] } }
   | { event: "token"; data: { text: string } }
   | { event: "done"; data: { kind: "insight" | "reply"; text: string; moveRefs: MoveRef[]; check: LunaCheck; model: string } };

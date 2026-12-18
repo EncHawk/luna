@@ -4,6 +4,7 @@ import { lunaRequestSchema } from "../../../shared/luna";
 import type { Analyzer } from "../../engine/analyze";
 import type { Maia } from "../../engine/maia";
 import type { LunaInsights } from "../../insights/luna";
+import { questionLine } from "../../insights/questions";
 import { readJson } from "../middleware";
 import { sse } from "../sse";
 import { evidenceFor } from "./evidence";
@@ -22,21 +23,35 @@ export async function luna(req: Request, analyzer: Analyzer, insights: LunaInsig
   clients.get(client)?.abort(new AppError("aborted", "Superseded by a newer question"));
   const controller = new AbortController(); clients.set(client, controller);
   const rating = input.rating ?? defaults.humanRating, depth = input.depth ?? defaults.depth;
-  const key = [input.fen, input.lastMove?.fenBefore ?? "", input.lastMove?.uci ?? "", rating, depth].join("|");
+  const briefFor = async (fen: string, lastMove: { fenBefore: string; uci: string } | undefined, signal: AbortSignal, send: (event: string, data: unknown) => void) => {
+    const key = [fen, lastMove?.fenBefore ?? "", lastMove?.uci ?? "", rating, depth].join("|");
+    const cached = insights.cachedBrief(key);
+    if (cached) return cached;
+    send("status", { state: "evidence", message: "Reading the position…" });
+    const packet = await evidenceFor({ fen, ...(lastMove ? { lastMove } : {}), depth, multipv: MULTIPV }, analyzer, signal);
+    if (!packet.lines.length) throw new AppError("bad_request", "The game is over in that position, so there is nothing left to explain");
+    // Human-move data exists only up to Maia's 1900 ceiling; without lc0 Luna speaks from the engine alone.
+    const human = maia?.health.available && (MAIA_RATINGS as readonly number[]).includes(rating)
+      ? await maia.humanMoves(fen, rating, signal, { depth, multipv: MULTIPV }).catch(error => { signal.throwIfAborted(); void error; return null; })
+      : null;
+    return insights.brief(key, packet, human, rating);
+  };
   return sse(req, async (requestSignal, send) => {
     const signal = AbortSignal.any([requestSignal, controller.signal]);
     try {
-      let brief = insights.cachedBrief(key);
-      if (!brief) {
-        send("status", { state: "evidence", message: "Reading the position…" });
-        const packet = await evidenceFor({ fen: input.fen, ...(input.lastMove ? { lastMove: input.lastMove } : {}), depth, multipv: MULTIPV }, analyzer, signal);
-        // Human-move data exists only up to Maia's 1900 ceiling; without lc0 Luna speaks from the engine alone.
-        const human = maia?.health.available && (MAIA_RATINGS as readonly number[]).includes(rating)
-          ? await maia.humanMoves(input.fen, rating, signal, { depth, multipv: MULTIPV }).catch(error => { signal.throwIfAborted(); void error; return null; })
-          : null;
-        brief = insights.brief(key, packet, human, rating);
+      const question = input.history.at(-1)?.role === "user" ? input.history.at(-1)!.content : undefined;
+      const line = question ? questionLine(input.fen, question) : null;
+      if (line) {
+        // Luna explains positions; it does not calculate. A question that names moves gets fresh
+        // engine evidence for the position those moves reach, and Luna explains that position.
+        const last = line.played.at(-1)!;
+        send("focus", { label: line.label, fen: line.fen, skipped: line.skipped });
+        const brief = await briefFor(line.fen, { fenBefore: last.fenBefore, uci: last.uci }, signal, send);
+        for await (const item of insights.talk(brief, [], signal)) send(item.event, item.data);
+      } else {
+        const brief = await briefFor(input.fen, input.lastMove, signal, send);
+        for await (const item of insights.talk(brief, input.history, signal)) send(item.event, item.data);
       }
-      for await (const item of insights.talk(brief, input.history, signal)) send(item.event, item.data);
     } finally { if (clients.get(client) === controller) clients.delete(client); }
   });
 }

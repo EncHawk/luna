@@ -87,3 +87,17 @@ test("the request contract keeps conversations well formed", () => {
   expect(lunaRequestSchema.safeParse({ fen, history: [{ role: "assistant", content: "x" }] }).success).toBe(false);
   expect(lunaRequestSchema.safeParse({ fen, rating: 2000 }).success).toBe(false);
 });
+
+test("a question that names moves is answered from the position they reach", async () => {
+  const { questionLine } = await import("../../server/insights/questions");
+  const sicilian = "rnbqkbnr/pp2pppp/3p4/8/3pP3/5N2/PPP2PPP/RNBQKB1R w KQkq - 0 4";
+  const asked = questionLine(sicilian, "after Bc4 isnt there Nxe4 for black ??")!;
+  expect(asked.label).toBe("4. Bc4");
+  expect(asked.skipped).toEqual(["Nxe4"]);
+  expect(asked.fen.split(" ")[1]).toBe("b");
+  expect(questionLine(sicilian, "What if Bc4 Nf6 and then Nc3?")!.label).toBe("4. Bc4 Nf6 5. Nc3");
+  // Locations, lowercase pieces and illegal first moves are not moves to play.
+  expect(questionLine(sicilian, "why is the pawn on d4 weak?")).toBeNull();
+  expect(questionLine(sicilian, "what about bc4?")).toBeNull();
+  expect(questionLine(sicilian, "What's the plan here?")).toBeNull();
+});

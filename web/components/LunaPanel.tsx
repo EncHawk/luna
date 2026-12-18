@@ -7,7 +7,7 @@ import { useSettingsStore } from "../state/settings";
 import { MoveRefDelegate } from "./board/MoveRefDelegate";
 import { MoveText } from "./MoveText";
 
-interface Message { role: "user" | "assistant"; text: string; moveRefs: MoveRef[]; check?: LunaCheck; streaming?: boolean }
+interface Message { role: "user" | "assistant"; text: string; moveRefs: MoveRef[]; check?: LunaCheck; streaming?: boolean; focus?: { label: string; skipped: string[] } }
 interface Props { fen: string | undefined; lastMove?: { fenBefore: string; uci: string } | undefined; orientation: Color; disabled?: boolean; title?: string }
 
 const SUGGESTIONS = ["What's the plan here?", "Why is the best move best?", "What should I avoid?"];
@@ -35,13 +35,16 @@ export function LunaPanel({ fen, lastMove, orientation, disabled = false, title 
     if (!response.ok) { const body = await response.json().catch(() => ({})); throw new Error(body.error?.message ?? "Luna is unavailable"); }
     setMessages(m => [...m, { role: "assistant", text: "", moveRefs: [], streaming: true }]);
     const patch = (next: Partial<Message>) => setMessages(m => m.map((x, i) => i === m.length - 1 ? { ...x, ...next } : x));
+    let focused = false;
     for await (const item of readSse(response)) {
       if (pending.current !== controller) return null;
       const data = JSON.parse(item.data);
       if (item.event === "error") throw new Error(data.error?.message ?? "Luna is unavailable");
       const event = { event: item.event, data } as LunaEvent;
       if (event.event === "status") setStatus(event.data.message ?? event.data.state);
-      if (event.event === "brief") setBrief(`${event.data.assessment} · best ${event.data.best}`);
+      // A question about other moves is answered from the position they reach; keep the header on the board's position.
+      if (event.event === "focus") { focused = true; patch({ focus: { label: event.data.label, skipped: event.data.skipped } }); }
+      if (event.event === "brief" && !focused) setBrief(`${event.data.assessment} · best ${event.data.best}`);
       if (event.event === "retry") patch({ text: "" });
       if (event.event === "token") { setStatus(""); setMessages(m => m.map((x, i) => i === m.length - 1 ? { ...x, text: x.text + event.data.text } : x)); }
       if (event.event === "done") {
@@ -80,8 +83,9 @@ export function LunaPanel({ fen, lastMove, orientation, disabled = false, title 
       <div className="luna-log" ref={log} aria-live="polite">
         {!messages.length && !busy && <p className="luna-empty">{unavailable ? "Luna is waiting for a position." : "Ask Luna what is going on. Point at any move Luna names to see it on a mini-board."}</p>}
         {messages.map((m, i) => <div key={i} className={`luna-msg luna-${m.role}`}>
+          {m.focus && <span className="luna-focus">After {m.focus.label}{m.focus.skipped.length ? ` · ${m.focus.skipped.join(", ")} ${m.focus.skipped.length > 1 ? "aren't" : "isn't"} legal there` : ""}</span>}
           <p><MoveText text={m.text} moveRefs={m.streaming ? [] : m.moveRefs} />{m.streaming && <span className="luna-caret" aria-hidden="true">▍</span>}</p>
-          {m.role === "assistant" && m.check && !m.streaming && <span className={m.check.ok ? "luna-check ok" : "luna-check warn"} title={m.check.reasons.join("\n") || "Every move, square and claim matches the engine brief"}>{m.check.ok ? "✓ checked" : `⚠ ${m.check.reasons.length} unverified`}</span>}
+          {m.role === "assistant" && m.check && !m.streaming && <span className={m.check.ok ? "luna-check ok" : "luna-check warn"} title={m.check.reasons.join("\n") || "Every move, square, piece placement and evaluation claim matches the engine. The reasoning between them is Luna's own and is not verified."}>{m.check.ok ? "✓ moves verified" : `⚠ ${m.check.reasons.length} unverified`}</span>}
         </div>)}
         {status && <p className="luna-status" role="status">{status}</p>}
         {error && <p className="error" role="alert">{error}</p>}
