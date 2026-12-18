@@ -58,3 +58,23 @@ bun run eval:luna -- --model luna-v2 --baseline dataset/bench/luna-<time>.json
 ```
 
 The comparison is case by case and only runs between reports from the same case set (same test split, `BENCH_VERSION` and `--quick` setting). The verdict is **improved** when the overall score rises by 2 points or more and no suite falls by more than 3. It is **regressed** when any suite falls by more than 3, or the overall score falls by 2 or more. Anything in between is **no clear change**, which is within the noise at these sizes. `--quick` runs about a third of the cases for a fast smoke test, and `--suites insight,lines` runs only some suites. Prompts come from the versioned files in [`prompts/`](../prompts/README.md), and each report records the pinned versions. Bump `BENCH_VERSION` in `finetune/insights/bench/cases.ts` whenever a pinned prompt or a question changes, because that changes what is being measured. Since `luna-bench.v2`, the followup and tools suites run in the same chat prompt (`prompts/coach-chat`) and with the same `analyse` tool result format as the app.
+
+## Leela bridge (arXiv:2610.03695 replication)
+
+`--recipe bridge` trains a different model: the paper "Language Models that Play Chess and Explain Their Moves" (Bhaskar, Cheng & Chen, arXiv:2610.03695v1), phase one ("Pawn", domain adaptation). Leela Chess Zero BT5 (frozen) encodes the position into 16 hidden states of the 64 squares. SmolLM3-3B (frozen) reads them through 16 gated cross-attention blocks, one before every other decoder layer. Only those blocks and 77 new square and piece tokens (`<e4>`, `<wN>`, `<empty>`) train. The board is never written in the text. The decoder has to read it from Leela.
+
+```sh
+bun finetune/bridge/generate.ts                       # dataset/bridge: 4 stages, ~260K questions from the puzzle CSV
+bun training/kaggle.ts run --recipe bridge            # upload -> push on T4 x2 -> wait -> download -> score
+bun finetune/bridge/score.ts training/runs/<run>/bridge-output/generations-*.jsonl
+```
+
+The curriculum follows the paper's table 7 and table 8. It covers static and dynamic questions, about the current position and about the position after 1 to 8 given moves (written with Lichess move numbers, after a `turn:` line). Each later stage replays a little of the earlier ones. Every answer is computed by `finetune/bridge/qa.ts` and scored exactly, with no judge.
+
+The kernel downloads SmolLM3-3B and the HF-format Leela weights from the authors' release `princeton-nlp/queen_pawn-8`. It uses only `lc0/`, not their trained bridge. It scales the paper down to two T4s:
+- fp16 in place of bf16;
+- 8-bit AdamW;
+- an effective batch of 64 instead of 256;
+- a 10-hour budget, split across the stages in the paper's 50:60:30:100 step ratio, with early stopping on validation loss.
+
+It writes `bridge.safetensors` and per-stage `generations-stage*.jsonl`. Phase two of the paper (teacher seeding, then iterative search distillation) is not built yet.

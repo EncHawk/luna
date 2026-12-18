@@ -79,14 +79,14 @@
 <div class="viz-root">
 <div class="wrap">
   <header>
-    <h1>Luna Insights · Gemma 4 E4B on Kaggle T4</h1>
+    <h1 id="title">Luna Insights · Gemma 4 E4B on Kaggle T4</h1>
     <span class="pill" id="state" data-state="loading"><span class="dot"></span><span id="state-label">Loading</span></span>
     <span class="muted" id="updated"></span>
     <a id="kaggle-link" href="#" target="_blank" rel="noopener" hidden>Open on Kaggle</a>
   </header>
 
   <section class="tiles">
-    <div class="card tile"><div class="label">Epoch</div><div class="value" id="epoch">–</div>
+    <div class="card tile"><div class="label" id="epoch-label">Epoch</div><div class="value" id="epoch">–</div>
       <div class="sub" id="epoch-sub">&nbsp;</div><div class="bar"><span id="epoch-bar"></span></div></div>
     <div class="card tile"><div class="label">Step</div><div class="value" id="step">–</div>
       <div class="sub" id="step-sub">&nbsp;</div><div class="bar"><span id="step-bar"></span></div></div>
@@ -111,6 +111,13 @@
     <div class="chart" id="chart"><div class="empty">Waiting for the first logged step (every 5 steps)…</div></div>
   </section>
 
+  <section class="card" id="stages-card" hidden>
+    <h2>Curriculum stages</h2>
+    <table><thead><tr><th>Stage</th><th>Questions</th><th>Steps</th><th>Best val loss</th><th>Test, end of stage</th><th>Test, final weights</th></tr></thead>
+      <tbody id="stages"></tbody></table>
+    <div class="sub muted" style="margin-top:6px">Test columns count answers that match the expected text exactly. <code>bun training/kaggle.ts output --recipe bridge</code> scores each task properly after the run.</div>
+  </section>
+
   <section class="card error" id="error-card" hidden>
     <h2>✕ Run error</h2>
     <pre id="error"></pre>
@@ -119,7 +126,7 @@
   <section class="card">
     <details>
       <summary>Logged values (table)</summary>
-      <table><thead><tr><th>Step</th><th>Epoch</th><th>Train loss</th><th>Eval loss</th><th>Learning rate</th><th>Run time</th></tr></thead>
+      <table><thead><tr><th>Step</th><th>Epoch / stage</th><th>Train loss</th><th>Eval loss</th><th>Learning rate</th><th>Run time</th></tr></thead>
         <tbody id="table"></tbody></table>
     </details>
   </section>
@@ -146,7 +153,25 @@ const duration = s => {
 };
 const STATE_LABELS = { running: "Running", complete: "Complete", error: "Error", queued: "Queued",
   cancelrequested: "Cancelling", cancelacknowledged: "Cancelled", loading: "Loading", unknown: "Unknown" };
-const PHASE_LABELS = { train: "Training", generate: "Generating", export: "Exporting GGUF", done: "Done" };
+const PHASE_LABELS = { train: "Training", eval: "Validating", test: "Testing", generate: "Generating", export: "Exporting GGUF", done: "Done" };
+const STAGE_KINDS = { stage1: "static · current board", stage2: "dynamic · current board", stage3: "static · after moves", stage4: "dynamic · after moves" };
+const STAGE_COUNT = 4;
+
+/** Curriculum runs restart the step count each stage: lay the stages end to end for the chart, keeping per-stage steps too. */
+function stageView(all) {
+  const order = [], lastStep = {};
+  for (const p of all) if (p.stage) {
+    if (!order.includes(p.stage)) order.push(p.stage);
+    if (p.step != null && p.phase !== "test") lastStep[p.stage] = Math.max(lastStep[p.stage] ?? 0, p.step);
+  }
+  const offset = {};
+  let acc = 0;
+  for (const st of order) { offset[st] = acc; acc += lastStep[st] ?? 0; }
+  const points = all.map(p => p.stage && p.step != null && p.phase !== "test"
+    ? { ...p, stageStep: p.step, stageMax: p.max_steps, step: offset[p.stage] + p.step, max_steps: p.max_steps != null ? offset[p.stage] + p.max_steps : undefined }
+    : p);
+  return { order, offset, lastStep, points, bounds: order.slice(1).map(st => ({ step: offset[st], label: st })) };
+}
 
 async function poll() {
   try {
@@ -167,20 +192,37 @@ function render(d) {
   $("state-label").textContent = STATE_LABELS[d.state] ?? d.state;
   if (d.url) { $("kaggle-link").href = d.url; $("kaggle-link").hidden = false; }
 
-  const all = d.progress ?? [];
+  if (d.title) { $("title").textContent = d.title; document.title = d.title; }
+  const view = stageView(d.progress ?? []);
+  const staged = view.order.length > 0;
+  const all = view.points;
   const train = all.filter(p => p.phase === "train");
   const losses = train.filter(p => p.loss != null && p.step != null);
-  const evals = train.filter(p => p.eval_loss != null && p.step != null);
+  const evals = all.filter(p => (p.phase === "train" || p.phase === "eval") && p.eval_loss != null && p.step != null);
   const last = train[train.length - 1] ?? {};
   const lastPoint = all[all.length - 1] ?? {};
 
-  const epochs = last.epochs ?? null;
-  $("epoch").textContent = last.epoch != null ? fmt(last.epoch, 2) : "–";
-  $("epoch-sub").textContent = epochs ? `of ${fmt(epochs, 2)} planned` : " ";
-  $("epoch-bar").style.width = epochs ? Math.min(100, 100 * (last.epoch ?? 0) / epochs) + "%" : "0";
-  $("step").textContent = last.step != null ? String(last.step) : "–";
-  $("step-sub").textContent = last.max_steps ? `of ${last.max_steps}` + eta(train) : " ";
-  $("step-bar").style.width = last.max_steps ? Math.min(100, 100 * (last.step ?? 0) / last.max_steps) + "%" : "0";
+  if (staged) {
+    const cur = last.stage ?? view.order[view.order.length - 1];
+    const idx = Math.max(0, Number(String(cur).replace(/\D/g, "")) - 1);
+    const within = last.stageMax ? Math.min(1, (last.stageStep ?? 0) / last.stageMax) : 0;
+    $("epoch-label").textContent = "Stage";
+    $("epoch").textContent = `${idx + 1} / ${STAGE_COUNT}`;
+    $("epoch-sub").textContent = `${cur} · ${STAGE_KINDS[cur] ?? ""}`;
+    $("epoch-bar").style.width = (lastPoint.phase === "done" ? 100 : 100 * (idx + within) / STAGE_COUNT) + "%";
+    const local = train.filter(p => p.stage === cur).map(p => ({ ...p, step: p.stageStep, max_steps: p.stageMax }));
+    $("step").textContent = last.stageStep != null ? String(last.stageStep) : "–";
+    $("step-sub").textContent = last.stageMax ? `of ${last.stageMax} in ${cur}` + eta(local) : " ";
+    $("step-bar").style.width = last.stageMax ? Math.min(100, 100 * (last.stageStep ?? 0) / last.stageMax) + "%" : "0";
+  } else {
+    const epochs = last.epochs ?? null;
+    $("epoch").textContent = last.epoch != null ? fmt(last.epoch, 2) : "–";
+    $("epoch-sub").textContent = epochs ? `of ${fmt(epochs, 2)} planned` : " ";
+    $("epoch-bar").style.width = epochs ? Math.min(100, 100 * (last.epoch ?? 0) / epochs) + "%" : "0";
+    $("step").textContent = last.step != null ? String(last.step) : "–";
+    $("step-sub").textContent = last.max_steps ? `of ${last.max_steps}` + eta(train) : " ";
+    $("step-bar").style.width = last.max_steps ? Math.min(100, 100 * (last.step ?? 0) / last.max_steps) + "%" : "0";
+  }
 
   const lastLoss = losses[losses.length - 1], prevLoss = losses[losses.length - 2];
   $("loss").textContent = lastLoss ? fmt(lastLoss.loss) : "–";
@@ -192,30 +234,50 @@ function render(d) {
   const phase = lastPoint.phase ?? (d.state === "running" ? "starting" : "–");
   $("phase").textContent = PHASE_LABELS[phase] ?? phase;
   const runTime = lastPoint.elapsed ?? d.runSeconds;
-  $("phase-sub").textContent = (lastPoint.of ? `${lastPoint.done} / ${lastPoint.of} test prompts · ` : "") + `run time ${duration(runTime)}`;
+  $("phase-sub").textContent = (lastPoint.of ? `${lastPoint.done} / ${lastPoint.of} test prompts${lastPoint.stage ? ` (${lastPoint.stage})` : ""} · ` : "") + `run time ${duration(runTime)}`;
   $("phase-bar").style.width = lastPoint.of ? 100 * lastPoint.done / lastPoint.of + "%" : phase === "done" ? "100%" : "0";
 
   const ckpts = d.checkpoints ?? [], ck = ckpts[ckpts.length - 1];
-  $("ckpt").textContent = ck ? `step ${ck.step}` : "–";
+  $("ckpt").textContent = ck ? (ck.stage ? `${ck.stage} · step ${ck.step}` : `step ${ck.step}`) : "–";
   const ckAge = ck && runTime != null && ck.elapsed != null ? Math.max(0, runTime - ck.elapsed) : null;
   $("ckpt-sub").textContent = ck
-    ? `${ckpts.length} saved this run` + (ck.loss != null ? ` · loss ${fmt(ck.loss)}` : "") + (ckAge != null ? ` · ${duration(ckAge)} before last log` : "")
-    : "saved every minute while training";
+    ? `${ckpts.length} saved this run` + (ck.loss != null ? ` · loss ${fmt(ck.loss)}` : "") + (ck.eval_loss != null ? ` · val ${fmt(ck.eval_loss)}` : "") + (ckAge != null ? ` · ${duration(ckAge)} before last log` : "")
+    : staged ? "saved at each new best val loss" : "saved every minute while training";
   const gpu = d.quota?.gpu;
   $("quota").textContent = gpu ? `${fmt(gpu.remaining, 1)} h` : "–";
   $("quota-sub").textContent = gpu ? `of ${fmt(gpu.total, 0)} h · refreshes ${new Date(gpu.refreshAt).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" })}` : " ";
   $("quota-bar").style.width = gpu ? Math.min(100, 100 * gpu.remaining / gpu.total) + "%" : "0";
 
-  drawChart(losses, evals);
+  drawChart(losses, evals, staged ? view.bounds : []);
+
+  $("stages-card").hidden = !staged;
+  if (staged) {
+    const counts = d.manifest?.counts ?? {};
+    const tests = d.tests ?? {};
+    const body = $("stages");
+    body.replaceChildren();
+    for (let i = 1; i <= STAGE_COUNT; i++) {
+      const st = `stage${i}`;
+      const pts = evals.filter(p => p.stage === st);
+      const best = pts.reduce((b, p) => !b || p.eval_loss < b.eval_loss ? p : b, null);
+      const test = t => t ? `${t.pass} / ${t.total} (${fmt(100 * t.pass / t.total, 1)}%)` : "–";
+      const steps = view.lastStep[st] != null ? `${view.lastStep[st]}${st === last.stage && last.stageMax ? ` of ${last.stageMax}` : ""}` : "–";
+      const tr = document.createElement("tr");
+      for (const v of [`${st} · ${STAGE_KINDS[st]}`, counts[st]?.train?.toLocaleString() ?? "–", steps, best ? fmt(best.eval_loss, 4) : "–", test(tests[st]), test(tests[`${st}-final`])]) {
+        const td = document.createElement("td"); td.textContent = v; tr.append(td);
+      }
+      body.append(tr);
+    }
+  }
   $("error-card").hidden = !d.error;
   $("error").textContent = d.error ?? "";
   $("tail").textContent = (d.tail ?? []).join("\n") || (d.logError ? "Log unavailable: " + d.logError : "No log yet.");
 
   const tbody = $("table");
   tbody.replaceChildren();
-  for (const p of train.filter(p => p.loss != null || p.eval_loss != null)) {
+  for (const p of all.filter(p => (p.phase === "train" || p.phase === "eval") && (p.loss != null || p.eval_loss != null))) {
     const tr = document.createElement("tr");
-    for (const v of [p.step ?? "–", fmt(p.epoch, 2), fmt(p.loss), fmt(p.eval_loss), p.learning_rate != null ? p.learning_rate.toExponential(2) : "–", duration(p.elapsed)]) {
+    for (const v of [p.step ?? "–", p.stage ?? fmt(p.epoch, 2), fmt(p.loss), fmt(p.eval_loss), p.learning_rate != null ? p.learning_rate.toExponential(2) : "–", duration(p.elapsed)]) {
       const td = document.createElement("td"); td.textContent = v; tr.append(td);
     }
     tbody.append(tr);
@@ -239,7 +301,7 @@ function niceTicks(min, max, count = 5) {
   return ticks;
 }
 
-function drawChart(losses, evals) {
+function drawChart(losses, evals, bounds = []) {
   const host = $("chart");
   if (!losses.length && !evals.length) {
     if (!host.querySelector(".empty")) host.innerHTML = '<div class="empty">Waiting for the first logged step (every 5 steps)…</div>';
@@ -247,7 +309,7 @@ function drawChart(losses, evals) {
   }
   const W = host.clientWidth || 800, H = 320, M = { l: 48, r: 16, t: 12, b: 34 };
   const steps = [...losses, ...evals].map(p => p.step);
-  const maxStep = Math.max(...steps, (losses[0] ?? evals[0]).max_steps ?? 0, 1);
+  const maxStep = Math.max(...steps, ...[losses[losses.length - 1], evals[evals.length - 1]].map(p => p?.max_steps ?? 0), 1);
   const ys = [...losses.map(p => p.loss), ...evals.map(p => p.eval_loss)];
   let yMin = Math.min(...ys), yMax = Math.max(...ys);
   const pad = (yMax - yMin) * 0.1 || 0.1; yMin = Math.max(0, yMin - pad); yMax += pad;
@@ -273,6 +335,11 @@ function drawChart(losses, evals) {
   const xTitle = el("text", { x: W - M.r, y: H - 2, "text-anchor": "end", fill: "var(--text-secondary)", "font-size": 11 });
   xTitle.textContent = "step";
 
+  for (const b of bounds) {
+    el("line", { x1: x(b.step), x2: x(b.step), y1: M.t, y2: H - M.b, stroke: "var(--axis)", "stroke-width": 1, "stroke-dasharray": "4 4" });
+    const label = el("text", { x: x(b.step) + 4, y: M.t + 12, fill: "var(--text-secondary)", "font-size": 11 });
+    label.textContent = b.label;
+  }
   const path = (pts, key) => pts.map((p, i) => `${i ? "L" : "M"}${x(p.step).toFixed(1)},${y(p[key]).toFixed(1)}`).join("");
   if (losses.length) el("path", { d: path(losses, "loss"), fill: "none", stroke: "var(--series-1)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" });
   if (evals.length > 1) el("path", { d: path(evals, "eval_loss"), fill: "none", stroke: "var(--series-2)", "stroke-width": 2, "stroke-linejoin": "round" });
@@ -302,7 +369,7 @@ function drawChart(losses, evals) {
     if (t) { dotTrain.setAttribute("cx", x(t.step)); dotTrain.setAttribute("cy", y(t.loss)); dotTrain.setAttribute("visibility", "visible"); }
     tip.replaceChildren();
     const head = document.createElement("div"); head.className = "muted";
-    head.textContent = `step ${at.step} · epoch ${fmt(at.epoch, 2)}`;
+    head.textContent = at.stage ? `${at.stage} · step ${at.stageStep} (${at.step} overall)` : `step ${at.step} · epoch ${fmt(at.epoch, 2)}`;
     tip.append(head);
     if (t) tip.append(row("var(--series-1)", fmt(t.loss), "train loss"));
     if (e && Math.abs(e.step - at.step) <= maxStep * 0.03) tip.append(row("var(--series-2)", fmt(e.eval_loss), `eval loss (step ${e.step})`));

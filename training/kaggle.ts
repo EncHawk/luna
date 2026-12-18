@@ -12,7 +12,10 @@
  *   bun training/kaggle.ts quota            # weekly Kaggle GPU hours used / left and when they refresh
  *   bun training/kaggle.ts dashboard        # live loss/epoch dashboard at http://127.0.0.1:8787 (refreshes every 10 s)
  *
- * Flags: --dataset <dir> (default dataset), --accelerator <name> (default NvidiaTeslaT4),
+ * Recipes: --recipe insights (default; Gemma 4 E4B Insights SFT) or --recipe bridge (Leela -> SmolLM3
+ * cross-attention bridge, arXiv:2610.03695v1 domain adaptation; dataset from finetune/bridge/generate.ts).
+ *
+ * Flags: --dataset <dir> (default dataset, or dataset/bridge for the bridge), --accelerator <name> (default NvidiaTeslaT4),
  *        --timeout <seconds>, --dry-run (stage files and print metadata, no API calls), --port <n> (dashboard),
  *        --adapter <dir> (export: a downloaded luna-output/ holding adapter/ and generations.jsonl).
  *
@@ -27,31 +30,52 @@ import { parseArgs } from "node:util";
 const ROOT = resolve(import.meta.dir, "..");
 const STAGING = join(ROOT, "training", ".staging");
 const RUNS = join(ROOT, "training", "runs");
-const SCRIPT = join(ROOT, "finetune", "kaggle_gemma4_insights.py");
-const DATASET_SLUG = "luna-insights";
-const KERNEL_SLUG = "luna-insights-e4b";
-const EXPORT_SLUG = "luna-insights-e4b-export";
-// Kaggle only attaches the output of a kernel run that completed, so export uploads the adapter as a dataset.
-const ADAPTER_SLUG = "luna-insights-adapter";
-const ADAPTER_RESULTS = ["generations.jsonl", "eval-metrics.json", "test-selection.json", "checkpoints.json"];
-const MODEL_SOURCE = "google/gemma-4/transformers/gemma-4-e4b-it/1"; // Apache 2.0, mounted read-only
-const DATASET_FILES = ["train.jsonl", "val.jsonl", "test.jsonl", "manifest.json", "template-parity.json"];
+interface Recipe {
+  script: string; datasetSlug: string; kernelSlug: string; title: string; subtitle: string; defaultDataset: string;
+  schema: string; files: string[]; modelSources: string[];
+}
+const RECIPES: Record<string, Recipe> = {
+  insights: {
+    script: "kaggle_gemma4_insights.py", datasetSlug: "luna-insights", kernelSlug: "luna-insights-e4b", title: "Luna Insights E4B",
+    subtitle: "Engine-grounded chess coaching paragraphs for Gemma 4 E4B SFT", defaultDataset: "dataset", schema: "luna.insights.v1",
+    files: ["train.jsonl", "val.jsonl", "test.jsonl", "manifest.json", "template-parity.json"],
+    modelSources: ["google/gemma-4/transformers/gemma-4-e4b-it/1"], // Apache 2.0, mounted read-only
+  },
+  bridge: {
+    script: "kaggle_bridge_pawn.py", datasetSlug: "luna-bridge-qa", kernelSlug: "luna-bridge-pawn", title: "Luna Bridge Pawn",
+    subtitle: "Leela-to-LM domain adaptation QA (arXiv 2610.03695 replication)", defaultDataset: "dataset/bridge", schema: "luna.bridge.v1",
+    files: ["manifest.json", ...[1, 2, 3, 4].flatMap(n => ["train", "val", "test"].map(s => `stage${n}-${s}.jsonl`))],
+    modelSources: [], // SmolLM3-3B and the Leela weights come from Hugging Face inside the kernel
+  },
+};
 const KAGGLE_CLI = ["uvx", "-q", "--python", "3.12", "--with", "six", "kaggle==2.2.5"];
 const POLL_MS = 60_000;
 
 const { values: flags, positionals } = parseArgs({
   args: Bun.argv.slice(2), allowPositionals: true,
   options: {
-    dataset: { type: "string", default: "dataset" },
+    dataset: { type: "string" },
     accelerator: { type: "string", default: "NvidiaTeslaT4" },
     timeout: { type: "string" },
     "dry-run": { type: "boolean", default: false },
+    recipe: { type: "string", default: "insights" },
     port: { type: "string", default: "8787" },
     adapter: { type: "string" },
   },
 });
 const command = positionals[0] ?? "help";
-const datasetDir = resolve(ROOT, flags.dataset!);
+const chosen = RECIPES[flags.recipe!];
+if (!chosen) throw new Error(`Unknown recipe ${flags.recipe}; use ${Object.keys(RECIPES).join(" or ")}`);
+const recipe: Recipe = chosen;
+const SCRIPT = join(ROOT, "finetune", recipe.script);
+const DATASET_SLUG = recipe.datasetSlug;
+const KERNEL_SLUG = recipe.kernelSlug;
+const EXPORT_SLUG = "luna-insights-e4b-export";
+// Kaggle only attaches the output of a kernel run that completed, so export uploads the adapter as a dataset.
+const ADAPTER_SLUG = "luna-insights-adapter";
+const ADAPTER_RESULTS = ["generations.jsonl", "eval-metrics.json", "test-selection.json", "checkpoints.json"];
+const DATASET_FILES = recipe.files;
+const datasetDir = resolve(ROOT, flags.dataset ?? recipe.defaultDataset);
 const dryRun = flags["dry-run"]!;
 
 /** Reads only KAGGLE_API_TOKEN from luna/.env; the value is never printed. */
@@ -90,10 +114,10 @@ async function username(): Promise<string> {
 async function checkDataset() {
   for (const name of DATASET_FILES) if (!existsSync(join(datasetDir, name))) throw new Error(`${datasetDir} is missing ${name}; run generate.ts assemble first`);
   const manifest = await Bun.file(join(datasetDir, "manifest.json")).json();
-  if (manifest.schema !== "luna.insights.v1") throw new Error(`Unexpected manifest schema ${manifest.schema}`);
-  for (const split of ["train", "val", "test"]) {
-    const rows = (await Bun.file(join(datasetDir, `${split}.jsonl`)).text()).split("\n").filter(Boolean).length;
-    if (!rows) throw new Error(`${split}.jsonl is empty`);
+  if (manifest.schema !== recipe.schema) throw new Error(`Unexpected manifest schema ${manifest.schema}`);
+  for (const name of DATASET_FILES.filter(f => f.endsWith(".jsonl"))) {
+    const rows = (await Bun.file(join(datasetDir, name)).text()).split("\n").filter(Boolean).length;
+    if (!rows) throw new Error(`${name} is empty`);
   }
   return manifest;
 }
@@ -105,13 +129,12 @@ async function upload(user: string) {
   await mkdir(dir, { recursive: true });
   for (const name of DATASET_FILES) await cp(join(datasetDir, name), join(dir, name));
   const id = `${user}/${DATASET_SLUG}`;
-  const meta = { title: "Luna Insights", id, licenses: [{ name: "unknown" }],
-    subtitle: "Engine-grounded chess coaching paragraphs for Gemma 4 E4B SFT" };
+  const meta = { title: recipe === RECIPES.insights ? "Luna Insights" : `${recipe.title} QA`, id, licenses: [{ name: "unknown" }], subtitle: recipe.subtitle };
   await Bun.write(join(dir, "dataset-metadata.json"), JSON.stringify(meta, null, 2));
-  console.log(`dataset ${id}: ${JSON.stringify(manifest.splits)} (staged in ${dir})`);
+  console.log(`dataset ${id}: ${JSON.stringify(manifest.splits ?? manifest.counts)} (staged in ${dir})`);
   if (dryRun) return id;
   const exists = (await kaggle(["datasets", "status", id], { quiet: true, allowFail: true })).code === 0;
-  if (exists) await kaggle(["datasets", "version", "-p", dir, "-m", `insights ${manifest.counts?.accepted ?? "?"} rows ${new Date().toISOString()}`]);
+  if (exists) await kaggle(["datasets", "version", "-p", dir, "-m", `${flags.recipe} ${manifest.counts?.accepted ?? ""} ${new Date().toISOString()}`]);
   else await kaggle(["datasets", "create", "-p", dir]); // private unless --public is passed
   for (let i = 0; i < 30; i++) {
     const { code, text } = await kaggle(["datasets", "status", id], { quiet: true, allowFail: true });
@@ -165,15 +188,15 @@ async function push(user: string, mode: "train" | "export" = "train") {
   const dir = join(STAGING, exporting ? "export" : "kernel");
   await rm(dir, { recursive: true, force: true });
   await mkdir(dir, { recursive: true });
-  await cp(SCRIPT, join(dir, "kaggle_gemma4_insights.py"));
+  await cp(SCRIPT, join(dir, recipe.script));
   const id = `${user}/${exporting ? EXPORT_SLUG : KERNEL_SLUG}`;
   const meta = {
-    id, title: exporting ? "Luna Insights E4B Export" : "Luna Insights E4B", code_file: "kaggle_gemma4_insights.py",
+    id, title: exporting ? "Luna Insights E4B Export" : recipe.title, code_file: recipe.script,
     language: "python", kernel_type: "script", is_private: "true",
     enable_gpu: exporting ? "false" : "true", enable_tpu: "false", enable_internet: "true", machine_shape: "",
     dataset_sources: exporting ? [`${user}/${DATASET_SLUG}`, `${user}/${ADAPTER_SLUG}`] : [`${user}/${DATASET_SLUG}`],
     competition_sources: [], kernel_sources: [],
-    model_sources: [MODEL_SOURCE],
+    model_sources: recipe.modelSources,
   };
   await Bun.write(join(dir, "kernel-metadata.json"), JSON.stringify(meta, null, 2));
   console.log(`kernel ${id} on ${exporting ? "CPU" : flags.accelerator} (staged in ${dir})`);
@@ -208,6 +231,17 @@ async function output(id: string) {
   const dir = join(RUNS, new Date().toISOString().replace(/[:.]/g, "-"));
   await mkdir(dir, { recursive: true });
   await kaggle(["kernels", "output", id, "-p", dir, "-o"]);
+  if (recipe === RECIPES.bridge) {
+    const files = (await readdir(dir, { withFileTypes: true, recursive: true }))
+      .filter(e => e.isFile() && /^generations-stage\d.*\.jsonl$/.test(e.name)).map(e => join(e.parentPath, e.name)).sort();
+    console.log(`downloaded to ${dir}`);
+    if (!files.length) { console.log("no generations-stage*.jsonl in the output (read the .log file)"); return dir; }
+    const proc = Bun.spawn(["bun", "finetune/bridge/score.ts", ...files], { cwd: ROOT, stdout: "pipe", stderr: "inherit" });
+    const report = await new Response(proc.stdout).text();
+    await Bun.write(join(dir, "score.json"), report);
+    console.log(report.trim());
+    return dir;
+  }
   const generations = (await findFile(dir, "generations.jsonl"));
   console.log(`downloaded to ${dir}`);
   if (!generations) { console.log("no generations.jsonl in the output (the run may have failed; read the .log file)"); return dir; }
@@ -284,14 +318,23 @@ export function parseKernelLog(raw: string) {
   const traceback = lines.findLastIndex(l => l.includes("Traceback (most recent call last):"));
   const error = traceback >= 0 ? lines.slice(traceback, traceback + 40).filter(l => !/SyntaxWarning|NbConvertApp|cells\[i\]|text = re\.sub/.test(l)).join("\n") : null;
   const tail = lines.filter(l => !l.startsWith("LUNA_PROGRESS ") && !l.startsWith("LUNA_CHECKPOINT ")).slice(-40);
-  return { runSeconds: Math.round(runSeconds), progress, checkpoints, error, tail };
+  // Bridge runs print "stage1: exact-text 312/350" after each stage's test and "stage1-final: ..." at the end.
+  const tests: Record<string, { pass: number; total: number }> = {};
+  for (const line of lines) {
+    const m = line.match(/(stage\d+(?:-final)?): exact-text (\d+)\/(\d+)/);
+    if (m) tests[m[1]!] = { pass: Number(m[2]), total: Number(m[3]) };
+  }
+  return { runSeconds: Math.round(runSeconds), progress, checkpoints, error, tail, tests };
 }
 
 async function dashboard(user: string) {
   const id = `${user}/${KERNEL_SLUG}`;
   const page = join(ROOT, "training", "dashboard.html");
   const REFRESH_MS = 10_000;
-  let snapshot: Record<string, unknown> = { kernel: id, state: "loading", fetchedAt: null };
+  const title = recipe === RECIPES.insights ? "Luna Insights · Gemma 4 E4B on Kaggle T4" : "Luna Bridge · Leela BT5 → SmolLM3-3B on Kaggle T4 ×2 (arXiv:2610.03695)";
+  const manifestFile = Bun.file(join(datasetDir, "manifest.json"));
+  const manifest = await manifestFile.exists() ? await manifestFile.json() : null;
+  let snapshot: Record<string, unknown> = { kernel: id, title, state: "loading", fetchedAt: null };
   let inFlight: Promise<void> | null = null;
   let fetchedAt = 0;
   const QUOTA_MS = 5 * 60_000; // quota moves slowly; don't ask Kaggle every refresh
@@ -340,7 +383,7 @@ async function dashboard(user: string) {
         const q = await quota().catch(() => null);
         if (q?.GPU) quotaInfo = { gpu: q.GPU, fetchedAt: new Date().toISOString() };
       }
-      snapshot = { kernel: id, url: `https://www.kaggle.com/code/${id}`, state: st.state, statusText: st.text,
+      snapshot = { kernel: id, title, recipe: flags.recipe, manifest: manifest ? { counts: manifest.counts } : null, url: `https://www.kaggle.com/code/${id}`, state: st.state, statusText: st.text,
         fetchedAt: new Date().toISOString(), refreshMs: REFRESH_MS, live: !!follower, logError, quota: quotaInfo,
         ...parseKernelLog(shownText || "[]") };
     } finally { fetchedAt = Date.now(); inFlight = null; }
