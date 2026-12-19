@@ -17,7 +17,8 @@
  *
  * Flags: --dataset <dir> (default dataset, or dataset/bridge for the bridge), --accelerator <name> (default NvidiaTeslaT4),
  *        --timeout <seconds>, --dry-run (stage files and print metadata, no API calls), --port <n> (dashboard),
- *        --adapter <dir> (export: a downloaded luna-output/ holding adapter/ and generations.jsonl).
+ *        --adapter <dir> (export: a downloaded luna-output/ holding adapter/ and generations.jsonl),
+ *        --resume (bridge push: attach this kernel's last completed output and continue after its finished stages).
  *
  * Credentials: KAGGLE_API_TOKEN from luna/.env, passed only to the Kaggle CLI's environment.
  * The CLI runs through `uvx` (ephemeral, pinned), so nothing is installed into the project or system Python.
@@ -61,6 +62,7 @@ const { values: flags, positionals } = parseArgs({
     recipe: { type: "string", default: "insights" },
     port: { type: "string", default: "8787" },
     adapter: { type: "string" },
+    resume: { type: "boolean", default: false },
   },
 });
 const command = positionals[0] ?? "help";
@@ -195,7 +197,7 @@ async function push(user: string, mode: "train" | "export" = "train") {
     language: "python", kernel_type: "script", is_private: "true",
     enable_gpu: exporting ? "false" : "true", enable_tpu: "false", enable_internet: "true", machine_shape: "",
     dataset_sources: exporting ? [`${user}/${DATASET_SLUG}`, `${user}/${ADAPTER_SLUG}`] : [`${user}/${DATASET_SLUG}`],
-    competition_sources: [], kernel_sources: [],
+    competition_sources: [], kernel_sources: flags.resume && !exporting ? [id] : [],
     model_sources: recipe.modelSources,
   };
   await Bun.write(join(dir, "kernel-metadata.json"), JSON.stringify(meta, null, 2));

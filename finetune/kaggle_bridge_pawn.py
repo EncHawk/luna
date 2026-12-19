@@ -83,6 +83,14 @@ def find_dataset():
     raise SystemExit("no luna.bridge.v1 dataset attached")
 
 
+def find_previous_run():
+    """An earlier run's output attached to this kernel (`kaggle.ts push --resume`), or None."""
+    for f in sorted(Path("/kaggle/input").rglob("bridge.safetensors")):
+        if (f.parent / "run.json").exists():
+            return f.parent
+    return None
+
+
 def read_jsonl(path):
     return [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
 
@@ -139,7 +147,7 @@ def main(rank, world):
     import torch.nn as nn
     import torch.nn.functional as F
     from huggingface_hub import snapshot_download
-    from safetensors.torch import save_file
+    from safetensors.torch import load_file, save_file
     from torch.utils.checkpoint import checkpoint
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -363,6 +371,14 @@ def main(rank, world):
 
     flat_params = [p for p in bridge.parameters()]
 
+    # Continue an earlier run: its best weights, minus the stages it finished.
+    history = []
+    previous = find_previous_run()
+    if previous is not None:
+        bridge.load_state_dict({k: v.float() for k, v in load_file(str(previous / "bridge.safetensors")).items()})
+        history = json.loads((previous / "run.json").read_text())["history"]
+        log(f"resuming from {previous}: finished {[h['stage'] for h in history] or 'no stage'}")
+
     # Each rank draws its own random weights, and averaged gradients only make sense on identical models.
     if distributed:
         with torch.no_grad():
@@ -430,6 +446,9 @@ def main(rank, world):
     def save_bridge(path):
         sd = {k: v.detach().half().contiguous().cpu() for k, v in bridge.state_dict().items()}
         save_file(sd, str(path))
+
+    def write_run():
+        (OUT / "run.json").write_text(json.dumps({"config": CFG, "world": world, "history": history}, indent=2))
 
     def run_tests(stage_names, label):
         if not lead:
@@ -520,10 +539,12 @@ def main(rank, world):
     budget = CFG["train_hours"] * 3600
     train_start = time.monotonic()
     shares = CFG["stage_share"]
-    history = []
     step_global = 0
+    finished = {h["stage"] for h in history}
     for si, st in enumerate(stages):
         name = st["name"]
+        if name in finished:
+            continue
         train_rows = read_jsonl(data_dir / f"{name}-train.jsonl")
         val_rows = read_jsonl(data_dir / f"{name}-val.jsonl")
         remaining = budget - (time.monotonic() - train_start)
@@ -586,6 +607,7 @@ def main(rank, world):
                     best_state = {k: t.detach().clone().cpu() for k, t in bridge.state_dict().items()}
                     if lead:
                         save_bridge(OUT / "bridge.safetensors")
+                        write_run()
                         print("LUNA_CHECKPOINT " + json.dumps({"step": step_global, "stage": name, "eval_loss": v}), flush=True)
                 else:
                     bad += 1
@@ -596,7 +618,8 @@ def main(rank, world):
             bridge.load_state_dict(best_state)
         history.append({"stage": name, "steps": step, "best_val_loss": best, "hours": round((time.monotonic() - stage_start) / 3600, 2)})
         if lead:
-            (OUT / "run.json").write_text(json.dumps({"config": CFG, "world": world, "history": history}, indent=2))
+            save_bridge(OUT / "bridge.safetensors")  # this stage's best weights
+            write_run()
         log(f"{name}: peak memory {torch.cuda.max_memory_allocated(dev) / 2**30:.2f} of {total_gib:.1f} GiB")
         score = run_tests([name], "")
         if distributed:
@@ -632,4 +655,14 @@ if __name__ == "__main__":
         main(0, 1)
     else:
         import torch.multiprocessing as mp
-        mp.spawn(main, args=(world,), nprocs=world, join=True)
+        try:
+            mp.spawn(main, args=(world,), nprocs=world, join=True)
+        except Exception:
+            # Kaggle only lets another run attach the output of a run that completed. With weights saved,
+            # report the failure and exit cleanly so `kaggle.ts push --resume` can carry on from them.
+            if not (OUT / "run.json").exists():
+                raise
+            import traceback
+            traceback.print_exc()
+            (OUT / "FAILED.txt").write_text(traceback.format_exc())
+            print("LUNA_FAILED weights are saved; continue with: bun training/kaggle.ts push --recipe bridge --resume", flush=True)
