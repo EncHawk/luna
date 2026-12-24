@@ -1,0 +1,747 @@
+{
+  "note": "Scripted fake engine (tests/fixtures/fake-uci.ts), never real Stockfish. Lines are as UciProcess reads them (split on LF, CR trimmed); the first id line arrives in two chunks on the wire. FakeUciTransport ports this behaviour.",
+  "clientHandshake": [
+    "uci",
+    "setoption name Threads value 1",
+    "setoption name Hash value 64",
+    "setoption name UCI_ShowWDL value true",
+    "isready"
+  ],
+  "transcripts": [
+    {
+      "mode": "normal",
+      "steps": [
+        {
+          "command": "uci",
+          "output": [
+            "id name Fake Stockfish 17.1",
+            "id author test fixture",
+            "option name Threads type spin default 1 min 1 max 128",
+            "option name Hash type spin default 1 min 1 max 128",
+            "option name UCI_ShowWDL type spin default 1 min 1 max 128",
+            "option name MultiPV type spin default 1 min 1 max 128",
+            "uciok"
+          ]
+        },
+        {"command":"setoption name Threads value 1","output":[]},
+        {"command":"setoption name Hash value 64","output":[]},
+        {"command":"setoption name UCI_ShowWDL value true","output":[]},
+        {"command":"isready","output":["readyok"]},
+        {"command":"ucinewgame","output":[]},
+        {"command":"isready","output":["readyok"]},
+        {"command":"setoption name MultiPV value 2","output":[]},
+        {"command":"position fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","output":[]},
+        {
+          "command": "go depth 4",
+          "output": [
+            "info depth 4 seldepth 5 multipv 1 score cp 34 wdl 411 520 69 nodes 10 nps 100 time 1 pv e2e4 e7e5",
+            "bestmove e2e4 ponder e7e5"
+          ]
+        },
+        {
+          "command": "go movetime 5",
+          "output": [
+            "info depth 4 seldepth 5 multipv 1 score cp 34 wdl 411 520 69 nodes 10 nps 100 time 1 pv e2e4 e7e5",
+            "bestmove d2d4 ponder e7e5"
+          ]
+        }
+      ],
+      "exitCode": 0
+    },
+    {
+      "mode": "waitstop",
+      "steps": [
+        {
+          "command": "uci",
+          "output": [
+            "id name Fake Stockfish 17.1",
+            "id author test fixture",
+            "option name Threads type spin default 1 min 1 max 128",
+            "option name Hash type spin default 1 min 1 max 128",
+            "option name UCI_ShowWDL type spin default 1 min 1 max 128",
+            "option name MultiPV type spin default 1 min 1 max 128",
+            "uciok"
+          ]
+        },
+        {"command":"setoption name Threads value 1","output":[]},
+        {"command":"setoption name Hash value 64","output":[]},
+        {"command":"setoption name UCI_ShowWDL value true","output":[]},
+        {"command":"isready","output":["readyok"]},
+        {"command":"setoption name MultiPV value 3","output":[]},
+        {"command":"position fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","output":[]},
+        {
+          "command": "go depth 4",
+          "output": [
+            "info depth 4 seldepth 5 multipv 1 score cp 34 wdl 411 520 69 nodes 10 nps 100 time 1 pv e2e4 e7e5"
+          ]
+        },
+        {"command":"stop","output":["bestmove e2e4"]},
+        {
+          "command": "go depth 4",
+          "output": [
+            "info depth 4 seldepth 5 multipv 1 score cp 34 wdl 411 520 69 nodes 10 nps 100 time 1 pv e2e4 e7e5"
+          ]
+        },
+        {"command":"stop","output":["bestmove d2d4"]}
+      ],
+      "exitCode": 0
+    },
+    {
+      "mode": "analysis",
+      "steps": [
+        {
+          "command": "uci",
+          "output": [
+            "id name Fake Stockfish 17.1",
+            "id author test fixture",
+            "option name Threads type spin default 1 min 1 max 128",
+            "option name Hash type spin default 1 min 1 max 128",
+            "option name UCI_ShowWDL type spin default 1 min 1 max 128",
+            "option name MultiPV type spin default 1 min 1 max 128",
+            "uciok"
+          ]
+        },
+        {"command":"setoption name Threads value 1","output":[]},
+        {"command":"setoption name Hash value 64","output":[]},
+        {"command":"setoption name UCI_ShowWDL value true","output":[]},
+        {"command":"isready","output":["readyok"]},
+        {"command":"ucinewgame","output":[]},
+        {"command":"isready","output":["readyok"]},
+        {"command":"setoption name MultiPV value 3","output":[]},
+        {"command":"position fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","output":[]},
+        {
+          "command": "go depth 18",
+          "output": [
+            "info depth 6 multipv 1 score cp 30 wdl 400 500 100 nodes 600 nps 12345 time 0 pv e2e4 e7e5 g1f3",
+            "info depth 6 multipv 2 score cp 20 wdl 400 500 100 nodes 600 nps 12345 time 0 pv d2d4 d7d5 c2c4",
+            "info depth 6 multipv 3 score cp 10 wdl 400 500 100 nodes 600 nps 12345 time 0 pv g1f3 d7d5 d2d4",
+            "info depth 7 multipv 1 score cp 30 wdl 400 500 100 nodes 700 nps 12345 time 110 pv e2e4 e7e5 g1f3",
+            "info depth 7 multipv 2 score cp 20 wdl 400 500 100 nodes 700 nps 12345 time 110 pv d2d4 d7d5 c2c4",
+            "info depth 7 multipv 3 score cp 10 wdl 400 500 100 nodes 700 nps 12345 time 110 pv g1f3 d7d5 d2d4",
+            "info depth 8 multipv 1 score cp 30 wdl 400 500 100 nodes 800 nps 12345 time 220 pv e2e4 e7e5 g1f3",
+            "info depth 8 multipv 2 score cp 20 wdl 400 500 100 nodes 800 nps 12345 time 220 pv d2d4 d7d5 c2c4",
+            "info depth 8 multipv 3 score cp 10 wdl 400 500 100 nodes 800 nps 12345 time 220 pv g1f3 d7d5 d2d4",
+            "info depth 9 multipv 1 score cp 30 wdl 400 500 100 nodes 900 nps 12345 time 330 pv e2e4 e7e5 g1f3",
+            "info depth 9 multipv 2 score cp 20 wdl 400 500 100 nodes 900 nps 12345 time 330 pv d2d4 d7d5 c2c4",
+            "info depth 9 multipv 3 score cp 10 wdl 400 500 100 nodes 900 nps 12345 time 330 pv g1f3 d7d5 d2d4",
+            "info depth 10 multipv 1 score cp 30 wdl 400 500 100 nodes 1000 nps 12345 time 440 pv e2e4 e7e5 g1f3",
+            "info depth 10 multipv 2 score cp 20 wdl 400 500 100 nodes 1000 nps 12345 time 440 pv d2d4 d7d5 c2c4",
+            "info depth 10 multipv 3 score cp 10 wdl 400 500 100 nodes 1000 nps 12345 time 440 pv g1f3 d7d5 d2d4",
+            "info depth 11 multipv 1 score cp 30 wdl 400 500 100 nodes 1100 nps 12345 time 550 pv e2e4 e7e5 g1f3",
+            "info depth 11 multipv 2 score cp 20 wdl 400 500 100 nodes 1100 nps 12345 time 550 pv d2d4 d7d5 c2c4",
+            "info depth 11 multipv 3 score cp 10 wdl 400 500 100 nodes 1100 nps 12345 time 550 pv g1f3 d7d5 d2d4",
+            "info depth 12 multipv 1 score cp 30 wdl 400 500 100 nodes 1200 nps 12345 time 660 pv e2e4 e7e5 g1f3",
+            "info depth 12 multipv 2 score cp 20 wdl 400 500 100 nodes 1200 nps 12345 time 660 pv d2d4 d7d5 c2c4",
+            "info depth 12 multipv 3 score cp 10 wdl 400 500 100 nodes 1200 nps 12345 time 660 pv g1f3 d7d5 d2d4",
+            "info depth 13 multipv 1 score cp 30 wdl 400 500 100 nodes 1300 nps 12345 time 770 pv e2e4 e7e5 g1f3",
+            "info depth 13 multipv 2 score cp 20 wdl 400 500 100 nodes 1300 nps 12345 time 770 pv d2d4 d7d5 c2c4",
+            "info depth 13 multipv 3 score cp 10 wdl 400 500 100 nodes 1300 nps 12345 time 770 pv g1f3 d7d5 d2d4",
+            "info depth 14 multipv 1 score cp 30 wdl 400 500 100 nodes 1400 nps 12345 time 880 pv e2e4 e7e5 g1f3",
+            "info depth 14 multipv 2 score cp 20 wdl 400 500 100 nodes 1400 nps 12345 time 880 pv d2d4 d7d5 c2c4",
+            "info depth 14 multipv 3 score cp 10 wdl 400 500 100 nodes 1400 nps 12345 time 880 pv g1f3 d7d5 d2d4",
+            "info depth 15 multipv 1 score cp 30 wdl 400 500 100 nodes 1500 nps 12345 time 990 pv e2e4 e7e5 g1f3",
+            "info depth 15 multipv 2 score cp 20 wdl 400 500 100 nodes 1500 nps 12345 time 990 pv d2d4 d7d5 c2c4",
+            "info depth 15 multipv 3 score cp 10 wdl 400 500 100 nodes 1500 nps 12345 time 990 pv g1f3 d7d5 d2d4",
+            "info depth 16 multipv 1 score cp 30 wdl 400 500 100 nodes 1600 nps 12345 time 1100 pv e2e4 e7e5 g1f3",
+            "info depth 16 multipv 2 score cp 20 wdl 400 500 100 nodes 1600 nps 12345 time 1100 pv d2d4 d7d5 c2c4",
+            "info depth 16 multipv 3 score cp 10 wdl 400 500 100 nodes 1600 nps 12345 time 1100 pv g1f3 d7d5 d2d4",
+            "info depth 17 multipv 1 score cp 30 wdl 400 500 100 nodes 1700 nps 12345 time 1210 pv e2e4 e7e5 g1f3",
+            "info depth 17 multipv 2 score cp 20 wdl 400 500 100 nodes 1700 nps 12345 time 1210 pv d2d4 d7d5 c2c4",
+            "info depth 17 multipv 3 score cp 10 wdl 400 500 100 nodes 1700 nps 12345 time 1210 pv g1f3 d7d5 d2d4",
+            "info depth 18 multipv 1 score cp 30 wdl 400 500 100 nodes 1800 nps 12345 time 1320 pv e2e4 e7e5 g1f3",
+            "info depth 18 multipv 2 score cp 20 wdl 400 500 100 nodes 1800 nps 12345 time 1320 pv d2d4 d7d5 c2c4",
+            "info depth 18 multipv 3 score cp 10 wdl 400 500 100 nodes 1800 nps 12345 time 1320 pv g1f3 d7d5 d2d4",
+            "bestmove e2e4"
+          ]
+        },
+        {"command":"ucinewgame","output":[]},
+        {"command":"isready","output":["readyok"]},
+        {"command":"setoption name MultiPV value 2","output":[]},
+        {"command":"position fen rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1","output":[]},
+        {
+          "command": "go depth 8",
+          "output": [
+            "info depth 6 multipv 1 score cp 30 wdl 400 500 100 nodes 600 nps 12345 time 0 pv e7e5 g1f3 b8c6",
+            "info depth 6 multipv 2 score cp 20 wdl 400 500 100 nodes 600 nps 12345 time 0 pv c7c5 g1f3 d7d6",
+            "info depth 7 multipv 1 score cp 30 wdl 400 500 100 nodes 700 nps 12345 time 110 pv e7e5 g1f3 b8c6",
+            "info depth 7 multipv 2 score cp 20 wdl 400 500 100 nodes 700 nps 12345 time 110 pv c7c5 g1f3 d7d6",
+            "info depth 8 multipv 1 score cp 30 wdl 400 500 100 nodes 800 nps 12345 time 220 pv e7e5 g1f3 b8c6",
+            "info depth 8 multipv 2 score cp 20 wdl 400 500 100 nodes 800 nps 12345 time 220 pv c7c5 g1f3 d7d6",
+            "bestmove e7e5"
+          ]
+        },
+        {"command":"setoption name MultiPV value 5","output":[]},
+        {"command":"position fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","output":[]},
+        {
+          "command": "go depth 4",
+          "output": [
+            "info depth 4 multipv 1 score cp 30 wdl 400 500 100 nodes 400 nps 12345 time 0 pv e2e4 e7e5 g1f3",
+            "info depth 4 multipv 2 score cp 20 wdl 400 500 100 nodes 400 nps 12345 time 0 pv d2d4 d7d5 c2c4",
+            "info depth 4 multipv 3 score cp 10 wdl 400 500 100 nodes 400 nps 12345 time 0 pv g1f3 d7d5 d2d4",
+            "info depth 4 multipv 4 score cp 0 wdl 400 500 100 nodes 400 nps 12345 time 0 pv c2c4 e7e5 b1c3",
+            "info depth 4 multipv 5 score cp -10 wdl 400 500 100 nodes 400 nps 12345 time 0 pv b1c3 d7d5 d2d4",
+            "bestmove e2e4"
+          ]
+        }
+      ],
+      "exitCode": 0
+    },
+    {
+      "mode": "analysis-mate",
+      "steps": [
+        {
+          "command": "uci",
+          "output": [
+            "id name Fake Stockfish 17.1",
+            "id author test fixture",
+            "option name Threads type spin default 1 min 1 max 128",
+            "option name Hash type spin default 1 min 1 max 128",
+            "option name UCI_ShowWDL type spin default 1 min 1 max 128",
+            "option name MultiPV type spin default 1 min 1 max 128",
+            "uciok"
+          ]
+        },
+        {"command":"setoption name Threads value 1","output":[]},
+        {"command":"setoption name Hash value 64","output":[]},
+        {"command":"setoption name UCI_ShowWDL value true","output":[]},
+        {"command":"isready","output":["readyok"]},
+        {"command":"setoption name MultiPV value 1","output":[]},
+        {"command":"position fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","output":[]},
+        {
+          "command": "go depth 7",
+          "output": [
+            "info depth 6 multipv 1 score mate -3 wdl 400 500 100 nodes 600 nps 12345 time 0 pv e2e4 e7e5 g1f3",
+            "info depth 7 multipv 1 score mate -3 wdl 400 500 100 nodes 700 nps 12345 time 110 pv e2e4 e7e5 g1f3",
+            "bestmove e2e4"
+          ]
+        }
+      ],
+      "exitCode": 0
+    },
+    {
+      "mode": "analysis-bounds",
+      "steps": [
+        {
+          "command": "uci",
+          "output": [
+            "id name Fake Stockfish 17.1",
+            "id author test fixture",
+            "option name Threads type spin default 1 min 1 max 128",
+            "option name Hash type spin default 1 min 1 max 128",
+            "option name UCI_ShowWDL type spin default 1 min 1 max 128",
+            "option name MultiPV type spin default 1 min 1 max 128",
+            "uciok"
+          ]
+        },
+        {"command":"setoption name Threads value 1","output":[]},
+        {"command":"setoption name Hash value 64","output":[]},
+        {"command":"setoption name UCI_ShowWDL value true","output":[]},
+        {"command":"isready","output":["readyok"]},
+        {"command":"setoption name MultiPV value 2","output":[]},
+        {"command":"position fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","output":[]},
+        {
+          "command": "go depth 7",
+          "output": [
+            "info depth 6 multipv 1 score cp 30 wdl 400 500 100 nodes 600 nps 12345 time 0 pv e2e4 e7e5 g1f3",
+            "info depth 6 multipv 2 score cp 20 wdl 400 500 100 nodes 600 nps 12345 time 0 pv d2d4 d7d5 c2c4",
+            "info depth 7 multipv 1 score cp 999 lowerbound pv e2e4 e7e5 g1f3",
+            "info depth 7 multipv 1 score cp 30 wdl 400 500 100 nodes 700 nps 12345 time 110 pv e2e4 e7e5 g1f3",
+            "info depth 7 multipv 2 score cp 20 wdl 400 500 100 nodes 700 nps 12345 time 110 pv d2d4 d7d5 c2c4",
+            "info depth 8 multipv 1 score cp 999 lowerbound pv e2e4 e7e5 g1f3",
+            "bestmove e2e4"
+          ]
+        }
+      ],
+      "exitCode": 0
+    },
+    {
+      "mode": "analysis-illegal",
+      "steps": [
+        {
+          "command": "uci",
+          "output": [
+            "id name Fake Stockfish 17.1",
+            "id author test fixture",
+            "option name Threads type spin default 1 min 1 max 128",
+            "option name Hash type spin default 1 min 1 max 128",
+            "option name UCI_ShowWDL type spin default 1 min 1 max 128",
+            "option name MultiPV type spin default 1 min 1 max 128",
+            "uciok"
+          ]
+        },
+        {"command":"setoption name Threads value 1","output":[]},
+        {"command":"setoption name Hash value 64","output":[]},
+        {"command":"setoption name UCI_ShowWDL value true","output":[]},
+        {"command":"isready","output":["readyok"]},
+        {"command":"setoption name MultiPV value 1","output":[]},
+        {"command":"position fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","output":[]},
+        {
+          "command": "go depth 6",
+          "output": [
+            "info depth 6 multipv 1 score cp 30 wdl 400 500 100 nodes 600 nps 12345 time 0 pv e2e5",
+            "bestmove e2e4"
+          ]
+        }
+      ],
+      "exitCode": 0
+    },
+    {
+      "mode": "evidence",
+      "steps": [
+        {
+          "command": "uci",
+          "output": [
+            "id name Fake Stockfish 17.1",
+            "id author test fixture",
+            "option name Threads type spin default 1 min 1 max 128",
+            "option name Hash type spin default 1 min 1 max 128",
+            "option name UCI_ShowWDL type spin default 1 min 1 max 128",
+            "option name MultiPV type spin default 1 min 1 max 128",
+            "uciok"
+          ]
+        },
+        {"command":"setoption name Threads value 1","output":[]},
+        {"command":"setoption name Hash value 64","output":[]},
+        {"command":"setoption name UCI_ShowWDL value true","output":[]},
+        {"command":"isready","output":["readyok"]},
+        {"command":"ucinewgame","output":[]},
+        {"command":"isready","output":["readyok"]},
+        {"command":"setoption name MultiPV value 3","output":[]},
+        {"command":"position fen 4k3/1q3r2/8/8/2N5/8/8/4K3 w - - 0 1","output":[]},
+        {
+          "command": "go depth 18",
+          "output": [
+            "info depth 18 multipv 1 score cp 30 wdl 400 500 100 pv c4a3 b7a6 a3b1",
+            "info depth 18 multipv 2 score cp 20 wdl 400 500 100 pv c4a5 b7a6 a5b3",
+            "info depth 18 multipv 3 score cp 10 wdl 400 500 100 pv c4b2 b7b2 e1d1",
+            "bestmove c4a3"
+          ]
+        },
+        {"command":"setoption name MultiPV value 1","output":[]},
+        {"command":"position fen 4k3/1q3r2/8/8/2N5/8/8/4K3 w - - 0 1","output":[]},
+        {
+          "command": "go depth 14",
+          "output": ["info depth 14 multipv 1 score cp 30 wdl 400 500 100 pv c4a3 b7a6 a3b1","bestmove c4a3"]
+        },
+        {"command":"ucinewgame","output":[]},
+        {"command":"isready","output":["readyok"]},
+        {"command":"setoption name MultiPV value 3","output":[]},
+        {"command":"position fen 4k3/8/8/2P5/P2P4/P7/8/4K3 w - - 0 25","output":[]},
+        {
+          "command": "go depth 18",
+          "output": [
+            "info depth 18 multipv 1 score cp 30 wdl 400 500 100 pv a4a5 e8d7 a3a4",
+            "info depth 18 multipv 2 score cp 20 wdl 400 500 100 pv c5c6 e8d8 a4a5",
+            "info depth 18 multipv 3 score cp 10 wdl 400 500 100 pv d4d5 e8d7 a4a5",
+            "bestmove a4a5"
+          ]
+        },
+        {"command":"setoption name MultiPV value 1","output":[]},
+        {"command":"position fen 4k3/8/8/2P5/P2P4/P7/8/4K3 w - - 0 25","output":[]},
+        {
+          "command": "go depth 14",
+          "output": ["info depth 14 multipv 1 score cp 30 wdl 400 500 100 pv a4a5 e8d7 a3a4","bestmove a4a5"]
+        },
+        {"command":"ucinewgame","output":[]},
+        {"command":"isready","output":["readyok"]},
+        {"command":"setoption name MultiPV value 3","output":[]},
+        {"command":"position fen 4k3/8/8/3N4/2P5/8/8/4K3 w - - 0 13","output":[]},
+        {
+          "command": "go depth 18",
+          "output": [
+            "info depth 18 multipv 1 score cp 30 wdl 400 500 100 pv c4c5 e8d7 c5c6",
+            "info depth 18 multipv 2 score cp 20 wdl 400 500 100 pv d5b4 e8d7 b4a2",
+            "info depth 18 multipv 3 score cp 10 wdl 400 500 100 pv d5b6 e8d8 b6a4",
+            "bestmove c4c5"
+          ]
+        },
+        {"command":"setoption name MultiPV value 1","output":[]},
+        {"command":"position fen 4k3/8/8/3N4/2P5/8/8/4K3 w - - 0 13","output":[]},
+        {
+          "command": "go depth 14",
+          "output": ["info depth 14 multipv 1 score cp 30 wdl 400 500 100 pv c4c5 e8d7 c5c6","bestmove c4c5"]
+        },
+        {"command":"ucinewgame","output":[]},
+        {"command":"isready","output":["readyok"]},
+        {"command":"setoption name MultiPV value 3","output":[]},
+        {"command":"position fen 4k3/8/8/3pP3/8/8/8/4K3 b - - 17 42","output":[]},
+        {
+          "command": "go depth 18",
+          "output": [
+            "info depth 18 multipv 1 score cp 30 wdl 400 500 100 pv d5d4 e1d1 d4d3",
+            "info depth 18 multipv 2 score cp 20 wdl 400 500 100 pv e8d7 e1d1 d5d4",
+            "info depth 18 multipv 3 score cp 10 wdl 400 500 100 pv e8d8 e1d1 d5d4",
+            "bestmove d5d4"
+          ]
+        },
+        {"command":"setoption name MultiPV value 1","output":[]},
+        {"command":"position fen 4k3/8/8/3pP3/8/8/8/4K3 b - - 17 42","output":[]},
+        {
+          "command": "go depth 14",
+          "output": ["info depth 14 multipv 1 score cp 30 wdl 400 500 100 pv d5d4 e1d1 d4d3","bestmove d5d4"]
+        },
+        {"command":"ucinewgame","output":[]},
+        {"command":"isready","output":["readyok"]},
+        {"command":"setoption name MultiPV value 3","output":[]},
+        {"command":"position fen 4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1","output":[]},
+        {
+          "command": "go depth 18",
+          "output": [
+            "info depth 18 multipv 1 score cp 30 wdl 400 500 100 pv e5d6 e8d7 e1d1",
+            "info depth 18 multipv 2 score cp 20 wdl 400 500 100 pv e1d1 d5d4 d1c1",
+            "info depth 18 multipv 3 score cp 10 wdl 400 500 100 pv e1d2 d5d4 d2c1",
+            "bestmove e5d6"
+          ]
+        },
+        {"command":"setoption name MultiPV value 1","output":[]},
+        {"command":"position fen 4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1","output":[]},
+        {
+          "command": "go depth 14",
+          "output": ["info depth 14 multipv 1 score cp 30 wdl 400 500 100 pv e5d6 e8d7 e1d1","bestmove e5d6"]
+        },
+        {"command":"ucinewgame","output":[]},
+        {"command":"isready","output":["readyok"]},
+        {"command":"setoption name MultiPV value 3","output":[]},
+        {"command":"position fen 4k3/8/8/8/8/8/4B3/4R1K1 w - - 0 1","output":[]},
+        {
+          "command": "go depth 18",
+          "output": [
+            "info depth 18 multipv 1 score cp 30 wdl 400 500 100 pv e1a1 e8d7 a1a2",
+            "info depth 18 multipv 2 score cp 20 wdl 400 500 100 pv e1b1 e8d7 b1a1",
+            "info depth 18 multipv 3 score cp 10 wdl 400 500 100 pv e1c1 e8d7 c1a1",
+            "bestmove e1a1"
+          ]
+        },
+        {"command":"setoption name MultiPV value 1","output":[]},
+        {"command":"position fen 4k3/8/8/8/8/8/4B3/4R1K1 w - - 0 1","output":[]},
+        {
+          "command": "go depth 14",
+          "output": ["info depth 14 multipv 1 score cp 30 wdl 400 500 100 pv e1a1 e8d7 a1a2","bestmove e1a1"]
+        },
+        {"command":"ucinewgame","output":[]},
+        {"command":"isready","output":["readyok"]},
+        {"command":"setoption name MultiPV value 3","output":[]},
+        {"command":"position fen 4k3/P7/8/8/8/8/8/4K3 w - - 0 1","output":[]},
+        {
+          "command": "go depth 18",
+          "output": [
+            "info depth 18 multipv 1 score cp 30 wdl 400 500 100 pv a7a8b e8d7 a8b7",
+            "info depth 18 multipv 2 score cp 20 wdl 400 500 100 pv a7a8n e8d7 a8b6",
+            "info depth 18 multipv 3 score cp 10 wdl 400 500 100 pv a7a8q e8d7 a8a1",
+            "bestmove a7a8b"
+          ]
+        },
+        {"command":"setoption name MultiPV value 1","output":[]},
+        {"command":"position fen 4k3/P7/8/8/8/8/8/4K3 w - - 0 1","output":[]},
+        {
+          "command": "go depth 14",
+          "output": ["info depth 14 multipv 1 score cp 30 wdl 400 500 100 pv a7a8b e8d7 a8b7","bestmove a7a8b"]
+        },
+        {"command":"ucinewgame","output":[]},
+        {"command":"isready","output":["readyok"]},
+        {"command":"setoption name MultiPV value 3","output":[]},
+        {"command":"position fen 4r1k1/8/8/8/8/8/4N3/4K3 w - - 0 1","output":[]},
+        {
+          "command": "go depth 18",
+          "output": [
+            "info depth 18 multipv 1 score cp 30 wdl 400 500 100 pv e1d1 e8e2 d1e2",
+            "info depth 18 multipv 2 score cp 20 wdl 400 500 100 pv e1d2 e8e2 d2e2",
+            "info depth 18 multipv 3 score cp 10 wdl 400 500 100 pv e1f1 e8e2 f1e2",
+            "bestmove e1d1"
+          ]
+        },
+        {"command":"setoption name MultiPV value 1","output":[]},
+        {"command":"position fen 4r1k1/8/8/8/8/8/4N3/4K3 w - - 0 1","output":[]},
+        {
+          "command": "go depth 14",
+          "output": ["info depth 14 multipv 1 score cp 30 wdl 400 500 100 pv e1d1 e8e2 d1e2","bestmove e1d1"]
+        },
+        {"command":"ucinewgame","output":[]},
+        {"command":"isready","output":["readyok"]},
+        {"command":"setoption name MultiPV value 3","output":[]},
+        {"command":"position fen 4r1k1/8/8/8/8/8/8/4K3 w - - 0 1","output":[]},
+        {
+          "command": "go depth 18",
+          "output": [
+            "info depth 18 multipv 1 score cp 30 wdl 400 500 100 pv e1d1 e8a8 d1c1",
+            "info depth 18 multipv 2 score cp 20 wdl 400 500 100 pv e1d2 e8a8 d2c1",
+            "info depth 18 multipv 3 score cp 10 wdl 400 500 100 pv e1f1 e8a8 f1e1",
+            "bestmove e1d1"
+          ]
+        },
+        {"command":"setoption name MultiPV value 1","output":[]},
+        {"command":"position fen 4r1k1/8/8/8/8/8/8/4K3 w - - 0 1","output":[]},
+        {
+          "command": "go depth 14",
+          "output": ["info depth 14 multipv 1 score cp 30 wdl 400 500 100 pv e1d1 e8a8 d1c1","bestmove e1d1"]
+        },
+        {"command":"ucinewgame","output":[]},
+        {"command":"isready","output":["readyok"]},
+        {"command":"setoption name MultiPV value 3","output":[]},
+        {"command":"position fen 6k1/8/8/8/8/8/r2N3Q/6K1 w - - 0 1","output":[]},
+        {
+          "command": "go depth 18",
+          "output": [
+            "info depth 18 multipv 1 score cp 30 wdl 400 500 100 pv d2b1 a2h2 g1h2",
+            "info depth 18 multipv 2 score cp 20 wdl 400 500 100 pv d2b3 a2h2 g1h2",
+            "info depth 18 multipv 3 score cp 10 wdl 400 500 100 pv d2c4 a2h2 g1h2",
+            "bestmove d2b1"
+          ]
+        },
+        {"command":"setoption name MultiPV value 1","output":[]},
+        {"command":"position fen 6k1/8/8/8/8/8/r2N3Q/6K1 w - - 0 1","output":[]},
+        {
+          "command": "go depth 14",
+          "output": ["info depth 14 multipv 1 score cp 30 wdl 400 500 100 pv d2b1 a2h2 g1h2","bestmove d2b1"]
+        },
+        {"command":"ucinewgame","output":[]},
+        {"command":"isready","output":["readyok"]},
+        {"command":"setoption name MultiPV value 3","output":[]},
+        {"command":"position fen 6k1/8/8/8/8/8/r2Q3R/6K1 w - - 0 1","output":[]},
+        {
+          "command": "go depth 18",
+          "output": [
+            "info depth 18 multipv 1 score cp 30 wdl 400 500 100 pv d2a2 g8f8 a2a1",
+            "info depth 18 multipv 2 score cp 20 wdl 400 500 100 pv d2a5 a2a5 g1f1",
+            "info depth 18 multipv 3 score cp 10 wdl 400 500 100 pv d2b2 a2b2 h2b2",
+            "bestmove d2a2"
+          ]
+        },
+        {"command":"setoption name MultiPV value 1","output":[]},
+        {"command":"position fen 6k1/8/8/8/8/8/r2Q3R/6K1 w - - 0 1","output":[]},
+        {
+          "command": "go depth 14",
+          "output": ["info depth 14 multipv 1 score cp 30 wdl 400 500 100 pv d2a2 g8f8 a2a1","bestmove d2a2"]
+        },
+        {"command":"ucinewgame","output":[]},
+        {"command":"isready","output":["readyok"]},
+        {"command":"setoption name MultiPV value 3","output":[]},
+        {"command":"position fen 7k/5Q2/6K1/8/8/8/8/8 b - - 0 1","output":[]},
+        {"command":"go depth 18","output":["bestmove (none)"]},
+        {"command":"setoption name MultiPV value 1","output":[]},
+        {"command":"position fen 7k/5Q2/6K1/8/8/8/8/8 b - - 0 1","output":[]},
+        {"command":"go depth 14","output":["bestmove (none)"]},
+        {"command":"ucinewgame","output":[]},
+        {"command":"isready","output":["readyok"]},
+        {"command":"setoption name MultiPV value 3","output":[]},
+        {"command":"position fen 7k/6Q1/6K1/8/8/8/8/8 b - - 0 1","output":[]},
+        {"command":"go depth 18","output":["bestmove (none)"]},
+        {"command":"setoption name MultiPV value 1","output":[]},
+        {"command":"position fen 7k/6Q1/6K1/8/8/8/8/8 b - - 0 1","output":[]},
+        {"command":"go depth 14","output":["bestmove (none)"]},
+        {"command":"ucinewgame","output":[]},
+        {"command":"isready","output":["readyok"]},
+        {"command":"setoption name MultiPV value 3","output":[]},
+        {"command":"position fen 7k/p7/5KQ1/8/8/8/8/8 b - - 0 1","output":[]},
+        {
+          "command": "go depth 18",
+          "output": [
+            "info depth 18 multipv 1 score cp 30 wdl 400 500 100 pv a7a5 g6g7",
+            "info depth 18 multipv 2 score cp 20 wdl 400 500 100 pv a7a6 g6g7",
+            "bestmove a7a5"
+          ]
+        },
+        {"command":"setoption name MultiPV value 1","output":[]},
+        {"command":"position fen 7k/p7/5KQ1/8/8/8/8/8 b - - 0 1","output":[]},
+        {
+          "command": "go depth 14",
+          "output": ["info depth 14 multipv 1 score cp 30 wdl 400 500 100 pv a7a5 g6g7","bestmove a7a5"]
+        },
+        {"command":"ucinewgame","output":[]},
+        {"command":"isready","output":["readyok"]},
+        {"command":"setoption name MultiPV value 3","output":[]},
+        {"command":"position fen n5k1/2p5/1pB5/8/8/8/8/4K3 w - - 0 1","output":[]},
+        {
+          "command": "go depth 18",
+          "output": [
+            "info depth 18 multipv 1 score cp 30 wdl 400 500 100 pv c6a8 b6b5 a8b7",
+            "info depth 18 multipv 2 score cp 20 wdl 400 500 100 pv c6a4 b6b5 a4b5",
+            "info depth 18 multipv 3 score cp 10 wdl 400 500 100 pv c6b5 c7c5 b5a4",
+            "bestmove c6a8"
+          ]
+        },
+        {"command":"setoption name MultiPV value 1","output":[]},
+        {"command":"position fen n5k1/2p5/1pB5/8/8/8/8/4K3 w - - 0 1","output":[]},
+        {
+          "command": "go depth 14",
+          "output": ["info depth 14 multipv 1 score cp 30 wdl 400 500 100 pv c6a8 b6b5 a8b7","bestmove c6a8"]
+        },
+        {"command":"ucinewgame","output":[]},
+        {"command":"isready","output":["readyok"]},
+        {"command":"setoption name MultiPV value 3","output":[]},
+        {"command":"position fen r4rk1/5ppp/8/8/8/8/5PPP/R4RK1 w - - 0 10","output":[]},
+        {
+          "command": "go depth 18",
+          "output": [
+            "info depth 18 multipv 1 score cp 30 wdl 400 500 100 pv a1a8 f8a8 f1a1",
+            "info depth 18 multipv 2 score cp 20 wdl 400 500 100 pv a1a2 a8a2 f1a1",
+            "info depth 18 multipv 3 score cp 10 wdl 400 500 100 pv a1a3 a8a3 f1a1",
+            "bestmove a1a8"
+          ]
+        },
+        {"command":"setoption name MultiPV value 1","output":[]},
+        {"command":"position fen r4rk1/5ppp/8/8/8/8/5PPP/R4RK1 w - - 0 10","output":[]},
+        {
+          "command": "go depth 14",
+          "output": ["info depth 14 multipv 1 score cp 30 wdl 400 500 100 pv a1a8 f8a8 f1a1","bestmove a1a8"]
+        },
+        {"command":"ucinewgame","output":[]},
+        {"command":"isready","output":["readyok"]},
+        {"command":"setoption name MultiPV value 3","output":[]},
+        {"command":"position fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","output":[]},
+        {
+          "command": "go depth 18",
+          "output": [
+            "info depth 18 multipv 1 score cp 30 wdl 400 500 100 pv a2a3 a7a5 a1a2",
+            "info depth 18 multipv 2 score cp 20 wdl 400 500 100 pv a2a4 a7a5 a1a2",
+            "info depth 18 multipv 3 score cp 10 wdl 400 500 100 pv b1a3 a7a5 a1b1",
+            "bestmove a2a3"
+          ]
+        },
+        {"command":"setoption name MultiPV value 1","output":[]},
+        {"command":"position fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","output":[]},
+        {
+          "command": "go depth 14",
+          "output": ["info depth 14 multipv 1 score cp 30 wdl 400 500 100 pv a2a3 a7a5 a1a2","bestmove a2a3"]
+        }
+      ],
+      "exitCode": 0
+    },
+    {
+      "mode": "evidence-socratic",
+      "steps": [
+        {
+          "command": "uci",
+          "output": [
+            "id name Fake Stockfish 17.1",
+            "id author test fixture",
+            "option name Threads type spin default 1 min 1 max 128",
+            "option name Hash type spin default 1 min 1 max 128",
+            "option name UCI_ShowWDL type spin default 1 min 1 max 128",
+            "option name MultiPV type spin default 1 min 1 max 128",
+            "uciok"
+          ]
+        },
+        {"command":"setoption name Threads value 1","output":[]},
+        {"command":"setoption name Hash value 64","output":[]},
+        {"command":"setoption name UCI_ShowWDL value true","output":[]},
+        {"command":"isready","output":["readyok"]},
+        {"command":"ucinewgame","output":[]},
+        {"command":"isready","output":["readyok"]},
+        {"command":"setoption name MultiPV value 5","output":[]},
+        {"command":"position fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","output":[]},
+        {
+          "command": "go depth 18",
+          "output": [
+            "info depth 18 multipv 1 score cp 30 wdl 400 500 100 pv a2a3 a7a5 a1a2",
+            "info depth 18 multipv 2 score cp 20 wdl 380 500 120 pv a2a4 a7a5 a1a2",
+            "info depth 18 multipv 3 score cp 10 wdl 379 500 121 pv b1a3 a7a5 a1b1",
+            "info depth 18 multipv 4 score cp 0 wdl 350 500 150 pv b1c3 a7a5 a1b1",
+            "info depth 18 multipv 5 score cp -10 wdl 300 500 200 pv b2b3 a7a5 a2a3",
+            "bestmove a2a3"
+          ]
+        }
+      ],
+      "exitCode": 0
+    },
+    {"mode":"handshakehang","steps":[{"command":"uci","output":[]}],"exitCode":0},
+    {
+      "mode": "readyhang",
+      "steps": [
+        {
+          "command": "uci",
+          "output": [
+            "id name Fake Stockfish 17.1",
+            "id author test fixture",
+            "option name Threads type spin default 1 min 1 max 128",
+            "option name Hash type spin default 1 min 1 max 128",
+            "option name UCI_ShowWDL type spin default 1 min 1 max 128",
+            "option name MultiPV type spin default 1 min 1 max 128",
+            "uciok"
+          ]
+        },
+        {"command":"isready","output":[]}
+      ],
+      "exitCode": 0
+    },
+    {
+      "mode": "freshhang",
+      "steps": [
+        {
+          "command": "uci",
+          "output": [
+            "id name Fake Stockfish 17.1",
+            "id author test fixture",
+            "option name Threads type spin default 1 min 1 max 128",
+            "option name Hash type spin default 1 min 1 max 128",
+            "option name UCI_ShowWDL type spin default 1 min 1 max 128",
+            "option name MultiPV type spin default 1 min 1 max 128",
+            "uciok"
+          ]
+        },
+        {"command":"setoption name Threads value 1","output":[]},
+        {"command":"setoption name Hash value 64","output":[]},
+        {"command":"setoption name UCI_ShowWDL value true","output":[]},
+        {"command":"isready","output":["readyok"]},
+        {"command":"ucinewgame","output":[]},
+        {"command":"isready","output":[]}
+      ],
+      "exitCode": 0
+    },
+    {
+      "mode": "timeout",
+      "steps": [
+        {
+          "command": "uci",
+          "output": [
+            "id name Fake Stockfish 17.1",
+            "id author test fixture",
+            "option name Threads type spin default 1 min 1 max 128",
+            "option name Hash type spin default 1 min 1 max 128",
+            "option name UCI_ShowWDL type spin default 1 min 1 max 128",
+            "option name MultiPV type spin default 1 min 1 max 128",
+            "uciok"
+          ]
+        },
+        {"command":"setoption name Threads value 1","output":[]},
+        {"command":"setoption name Hash value 64","output":[]},
+        {"command":"setoption name UCI_ShowWDL value true","output":[]},
+        {"command":"isready","output":["readyok"]},
+        {"command":"position fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","output":[]},
+        {
+          "command": "go depth 4",
+          "output": [
+            "info depth 4 seldepth 5 multipv 1 score cp 34 wdl 411 520 69 nodes 10 nps 100 time 1 pv e2e4 e7e5"
+          ]
+        },
+        {"command":"stop","output":[]}
+      ],
+      "exitCode": 0
+    },
+    {
+      "mode": "crash",
+      "steps": [
+        {
+          "command": "uci",
+          "output": [
+            "id name Fake Stockfish 17.1",
+            "id author test fixture",
+            "option name Threads type spin default 1 min 1 max 128",
+            "option name Hash type spin default 1 min 1 max 128",
+            "option name UCI_ShowWDL type spin default 1 min 1 max 128",
+            "option name MultiPV type spin default 1 min 1 max 128",
+            "uciok"
+          ]
+        },
+        {"command":"setoption name Threads value 1","output":[]},
+        {"command":"setoption name Hash value 64","output":[]},
+        {"command":"setoption name UCI_ShowWDL value true","output":[]},
+        {"command":"isready","output":["readyok"]},
+        {"command":"position fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","output":[]},
+        {"command":"go depth 4","output":[]}
+      ],
+      "exitCode": 3
+    },
+    {"mode":"exit-start","steps":[{"command":"uci","output":[]}],"exitCode":3}
+  ]
+}

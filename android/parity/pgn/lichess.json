@@ -1,0 +1,1514 @@
+{
+  "source": "tests/fixtures/imports/lichess.pgn",
+  "input": "[Event \"Square Jungle 8 Arena\"]\n[Site \"https://lichess.org/game/L07dBpjM\"]\n[Date \"2026.11.25\"]\n[Round \"-\"]\n[White \"Budanov_Aleksandr\"]\n[Black \"DrNykterstein\"]\n[Result \"0-1\"]\n[GameId \"L07dBpjM\"]\n[UTCDate \"2026.11.25\"]\n[UTCTime \"19:54:01\"]\n[WhiteElo \"2300\"]\n[BlackElo \"3195\"]\n[WhiteRatingDiff \"+0\"]\n[BlackRatingDiff \"+1\"]\n[BlackTitle \"GM\"]\n[Variant \"Standard\"]\n[TimeControl \"180+0\"]\n[Termination \"Normal\"]\n\n1. b4 g6 2. Bb2 Nf6 3. e3 Bg7 4. Nf3 O-O 5. c4 d6 6. Be2 e5 7. d3 Re8 8. O-O a5 9. a3 axb4 10. axb4 Rxa1 11. Bxa1 Na6 12. Qb3 e4 13. dxe4 Nxe4 14. Bxg7 Kxg7 15. Nc3 Nxc3 16. Qxc3+ Qf6 17. Qa3 c5 18. bxc5 dxc5 19. Qa5 Bd7 20. h3 Bc6 21. Qb6 Re6 22. Qa5 Rd6 23. Rd1 Rxd1+ 24. Bxd1 Qb2 25. Qd2 Qa1 26. Kh2 Nb4 27. Qd6 Qf6 28. Qxc5 Nd3 29. Qd4 Nxf2 30. Qxf6+ Kxf6 31. Be2 Ne4 32. Nd4 Ke5 33. g4 Nc3 34. Bd3 Nd1 35. Nc2 Be4 36. Bxe4 Kxe4 37. Kg3 Nxe3 38. Na3 b6 39. Nb5 Nxc4 40. Nc7 Nd6 0-1\n\n\n[Event \"Square Jungle 8 Arena\"]\n[Site \"https://lichess.org/game/6p6wZYne\"]\n[Date \"2026.11.25\"]\n[Round \"-\"]\n[White \"DrNykterstein\"]\n[Black \"Tridxmusic\"]\n[Result \"1-0\"]\n[GameId \"6p6wZYne\"]\n[UTCDate \"2026.11.25\"]\n[UTCTime \"19:51:54\"]\n[WhiteElo \"3195\"]\n[BlackElo \"1288\"]\n[WhiteRatingDiff \"+0\"]\n[BlackRatingDiff \"+0\"]\n[WhiteTitle \"GM\"]\n[Variant \"Standard\"]\n[TimeControl \"180+0\"]\n[Termination \"Normal\"]\n\n1. b3 e5 2. Bb2 Nc6 3. e3 d6 4. d4 exd4 5. exd4 Bf5 6. d5 Nb4 7. Na3 Nxc2+ 8. Nxc2 Bxc2 9. Qxc2 Qd7 10. O-O-O O-O-O 11. Bd3 Nf6 12. Bf5 Qxf5 13. Qxf5+ Kb8 14. Bxf6 gxf6 15. Qxf6 Rg8 16. Qxd8# 1-0\n",
+  "parsePgnText": {
+    "result": [
+      {
+        "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "plies": [
+          {
+            "ply": 1,
+            "uci": "b2b4",
+            "san": "b4",
+            "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+            "fenAfter": "rnbqkbnr/pppppppp/8/8/1P6/8/P1PPPPPP/RNBQKBNR b KQkq - 0 1"
+          },
+          {
+            "ply": 2,
+            "uci": "g7g6",
+            "san": "g6",
+            "fenBefore": "rnbqkbnr/pppppppp/8/8/1P6/8/P1PPPPPP/RNBQKBNR b KQkq - 0 1",
+            "fenAfter": "rnbqkbnr/pppppp1p/6p1/8/1P6/8/P1PPPPPP/RNBQKBNR w KQkq - 0 2"
+          },
+          {
+            "ply": 3,
+            "uci": "c1b2",
+            "san": "Bb2",
+            "fenBefore": "rnbqkbnr/pppppp1p/6p1/8/1P6/8/P1PPPPPP/RNBQKBNR w KQkq - 0 2",
+            "fenAfter": "rnbqkbnr/pppppp1p/6p1/8/1P6/8/PBPPPPPP/RN1QKBNR b KQkq - 1 2"
+          },
+          {
+            "ply": 4,
+            "uci": "g8f6",
+            "san": "Nf6",
+            "fenBefore": "rnbqkbnr/pppppp1p/6p1/8/1P6/8/PBPPPPPP/RN1QKBNR b KQkq - 1 2",
+            "fenAfter": "rnbqkb1r/pppppp1p/5np1/8/1P6/8/PBPPPPPP/RN1QKBNR w KQkq - 2 3"
+          },
+          {
+            "ply": 5,
+            "uci": "e2e3",
+            "san": "e3",
+            "fenBefore": "rnbqkb1r/pppppp1p/5np1/8/1P6/8/PBPPPPPP/RN1QKBNR w KQkq - 2 3",
+            "fenAfter": "rnbqkb1r/pppppp1p/5np1/8/1P6/4P3/PBPP1PPP/RN1QKBNR b KQkq - 0 3"
+          },
+          {
+            "ply": 6,
+            "uci": "f8g7",
+            "san": "Bg7",
+            "fenBefore": "rnbqkb1r/pppppp1p/5np1/8/1P6/4P3/PBPP1PPP/RN1QKBNR b KQkq - 0 3",
+            "fenAfter": "rnbqk2r/ppppppbp/5np1/8/1P6/4P3/PBPP1PPP/RN1QKBNR w KQkq - 1 4"
+          },
+          {
+            "ply": 7,
+            "uci": "g1f3",
+            "san": "Nf3",
+            "fenBefore": "rnbqk2r/ppppppbp/5np1/8/1P6/4P3/PBPP1PPP/RN1QKBNR w KQkq - 1 4",
+            "fenAfter": "rnbqk2r/ppppppbp/5np1/8/1P6/4PN2/PBPP1PPP/RN1QKB1R b KQkq - 2 4"
+          },
+          {
+            "ply": 8,
+            "uci": "e8g8",
+            "san": "O-O",
+            "fenBefore": "rnbqk2r/ppppppbp/5np1/8/1P6/4PN2/PBPP1PPP/RN1QKB1R b KQkq - 2 4",
+            "fenAfter": "rnbq1rk1/ppppppbp/5np1/8/1P6/4PN2/PBPP1PPP/RN1QKB1R w KQ - 3 5"
+          },
+          {
+            "ply": 9,
+            "uci": "c2c4",
+            "san": "c4",
+            "fenBefore": "rnbq1rk1/ppppppbp/5np1/8/1P6/4PN2/PBPP1PPP/RN1QKB1R w KQ - 3 5",
+            "fenAfter": "rnbq1rk1/ppppppbp/5np1/8/1PP5/4PN2/PB1P1PPP/RN1QKB1R b KQ - 0 5"
+          },
+          {
+            "ply": 10,
+            "uci": "d7d6",
+            "san": "d6",
+            "fenBefore": "rnbq1rk1/ppppppbp/5np1/8/1PP5/4PN2/PB1P1PPP/RN1QKB1R b KQ - 0 5",
+            "fenAfter": "rnbq1rk1/ppp1ppbp/3p1np1/8/1PP5/4PN2/PB1P1PPP/RN1QKB1R w KQ - 0 6"
+          },
+          {
+            "ply": 11,
+            "uci": "f1e2",
+            "san": "Be2",
+            "fenBefore": "rnbq1rk1/ppp1ppbp/3p1np1/8/1PP5/4PN2/PB1P1PPP/RN1QKB1R w KQ - 0 6",
+            "fenAfter": "rnbq1rk1/ppp1ppbp/3p1np1/8/1PP5/4PN2/PB1PBPPP/RN1QK2R b KQ - 1 6"
+          },
+          {
+            "ply": 12,
+            "uci": "e7e5",
+            "san": "e5",
+            "fenBefore": "rnbq1rk1/ppp1ppbp/3p1np1/8/1PP5/4PN2/PB1PBPPP/RN1QK2R b KQ - 1 6",
+            "fenAfter": "rnbq1rk1/ppp2pbp/3p1np1/4p3/1PP5/4PN2/PB1PBPPP/RN1QK2R w KQ - 0 7"
+          },
+          {
+            "ply": 13,
+            "uci": "d2d3",
+            "san": "d3",
+            "fenBefore": "rnbq1rk1/ppp2pbp/3p1np1/4p3/1PP5/4PN2/PB1PBPPP/RN1QK2R w KQ - 0 7",
+            "fenAfter": "rnbq1rk1/ppp2pbp/3p1np1/4p3/1PP5/3PPN2/PB2BPPP/RN1QK2R b KQ - 0 7"
+          },
+          {
+            "ply": 14,
+            "uci": "f8e8",
+            "san": "Re8",
+            "fenBefore": "rnbq1rk1/ppp2pbp/3p1np1/4p3/1PP5/3PPN2/PB2BPPP/RN1QK2R b KQ - 0 7",
+            "fenAfter": "rnbqr1k1/ppp2pbp/3p1np1/4p3/1PP5/3PPN2/PB2BPPP/RN1QK2R w KQ - 1 8"
+          },
+          {
+            "ply": 15,
+            "uci": "e1g1",
+            "san": "O-O",
+            "fenBefore": "rnbqr1k1/ppp2pbp/3p1np1/4p3/1PP5/3PPN2/PB2BPPP/RN1QK2R w KQ - 1 8",
+            "fenAfter": "rnbqr1k1/ppp2pbp/3p1np1/4p3/1PP5/3PPN2/PB2BPPP/RN1Q1RK1 b - - 2 8"
+          },
+          {
+            "ply": 16,
+            "uci": "a7a5",
+            "san": "a5",
+            "fenBefore": "rnbqr1k1/ppp2pbp/3p1np1/4p3/1PP5/3PPN2/PB2BPPP/RN1Q1RK1 b - - 2 8",
+            "fenAfter": "rnbqr1k1/1pp2pbp/3p1np1/p3p3/1PP5/3PPN2/PB2BPPP/RN1Q1RK1 w - - 0 9"
+          },
+          {
+            "ply": 17,
+            "uci": "a2a3",
+            "san": "a3",
+            "fenBefore": "rnbqr1k1/1pp2pbp/3p1np1/p3p3/1PP5/3PPN2/PB2BPPP/RN1Q1RK1 w - - 0 9",
+            "fenAfter": "rnbqr1k1/1pp2pbp/3p1np1/p3p3/1PP5/P2PPN2/1B2BPPP/RN1Q1RK1 b - - 0 9"
+          },
+          {
+            "ply": 18,
+            "uci": "a5b4",
+            "san": "axb4",
+            "fenBefore": "rnbqr1k1/1pp2pbp/3p1np1/p3p3/1PP5/P2PPN2/1B2BPPP/RN1Q1RK1 b - - 0 9",
+            "fenAfter": "rnbqr1k1/1pp2pbp/3p1np1/4p3/1pP5/P2PPN2/1B2BPPP/RN1Q1RK1 w - - 0 10"
+          },
+          {
+            "ply": 19,
+            "uci": "a3b4",
+            "san": "axb4",
+            "fenBefore": "rnbqr1k1/1pp2pbp/3p1np1/4p3/1pP5/P2PPN2/1B2BPPP/RN1Q1RK1 w - - 0 10",
+            "fenAfter": "rnbqr1k1/1pp2pbp/3p1np1/4p3/1PP5/3PPN2/1B2BPPP/RN1Q1RK1 b - - 0 10"
+          },
+          {
+            "ply": 20,
+            "uci": "a8a1",
+            "san": "Rxa1",
+            "fenBefore": "rnbqr1k1/1pp2pbp/3p1np1/4p3/1PP5/3PPN2/1B2BPPP/RN1Q1RK1 b - - 0 10",
+            "fenAfter": "1nbqr1k1/1pp2pbp/3p1np1/4p3/1PP5/3PPN2/1B2BPPP/rN1Q1RK1 w - - 0 11"
+          },
+          {
+            "ply": 21,
+            "uci": "b2a1",
+            "san": "Bxa1",
+            "fenBefore": "1nbqr1k1/1pp2pbp/3p1np1/4p3/1PP5/3PPN2/1B2BPPP/rN1Q1RK1 w - - 0 11",
+            "fenAfter": "1nbqr1k1/1pp2pbp/3p1np1/4p3/1PP5/3PPN2/4BPPP/BN1Q1RK1 b - - 0 11"
+          },
+          {
+            "ply": 22,
+            "uci": "b8a6",
+            "san": "Na6",
+            "fenBefore": "1nbqr1k1/1pp2pbp/3p1np1/4p3/1PP5/3PPN2/4BPPP/BN1Q1RK1 b - - 0 11",
+            "fenAfter": "2bqr1k1/1pp2pbp/n2p1np1/4p3/1PP5/3PPN2/4BPPP/BN1Q1RK1 w - - 1 12"
+          },
+          {
+            "ply": 23,
+            "uci": "d1b3",
+            "san": "Qb3",
+            "fenBefore": "2bqr1k1/1pp2pbp/n2p1np1/4p3/1PP5/3PPN2/4BPPP/BN1Q1RK1 w - - 1 12",
+            "fenAfter": "2bqr1k1/1pp2pbp/n2p1np1/4p3/1PP5/1Q1PPN2/4BPPP/BN3RK1 b - - 2 12"
+          },
+          {
+            "ply": 24,
+            "uci": "e5e4",
+            "san": "e4",
+            "fenBefore": "2bqr1k1/1pp2pbp/n2p1np1/4p3/1PP5/1Q1PPN2/4BPPP/BN3RK1 b - - 2 12",
+            "fenAfter": "2bqr1k1/1pp2pbp/n2p1np1/8/1PP1p3/1Q1PPN2/4BPPP/BN3RK1 w - - 0 13"
+          },
+          {
+            "ply": 25,
+            "uci": "d3e4",
+            "san": "dxe4",
+            "fenBefore": "2bqr1k1/1pp2pbp/n2p1np1/8/1PP1p3/1Q1PPN2/4BPPP/BN3RK1 w - - 0 13",
+            "fenAfter": "2bqr1k1/1pp2pbp/n2p1np1/8/1PP1P3/1Q2PN2/4BPPP/BN3RK1 b - - 0 13"
+          },
+          {
+            "ply": 26,
+            "uci": "f6e4",
+            "san": "Nxe4",
+            "fenBefore": "2bqr1k1/1pp2pbp/n2p1np1/8/1PP1P3/1Q2PN2/4BPPP/BN3RK1 b - - 0 13",
+            "fenAfter": "2bqr1k1/1pp2pbp/n2p2p1/8/1PP1n3/1Q2PN2/4BPPP/BN3RK1 w - - 0 14"
+          },
+          {
+            "ply": 27,
+            "uci": "a1g7",
+            "san": "Bxg7",
+            "fenBefore": "2bqr1k1/1pp2pbp/n2p2p1/8/1PP1n3/1Q2PN2/4BPPP/BN3RK1 w - - 0 14",
+            "fenAfter": "2bqr1k1/1pp2pBp/n2p2p1/8/1PP1n3/1Q2PN2/4BPPP/1N3RK1 b - - 0 14"
+          },
+          {
+            "ply": 28,
+            "uci": "g8g7",
+            "san": "Kxg7",
+            "fenBefore": "2bqr1k1/1pp2pBp/n2p2p1/8/1PP1n3/1Q2PN2/4BPPP/1N3RK1 b - - 0 14",
+            "fenAfter": "2bqr3/1pp2pkp/n2p2p1/8/1PP1n3/1Q2PN2/4BPPP/1N3RK1 w - - 0 15"
+          },
+          {
+            "ply": 29,
+            "uci": "b1c3",
+            "san": "Nc3",
+            "fenBefore": "2bqr3/1pp2pkp/n2p2p1/8/1PP1n3/1Q2PN2/4BPPP/1N3RK1 w - - 0 15",
+            "fenAfter": "2bqr3/1pp2pkp/n2p2p1/8/1PP1n3/1QN1PN2/4BPPP/5RK1 b - - 1 15"
+          },
+          {
+            "ply": 30,
+            "uci": "e4c3",
+            "san": "Nxc3",
+            "fenBefore": "2bqr3/1pp2pkp/n2p2p1/8/1PP1n3/1QN1PN2/4BPPP/5RK1 b - - 1 15",
+            "fenAfter": "2bqr3/1pp2pkp/n2p2p1/8/1PP5/1Qn1PN2/4BPPP/5RK1 w - - 0 16"
+          },
+          {
+            "ply": 31,
+            "uci": "b3c3",
+            "san": "Qxc3+",
+            "fenBefore": "2bqr3/1pp2pkp/n2p2p1/8/1PP5/1Qn1PN2/4BPPP/5RK1 w - - 0 16",
+            "fenAfter": "2bqr3/1pp2pkp/n2p2p1/8/1PP5/2Q1PN2/4BPPP/5RK1 b - - 0 16"
+          },
+          {
+            "ply": 32,
+            "uci": "d8f6",
+            "san": "Qf6",
+            "fenBefore": "2bqr3/1pp2pkp/n2p2p1/8/1PP5/2Q1PN2/4BPPP/5RK1 b - - 0 16",
+            "fenAfter": "2b1r3/1pp2pkp/n2p1qp1/8/1PP5/2Q1PN2/4BPPP/5RK1 w - - 1 17"
+          },
+          {
+            "ply": 33,
+            "uci": "c3a3",
+            "san": "Qa3",
+            "fenBefore": "2b1r3/1pp2pkp/n2p1qp1/8/1PP5/2Q1PN2/4BPPP/5RK1 w - - 1 17",
+            "fenAfter": "2b1r3/1pp2pkp/n2p1qp1/8/1PP5/Q3PN2/4BPPP/5RK1 b - - 2 17"
+          },
+          {
+            "ply": 34,
+            "uci": "c7c5",
+            "san": "c5",
+            "fenBefore": "2b1r3/1pp2pkp/n2p1qp1/8/1PP5/Q3PN2/4BPPP/5RK1 b - - 2 17",
+            "fenAfter": "2b1r3/1p3pkp/n2p1qp1/2p5/1PP5/Q3PN2/4BPPP/5RK1 w - - 0 18"
+          },
+          {
+            "ply": 35,
+            "uci": "b4c5",
+            "san": "bxc5",
+            "fenBefore": "2b1r3/1p3pkp/n2p1qp1/2p5/1PP5/Q3PN2/4BPPP/5RK1 w - - 0 18",
+            "fenAfter": "2b1r3/1p3pkp/n2p1qp1/2P5/2P5/Q3PN2/4BPPP/5RK1 b - - 0 18"
+          },
+          {
+            "ply": 36,
+            "uci": "d6c5",
+            "san": "dxc5",
+            "fenBefore": "2b1r3/1p3pkp/n2p1qp1/2P5/2P5/Q3PN2/4BPPP/5RK1 b - - 0 18",
+            "fenAfter": "2b1r3/1p3pkp/n4qp1/2p5/2P5/Q3PN2/4BPPP/5RK1 w - - 0 19"
+          },
+          {
+            "ply": 37,
+            "uci": "a3a5",
+            "san": "Qa5",
+            "fenBefore": "2b1r3/1p3pkp/n4qp1/2p5/2P5/Q3PN2/4BPPP/5RK1 w - - 0 19",
+            "fenAfter": "2b1r3/1p3pkp/n4qp1/Q1p5/2P5/4PN2/4BPPP/5RK1 b - - 1 19"
+          },
+          {
+            "ply": 38,
+            "uci": "c8d7",
+            "san": "Bd7",
+            "fenBefore": "2b1r3/1p3pkp/n4qp1/Q1p5/2P5/4PN2/4BPPP/5RK1 b - - 1 19",
+            "fenAfter": "4r3/1p1b1pkp/n4qp1/Q1p5/2P5/4PN2/4BPPP/5RK1 w - - 2 20"
+          },
+          {
+            "ply": 39,
+            "uci": "h2h3",
+            "san": "h3",
+            "fenBefore": "4r3/1p1b1pkp/n4qp1/Q1p5/2P5/4PN2/4BPPP/5RK1 w - - 2 20",
+            "fenAfter": "4r3/1p1b1pkp/n4qp1/Q1p5/2P5/4PN1P/4BPP1/5RK1 b - - 0 20"
+          },
+          {
+            "ply": 40,
+            "uci": "d7c6",
+            "san": "Bc6",
+            "fenBefore": "4r3/1p1b1pkp/n4qp1/Q1p5/2P5/4PN1P/4BPP1/5RK1 b - - 0 20",
+            "fenAfter": "4r3/1p3pkp/n1b2qp1/Q1p5/2P5/4PN1P/4BPP1/5RK1 w - - 1 21"
+          },
+          {
+            "ply": 41,
+            "uci": "a5b6",
+            "san": "Qb6",
+            "fenBefore": "4r3/1p3pkp/n1b2qp1/Q1p5/2P5/4PN1P/4BPP1/5RK1 w - - 1 21",
+            "fenAfter": "4r3/1p3pkp/nQb2qp1/2p5/2P5/4PN1P/4BPP1/5RK1 b - - 2 21"
+          },
+          {
+            "ply": 42,
+            "uci": "e8e6",
+            "san": "Re6",
+            "fenBefore": "4r3/1p3pkp/nQb2qp1/2p5/2P5/4PN1P/4BPP1/5RK1 b - - 2 21",
+            "fenAfter": "8/1p3pkp/nQb1rqp1/2p5/2P5/4PN1P/4BPP1/5RK1 w - - 3 22"
+          },
+          {
+            "ply": 43,
+            "uci": "b6a5",
+            "san": "Qa5",
+            "fenBefore": "8/1p3pkp/nQb1rqp1/2p5/2P5/4PN1P/4BPP1/5RK1 w - - 3 22",
+            "fenAfter": "8/1p3pkp/n1b1rqp1/Q1p5/2P5/4PN1P/4BPP1/5RK1 b - - 4 22"
+          },
+          {
+            "ply": 44,
+            "uci": "e6d6",
+            "san": "Rd6",
+            "fenBefore": "8/1p3pkp/n1b1rqp1/Q1p5/2P5/4PN1P/4BPP1/5RK1 b - - 4 22",
+            "fenAfter": "8/1p3pkp/n1br1qp1/Q1p5/2P5/4PN1P/4BPP1/5RK1 w - - 5 23"
+          },
+          {
+            "ply": 45,
+            "uci": "f1d1",
+            "san": "Rd1",
+            "fenBefore": "8/1p3pkp/n1br1qp1/Q1p5/2P5/4PN1P/4BPP1/5RK1 w - - 5 23",
+            "fenAfter": "8/1p3pkp/n1br1qp1/Q1p5/2P5/4PN1P/4BPP1/3R2K1 b - - 6 23"
+          },
+          {
+            "ply": 46,
+            "uci": "d6d1",
+            "san": "Rxd1+",
+            "fenBefore": "8/1p3pkp/n1br1qp1/Q1p5/2P5/4PN1P/4BPP1/3R2K1 b - - 6 23",
+            "fenAfter": "8/1p3pkp/n1b2qp1/Q1p5/2P5/4PN1P/4BPP1/3r2K1 w - - 0 24"
+          },
+          {
+            "ply": 47,
+            "uci": "e2d1",
+            "san": "Bxd1",
+            "fenBefore": "8/1p3pkp/n1b2qp1/Q1p5/2P5/4PN1P/4BPP1/3r2K1 w - - 0 24",
+            "fenAfter": "8/1p3pkp/n1b2qp1/Q1p5/2P5/4PN1P/5PP1/3B2K1 b - - 0 24"
+          },
+          {
+            "ply": 48,
+            "uci": "f6b2",
+            "san": "Qb2",
+            "fenBefore": "8/1p3pkp/n1b2qp1/Q1p5/2P5/4PN1P/5PP1/3B2K1 b - - 0 24",
+            "fenAfter": "8/1p3pkp/n1b3p1/Q1p5/2P5/4PN1P/1q3PP1/3B2K1 w - - 1 25"
+          },
+          {
+            "ply": 49,
+            "uci": "a5d2",
+            "san": "Qd2",
+            "fenBefore": "8/1p3pkp/n1b3p1/Q1p5/2P5/4PN1P/1q3PP1/3B2K1 w - - 1 25",
+            "fenAfter": "8/1p3pkp/n1b3p1/2p5/2P5/4PN1P/1q1Q1PP1/3B2K1 b - - 2 25"
+          },
+          {
+            "ply": 50,
+            "uci": "b2a1",
+            "san": "Qa1",
+            "fenBefore": "8/1p3pkp/n1b3p1/2p5/2P5/4PN1P/1q1Q1PP1/3B2K1 b - - 2 25",
+            "fenAfter": "8/1p3pkp/n1b3p1/2p5/2P5/4PN1P/3Q1PP1/q2B2K1 w - - 3 26"
+          },
+          {
+            "ply": 51,
+            "uci": "g1h2",
+            "san": "Kh2",
+            "fenBefore": "8/1p3pkp/n1b3p1/2p5/2P5/4PN1P/3Q1PP1/q2B2K1 w - - 3 26",
+            "fenAfter": "8/1p3pkp/n1b3p1/2p5/2P5/4PN1P/3Q1PPK/q2B4 b - - 4 26"
+          },
+          {
+            "ply": 52,
+            "uci": "a6b4",
+            "san": "Nb4",
+            "fenBefore": "8/1p3pkp/n1b3p1/2p5/2P5/4PN1P/3Q1PPK/q2B4 b - - 4 26",
+            "fenAfter": "8/1p3pkp/2b3p1/2p5/1nP5/4PN1P/3Q1PPK/q2B4 w - - 5 27"
+          },
+          {
+            "ply": 53,
+            "uci": "d2d6",
+            "san": "Qd6",
+            "fenBefore": "8/1p3pkp/2b3p1/2p5/1nP5/4PN1P/3Q1PPK/q2B4 w - - 5 27",
+            "fenAfter": "8/1p3pkp/2bQ2p1/2p5/1nP5/4PN1P/5PPK/q2B4 b - - 6 27"
+          },
+          {
+            "ply": 54,
+            "uci": "a1f6",
+            "san": "Qf6",
+            "fenBefore": "8/1p3pkp/2bQ2p1/2p5/1nP5/4PN1P/5PPK/q2B4 b - - 6 27",
+            "fenAfter": "8/1p3pkp/2bQ1qp1/2p5/1nP5/4PN1P/5PPK/3B4 w - - 7 28"
+          },
+          {
+            "ply": 55,
+            "uci": "d6c5",
+            "san": "Qxc5",
+            "fenBefore": "8/1p3pkp/2bQ1qp1/2p5/1nP5/4PN1P/5PPK/3B4 w - - 7 28",
+            "fenAfter": "8/1p3pkp/2b2qp1/2Q5/1nP5/4PN1P/5PPK/3B4 b - - 0 28"
+          },
+          {
+            "ply": 56,
+            "uci": "b4d3",
+            "san": "Nd3",
+            "fenBefore": "8/1p3pkp/2b2qp1/2Q5/1nP5/4PN1P/5PPK/3B4 b - - 0 28",
+            "fenAfter": "8/1p3pkp/2b2qp1/2Q5/2P5/3nPN1P/5PPK/3B4 w - - 1 29"
+          },
+          {
+            "ply": 57,
+            "uci": "c5d4",
+            "san": "Qd4",
+            "fenBefore": "8/1p3pkp/2b2qp1/2Q5/2P5/3nPN1P/5PPK/3B4 w - - 1 29",
+            "fenAfter": "8/1p3pkp/2b2qp1/8/2PQ4/3nPN1P/5PPK/3B4 b - - 2 29"
+          },
+          {
+            "ply": 58,
+            "uci": "d3f2",
+            "san": "Nxf2",
+            "fenBefore": "8/1p3pkp/2b2qp1/8/2PQ4/3nPN1P/5PPK/3B4 b - - 2 29",
+            "fenAfter": "8/1p3pkp/2b2qp1/8/2PQ4/4PN1P/5nPK/3B4 w - - 0 30"
+          },
+          {
+            "ply": 59,
+            "uci": "d4f6",
+            "san": "Qxf6+",
+            "fenBefore": "8/1p3pkp/2b2qp1/8/2PQ4/4PN1P/5nPK/3B4 w - - 0 30",
+            "fenAfter": "8/1p3pkp/2b2Qp1/8/2P5/4PN1P/5nPK/3B4 b - - 0 30"
+          },
+          {
+            "ply": 60,
+            "uci": "g7f6",
+            "san": "Kxf6",
+            "fenBefore": "8/1p3pkp/2b2Qp1/8/2P5/4PN1P/5nPK/3B4 b - - 0 30",
+            "fenAfter": "8/1p3p1p/2b2kp1/8/2P5/4PN1P/5nPK/3B4 w - - 0 31"
+          },
+          {
+            "ply": 61,
+            "uci": "d1e2",
+            "san": "Be2",
+            "fenBefore": "8/1p3p1p/2b2kp1/8/2P5/4PN1P/5nPK/3B4 w - - 0 31",
+            "fenAfter": "8/1p3p1p/2b2kp1/8/2P5/4PN1P/4BnPK/8 b - - 1 31"
+          },
+          {
+            "ply": 62,
+            "uci": "f2e4",
+            "san": "Ne4",
+            "fenBefore": "8/1p3p1p/2b2kp1/8/2P5/4PN1P/4BnPK/8 b - - 1 31",
+            "fenAfter": "8/1p3p1p/2b2kp1/8/2P1n3/4PN1P/4B1PK/8 w - - 2 32"
+          },
+          {
+            "ply": 63,
+            "uci": "f3d4",
+            "san": "Nd4",
+            "fenBefore": "8/1p3p1p/2b2kp1/8/2P1n3/4PN1P/4B1PK/8 w - - 2 32",
+            "fenAfter": "8/1p3p1p/2b2kp1/8/2PNn3/4P2P/4B1PK/8 b - - 3 32"
+          },
+          {
+            "ply": 64,
+            "uci": "f6e5",
+            "san": "Ke5",
+            "fenBefore": "8/1p3p1p/2b2kp1/8/2PNn3/4P2P/4B1PK/8 b - - 3 32",
+            "fenAfter": "8/1p3p1p/2b3p1/4k3/2PNn3/4P2P/4B1PK/8 w - - 4 33"
+          },
+          {
+            "ply": 65,
+            "uci": "g2g4",
+            "san": "g4",
+            "fenBefore": "8/1p3p1p/2b3p1/4k3/2PNn3/4P2P/4B1PK/8 w - - 4 33",
+            "fenAfter": "8/1p3p1p/2b3p1/4k3/2PNn1P1/4P2P/4B2K/8 b - - 0 33"
+          },
+          {
+            "ply": 66,
+            "uci": "e4c3",
+            "san": "Nc3",
+            "fenBefore": "8/1p3p1p/2b3p1/4k3/2PNn1P1/4P2P/4B2K/8 b - - 0 33",
+            "fenAfter": "8/1p3p1p/2b3p1/4k3/2PN2P1/2n1P2P/4B2K/8 w - - 1 34"
+          },
+          {
+            "ply": 67,
+            "uci": "e2d3",
+            "san": "Bd3",
+            "fenBefore": "8/1p3p1p/2b3p1/4k3/2PN2P1/2n1P2P/4B2K/8 w - - 1 34",
+            "fenAfter": "8/1p3p1p/2b3p1/4k3/2PN2P1/2nBP2P/7K/8 b - - 2 34"
+          },
+          {
+            "ply": 68,
+            "uci": "c3d1",
+            "san": "Nd1",
+            "fenBefore": "8/1p3p1p/2b3p1/4k3/2PN2P1/2nBP2P/7K/8 b - - 2 34",
+            "fenAfter": "8/1p3p1p/2b3p1/4k3/2PN2P1/3BP2P/7K/3n4 w - - 3 35"
+          },
+          {
+            "ply": 69,
+            "uci": "d4c2",
+            "san": "Nc2",
+            "fenBefore": "8/1p3p1p/2b3p1/4k3/2PN2P1/3BP2P/7K/3n4 w - - 3 35",
+            "fenAfter": "8/1p3p1p/2b3p1/4k3/2P3P1/3BP2P/2N4K/3n4 b - - 4 35"
+          },
+          {
+            "ply": 70,
+            "uci": "c6e4",
+            "san": "Be4",
+            "fenBefore": "8/1p3p1p/2b3p1/4k3/2P3P1/3BP2P/2N4K/3n4 b - - 4 35",
+            "fenAfter": "8/1p3p1p/6p1/4k3/2P1b1P1/3BP2P/2N4K/3n4 w - - 5 36"
+          },
+          {
+            "ply": 71,
+            "uci": "d3e4",
+            "san": "Bxe4",
+            "fenBefore": "8/1p3p1p/6p1/4k3/2P1b1P1/3BP2P/2N4K/3n4 w - - 5 36",
+            "fenAfter": "8/1p3p1p/6p1/4k3/2P1B1P1/4P2P/2N4K/3n4 b - - 0 36"
+          },
+          {
+            "ply": 72,
+            "uci": "e5e4",
+            "san": "Kxe4",
+            "fenBefore": "8/1p3p1p/6p1/4k3/2P1B1P1/4P2P/2N4K/3n4 b - - 0 36",
+            "fenAfter": "8/1p3p1p/6p1/8/2P1k1P1/4P2P/2N4K/3n4 w - - 0 37"
+          },
+          {
+            "ply": 73,
+            "uci": "h2g3",
+            "san": "Kg3",
+            "fenBefore": "8/1p3p1p/6p1/8/2P1k1P1/4P2P/2N4K/3n4 w - - 0 37",
+            "fenAfter": "8/1p3p1p/6p1/8/2P1k1P1/4P1KP/2N5/3n4 b - - 1 37"
+          },
+          {
+            "ply": 74,
+            "uci": "d1e3",
+            "san": "Nxe3",
+            "fenBefore": "8/1p3p1p/6p1/8/2P1k1P1/4P1KP/2N5/3n4 b - - 1 37",
+            "fenAfter": "8/1p3p1p/6p1/8/2P1k1P1/4n1KP/2N5/8 w - - 0 38"
+          },
+          {
+            "ply": 75,
+            "uci": "c2a3",
+            "san": "Na3",
+            "fenBefore": "8/1p3p1p/6p1/8/2P1k1P1/4n1KP/2N5/8 w - - 0 38",
+            "fenAfter": "8/1p3p1p/6p1/8/2P1k1P1/N3n1KP/8/8 b - - 1 38"
+          },
+          {
+            "ply": 76,
+            "uci": "b7b6",
+            "san": "b6",
+            "fenBefore": "8/1p3p1p/6p1/8/2P1k1P1/N3n1KP/8/8 b - - 1 38",
+            "fenAfter": "8/5p1p/1p4p1/8/2P1k1P1/N3n1KP/8/8 w - - 0 39"
+          },
+          {
+            "ply": 77,
+            "uci": "a3b5",
+            "san": "Nb5",
+            "fenBefore": "8/5p1p/1p4p1/8/2P1k1P1/N3n1KP/8/8 w - - 0 39",
+            "fenAfter": "8/5p1p/1p4p1/1N6/2P1k1P1/4n1KP/8/8 b - - 1 39"
+          },
+          {
+            "ply": 78,
+            "uci": "e3c4",
+            "san": "Nxc4",
+            "fenBefore": "8/5p1p/1p4p1/1N6/2P1k1P1/4n1KP/8/8 b - - 1 39",
+            "fenAfter": "8/5p1p/1p4p1/1N6/2n1k1P1/6KP/8/8 w - - 0 40"
+          },
+          {
+            "ply": 79,
+            "uci": "b5c7",
+            "san": "Nc7",
+            "fenBefore": "8/5p1p/1p4p1/1N6/2n1k1P1/6KP/8/8 w - - 0 40",
+            "fenAfter": "8/2N2p1p/1p4p1/8/2n1k1P1/6KP/8/8 b - - 1 40"
+          },
+          {
+            "ply": 80,
+            "uci": "c4d6",
+            "san": "Nd6",
+            "fenBefore": "8/2N2p1p/1p4p1/8/2n1k1P1/6KP/8/8 b - - 1 40",
+            "fenAfter": "8/2N2p1p/1p1n2p1/8/4k1P1/6KP/8/8 w - - 2 41"
+          }
+        ],
+        "headers": {
+          "Event": "Square Jungle 8 Arena",
+          "Site": "https://lichess.org/game/L07dBpjM",
+          "Date": "2026.11.25",
+          "Round": "-",
+          "White": "Budanov_Aleksandr",
+          "Black": "DrNykterstein",
+          "Result": "0-1",
+          "GameId": "L07dBpjM",
+          "UTCDate": "2026.11.25",
+          "UTCTime": "19:54:01",
+          "WhiteElo": "2300",
+          "BlackElo": "3195",
+          "WhiteRatingDiff": "+0",
+          "BlackRatingDiff": "+1",
+          "BlackTitle": "GM",
+          "Variant": "Standard",
+          "TimeControl": "180+0",
+          "Termination": "Normal"
+        },
+        "white": "Budanov_Aleksandr",
+        "black": "DrNykterstein",
+        "result": "0-1",
+        "warnings": [],
+        "pgn": "[Event \"Square Jungle 8 Arena\"]\n[Site \"https://lichess.org/game/L07dBpjM\"]\n[Date \"2026.11.25\"]\n[Round \"-\"]\n[White \"Budanov_Aleksandr\"]\n[Black \"DrNykterstein\"]\n[Result \"0-1\"]\n[GameId \"L07dBpjM\"]\n[UTCDate \"2026.11.25\"]\n[UTCTime \"19:54:01\"]\n[WhiteElo \"2300\"]\n[BlackElo \"3195\"]\n[WhiteRatingDiff \"+0\"]\n[BlackRatingDiff \"+1\"]\n[BlackTitle \"GM\"]\n[Variant \"Standard\"]\n[TimeControl \"180+0\"]\n[Termination \"Normal\"]\n\nb4 g6 Bb2 Nf6 e3 Bg7 Nf3 O-O c4 d6 Be2 e5 d3 Re8 O-O a5 a3 axb4 axb4 Rxa1 Bxa1 Na6 Qb3 e4 dxe4 Nxe4 Bxg7 Kxg7 Nc3 Nxc3 Qxc3+ Qf6 Qa3 c5 bxc5 dxc5 Qa5 Bd7 h3 Bc6 Qb6 Re6 Qa5 Rd6 Rd1 Rxd1+ Bxd1 Qb2 Qd2 Qa1 Kh2 Nb4 Qd6 Qf6 Qxc5 Nd3 Qd4 Nxf2 Qxf6+ Kxf6 Be2 Ne4 Nd4 Ke5 g4 Nc3 Bd3 Nd1 Nc2 Be4 Bxe4 Kxe4 Kg3 Nxe3 Na3 b6 Nb5 Nxc4 Nc7 Nd6 0-1",
+        "dedupeKey": "7edf2d902ca1cad6acc4df062034e1ed2bab5bd0"
+      },
+      {
+        "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "plies": [
+          {
+            "ply": 1,
+            "uci": "b2b3",
+            "san": "b3",
+            "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+            "fenAfter": "rnbqkbnr/pppppppp/8/8/8/1P6/P1PPPPPP/RNBQKBNR b KQkq - 0 1"
+          },
+          {
+            "ply": 2,
+            "uci": "e7e5",
+            "san": "e5",
+            "fenBefore": "rnbqkbnr/pppppppp/8/8/8/1P6/P1PPPPPP/RNBQKBNR b KQkq - 0 1",
+            "fenAfter": "rnbqkbnr/pppp1ppp/8/4p3/8/1P6/P1PPPPPP/RNBQKBNR w KQkq - 0 2"
+          },
+          {
+            "ply": 3,
+            "uci": "c1b2",
+            "san": "Bb2",
+            "fenBefore": "rnbqkbnr/pppp1ppp/8/4p3/8/1P6/P1PPPPPP/RNBQKBNR w KQkq - 0 2",
+            "fenAfter": "rnbqkbnr/pppp1ppp/8/4p3/8/1P6/PBPPPPPP/RN1QKBNR b KQkq - 1 2"
+          },
+          {
+            "ply": 4,
+            "uci": "b8c6",
+            "san": "Nc6",
+            "fenBefore": "rnbqkbnr/pppp1ppp/8/4p3/8/1P6/PBPPPPPP/RN1QKBNR b KQkq - 1 2",
+            "fenAfter": "r1bqkbnr/pppp1ppp/2n5/4p3/8/1P6/PBPPPPPP/RN1QKBNR w KQkq - 2 3"
+          },
+          {
+            "ply": 5,
+            "uci": "e2e3",
+            "san": "e3",
+            "fenBefore": "r1bqkbnr/pppp1ppp/2n5/4p3/8/1P6/PBPPPPPP/RN1QKBNR w KQkq - 2 3",
+            "fenAfter": "r1bqkbnr/pppp1ppp/2n5/4p3/8/1P2P3/PBPP1PPP/RN1QKBNR b KQkq - 0 3"
+          },
+          {
+            "ply": 6,
+            "uci": "d7d6",
+            "san": "d6",
+            "fenBefore": "r1bqkbnr/pppp1ppp/2n5/4p3/8/1P2P3/PBPP1PPP/RN1QKBNR b KQkq - 0 3",
+            "fenAfter": "r1bqkbnr/ppp2ppp/2np4/4p3/8/1P2P3/PBPP1PPP/RN1QKBNR w KQkq - 0 4"
+          },
+          {
+            "ply": 7,
+            "uci": "d2d4",
+            "san": "d4",
+            "fenBefore": "r1bqkbnr/ppp2ppp/2np4/4p3/8/1P2P3/PBPP1PPP/RN1QKBNR w KQkq - 0 4",
+            "fenAfter": "r1bqkbnr/ppp2ppp/2np4/4p3/3P4/1P2P3/PBP2PPP/RN1QKBNR b KQkq - 0 4"
+          },
+          {
+            "ply": 8,
+            "uci": "e5d4",
+            "san": "exd4",
+            "fenBefore": "r1bqkbnr/ppp2ppp/2np4/4p3/3P4/1P2P3/PBP2PPP/RN1QKBNR b KQkq - 0 4",
+            "fenAfter": "r1bqkbnr/ppp2ppp/2np4/8/3p4/1P2P3/PBP2PPP/RN1QKBNR w KQkq - 0 5"
+          },
+          {
+            "ply": 9,
+            "uci": "e3d4",
+            "san": "exd4",
+            "fenBefore": "r1bqkbnr/ppp2ppp/2np4/8/3p4/1P2P3/PBP2PPP/RN1QKBNR w KQkq - 0 5",
+            "fenAfter": "r1bqkbnr/ppp2ppp/2np4/8/3P4/1P6/PBP2PPP/RN1QKBNR b KQkq - 0 5"
+          },
+          {
+            "ply": 10,
+            "uci": "c8f5",
+            "san": "Bf5",
+            "fenBefore": "r1bqkbnr/ppp2ppp/2np4/8/3P4/1P6/PBP2PPP/RN1QKBNR b KQkq - 0 5",
+            "fenAfter": "r2qkbnr/ppp2ppp/2np4/5b2/3P4/1P6/PBP2PPP/RN1QKBNR w KQkq - 1 6"
+          },
+          {
+            "ply": 11,
+            "uci": "d4d5",
+            "san": "d5",
+            "fenBefore": "r2qkbnr/ppp2ppp/2np4/5b2/3P4/1P6/PBP2PPP/RN1QKBNR w KQkq - 1 6",
+            "fenAfter": "r2qkbnr/ppp2ppp/2np4/3P1b2/8/1P6/PBP2PPP/RN1QKBNR b KQkq - 0 6"
+          },
+          {
+            "ply": 12,
+            "uci": "c6b4",
+            "san": "Nb4",
+            "fenBefore": "r2qkbnr/ppp2ppp/2np4/3P1b2/8/1P6/PBP2PPP/RN1QKBNR b KQkq - 0 6",
+            "fenAfter": "r2qkbnr/ppp2ppp/3p4/3P1b2/1n6/1P6/PBP2PPP/RN1QKBNR w KQkq - 1 7"
+          },
+          {
+            "ply": 13,
+            "uci": "b1a3",
+            "san": "Na3",
+            "fenBefore": "r2qkbnr/ppp2ppp/3p4/3P1b2/1n6/1P6/PBP2PPP/RN1QKBNR w KQkq - 1 7",
+            "fenAfter": "r2qkbnr/ppp2ppp/3p4/3P1b2/1n6/NP6/PBP2PPP/R2QKBNR b KQkq - 2 7"
+          },
+          {
+            "ply": 14,
+            "uci": "b4c2",
+            "san": "Nxc2+",
+            "fenBefore": "r2qkbnr/ppp2ppp/3p4/3P1b2/1n6/NP6/PBP2PPP/R2QKBNR b KQkq - 2 7",
+            "fenAfter": "r2qkbnr/ppp2ppp/3p4/3P1b2/8/NP6/PBn2PPP/R2QKBNR w KQkq - 0 8"
+          },
+          {
+            "ply": 15,
+            "uci": "a3c2",
+            "san": "Nxc2",
+            "fenBefore": "r2qkbnr/ppp2ppp/3p4/3P1b2/8/NP6/PBn2PPP/R2QKBNR w KQkq - 0 8",
+            "fenAfter": "r2qkbnr/ppp2ppp/3p4/3P1b2/8/1P6/PBN2PPP/R2QKBNR b KQkq - 0 8"
+          },
+          {
+            "ply": 16,
+            "uci": "f5c2",
+            "san": "Bxc2",
+            "fenBefore": "r2qkbnr/ppp2ppp/3p4/3P1b2/8/1P6/PBN2PPP/R2QKBNR b KQkq - 0 8",
+            "fenAfter": "r2qkbnr/ppp2ppp/3p4/3P4/8/1P6/PBb2PPP/R2QKBNR w KQkq - 0 9"
+          },
+          {
+            "ply": 17,
+            "uci": "d1c2",
+            "san": "Qxc2",
+            "fenBefore": "r2qkbnr/ppp2ppp/3p4/3P4/8/1P6/PBb2PPP/R2QKBNR w KQkq - 0 9",
+            "fenAfter": "r2qkbnr/ppp2ppp/3p4/3P4/8/1P6/PBQ2PPP/R3KBNR b KQkq - 0 9"
+          },
+          {
+            "ply": 18,
+            "uci": "d8d7",
+            "san": "Qd7",
+            "fenBefore": "r2qkbnr/ppp2ppp/3p4/3P4/8/1P6/PBQ2PPP/R3KBNR b KQkq - 0 9",
+            "fenAfter": "r3kbnr/pppq1ppp/3p4/3P4/8/1P6/PBQ2PPP/R3KBNR w KQkq - 1 10"
+          },
+          {
+            "ply": 19,
+            "uci": "e1c1",
+            "san": "O-O-O",
+            "fenBefore": "r3kbnr/pppq1ppp/3p4/3P4/8/1P6/PBQ2PPP/R3KBNR w KQkq - 1 10",
+            "fenAfter": "r3kbnr/pppq1ppp/3p4/3P4/8/1P6/PBQ2PPP/2KR1BNR b kq - 2 10"
+          },
+          {
+            "ply": 20,
+            "uci": "e8c8",
+            "san": "O-O-O",
+            "fenBefore": "r3kbnr/pppq1ppp/3p4/3P4/8/1P6/PBQ2PPP/2KR1BNR b kq - 2 10",
+            "fenAfter": "2kr1bnr/pppq1ppp/3p4/3P4/8/1P6/PBQ2PPP/2KR1BNR w - - 3 11"
+          },
+          {
+            "ply": 21,
+            "uci": "f1d3",
+            "san": "Bd3",
+            "fenBefore": "2kr1bnr/pppq1ppp/3p4/3P4/8/1P6/PBQ2PPP/2KR1BNR w - - 3 11",
+            "fenAfter": "2kr1bnr/pppq1ppp/3p4/3P4/8/1P1B4/PBQ2PPP/2KR2NR b - - 4 11"
+          },
+          {
+            "ply": 22,
+            "uci": "g8f6",
+            "san": "Nf6",
+            "fenBefore": "2kr1bnr/pppq1ppp/3p4/3P4/8/1P1B4/PBQ2PPP/2KR2NR b - - 4 11",
+            "fenAfter": "2kr1b1r/pppq1ppp/3p1n2/3P4/8/1P1B4/PBQ2PPP/2KR2NR w - - 5 12"
+          },
+          {
+            "ply": 23,
+            "uci": "d3f5",
+            "san": "Bf5",
+            "fenBefore": "2kr1b1r/pppq1ppp/3p1n2/3P4/8/1P1B4/PBQ2PPP/2KR2NR w - - 5 12",
+            "fenAfter": "2kr1b1r/pppq1ppp/3p1n2/3P1B2/8/1P6/PBQ2PPP/2KR2NR b - - 6 12"
+          },
+          {
+            "ply": 24,
+            "uci": "d7f5",
+            "san": "Qxf5",
+            "fenBefore": "2kr1b1r/pppq1ppp/3p1n2/3P1B2/8/1P6/PBQ2PPP/2KR2NR b - - 6 12",
+            "fenAfter": "2kr1b1r/ppp2ppp/3p1n2/3P1q2/8/1P6/PBQ2PPP/2KR2NR w - - 0 13"
+          },
+          {
+            "ply": 25,
+            "uci": "c2f5",
+            "san": "Qxf5+",
+            "fenBefore": "2kr1b1r/ppp2ppp/3p1n2/3P1q2/8/1P6/PBQ2PPP/2KR2NR w - - 0 13",
+            "fenAfter": "2kr1b1r/ppp2ppp/3p1n2/3P1Q2/8/1P6/PB3PPP/2KR2NR b - - 0 13"
+          },
+          {
+            "ply": 26,
+            "uci": "c8b8",
+            "san": "Kb8",
+            "fenBefore": "2kr1b1r/ppp2ppp/3p1n2/3P1Q2/8/1P6/PB3PPP/2KR2NR b - - 0 13",
+            "fenAfter": "1k1r1b1r/ppp2ppp/3p1n2/3P1Q2/8/1P6/PB3PPP/2KR2NR w - - 1 14"
+          },
+          {
+            "ply": 27,
+            "uci": "b2f6",
+            "san": "Bxf6",
+            "fenBefore": "1k1r1b1r/ppp2ppp/3p1n2/3P1Q2/8/1P6/PB3PPP/2KR2NR w - - 1 14",
+            "fenAfter": "1k1r1b1r/ppp2ppp/3p1B2/3P1Q2/8/1P6/P4PPP/2KR2NR b - - 0 14"
+          },
+          {
+            "ply": 28,
+            "uci": "g7f6",
+            "san": "gxf6",
+            "fenBefore": "1k1r1b1r/ppp2ppp/3p1B2/3P1Q2/8/1P6/P4PPP/2KR2NR b - - 0 14",
+            "fenAfter": "1k1r1b1r/ppp2p1p/3p1p2/3P1Q2/8/1P6/P4PPP/2KR2NR w - - 0 15"
+          },
+          {
+            "ply": 29,
+            "uci": "f5f6",
+            "san": "Qxf6",
+            "fenBefore": "1k1r1b1r/ppp2p1p/3p1p2/3P1Q2/8/1P6/P4PPP/2KR2NR w - - 0 15",
+            "fenAfter": "1k1r1b1r/ppp2p1p/3p1Q2/3P4/8/1P6/P4PPP/2KR2NR b - - 0 15"
+          },
+          {
+            "ply": 30,
+            "uci": "h8g8",
+            "san": "Rg8",
+            "fenBefore": "1k1r1b1r/ppp2p1p/3p1Q2/3P4/8/1P6/P4PPP/2KR2NR b - - 0 15",
+            "fenAfter": "1k1r1br1/ppp2p1p/3p1Q2/3P4/8/1P6/P4PPP/2KR2NR w - - 1 16"
+          },
+          {
+            "ply": 31,
+            "uci": "f6d8",
+            "san": "Qxd8#",
+            "fenBefore": "1k1r1br1/ppp2p1p/3p1Q2/3P4/8/1P6/P4PPP/2KR2NR w - - 1 16",
+            "fenAfter": "1k1Q1br1/ppp2p1p/3p4/3P4/8/1P6/P4PPP/2KR2NR b - - 0 16"
+          }
+        ],
+        "headers": {
+          "Event": "Square Jungle 8 Arena",
+          "Site": "https://lichess.org/game/6p6wZYne",
+          "Date": "2026.11.25",
+          "Round": "-",
+          "White": "DrNykterstein",
+          "Black": "Tridxmusic",
+          "Result": "1-0",
+          "GameId": "6p6wZYne",
+          "UTCDate": "2026.11.25",
+          "UTCTime": "19:51:54",
+          "WhiteElo": "3195",
+          "BlackElo": "1288",
+          "WhiteRatingDiff": "+0",
+          "BlackRatingDiff": "+0",
+          "WhiteTitle": "GM",
+          "Variant": "Standard",
+          "TimeControl": "180+0",
+          "Termination": "Normal"
+        },
+        "white": "DrNykterstein",
+        "black": "Tridxmusic",
+        "result": "1-0",
+        "warnings": [],
+        "pgn": "[Event \"Square Jungle 8 Arena\"]\n[Site \"https://lichess.org/game/6p6wZYne\"]\n[Date \"2026.11.25\"]\n[Round \"-\"]\n[White \"DrNykterstein\"]\n[Black \"Tridxmusic\"]\n[Result \"1-0\"]\n[GameId \"6p6wZYne\"]\n[UTCDate \"2026.11.25\"]\n[UTCTime \"19:51:54\"]\n[WhiteElo \"3195\"]\n[BlackElo \"1288\"]\n[WhiteRatingDiff \"+0\"]\n[BlackRatingDiff \"+0\"]\n[WhiteTitle \"GM\"]\n[Variant \"Standard\"]\n[TimeControl \"180+0\"]\n[Termination \"Normal\"]\n\nb3 e5 Bb2 Nc6 e3 d6 d4 exd4 exd4 Bf5 d5 Nb4 Na3 Nxc2+ Nxc2 Bxc2 Qxc2 Qd7 O-O-O O-O-O Bd3 Nf6 Bf5 Qxf5 Qxf5+ Kb8 Bxf6 gxf6 Qxf6 Rg8 Qxd8# 1-0",
+        "dedupeKey": "63ae6cbba5165f6ab18d7a17d7b8625bbaee00c8"
+      }
+    ]
+  },
+  "parsePgnTree": {
+    "result": {
+      "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "headers": {
+        "Event": "Square Jungle 8 Arena",
+        "Site": "https://lichess.org/game/L07dBpjM",
+        "Date": "2026.11.25",
+        "Round": "-",
+        "White": "Budanov_Aleksandr",
+        "Black": "DrNykterstein",
+        "Result": "0-1",
+        "GameId": "L07dBpjM",
+        "UTCDate": "2026.11.25",
+        "UTCTime": "19:54:01",
+        "WhiteElo": "2300",
+        "BlackElo": "3195",
+        "WhiteRatingDiff": "+0",
+        "BlackRatingDiff": "+1",
+        "BlackTitle": "GM",
+        "Variant": "Standard",
+        "TimeControl": "180+0",
+        "Termination": "Normal"
+      },
+      "children": [
+        {
+          "id": "b2b4",
+          "uci": "b2b4",
+          "san": "b4",
+          "fen": "rnbqkbnr/pppppppp/8/8/1P6/8/P1PPPPPP/RNBQKBNR b KQkq - 0 1",
+          "children": [
+            {
+              "id": "b2b4.g7g6",
+              "uci": "g7g6",
+              "san": "g6",
+              "fen": "rnbqkbnr/pppppp1p/6p1/8/1P6/8/P1PPPPPP/RNBQKBNR w KQkq - 0 2",
+              "children": [
+                {
+                  "id": "b2b4.g7g6.c1b2",
+                  "uci": "c1b2",
+                  "san": "Bb2",
+                  "fen": "rnbqkbnr/pppppp1p/6p1/8/1P6/8/PBPPPPPP/RN1QKBNR b KQkq - 1 2",
+                  "children": [
+                    {
+                      "id": "b2b4.g7g6.c1b2.g8f6",
+                      "uci": "g8f6",
+                      "san": "Nf6",
+                      "fen": "rnbqkb1r/pppppp1p/5np1/8/1P6/8/PBPPPPPP/RN1QKBNR w KQkq - 2 3",
+                      "children": [
+                        {
+                          "id": "b2b4.g7g6.c1b2.g8f6.e2e3",
+                          "uci": "e2e3",
+                          "san": "e3",
+                          "fen": "rnbqkb1r/pppppp1p/5np1/8/1P6/4P3/PBPP1PPP/RN1QKBNR b KQkq - 0 3",
+                          "children": [
+                            {
+                              "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7",
+                              "uci": "f8g7",
+                              "san": "Bg7",
+                              "fen": "rnbqk2r/ppppppbp/5np1/8/1P6/4P3/PBPP1PPP/RN1QKBNR w KQkq - 1 4",
+                              "children": [
+                                {
+                                  "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3",
+                                  "uci": "g1f3",
+                                  "san": "Nf3",
+                                  "fen": "rnbqk2r/ppppppbp/5np1/8/1P6/4PN2/PBPP1PPP/RN1QKB1R b KQkq - 2 4",
+                                  "children": [
+                                    {
+                                      "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8",
+                                      "uci": "e8g8",
+                                      "san": "O-O",
+                                      "fen": "rnbq1rk1/ppppppbp/5np1/8/1P6/4PN2/PBPP1PPP/RN1QKB1R w KQ - 3 5",
+                                      "children": [
+                                        {
+                                          "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4",
+                                          "uci": "c2c4",
+                                          "san": "c4",
+                                          "fen": "rnbq1rk1/ppppppbp/5np1/8/1PP5/4PN2/PB1P1PPP/RN1QKB1R b KQ - 0 5",
+                                          "children": [
+                                            {
+                                              "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6",
+                                              "uci": "d7d6",
+                                              "san": "d6",
+                                              "fen": "rnbq1rk1/ppp1ppbp/3p1np1/8/1PP5/4PN2/PB1P1PPP/RN1QKB1R w KQ - 0 6",
+                                              "children": [
+                                                {
+                                                  "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2",
+                                                  "uci": "f1e2",
+                                                  "san": "Be2",
+                                                  "fen": "rnbq1rk1/ppp1ppbp/3p1np1/8/1PP5/4PN2/PB1PBPPP/RN1QK2R b KQ - 1 6",
+                                                  "children": [
+                                                    {
+                                                      "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5",
+                                                      "uci": "e7e5",
+                                                      "san": "e5",
+                                                      "fen": "rnbq1rk1/ppp2pbp/3p1np1/4p3/1PP5/4PN2/PB1PBPPP/RN1QK2R w KQ - 0 7",
+                                                      "children": [
+                                                        {
+                                                          "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3",
+                                                          "uci": "d2d3",
+                                                          "san": "d3",
+                                                          "fen": "rnbq1rk1/ppp2pbp/3p1np1/4p3/1PP5/3PPN2/PB2BPPP/RN1QK2R b KQ - 0 7",
+                                                          "children": [
+                                                            {
+                                                              "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8",
+                                                              "uci": "f8e8",
+                                                              "san": "Re8",
+                                                              "fen": "rnbqr1k1/ppp2pbp/3p1np1/4p3/1PP5/3PPN2/PB2BPPP/RN1QK2R w KQ - 1 8",
+                                                              "children": [
+                                                                {
+                                                                  "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1",
+                                                                  "uci": "e1g1",
+                                                                  "san": "O-O",
+                                                                  "fen": "rnbqr1k1/ppp2pbp/3p1np1/4p3/1PP5/3PPN2/PB2BPPP/RN1Q1RK1 b - - 2 8",
+                                                                  "children": [
+                                                                    {
+                                                                      "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5",
+                                                                      "uci": "a7a5",
+                                                                      "san": "a5",
+                                                                      "fen": "rnbqr1k1/1pp2pbp/3p1np1/p3p3/1PP5/3PPN2/PB2BPPP/RN1Q1RK1 w - - 0 9",
+                                                                      "children": [
+                                                                        {
+                                                                          "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3",
+                                                                          "uci": "a2a3",
+                                                                          "san": "a3",
+                                                                          "fen": "rnbqr1k1/1pp2pbp/3p1np1/p3p3/1PP5/P2PPN2/1B2BPPP/RN1Q1RK1 b - - 0 9",
+                                                                          "children": [
+                                                                            {
+                                                                              "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4",
+                                                                              "uci": "a5b4",
+                                                                              "san": "axb4",
+                                                                              "fen": "rnbqr1k1/1pp2pbp/3p1np1/4p3/1pP5/P2PPN2/1B2BPPP/RN1Q1RK1 w - - 0 10",
+                                                                              "children": [
+                                                                                {
+                                                                                  "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4",
+                                                                                  "uci": "a3b4",
+                                                                                  "san": "axb4",
+                                                                                  "fen": "rnbqr1k1/1pp2pbp/3p1np1/4p3/1PP5/3PPN2/1B2BPPP/RN1Q1RK1 b - - 0 10",
+                                                                                  "children": [
+                                                                                    {
+                                                                                      "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1",
+                                                                                      "uci": "a8a1",
+                                                                                      "san": "Rxa1",
+                                                                                      "fen": "1nbqr1k1/1pp2pbp/3p1np1/4p3/1PP5/3PPN2/1B2BPPP/rN1Q1RK1 w - - 0 11",
+                                                                                      "children": [
+                                                                                        {
+                                                                                          "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1",
+                                                                                          "uci": "b2a1",
+                                                                                          "san": "Bxa1",
+                                                                                          "fen": "1nbqr1k1/1pp2pbp/3p1np1/4p3/1PP5/3PPN2/4BPPP/BN1Q1RK1 b - - 0 11",
+                                                                                          "children": [
+                                                                                            {
+                                                                                              "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6",
+                                                                                              "uci": "b8a6",
+                                                                                              "san": "Na6",
+                                                                                              "fen": "2bqr1k1/1pp2pbp/n2p1np1/4p3/1PP5/3PPN2/4BPPP/BN1Q1RK1 w - - 1 12",
+                                                                                              "children": [
+                                                                                                {
+                                                                                                  "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3",
+                                                                                                  "uci": "d1b3",
+                                                                                                  "san": "Qb3",
+                                                                                                  "fen": "2bqr1k1/1pp2pbp/n2p1np1/4p3/1PP5/1Q1PPN2/4BPPP/BN3RK1 b - - 2 12",
+                                                                                                  "children": [
+                                                                                                    {
+                                                                                                      "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4",
+                                                                                                      "uci": "e5e4",
+                                                                                                      "san": "e4",
+                                                                                                      "fen": "2bqr1k1/1pp2pbp/n2p1np1/8/1PP1p3/1Q1PPN2/4BPPP/BN3RK1 w - - 0 13",
+                                                                                                      "children": [
+                                                                                                        {
+                                                                                                          "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4",
+                                                                                                          "uci": "d3e4",
+                                                                                                          "san": "dxe4",
+                                                                                                          "fen": "2bqr1k1/1pp2pbp/n2p1np1/8/1PP1P3/1Q2PN2/4BPPP/BN3RK1 b - - 0 13",
+                                                                                                          "children": [
+                                                                                                            {
+                                                                                                              "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4",
+                                                                                                              "uci": "f6e4",
+                                                                                                              "san": "Nxe4",
+                                                                                                              "fen": "2bqr1k1/1pp2pbp/n2p2p1/8/1PP1n3/1Q2PN2/4BPPP/BN3RK1 w - - 0 14",
+                                                                                                              "children": [
+                                                                                                                {
+                                                                                                                  "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7",
+                                                                                                                  "uci": "a1g7",
+                                                                                                                  "san": "Bxg7",
+                                                                                                                  "fen": "2bqr1k1/1pp2pBp/n2p2p1/8/1PP1n3/1Q2PN2/4BPPP/1N3RK1 b - - 0 14",
+                                                                                                                  "children": [
+                                                                                                                    {
+                                                                                                                      "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7",
+                                                                                                                      "uci": "g8g7",
+                                                                                                                      "san": "Kxg7",
+                                                                                                                      "fen": "2bqr3/1pp2pkp/n2p2p1/8/1PP1n3/1Q2PN2/4BPPP/1N3RK1 w - - 0 15",
+                                                                                                                      "children": [
+                                                                                                                        {
+                                                                                                                          "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3",
+                                                                                                                          "uci": "b1c3",
+                                                                                                                          "san": "Nc3",
+                                                                                                                          "fen": "2bqr3/1pp2pkp/n2p2p1/8/1PP1n3/1QN1PN2/4BPPP/5RK1 b - - 1 15",
+                                                                                                                          "children": [
+                                                                                                                            {
+                                                                                                                              "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3",
+                                                                                                                              "uci": "e4c3",
+                                                                                                                              "san": "Nxc3",
+                                                                                                                              "fen": "2bqr3/1pp2pkp/n2p2p1/8/1PP5/1Qn1PN2/4BPPP/5RK1 w - - 0 16",
+                                                                                                                              "children": [
+                                                                                                                                {
+                                                                                                                                  "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3",
+                                                                                                                                  "uci": "b3c3",
+                                                                                                                                  "san": "Qxc3+",
+                                                                                                                                  "fen": "2bqr3/1pp2pkp/n2p2p1/8/1PP5/2Q1PN2/4BPPP/5RK1 b - - 0 16",
+                                                                                                                                  "children": [
+                                                                                                                                    {
+                                                                                                                                      "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6",
+                                                                                                                                      "uci": "d8f6",
+                                                                                                                                      "san": "Qf6",
+                                                                                                                                      "fen": "2b1r3/1pp2pkp/n2p1qp1/8/1PP5/2Q1PN2/4BPPP/5RK1 w - - 1 17",
+                                                                                                                                      "children": [
+                                                                                                                                        {
+                                                                                                                                          "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3",
+                                                                                                                                          "uci": "c3a3",
+                                                                                                                                          "san": "Qa3",
+                                                                                                                                          "fen": "2b1r3/1pp2pkp/n2p1qp1/8/1PP5/Q3PN2/4BPPP/5RK1 b - - 2 17",
+                                                                                                                                          "children": [
+                                                                                                                                            {
+                                                                                                                                              "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5",
+                                                                                                                                              "uci": "c7c5",
+                                                                                                                                              "san": "c5",
+                                                                                                                                              "fen": "2b1r3/1p3pkp/n2p1qp1/2p5/1PP5/Q3PN2/4BPPP/5RK1 w - - 0 18",
+                                                                                                                                              "children": [
+                                                                                                                                                {
+                                                                                                                                                  "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5",
+                                                                                                                                                  "uci": "b4c5",
+                                                                                                                                                  "san": "bxc5",
+                                                                                                                                                  "fen": "2b1r3/1p3pkp/n2p1qp1/2P5/2P5/Q3PN2/4BPPP/5RK1 b - - 0 18",
+                                                                                                                                                  "children": [
+                                                                                                                                                    {
+                                                                                                                                                      "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5",
+                                                                                                                                                      "uci": "d6c5",
+                                                                                                                                                      "san": "dxc5",
+                                                                                                                                                      "fen": "2b1r3/1p3pkp/n4qp1/2p5/2P5/Q3PN2/4BPPP/5RK1 w - - 0 19",
+                                                                                                                                                      "children": [
+                                                                                                                                                        {
+                                                                                                                                                          "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5",
+                                                                                                                                                          "uci": "a3a5",
+                                                                                                                                                          "san": "Qa5",
+                                                                                                                                                          "fen": "2b1r3/1p3pkp/n4qp1/Q1p5/2P5/4PN2/4BPPP/5RK1 b - - 1 19",
+                                                                                                                                                          "children": [
+                                                                                                                                                            {
+                                                                                                                                                              "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7",
+                                                                                                                                                              "uci": "c8d7",
+                                                                                                                                                              "san": "Bd7",
+                                                                                                                                                              "fen": "4r3/1p1b1pkp/n4qp1/Q1p5/2P5/4PN2/4BPPP/5RK1 w - - 2 20",
+                                                                                                                                                              "children": [
+                                                                                                                                                                {
+                                                                                                                                                                  "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3",
+                                                                                                                                                                  "uci": "h2h3",
+                                                                                                                                                                  "san": "h3",
+                                                                                                                                                                  "fen": "4r3/1p1b1pkp/n4qp1/Q1p5/2P5/4PN1P/4BPP1/5RK1 b - - 0 20",
+                                                                                                                                                                  "children": [
+                                                                                                                                                                    {
+                                                                                                                                                                      "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6",
+                                                                                                                                                                      "uci": "d7c6",
+                                                                                                                                                                      "san": "Bc6",
+                                                                                                                                                                      "fen": "4r3/1p3pkp/n1b2qp1/Q1p5/2P5/4PN1P/4BPP1/5RK1 w - - 1 21",
+                                                                                                                                                                      "children": [
+                                                                                                                                                                        {
+                                                                                                                                                                          "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6",
+                                                                                                                                                                          "uci": "a5b6",
+                                                                                                                                                                          "san": "Qb6",
+                                                                                                                                                                          "fen": "4r3/1p3pkp/nQb2qp1/2p5/2P5/4PN1P/4BPP1/5RK1 b - - 2 21",
+                                                                                                                                                                          "children": [
+                                                                                                                                                                            {
+                                                                                                                                                                              "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6",
+                                                                                                                                                                              "uci": "e8e6",
+                                                                                                                                                                              "san": "Re6",
+                                                                                                                                                                              "fen": "8/1p3pkp/nQb1rqp1/2p5/2P5/4PN1P/4BPP1/5RK1 w - - 3 22",
+                                                                                                                                                                              "children": [
+                                                                                                                                                                                {
+                                                                                                                                                                                  "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5",
+                                                                                                                                                                                  "uci": "b6a5",
+                                                                                                                                                                                  "san": "Qa5",
+                                                                                                                                                                                  "fen": "8/1p3pkp/n1b1rqp1/Q1p5/2P5/4PN1P/4BPP1/5RK1 b - - 4 22",
+                                                                                                                                                                                  "children": [
+                                                                                                                                                                                    {
+                                                                                                                                                                                      "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6",
+                                                                                                                                                                                      "uci": "e6d6",
+                                                                                                                                                                                      "san": "Rd6",
+                                                                                                                                                                                      "fen": "8/1p3pkp/n1br1qp1/Q1p5/2P5/4PN1P/4BPP1/5RK1 w - - 5 23",
+                                                                                                                                                                                      "children": [
+                                                                                                                                                                                        {
+                                                                                                                                                                                          "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1",
+                                                                                                                                                                                          "uci": "f1d1",
+                                                                                                                                                                                          "san": "Rd1",
+                                                                                                                                                                                          "fen": "8/1p3pkp/n1br1qp1/Q1p5/2P5/4PN1P/4BPP1/3R2K1 b - - 6 23",
+                                                                                                                                                                                          "children": [
+                                                                                                                                                                                            {
+                                                                                                                                                                                              "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1",
+                                                                                                                                                                                              "uci": "d6d1",
+                                                                                                                                                                                              "san": "Rxd1+",
+                                                                                                                                                                                              "fen": "8/1p3pkp/n1b2qp1/Q1p5/2P5/4PN1P/4BPP1/3r2K1 w - - 0 24",
+                                                                                                                                                                                              "children": [
+                                                                                                                                                                                                {
+                                                                                                                                                                                                  "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1",
+                                                                                                                                                                                                  "uci": "e2d1",
+                                                                                                                                                                                                  "san": "Bxd1",
+                                                                                                                                                                                                  "fen": "8/1p3pkp/n1b2qp1/Q1p5/2P5/4PN1P/5PP1/3B2K1 b - - 0 24",
+                                                                                                                                                                                                  "children": [
+                                                                                                                                                                                                    {
+                                                                                                                                                                                                      "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1.f6b2",
+                                                                                                                                                                                                      "uci": "f6b2",
+                                                                                                                                                                                                      "san": "Qb2",
+                                                                                                                                                                                                      "fen": "8/1p3pkp/n1b3p1/Q1p5/2P5/4PN1P/1q3PP1/3B2K1 w - - 1 25",
+                                                                                                                                                                                                      "children": [
+                                                                                                                                                                                                        {
+                                                                                                                                                                                                          "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1.f6b2.a5d2",
+                                                                                                                                                                                                          "uci": "a5d2",
+                                                                                                                                                                                                          "san": "Qd2",
+                                                                                                                                                                                                          "fen": "8/1p3pkp/n1b3p1/2p5/2P5/4PN1P/1q1Q1PP1/3B2K1 b - - 2 25",
+                                                                                                                                                                                                          "children": [
+                                                                                                                                                                                                            {
+                                                                                                                                                                                                              "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1.f6b2.a5d2.b2a1",
+                                                                                                                                                                                                              "uci": "b2a1",
+                                                                                                                                                                                                              "san": "Qa1",
+                                                                                                                                                                                                              "fen": "8/1p3pkp/n1b3p1/2p5/2P5/4PN1P/3Q1PP1/q2B2K1 w - - 3 26",
+                                                                                                                                                                                                              "children": [
+                                                                                                                                                                                                                {
+                                                                                                                                                                                                                  "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1.f6b2.a5d2.b2a1.g1h2",
+                                                                                                                                                                                                                  "uci": "g1h2",
+                                                                                                                                                                                                                  "san": "Kh2",
+                                                                                                                                                                                                                  "fen": "8/1p3pkp/n1b3p1/2p5/2P5/4PN1P/3Q1PPK/q2B4 b - - 4 26",
+                                                                                                                                                                                                                  "children": [
+                                                                                                                                                                                                                    {
+                                                                                                                                                                                                                      "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1.f6b2.a5d2.b2a1.g1h2.a6b4",
+                                                                                                                                                                                                                      "uci": "a6b4",
+                                                                                                                                                                                                                      "san": "Nb4",
+                                                                                                                                                                                                                      "fen": "8/1p3pkp/2b3p1/2p5/1nP5/4PN1P/3Q1PPK/q2B4 w - - 5 27",
+                                                                                                                                                                                                                      "children": [
+                                                                                                                                                                                                                        {
+                                                                                                                                                                                                                          "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1.f6b2.a5d2.b2a1.g1h2.a6b4.d2d6",
+                                                                                                                                                                                                                          "uci": "d2d6",
+                                                                                                                                                                                                                          "san": "Qd6",
+                                                                                                                                                                                                                          "fen": "8/1p3pkp/2bQ2p1/2p5/1nP5/4PN1P/5PPK/q2B4 b - - 6 27",
+                                                                                                                                                                                                                          "children": [
+                                                                                                                                                                                                                            {
+                                                                                                                                                                                                                              "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1.f6b2.a5d2.b2a1.g1h2.a6b4.d2d6.a1f6",
+                                                                                                                                                                                                                              "uci": "a1f6",
+                                                                                                                                                                                                                              "san": "Qf6",
+                                                                                                                                                                                                                              "fen": "8/1p3pkp/2bQ1qp1/2p5/1nP5/4PN1P/5PPK/3B4 w - - 7 28",
+                                                                                                                                                                                                                              "children": [
+                                                                                                                                                                                                                                {
+                                                                                                                                                                                                                                  "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1.f6b2.a5d2.b2a1.g1h2.a6b4.d2d6.a1f6.d6c5",
+                                                                                                                                                                                                                                  "uci": "d6c5",
+                                                                                                                                                                                                                                  "san": "Qxc5",
+                                                                                                                                                                                                                                  "fen": "8/1p3pkp/2b2qp1/2Q5/1nP5/4PN1P/5PPK/3B4 b - - 0 28",
+                                                                                                                                                                                                                                  "children": [
+                                                                                                                                                                                                                                    {
+                                                                                                                                                                                                                                      "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1.f6b2.a5d2.b2a1.g1h2.a6b4.d2d6.a1f6.d6c5.b4d3",
+                                                                                                                                                                                                                                      "uci": "b4d3",
+                                                                                                                                                                                                                                      "san": "Nd3",
+                                                                                                                                                                                                                                      "fen": "8/1p3pkp/2b2qp1/2Q5/2P5/3nPN1P/5PPK/3B4 w - - 1 29",
+                                                                                                                                                                                                                                      "children": [
+                                                                                                                                                                                                                                        {
+                                                                                                                                                                                                                                          "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1.f6b2.a5d2.b2a1.g1h2.a6b4.d2d6.a1f6.d6c5.b4d3.c5d4",
+                                                                                                                                                                                                                                          "uci": "c5d4",
+                                                                                                                                                                                                                                          "san": "Qd4",
+                                                                                                                                                                                                                                          "fen": "8/1p3pkp/2b2qp1/8/2PQ4/3nPN1P/5PPK/3B4 b - - 2 29",
+                                                                                                                                                                                                                                          "children": [
+                                                                                                                                                                                                                                            {
+                                                                                                                                                                                                                                              "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1.f6b2.a5d2.b2a1.g1h2.a6b4.d2d6.a1f6.d6c5.b4d3.c5d4.d3f2",
+                                                                                                                                                                                                                                              "uci": "d3f2",
+                                                                                                                                                                                                                                              "san": "Nxf2",
+                                                                                                                                                                                                                                              "fen": "8/1p3pkp/2b2qp1/8/2PQ4/4PN1P/5nPK/3B4 w - - 0 30",
+                                                                                                                                                                                                                                              "children": [
+                                                                                                                                                                                                                                                {
+                                                                                                                                                                                                                                                  "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1.f6b2.a5d2.b2a1.g1h2.a6b4.d2d6.a1f6.d6c5.b4d3.c5d4.d3f2.d4f6",
+                                                                                                                                                                                                                                                  "uci": "d4f6",
+                                                                                                                                                                                                                                                  "san": "Qxf6+",
+                                                                                                                                                                                                                                                  "fen": "8/1p3pkp/2b2Qp1/8/2P5/4PN1P/5nPK/3B4 b - - 0 30",
+                                                                                                                                                                                                                                                  "children": [
+                                                                                                                                                                                                                                                    {
+                                                                                                                                                                                                                                                      "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1.f6b2.a5d2.b2a1.g1h2.a6b4.d2d6.a1f6.d6c5.b4d3.c5d4.d3f2.d4f6.g7f6",
+                                                                                                                                                                                                                                                      "uci": "g7f6",
+                                                                                                                                                                                                                                                      "san": "Kxf6",
+                                                                                                                                                                                                                                                      "fen": "8/1p3p1p/2b2kp1/8/2P5/4PN1P/5nPK/3B4 w - - 0 31",
+                                                                                                                                                                                                                                                      "children": [
+                                                                                                                                                                                                                                                        {
+                                                                                                                                                                                                                                                          "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1.f6b2.a5d2.b2a1.g1h2.a6b4.d2d6.a1f6.d6c5.b4d3.c5d4.d3f2.d4f6.g7f6.d1e2",
+                                                                                                                                                                                                                                                          "uci": "d1e2",
+                                                                                                                                                                                                                                                          "san": "Be2",
+                                                                                                                                                                                                                                                          "fen": "8/1p3p1p/2b2kp1/8/2P5/4PN1P/4BnPK/8 b - - 1 31",
+                                                                                                                                                                                                                                                          "children": [
+                                                                                                                                                                                                                                                            {
+                                                                                                                                                                                                                                                              "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1.f6b2.a5d2.b2a1.g1h2.a6b4.d2d6.a1f6.d6c5.b4d3.c5d4.d3f2.d4f6.g7f6.d1e2.f2e4",
+                                                                                                                                                                                                                                                              "uci": "f2e4",
+                                                                                                                                                                                                                                                              "san": "Ne4",
+                                                                                                                                                                                                                                                              "fen": "8/1p3p1p/2b2kp1/8/2P1n3/4PN1P/4B1PK/8 w - - 2 32",
+                                                                                                                                                                                                                                                              "children": [
+                                                                                                                                                                                                                                                                {
+                                                                                                                                                                                                                                                                  "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1.f6b2.a5d2.b2a1.g1h2.a6b4.d2d6.a1f6.d6c5.b4d3.c5d4.d3f2.d4f6.g7f6.d1e2.f2e4.f3d4",
+                                                                                                                                                                                                                                                                  "uci": "f3d4",
+                                                                                                                                                                                                                                                                  "san": "Nd4",
+                                                                                                                                                                                                                                                                  "fen": "8/1p3p1p/2b2kp1/8/2PNn3/4P2P/4B1PK/8 b - - 3 32",
+                                                                                                                                                                                                                                                                  "children": [
+                                                                                                                                                                                                                                                                    {
+                                                                                                                                                                                                                                                                      "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1.f6b2.a5d2.b2a1.g1h2.a6b4.d2d6.a1f6.d6c5.b4d3.c5d4.d3f2.d4f6.g7f6.d1e2.f2e4.f3d4.f6e5",
+                                                                                                                                                                                                                                                                      "uci": "f6e5",
+                                                                                                                                                                                                                                                                      "san": "Ke5",
+                                                                                                                                                                                                                                                                      "fen": "8/1p3p1p/2b3p1/4k3/2PNn3/4P2P/4B1PK/8 w - - 4 33",
+                                                                                                                                                                                                                                                                      "children": [
+                                                                                                                                                                                                                                                                        {
+                                                                                                                                                                                                                                                                          "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1.f6b2.a5d2.b2a1.g1h2.a6b4.d2d6.a1f6.d6c5.b4d3.c5d4.d3f2.d4f6.g7f6.d1e2.f2e4.f3d4.f6e5.g2g4",
+                                                                                                                                                                                                                                                                          "uci": "g2g4",
+                                                                                                                                                                                                                                                                          "san": "g4",
+                                                                                                                                                                                                                                                                          "fen": "8/1p3p1p/2b3p1/4k3/2PNn1P1/4P2P/4B2K/8 b - - 0 33",
+                                                                                                                                                                                                                                                                          "children": [
+                                                                                                                                                                                                                                                                            {
+                                                                                                                                                                                                                                                                              "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1.f6b2.a5d2.b2a1.g1h2.a6b4.d2d6.a1f6.d6c5.b4d3.c5d4.d3f2.d4f6.g7f6.d1e2.f2e4.f3d4.f6e5.g2g4.e4c3",
+                                                                                                                                                                                                                                                                              "uci": "e4c3",
+                                                                                                                                                                                                                                                                              "san": "Nc3",
+                                                                                                                                                                                                                                                                              "fen": "8/1p3p1p/2b3p1/4k3/2PN2P1/2n1P2P/4B2K/8 w - - 1 34",
+                                                                                                                                                                                                                                                                              "children": [
+                                                                                                                                                                                                                                                                                {
+                                                                                                                                                                                                                                                                                  "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1.f6b2.a5d2.b2a1.g1h2.a6b4.d2d6.a1f6.d6c5.b4d3.c5d4.d3f2.d4f6.g7f6.d1e2.f2e4.f3d4.f6e5.g2g4.e4c3.e2d3",
+                                                                                                                                                                                                                                                                                  "uci": "e2d3",
+                                                                                                                                                                                                                                                                                  "san": "Bd3",
+                                                                                                                                                                                                                                                                                  "fen": "8/1p3p1p/2b3p1/4k3/2PN2P1/2nBP2P/7K/8 b - - 2 34",
+                                                                                                                                                                                                                                                                                  "children": [
+                                                                                                                                                                                                                                                                                    {
+                                                                                                                                                                                                                                                                                      "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1.f6b2.a5d2.b2a1.g1h2.a6b4.d2d6.a1f6.d6c5.b4d3.c5d4.d3f2.d4f6.g7f6.d1e2.f2e4.f3d4.f6e5.g2g4.e4c3.e2d3.c3d1",
+                                                                                                                                                                                                                                                                                      "uci": "c3d1",
+                                                                                                                                                                                                                                                                                      "san": "Nd1",
+                                                                                                                                                                                                                                                                                      "fen": "8/1p3p1p/2b3p1/4k3/2PN2P1/3BP2P/7K/3n4 w - - 3 35",
+                                                                                                                                                                                                                                                                                      "children": [
+                                                                                                                                                                                                                                                                                        {
+                                                                                                                                                                                                                                                                                          "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1.f6b2.a5d2.b2a1.g1h2.a6b4.d2d6.a1f6.d6c5.b4d3.c5d4.d3f2.d4f6.g7f6.d1e2.f2e4.f3d4.f6e5.g2g4.e4c3.e2d3.c3d1.d4c2",
+                                                                                                                                                                                                                                                                                          "uci": "d4c2",
+                                                                                                                                                                                                                                                                                          "san": "Nc2",
+                                                                                                                                                                                                                                                                                          "fen": "8/1p3p1p/2b3p1/4k3/2P3P1/3BP2P/2N4K/3n4 b - - 4 35",
+                                                                                                                                                                                                                                                                                          "children": [
+                                                                                                                                                                                                                                                                                            {
+                                                                                                                                                                                                                                                                                              "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1.f6b2.a5d2.b2a1.g1h2.a6b4.d2d6.a1f6.d6c5.b4d3.c5d4.d3f2.d4f6.g7f6.d1e2.f2e4.f3d4.f6e5.g2g4.e4c3.e2d3.c3d1.d4c2.c6e4",
+                                                                                                                                                                                                                                                                                              "uci": "c6e4",
+                                                                                                                                                                                                                                                                                              "san": "Be4",
+                                                                                                                                                                                                                                                                                              "fen": "8/1p3p1p/6p1/4k3/2P1b1P1/3BP2P/2N4K/3n4 w - - 5 36",
+                                                                                                                                                                                                                                                                                              "children": [
+                                                                                                                                                                                                                                                                                                {
+                                                                                                                                                                                                                                                                                                  "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1.f6b2.a5d2.b2a1.g1h2.a6b4.d2d6.a1f6.d6c5.b4d3.c5d4.d3f2.d4f6.g7f6.d1e2.f2e4.f3d4.f6e5.g2g4.e4c3.e2d3.c3d1.d4c2.c6e4.d3e4",
+                                                                                                                                                                                                                                                                                                  "uci": "d3e4",
+                                                                                                                                                                                                                                                                                                  "san": "Bxe4",
+                                                                                                                                                                                                                                                                                                  "fen": "8/1p3p1p/6p1/4k3/2P1B1P1/4P2P/2N4K/3n4 b - - 0 36",
+                                                                                                                                                                                                                                                                                                  "children": [
+                                                                                                                                                                                                                                                                                                    {
+                                                                                                                                                                                                                                                                                                      "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1.f6b2.a5d2.b2a1.g1h2.a6b4.d2d6.a1f6.d6c5.b4d3.c5d4.d3f2.d4f6.g7f6.d1e2.f2e4.f3d4.f6e5.g2g4.e4c3.e2d3.c3d1.d4c2.c6e4.d3e4.e5e4",
+                                                                                                                                                                                                                                                                                                      "uci": "e5e4",
+                                                                                                                                                                                                                                                                                                      "san": "Kxe4",
+                                                                                                                                                                                                                                                                                                      "fen": "8/1p3p1p/6p1/8/2P1k1P1/4P2P/2N4K/3n4 w - - 0 37",
+                                                                                                                                                                                                                                                                                                      "children": [
+                                                                                                                                                                                                                                                                                                        {
+                                                                                                                                                                                                                                                                                                          "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1.f6b2.a5d2.b2a1.g1h2.a6b4.d2d6.a1f6.d6c5.b4d3.c5d4.d3f2.d4f6.g7f6.d1e2.f2e4.f3d4.f6e5.g2g4.e4c3.e2d3.c3d1.d4c2.c6e4.d3e4.e5e4.h2g3",
+                                                                                                                                                                                                                                                                                                          "uci": "h2g3",
+                                                                                                                                                                                                                                                                                                          "san": "Kg3",
+                                                                                                                                                                                                                                                                                                          "fen": "8/1p3p1p/6p1/8/2P1k1P1/4P1KP/2N5/3n4 b - - 1 37",
+                                                                                                                                                                                                                                                                                                          "children": [
+                                                                                                                                                                                                                                                                                                            {
+                                                                                                                                                                                                                                                                                                              "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1.f6b2.a5d2.b2a1.g1h2.a6b4.d2d6.a1f6.d6c5.b4d3.c5d4.d3f2.d4f6.g7f6.d1e2.f2e4.f3d4.f6e5.g2g4.e4c3.e2d3.c3d1.d4c2.c6e4.d3e4.e5e4.h2g3.d1e3",
+                                                                                                                                                                                                                                                                                                              "uci": "d1e3",
+                                                                                                                                                                                                                                                                                                              "san": "Nxe3",
+                                                                                                                                                                                                                                                                                                              "fen": "8/1p3p1p/6p1/8/2P1k1P1/4n1KP/2N5/8 w - - 0 38",
+                                                                                                                                                                                                                                                                                                              "children": [
+                                                                                                                                                                                                                                                                                                                {
+                                                                                                                                                                                                                                                                                                                  "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1.f6b2.a5d2.b2a1.g1h2.a6b4.d2d6.a1f6.d6c5.b4d3.c5d4.d3f2.d4f6.g7f6.d1e2.f2e4.f3d4.f6e5.g2g4.e4c3.e2d3.c3d1.d4c2.c6e4.d3e4.e5e4.h2g3.d1e3.c2a3",
+                                                                                                                                                                                                                                                                                                                  "uci": "c2a3",
+                                                                                                                                                                                                                                                                                                                  "san": "Na3",
+                                                                                                                                                                                                                                                                                                                  "fen": "8/1p3p1p/6p1/8/2P1k1P1/N3n1KP/8/8 b - - 1 38",
+                                                                                                                                                                                                                                                                                                                  "children": [
+                                                                                                                                                                                                                                                                                                                    {
+                                                                                                                                                                                                                                                                                                                      "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1.f6b2.a5d2.b2a1.g1h2.a6b4.d2d6.a1f6.d6c5.b4d3.c5d4.d3f2.d4f6.g7f6.d1e2.f2e4.f3d4.f6e5.g2g4.e4c3.e2d3.c3d1.d4c2.c6e4.d3e4.e5e4.h2g3.d1e3.c2a3.b7b6",
+                                                                                                                                                                                                                                                                                                                      "uci": "b7b6",
+                                                                                                                                                                                                                                                                                                                      "san": "b6",
+                                                                                                                                                                                                                                                                                                                      "fen": "8/5p1p/1p4p1/8/2P1k1P1/N3n1KP/8/8 w - - 0 39",
+                                                                                                                                                                                                                                                                                                                      "children": [
+                                                                                                                                                                                                                                                                                                                        {
+                                                                                                                                                                                                                                                                                                                          "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1.f6b2.a5d2.b2a1.g1h2.a6b4.d2d6.a1f6.d6c5.b4d3.c5d4.d3f2.d4f6.g7f6.d1e2.f2e4.f3d4.f6e5.g2g4.e4c3.e2d3.c3d1.d4c2.c6e4.d3e4.e5e4.h2g3.d1e3.c2a3.b7b6.a3b5",
+                                                                                                                                                                                                                                                                                                                          "uci": "a3b5",
+                                                                                                                                                                                                                                                                                                                          "san": "Nb5",
+                                                                                                                                                                                                                                                                                                                          "fen": "8/5p1p/1p4p1/1N6/2P1k1P1/4n1KP/8/8 b - - 1 39",
+                                                                                                                                                                                                                                                                                                                          "children": [
+                                                                                                                                                                                                                                                                                                                            {
+                                                                                                                                                                                                                                                                                                                              "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1.f6b2.a5d2.b2a1.g1h2.a6b4.d2d6.a1f6.d6c5.b4d3.c5d4.d3f2.d4f6.g7f6.d1e2.f2e4.f3d4.f6e5.g2g4.e4c3.e2d3.c3d1.d4c2.c6e4.d3e4.e5e4.h2g3.d1e3.c2a3.b7b6.a3b5.e3c4",
+                                                                                                                                                                                                                                                                                                                              "uci": "e3c4",
+                                                                                                                                                                                                                                                                                                                              "san": "Nxc4",
+                                                                                                                                                                                                                                                                                                                              "fen": "8/5p1p/1p4p1/1N6/2n1k1P1/6KP/8/8 w - - 0 40",
+                                                                                                                                                                                                                                                                                                                              "children": [
+                                                                                                                                                                                                                                                                                                                                {
+                                                                                                                                                                                                                                                                                                                                  "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1.f6b2.a5d2.b2a1.g1h2.a6b4.d2d6.a1f6.d6c5.b4d3.c5d4.d3f2.d4f6.g7f6.d1e2.f2e4.f3d4.f6e5.g2g4.e4c3.e2d3.c3d1.d4c2.c6e4.d3e4.e5e4.h2g3.d1e3.c2a3.b7b6.a3b5.e3c4.b5c7",
+                                                                                                                                                                                                                                                                                                                                  "uci": "b5c7",
+                                                                                                                                                                                                                                                                                                                                  "san": "Nc7",
+                                                                                                                                                                                                                                                                                                                                  "fen": "8/2N2p1p/1p4p1/8/2n1k1P1/6KP/8/8 b - - 1 40",
+                                                                                                                                                                                                                                                                                                                                  "children": [
+                                                                                                                                                                                                                                                                                                                                    {
+                                                                                                                                                                                                                                                                                                                                      "id": "b2b4.g7g6.c1b2.g8f6.e2e3.f8g7.g1f3.e8g8.c2c4.d7d6.f1e2.e7e5.d2d3.f8e8.e1g1.a7a5.a2a3.a5b4.a3b4.a8a1.b2a1.b8a6.d1b3.e5e4.d3e4.f6e4.a1g7.g8g7.b1c3.e4c3.b3c3.d8f6.c3a3.c7c5.b4c5.d6c5.a3a5.c8d7.h2h3.d7c6.a5b6.e8e6.b6a5.e6d6.f1d1.d6d1.e2d1.f6b2.a5d2.b2a1.g1h2.a6b4.d2d6.a1f6.d6c5.b4d3.c5d4.d3f2.d4f6.g7f6.d1e2.f2e4.f3d4.f6e5.g2g4.e4c3.e2d3.c3d1.d4c2.c6e4.d3e4.e5e4.h2g3.d1e3.c2a3.b7b6.a3b5.e3c4.b5c7.c4d6",
+                                                                                                                                                                                                                                                                                                                                      "uci": "c4d6",
+                                                                                                                                                                                                                                                                                                                                      "san": "Nd6",
+                                                                                                                                                                                                                                                                                                                                      "fen": "8/2N2p1p/1p1n2p1/8/4k1P1/6KP/8/8 w - - 2 41",
+                                                                                                                                                                                                                                                                                                                                      "children": []
+                                                                                                                                                                                                                                                                                                                                    }
+                                                                                                                                                                                                                                                                                                                                  ]
+                                                                                                                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                                                                                                                              ]
+                                                                                                                                                                                                                                                                                                                            }
+                                                                                                                                                                                                                                                                                                                          ]
+                                                                                                                                                                                                                                                                                                                        }
+                                                                                                                                                                                                                                                                                                                      ]
+                                                                                                                                                                                                                                                                                                                    }
+                                                                                                                                                                                                                                                                                                                  ]
+                                                                                                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                                                                                                              ]
+                                                                                                                                                                                                                                                                                                            }
+                                                                                                                                                                                                                                                                                                          ]
+                                                                                                                                                                                                                                                                                                        }
+                                                                                                                                                                                                                                                                                                      ]
+                                                                                                                                                                                                                                                                                                    }
+                                                                                                                                                                                                                                                                                                  ]
+                                                                                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                                                                                              ]
+                                                                                                                                                                                                                                                                                            }
+                                                                                                                                                                                                                                                                                          ]
+                                                                                                                                                                                                                                                                                        }
+                                                                                                                                                                                                                                                                                      ]
+                                                                                                                                                                                                                                                                                    }
+                                                                                                                                                                                                                                                                                  ]
+                                                                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                                                                              ]
+                                                                                                                                                                                                                                                                            }
+                                                                                                                                                                                                                                                                          ]
+                                                                                                                                                                                                                                                                        }
+                                                                                                                                                                                                                                                                      ]
+                                                                                                                                                                                                                                                                    }
+                                                                                                                                                                                                                                                                  ]
+                                                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                                                              ]
+                                                                                                                                                                                                                                                            }
+                                                                                                                                                                                                                                                          ]
+                                                                                                                                                                                                                                                        }
+                                                                                                                                                                                                                                                      ]
+                                                                                                                                                                                                                                                    }
+                                                                                                                                                                                                                                                  ]
+                                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                                              ]
+                                                                                                                                                                                                                                            }
+                                                                                                                                                                                                                                          ]
+                                                                                                                                                                                                                                        }
+                                                                                                                                                                                                                                      ]
+                                                                                                                                                                                                                                    }
+                                                                                                                                                                                                                                  ]
+                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                              ]
+                                                                                                                                                                                                                            }
+                                                                                                                                                                                                                          ]
+                                                                                                                                                                                                                        }
+                                                                                                                                                                                                                      ]
+                                                                                                                                                                                                                    }
+                                                                                                                                                                                                                  ]
+                                                                                                                                                                                                                }
+                                                                                                                                                                                                              ]
+                                                                                                                                                                                                            }
+                                                                                                                                                                                                          ]
+                                                                                                                                                                                                        }
+                                                                                                                                                                                                      ]
+                                                                                                                                                                                                    }
+                                                                                                                                                                                                  ]
+                                                                                                                                                                                                }
+                                                                                                                                                                                              ]
+                                                                                                                                                                                            }
+                                                                                                                                                                                          ]
+                                                                                                                                                                                        }
+                                                                                                                                                                                      ]
+                                                                                                                                                                                    }
+                                                                                                                                                                                  ]
+                                                                                                                                                                                }
+                                                                                                                                                                              ]
+                                                                                                                                                                            }
+                                                                                                                                                                          ]
+                                                                                                                                                                        }
+                                                                                                                                                                      ]
+                                                                                                                                                                    }
+                                                                                                                                                                  ]
+                                                                                                                                                                }
+                                                                                                                                                              ]
+                                                                                                                                                            }
+                                                                                                                                                          ]
+                                                                                                                                                        }
+                                                                                                                                                      ]
+                                                                                                                                                    }
+                                                                                                                                                  ]
+                                                                                                                                                }
+                                                                                                                                              ]
+                                                                                                                                            }
+                                                                                                                                          ]
+                                                                                                                                        }
+                                                                                                                                      ]
+                                                                                                                                    }
+                                                                                                                                  ]
+                                                                                                                                }
+                                                                                                                              ]
+                                                                                                                            }
+                                                                                                                          ]
+                                                                                                                        }
+                                                                                                                      ]
+                                                                                                                    }
+                                                                                                                  ]
+                                                                                                                }
+                                                                                                              ]
+                                                                                                            }
+                                                                                                          ]
+                                                                                                        }
+                                                                                                      ]
+                                                                                                    }
+                                                                                                  ]
+                                                                                                }
+                                                                                              ]
+                                                                                            }
+                                                                                          ]
+                                                                                        }
+                                                                                      ]
+                                                                                    }
+                                                                                  ]
+                                                                                }
+                                                                              ]
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                }
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "warnings": ["Loaded the first of 2 games"]
+    }
+  }
+}

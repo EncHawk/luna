@@ -1,0 +1,575 @@
+{
+  "defaults": {
+    "defaultLevel": "intermediate",
+    "depth": 18,
+    "multipv": 3,
+    "reviewDepth": 16,
+    "narratorMode": "model",
+    "narratorModelFile": null,
+    "humanRating": 1500,
+    "showThreats": false,
+    "orientation": "w",
+    "theme": "system",
+    "board": {
+      "theme": "green",
+      "pieceSize": "large",
+      "coordinates": "inside",
+      "animation": true,
+      "sounds": false,
+      "bestMoveArrow": true
+    }
+  },
+  "updates": [
+    {
+      "patch": {"theme":"light"},
+      "ok": true,
+      "parsed": {"theme":"light"},
+      "merged": {
+        "defaultLevel": "intermediate",
+        "depth": 18,
+        "multipv": 3,
+        "reviewDepth": 16,
+        "narratorMode": "model",
+        "narratorModelFile": null,
+        "humanRating": 1500,
+        "showThreats": false,
+        "orientation": "w",
+        "theme": "light",
+        "board": {
+          "theme": "green",
+          "pieceSize": "large",
+          "coordinates": "inside",
+          "animation": true,
+          "sounds": false,
+          "bestMoveArrow": true
+        }
+      }
+    },
+    {
+      "patch": {"depth":8},
+      "ok": true,
+      "parsed": {"depth":8},
+      "merged": {
+        "defaultLevel": "intermediate",
+        "depth": 8,
+        "multipv": 3,
+        "reviewDepth": 16,
+        "narratorMode": "model",
+        "narratorModelFile": null,
+        "humanRating": 1500,
+        "showThreats": false,
+        "orientation": "w",
+        "theme": "system",
+        "board": {
+          "theme": "green",
+          "pieceSize": "large",
+          "coordinates": "inside",
+          "animation": true,
+          "sounds": false,
+          "bestMoveArrow": true
+        }
+      }
+    },
+    {
+      "patch": {"depth":30},
+      "ok": true,
+      "parsed": {"depth":30},
+      "merged": {
+        "defaultLevel": "intermediate",
+        "depth": 30,
+        "multipv": 3,
+        "reviewDepth": 16,
+        "narratorMode": "model",
+        "narratorModelFile": null,
+        "humanRating": 1500,
+        "showThreats": false,
+        "orientation": "w",
+        "theme": "system",
+        "board": {
+          "theme": "green",
+          "pieceSize": "large",
+          "coordinates": "inside",
+          "animation": true,
+          "sounds": false,
+          "bestMoveArrow": true
+        }
+      }
+    },
+    {"patch":{"depth":7},"ok":false},
+    {"patch":{"depth":31},"ok":false},
+    {"patch":{"depth":12.5},"ok":false},
+    {
+      "patch": {"multipv":1},
+      "ok": true,
+      "parsed": {"multipv":1},
+      "merged": {
+        "defaultLevel": "intermediate",
+        "depth": 18,
+        "multipv": 1,
+        "reviewDepth": 16,
+        "narratorMode": "model",
+        "narratorModelFile": null,
+        "humanRating": 1500,
+        "showThreats": false,
+        "orientation": "w",
+        "theme": "system",
+        "board": {
+          "theme": "green",
+          "pieceSize": "large",
+          "coordinates": "inside",
+          "animation": true,
+          "sounds": false,
+          "bestMoveArrow": true
+        }
+      }
+    },
+    {
+      "patch": {"multipv":5},
+      "ok": true,
+      "parsed": {"multipv":5},
+      "merged": {
+        "defaultLevel": "intermediate",
+        "depth": 18,
+        "multipv": 5,
+        "reviewDepth": 16,
+        "narratorMode": "model",
+        "narratorModelFile": null,
+        "humanRating": 1500,
+        "showThreats": false,
+        "orientation": "w",
+        "theme": "system",
+        "board": {
+          "theme": "green",
+          "pieceSize": "large",
+          "coordinates": "inside",
+          "animation": true,
+          "sounds": false,
+          "bestMoveArrow": true
+        }
+      }
+    },
+    {"patch":{"multipv":0},"ok":false},
+    {"patch":{"multipv":6},"ok":false},
+    {
+      "patch": {"reviewDepth":10},
+      "ok": true,
+      "parsed": {"reviewDepth":10},
+      "merged": {
+        "defaultLevel": "intermediate",
+        "depth": 18,
+        "multipv": 3,
+        "reviewDepth": 10,
+        "narratorMode": "model",
+        "narratorModelFile": null,
+        "humanRating": 1500,
+        "showThreats": false,
+        "orientation": "w",
+        "theme": "system",
+        "board": {
+          "theme": "green",
+          "pieceSize": "large",
+          "coordinates": "inside",
+          "animation": true,
+          "sounds": false,
+          "bestMoveArrow": true
+        }
+      }
+    },
+    {
+      "patch": {"reviewDepth":24},
+      "ok": true,
+      "parsed": {"reviewDepth":24},
+      "merged": {
+        "defaultLevel": "intermediate",
+        "depth": 18,
+        "multipv": 3,
+        "reviewDepth": 24,
+        "narratorMode": "model",
+        "narratorModelFile": null,
+        "humanRating": 1500,
+        "showThreats": false,
+        "orientation": "w",
+        "theme": "system",
+        "board": {
+          "theme": "green",
+          "pieceSize": "large",
+          "coordinates": "inside",
+          "animation": true,
+          "sounds": false,
+          "bestMoveArrow": true
+        }
+      }
+    },
+    {"patch":{"reviewDepth":9},"ok":false},
+    {"patch":{"reviewDepth":25},"ok":false},
+    {
+      "patch": {"humanRating":1100},
+      "ok": true,
+      "parsed": {"humanRating":1100},
+      "merged": {
+        "defaultLevel": "intermediate",
+        "depth": 18,
+        "multipv": 3,
+        "reviewDepth": 16,
+        "narratorMode": "model",
+        "narratorModelFile": null,
+        "humanRating": 1100,
+        "showThreats": false,
+        "orientation": "w",
+        "theme": "system",
+        "board": {
+          "theme": "green",
+          "pieceSize": "large",
+          "coordinates": "inside",
+          "animation": true,
+          "sounds": false,
+          "bestMoveArrow": true
+        }
+      }
+    },
+    {"patch":{"humanRating":1200},"ok":false},
+    {
+      "patch": {"humanRating":1300},
+      "ok": true,
+      "parsed": {"humanRating":1300},
+      "merged": {
+        "defaultLevel": "intermediate",
+        "depth": 18,
+        "multipv": 3,
+        "reviewDepth": 16,
+        "narratorMode": "model",
+        "narratorModelFile": null,
+        "humanRating": 1300,
+        "showThreats": false,
+        "orientation": "w",
+        "theme": "system",
+        "board": {
+          "theme": "green",
+          "pieceSize": "large",
+          "coordinates": "inside",
+          "animation": true,
+          "sounds": false,
+          "bestMoveArrow": true
+        }
+      }
+    },
+    {
+      "patch": {"humanRating":1500},
+      "ok": true,
+      "parsed": {"humanRating":1500},
+      "merged": {
+        "defaultLevel": "intermediate",
+        "depth": 18,
+        "multipv": 3,
+        "reviewDepth": 16,
+        "narratorMode": "model",
+        "narratorModelFile": null,
+        "humanRating": 1500,
+        "showThreats": false,
+        "orientation": "w",
+        "theme": "system",
+        "board": {
+          "theme": "green",
+          "pieceSize": "large",
+          "coordinates": "inside",
+          "animation": true,
+          "sounds": false,
+          "bestMoveArrow": true
+        }
+      }
+    },
+    {
+      "patch": {"humanRating":1700},
+      "ok": true,
+      "parsed": {"humanRating":1700},
+      "merged": {
+        "defaultLevel": "intermediate",
+        "depth": 18,
+        "multipv": 3,
+        "reviewDepth": 16,
+        "narratorMode": "model",
+        "narratorModelFile": null,
+        "humanRating": 1700,
+        "showThreats": false,
+        "orientation": "w",
+        "theme": "system",
+        "board": {
+          "theme": "green",
+          "pieceSize": "large",
+          "coordinates": "inside",
+          "animation": true,
+          "sounds": false,
+          "bestMoveArrow": true
+        }
+      }
+    },
+    {
+      "patch": {"humanRating":1900},
+      "ok": true,
+      "parsed": {"humanRating":1900},
+      "merged": {
+        "defaultLevel": "intermediate",
+        "depth": 18,
+        "multipv": 3,
+        "reviewDepth": 16,
+        "narratorMode": "model",
+        "narratorModelFile": null,
+        "humanRating": 1900,
+        "showThreats": false,
+        "orientation": "w",
+        "theme": "system",
+        "board": {
+          "theme": "green",
+          "pieceSize": "large",
+          "coordinates": "inside",
+          "animation": true,
+          "sounds": false,
+          "bestMoveArrow": true
+        }
+      }
+    },
+    {"patch":{"humanRating":2100},"ok":false},
+    {"patch":{"theme":"neon"},"ok":false},
+    {"patch":{"showThreats":1},"ok":false},
+    {
+      "patch": {"showThreats":true},
+      "ok": true,
+      "parsed": {"showThreats":true},
+      "merged": {
+        "defaultLevel": "intermediate",
+        "depth": 18,
+        "multipv": 3,
+        "reviewDepth": 16,
+        "narratorMode": "model",
+        "narratorModelFile": null,
+        "humanRating": 1500,
+        "showThreats": true,
+        "orientation": "w",
+        "theme": "system",
+        "board": {
+          "theme": "green",
+          "pieceSize": "large",
+          "coordinates": "inside",
+          "animation": true,
+          "sounds": false,
+          "bestMoveArrow": true
+        }
+      }
+    },
+    {"patch":{"defaultLevel":"expert"},"ok":false},
+    {
+      "patch": {"defaultLevel":"beginner"},
+      "ok": true,
+      "parsed": {"defaultLevel":"beginner"},
+      "merged": {
+        "defaultLevel": "beginner",
+        "depth": 18,
+        "multipv": 3,
+        "reviewDepth": 16,
+        "narratorMode": "model",
+        "narratorModelFile": null,
+        "humanRating": 1500,
+        "showThreats": false,
+        "orientation": "w",
+        "theme": "system",
+        "board": {
+          "theme": "green",
+          "pieceSize": "large",
+          "coordinates": "inside",
+          "animation": true,
+          "sounds": false,
+          "bestMoveArrow": true
+        }
+      }
+    },
+    {"patch":{"orientation":"white"},"ok":false},
+    {
+      "patch": {"orientation":"b"},
+      "ok": true,
+      "parsed": {"orientation":"b"},
+      "merged": {
+        "defaultLevel": "intermediate",
+        "depth": 18,
+        "multipv": 3,
+        "reviewDepth": 16,
+        "narratorMode": "model",
+        "narratorModelFile": null,
+        "humanRating": 1500,
+        "showThreats": false,
+        "orientation": "b",
+        "theme": "system",
+        "board": {
+          "theme": "green",
+          "pieceSize": "large",
+          "coordinates": "inside",
+          "animation": true,
+          "sounds": false,
+          "bestMoveArrow": true
+        }
+      }
+    },
+    {
+      "patch": {"orientation":"auto"},
+      "ok": true,
+      "parsed": {"orientation":"w"},
+      "merged": {
+        "defaultLevel": "intermediate",
+        "depth": 18,
+        "multipv": 3,
+        "reviewDepth": 16,
+        "narratorMode": "model",
+        "narratorModelFile": null,
+        "humanRating": 1500,
+        "showThreats": false,
+        "orientation": "w",
+        "theme": "system",
+        "board": {
+          "theme": "green",
+          "pieceSize": "large",
+          "coordinates": "inside",
+          "animation": true,
+          "sounds": false,
+          "bestMoveArrow": true
+        }
+      }
+    },
+    {"patch":{"narratorMode":"cloud"},"ok":false},
+    {
+      "patch": {"narratorMode":"hybrid"},
+      "ok": true,
+      "parsed": {"narratorMode":"hybrid"},
+      "merged": {
+        "defaultLevel": "intermediate",
+        "depth": 18,
+        "multipv": 3,
+        "reviewDepth": 16,
+        "narratorMode": "hybrid",
+        "narratorModelFile": null,
+        "humanRating": 1500,
+        "showThreats": false,
+        "orientation": "w",
+        "theme": "system",
+        "board": {
+          "theme": "green",
+          "pieceSize": "large",
+          "coordinates": "inside",
+          "animation": true,
+          "sounds": false,
+          "bestMoveArrow": true
+        }
+      }
+    },
+    {"patch":{"narratorModelFile":"../model.gguf"},"ok":false},
+    {
+      "patch": {"narratorModelFile":"LFM2.5-350M-Q4_K_M.gguf"},
+      "ok": true,
+      "parsed": {"narratorModelFile":"LFM2.5-350M-Q4_K_M.gguf"},
+      "merged": {
+        "defaultLevel": "intermediate",
+        "depth": 18,
+        "multipv": 3,
+        "reviewDepth": 16,
+        "narratorMode": "model",
+        "narratorModelFile": "LFM2.5-350M-Q4_K_M.gguf",
+        "humanRating": 1500,
+        "showThreats": false,
+        "orientation": "w",
+        "theme": "system",
+        "board": {
+          "theme": "green",
+          "pieceSize": "large",
+          "coordinates": "inside",
+          "animation": true,
+          "sounds": false,
+          "bestMoveArrow": true
+        }
+      }
+    },
+    {
+      "patch": {"narratorModelFile":null},
+      "ok": true,
+      "parsed": {"narratorModelFile":null},
+      "merged": {
+        "defaultLevel": "intermediate",
+        "depth": 18,
+        "multipv": 3,
+        "reviewDepth": 16,
+        "narratorMode": "model",
+        "narratorModelFile": null,
+        "humanRating": 1500,
+        "showThreats": false,
+        "orientation": "w",
+        "theme": "system",
+        "board": {
+          "theme": "green",
+          "pieceSize": "large",
+          "coordinates": "inside",
+          "animation": true,
+          "sounds": false,
+          "bestMoveArrow": true
+        }
+      }
+    },
+    {"patch":{"secret":true},"ok":false},
+    {
+      "patch": {"board":{"theme":"wood"}},
+      "ok": true,
+      "parsed": {
+        "board": {
+          "theme": "wood",
+          "pieceSize": "large",
+          "coordinates": "inside",
+          "animation": true,
+          "sounds": false,
+          "bestMoveArrow": true
+        }
+      },
+      "merged": {
+        "defaultLevel": "intermediate",
+        "depth": 18,
+        "multipv": 3,
+        "reviewDepth": 16,
+        "narratorMode": "model",
+        "narratorModelFile": null,
+        "humanRating": 1500,
+        "showThreats": false,
+        "orientation": "w",
+        "theme": "system",
+        "board": {
+          "theme": "wood",
+          "pieceSize": "large",
+          "coordinates": "inside",
+          "animation": true,
+          "sounds": false,
+          "bestMoveArrow": true
+        }
+      }
+    },
+    {"patch":{"board":{"pieceSize":"huge"}},"ok":false},
+    {
+      "patch": {},
+      "ok": true,
+      "parsed": {},
+      "merged": {
+        "defaultLevel": "intermediate",
+        "depth": 18,
+        "multipv": 3,
+        "reviewDepth": 16,
+        "narratorMode": "model",
+        "narratorModelFile": null,
+        "humanRating": 1500,
+        "showThreats": false,
+        "orientation": "w",
+        "theme": "system",
+        "board": {
+          "theme": "green",
+          "pieceSize": "large",
+          "coordinates": "inside",
+          "animation": true,
+          "sounds": false,
+          "bestMoveArrow": true
+        }
+      }
+    }
+  ]
+}
