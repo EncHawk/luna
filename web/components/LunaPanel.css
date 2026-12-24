@@ -10,7 +10,7 @@
 .luna-assistant { align-self: flex-start; }
 .luna-assistant p { background: var(--panel-2, #0000000d); border: 1px solid var(--line, #8883); }
 .luna-user { align-self: flex-end; }
-.luna-user p { background: var(--accent); color: var(--bg); }
+.luna-user p { background: var(--primary); color: var(--primary-text); }
 .luna-check { font-size: 10.5px; color: var(--muted); padding-left: 4px; cursor: help; }
 .luna-check.warn { color: var(--warn, #b7791f); }
 .luna-caret { animation: luna-blink 1s steps(2) infinite; }

@@ -196,11 +196,12 @@ export const socraticExplainSchema = socraticHandleSchema.extend({ level: review
 
 /** Board display preferences: one additive settings key, so older databases simply fill the defaults. */
 export const boardPrefsSchema = z.object({
-  theme: z.enum(["green", "wood", "blue", "slate"]).default("green"),
+  theme: z.enum(["violet", "midnight", "dusk", "coral", "mint", "ice", "sand", "mono", "green", "wood", "blue", "slate"]).default("violet"),
   pieceSize: z.enum(["small", "medium", "large"]).default("large"),
   coordinates: z.enum(["inside", "outside", "off"]).default("inside"),
   animation: z.boolean().default(true),
-  sounds: z.boolean().default(false),
+  sounds: z.boolean().default(true),
+  soundSet: z.enum(["wood", "felt", "glass", "arcade"]).default("wood"),
   bestMoveArrow: z.boolean().default(true),
 }).strict();
 export const settingsSchema = z.object({

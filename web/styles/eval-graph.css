@@ -1,8 +1,8 @@
 /* Evaluation graph (Review). Fills whatever height its container gives it; never scrolls. */
 .eval-graph-panel {
   --graph-bg: color-mix(in srgb, var(--line) 45%, var(--panel));
-  --graph-white: #fbfbf7; --graph-black: #2a2e2b; --graph-line: #6d7d73;
-  --graph-inaccuracy: #3d9bd6; --graph-mistake: #e69f00; --graph-blunder: #df5353;
+  --graph-white: #cfc6ff; --graph-black: #2b2640; --graph-line: #8b6bff;
+  --graph-inaccuracy: #f2c94c; --graph-mistake: #ff9445; --graph-blunder: #ff6287;
   display: flex; flex-direction: column; min-height: 0; height: 100%; overflow: hidden;
 }
 .eval-graph-panel h2 { margin: 0 0 2px; }

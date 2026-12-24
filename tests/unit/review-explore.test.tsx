@@ -47,7 +47,7 @@ test("tree move table renders side lines in parentheses, comments in italics and
 test("Review move list keeps classifications on game moves and marks explored moves as a side line", () => {
   const branch = addLine(gameTree(game.plies), ["e2e4", "e7e5"], entries(["f1c4"], game.plies[1]!.fenAfter));
   const html = renderToStaticMarkup(<MoveList initialFen={game.initialFen} plies={game.plies} reviewed={[reviewed(2)]} tree={branch} current={["e2e4", "e7e5", "f1c4"]} onSelect={() => {}} onStart={() => {}} />);
-  expect(html).toContain("move-cell blunder"); expect(html).toContain("Nf3??");
+  expect(html).toContain("move-cell blunder"); expect(html).toContain('Nf3<span class="glyph-tile">??</span>');
   expect(html).toContain("Blunder (−20.0). Best was Nf3.");
   expect(html).toMatch(/class="variation-move side-line"[^>]*aria-current="step"[^>]*><span class="variation-number">2\.<\/span>Bc4/);
   expect(html).toContain("side line, not reviewed");

@@ -1,3 +1,4 @@
+import { Icon } from "../Icon";
 import type { Color, Square } from "../../../shared/types";
 import { squareToCoordinates } from "./useBoardInput";
 import "./ExplainBadge.css";
@@ -41,7 +42,7 @@ export function ExplainBadge({ spot, orientation, onExplain }: { spot: BadgeSpot
   const { left, top, inside } = explainBadgePosition(spot.square, orientation), label = `Explain ${spot.san}`;
   return <div className="explain-badge-layer" data-square={spot.square}><div className={`explain-badge-anchor${inside ? " inside" : ""}`} style={{ left: `${left}%`, top: `${top}%` }}>
     <button className="explain-badge" type="button" aria-label={label} title={label} onClick={onExplain}>
-      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 5h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-6l-5 3v-3H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /><path d="m12 7 .9 2.6L15.5 10l-2.6.9L12 13.5l-.9-2.6L8.5 10l2.6-.4L12 7Z" fill="currentColor" /></svg>
+      <Icon name="luna" />
     </button>
   </div></div>;
 }

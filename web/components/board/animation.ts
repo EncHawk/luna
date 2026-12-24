@@ -1,4 +1,5 @@
 import type { Square } from "../../../shared/types";
+import type { BoardSound } from "./sounds";
 
 export interface PieceMove { from: Square; to: Square; letter: string }
 const squareAt = (row: number, file: number) => `${String.fromCharCode(97 + file)}${8 - row}` as Square;
@@ -33,6 +34,22 @@ export function diffBoards(previous: readonly string[] | null, next: readonly st
 }
 
 const count = (board: readonly string[]) => board.join("").replace(/\./g, "").length;
+/**
+ * The sound for a board change. `lastMove` adds check, mate, castling and promotion, but only when this
+ * change played it: stepping backwards shows an older last move, which must not sound again.
+ */
+export function moveSound(previous: readonly string[] | null, next: readonly string[], lastMove?: { uci: string; san: string }): BoardSound | null {
+  const plain = soundFor(previous, next);
+  if (!previous || !lastMove) return plain;
+  const at = (board: readonly string[], square: string) => board[8 - Number(square[1])]?.[square.charCodeAt(0) - 97] ?? ".";
+  const from = lastMove.uci.slice(0, 2), to = lastMove.uci.slice(2, 4);
+  const played = at(previous, from) !== "." && at(next, from) === "." && at(previous, to) !== at(next, to);
+  if (!played) return plain;
+  if (lastMove.san.endsWith("#")) return "mate";
+  if (lastMove.san.endsWith("+")) return "check";
+  if (lastMove.uci.length > 4) return "promote";
+  return lastMove.san.startsWith("O-O") ? "castle" : plain ?? "move";
+}
 /** A capture sound when material left the board, a move sound when exactly one move's pieces slid. */
 export function soundFor(previous: readonly string[] | null, next: readonly string[]): "move" | "capture" | null {
   if (!previous) return null;

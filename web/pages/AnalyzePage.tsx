@@ -1,3 +1,4 @@
+import { Icon } from "../components/Icon";
 import { useEffect, useState } from "react";
 import type { Square } from "../../shared/types";
 import { MoveAnnotations, OpeningName, PgnTools } from "../components/AnalysisTools";
@@ -111,7 +112,7 @@ export function AnalyzePage() {
       {state.analysis.error && <p className="error tools-note" role="alert">{state.analysis.error} <button onClick={state.startAnalysis}>Retry</button></p>}
       {preview && <div className="preview-controls" role="region" aria-label="PV preview">
         <span aria-live="polite">Preview · {preview.ply}/{preview.line.pvUci.length}{preview.loading ? " · Loading…" : ""}</span>
-        <button disabled={preview.ply === 0} onClick={() => void state.stepPreview(-1)} aria-label="Previous PV move">←</button><button disabled={preview.ply === preview.line.pvUci.length} onClick={() => void state.stepPreview(1)} aria-label="Next PV move">→</button><button onClick={state.exitPreview}>Exit (Esc)</button>
+        <button disabled={preview.ply === 0} onClick={() => void state.stepPreview(-1)} aria-label="Previous PV move"><Icon name="prev" /></button><button disabled={preview.ply === preview.line.pvUci.length} onClick={() => void state.stepPreview(1)} aria-label="Next PV move"><Icon name="next" /></button><button onClick={state.exitPreview}>Exit (Esc)</button>
         {preview.error && <p className="error" role="alert">{preview.error}</p>}
       </div>}
       <TreeMoveTable label="Move history by ply" rows={rows} atStart={state.cursor === 0} onSelect={path => void useStore.getState().goToNode(path)} onStart={() => go(0)} empty="Your moves will appear here." startLabel="Start position" />

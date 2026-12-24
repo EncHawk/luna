@@ -1,3 +1,4 @@
+import { Icon } from "../Icon";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Color, Square } from "../../../shared/types";
@@ -61,9 +62,9 @@ export function MoveHoverBoard({ fenBefore, line, maxPlies, orientation, role, l
       prefs={hoverMotionPrefs(reduced)} {...(frame.lastMove ? { lastMove: frame.lastMove, arrows: [{ from: frame.lastMove.uci.slice(0, 2) as Square, to: frame.lastMove.uci.slice(2, 4) as Square, kind: "claim" as const }] } : {})} />
     <div ref={caption} className="move-hover-caption">{result.valid ? frame.caption : "Line unavailable"}</div>
     {reduced && last > 0 && <div className="move-hover-steps" role="group" aria-label="Step through the previewed line">
-      <button type="button" aria-label="Previous move" disabled={ply === 0} onClick={() => move(-1)}>‹</button>
+      <button type="button" aria-label="Previous move" disabled={ply === 0} onClick={() => move(-1)}><Icon name="prev" /></button>
       <span aria-live="polite">{ply}/{last}</span>
-      <button type="button" aria-label="Next move" disabled={ply === last} onClick={() => move(1)}>›</button>
+      <button type="button" aria-label="Next move" disabled={ply === last} onClick={() => move(1)}><Icon name="next" /></button>
     </div>}
   </div>, document.body);
 }

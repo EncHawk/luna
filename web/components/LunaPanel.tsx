@@ -1,3 +1,4 @@
+import { Icon } from "./Icon";
 import "./NarrationPanel.css";
 import "./LunaPanel.css";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -105,7 +106,7 @@ export function LunaPanel({ fen, lastMove, orientation, disabled = false, title 
   const refs = messages.flatMap(m => m.moveRefs);
   return <section className="panel luna-panel" aria-label="Talk to Luna">
     <MoveRefDelegate moveRefs={refs} orientation={orientation} className="luna-delegate">
-      <div className="panel-heading"><h2>{title}</h2>{brief && <span className="luna-brief" title="What Luna was told about this position">{at ? "Before the move · " : ""}{brief}</span>}
+      <div className="panel-heading"><h2><Icon name="luna" />{title}</h2>{brief && <span className="luna-brief" title="What Luna was told about this position">{at ? "Before the move · " : ""}{brief}</span>}
         <span className="luna-actions">{busy ? <button className="small" onClick={stop}>Stop</button> : <>
           {messages.length > 0 && <button className="small" onClick={clear}>New chat</button>}
           {askTopic ? <button className="small" data-explain-action="" aria-keyshortcuts="X" disabled={unavailable} onClick={askTopic}>{topic!.label}</button>
@@ -117,7 +118,7 @@ export function LunaPanel({ fen, lastMove, orientation, disabled = false, title 
         {messages.map((m, i) => <div key={i} className={`luna-msg luna-${m.role}`}>
           {m.tools?.map((t, j) => <span key={j} className="luna-focus">{t.label ? `Checked ${t.label}` : "Checked the position"}{t.notLegal ? ` · ${t.notLegal.move}: ${t.notLegal.reason}` : ""}</span>)}
           <p><MoveText text={m.text} moveRefs={m.streaming ? [] : m.moveRefs} />{m.streaming && <span className="luna-caret" aria-hidden="true">▍</span>}</p>
-          {m.role === "assistant" && m.check && !m.streaming && <span className={m.check.ok ? "luna-check ok" : "luna-check warn"} title={m.check.reasons.join("\n") || "Every move, square, piece placement and evaluation claim matches the engine. The reasoning between them is Luna's own and is not verified."}>{m.check.ok ? "✓ moves verified" : `⚠ ${m.check.reasons.length} unverified`}</span>}
+          {m.role === "assistant" && m.check && !m.streaming && <span className={m.check.ok ? "luna-check ok" : "luna-check warn"} title={m.check.reasons.join("\n") || "Every move, square, piece placement and evaluation claim matches the engine. The reasoning between them is Luna's own and is not verified."}><Icon name={m.check.ok ? "check" : "warning"} />{m.check.ok ? "moves verified" : `${m.check.reasons.length} unverified`}</span>}
         </div>)}
         {status && <p className="luna-status" role="status">{status}</p>}
         {error && <p className="error" role="alert">{error}</p>}
@@ -125,7 +126,7 @@ export function LunaPanel({ fen, lastMove, orientation, disabled = false, title 
       {!messages.length && !busy && !unavailable && <div className="luna-suggestions">{askTopic && explainPosition && <button className="small" onClick={explainPosition}>Explain this position</button>}{suggestions.map(s => <button key={s} className="small" onClick={() => void run(s)}>{s}</button>)}</div>}
       <form className="luna-ask" onSubmit={submit}>
         <input aria-label="Ask Luna about this position" placeholder="Ask Luna about this position…" value={draft} maxLength={500} disabled={unavailable} onChange={e => setDraft(e.target.value)} />
-        <button type="submit" disabled={unavailable || busy || !draft.trim()}>Ask</button>
+        <button type="submit" disabled={unavailable || busy || !draft.trim()}><Icon name="send" />Ask</button>
       </form>
     </MoveRefDelegate>
   </section>;

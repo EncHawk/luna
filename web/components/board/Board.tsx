@@ -19,13 +19,19 @@ interface BoardProps {
   /** Overrides the saved board display preferences for this board only. */
   prefs?: Partial<BoardPrefs>;
   shapes?: DrawnShape[]; onShapesChange?: (shapes: DrawnShape[]) => void;
+  /** Review verdict for the last move, drawn as a tile on the corner of its square. */
+  moveTile?: { square: Square; glyph: string; tone: string } | undefined;
   check?: Square; interactive: boolean; onMove: (uci: string) => void;
 }
 interface Drag { from: Square; letter: string; x: number; y: number; startX: number; startY: number; moved: boolean }
+function MoveTile({ square, glyph, tone, orientation }: { square: Square; glyph: string; tone: string; orientation: Color }) {
+  const { x, y } = squareToCoordinates(square, orientation), left = Math.min(x + 72, 758), top = Math.max(y - 14, 2);
+  return <g className={`move-tile ${tone}`} pointerEvents="none" aria-hidden="true"><rect x={left} y={top} width="40" height="40" rx="10" /><text x={left + 20} y={top + 29}>{glyph}</text></g>;
+}
 /** Pointer travel (board units, 100 per square) before a press becomes a visible drag. */
 const DRAG_THRESHOLD = 8;
 
-export function Board({ board, orientation, legalMoves, turn, lastMove, check, interactive, onMove, arrows = [], highlights = [], bestMove, overlay, prefs: override, shapes: savedShapes, onShapesChange }: BoardProps) {
+export function Board({ board, orientation, legalMoves, turn, lastMove, check, interactive, onMove, arrows = [], highlights = [], bestMove, overlay, moveTile, prefs: override, shapes: savedShapes, onShapesChange }: BoardProps) {
   const saved = useBoardPrefs(), prefs = override ? { ...saved, ...override } : saved;
   const scale = PIECE_SCALE[prefs.pieceSize];
   const [focused, setFocused] = useState<Square>(orientation === "w" ? "a1" : "h8");
@@ -41,7 +47,7 @@ export function Board({ board, orientation, legalMoves, turn, lastMove, check, i
   const position = board.join("/");
   // Drawn shapes belong to one position: any move or navigation clears them.
   useEffect(() => { setLocalShapes([]); setDrawing(null); setDrag(null); }, [position]);
-  const motion = useBoardMotion(board, { animate: prefs.animation, sound: prefs.sounds }, dropped);
+  const motion = useBoardMotion(board, { animate: prefs.animation, sound: prefs.sounds ? prefs.soundSet : null, lastMove }, dropped);
   const slides = new Map(motion.moves.map(move => [move.to, move]));
 
   const squares = board.flatMap((rank, row) => [...rank].map((letter, file) => ({ letter, square: `${String.fromCharCode(97 + file)}${8 - row}` as Square, row, file })));
@@ -131,6 +137,7 @@ export function Board({ board, orientation, legalMoves, turn, lastMove, check, i
           </g>;
         })}
       </g>
+      {moveTile && <MoveTile {...moveTile} orientation={orientation} />}
       <Arrows arrows={[...engine, ...arrows, ...drawn]} orientation={orientation} />
       {drag?.moved && drag.letter !== "." && <g className="drag-piece" pointerEvents="none" aria-hidden="true"><Piece letter={drag.letter} x={drag.x - 50} y={drag.y - 50} scale={scale * 1.08} /></g>}
     </svg>

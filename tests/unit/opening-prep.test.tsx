@@ -118,7 +118,7 @@ test("opening walkthrough and alternatives contain only replayable, highlighted 
 });
 test("Openings replaces Guess in nav while Review keeps its training links and Socratic route", () => {
   const html = renderToStaticMarkup(<AppHeader page="openings" />);
-  expect(html).toContain('href="#/openings" aria-current="page">Openings'); expect(html).not.toContain('href="#/socratic"'); expect(html).not.toContain("Guess");
+  expect(html).toMatch(/href="#\/openings" aria-current="page"><svg.*?<\/svg><span>Openings/); expect(html).not.toContain('href="#/socratic"'); expect(html).not.toContain("Guess");
   const review = readFileSync(new URL("../../web/pages/ReviewPage.tsx", import.meta.url), "utf8");
   expect(review).toContain("#/socratic?reviewId="); expect(review).toContain("Train this game");
   expect(readFileSync(new URL("../../web/App.tsx", import.meta.url), "utf8")).toContain('hash.startsWith("#/socratic")');

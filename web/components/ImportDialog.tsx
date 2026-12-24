@@ -1,3 +1,4 @@
+import { Icon } from "./Icon";
 import { useEffect, useRef, useState } from "react";
 import type { GameSummary } from "../../shared/types";
 import { ApiFailure } from "../api/client";
@@ -14,7 +15,7 @@ export function ImportDialog() {
     if (file.size > 1024 * 1024) { setError("PGN exceeds 1 MB"); return; }
     setPgn(await file.text()); setTab("pgn");
   }
-  return <dialog ref={dialog} className="import-dialog" onCancel={close} onClose={close} aria-labelledby="import-title"><div className="panel-heading"><h2 id="import-title">Import a game</h2><button type="button" onClick={close} aria-label="Close import dialog">×</button></div>
+  return <dialog ref={dialog} className="import-dialog" onCancel={close} onClose={close} aria-labelledby="import-title"><div className="panel-heading"><h2 id="import-title">Import a game</h2><button type="button" onClick={close} aria-label="Close import dialog"><Icon name="close" /></button></div>
     <div className="button-row" role="tablist" aria-label="Import source" onKeyDown={event => {
       const names = ["pgn", "lichess", "chesscom"] as const, index = names.indexOf(tab);
       const next = event.key === "ArrowRight" ? (index + 1) % 3 : event.key === "ArrowLeft" ? (index + 2) % 3 : event.key === "Home" ? 0 : event.key === "End" ? 2 : -1;

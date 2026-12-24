@@ -21,6 +21,10 @@ export function Arrows({ arrows, orientation }: { arrows: Arrow[]; orientation: 
         const { x1, y1 } = arrowCoordinates(arrow, orientation);
         return <circle key={key} data-shape={`${arrow.from}${kind}`} cx={x1} cy={y1} r="45" fill="none" stroke={`var(--arrow-${kind})`} strokeWidth="7" opacity=".85" />;
       }
+      const { x1, y1, x2, y2 } = arrowCoordinates(arrow, orientation), dx = Math.abs(x2 - x1), dy = Math.abs(y2 - y1);
+      // Knight moves turn the corner: the long leg first, then the short one.
+      if (dx + dy === 300 && dx && dy) return <path key={key} data-shape={`${arrow.from}${arrow.to}${kind}`} d={`M${x1},${y1} L${dx > dy ? `${x2},${y1}` : `${x1},${y2}`} L${x2},${y2}`} fill="none" stroke={`var(--arrow-${kind})`}
+        strokeWidth={arrow.faded ? 13 : 16} strokeLinecap="round" strokeLinejoin="round" opacity={arrow.faded ? .55 : .8} markerEnd={`url(#${id}-${kind})`} />;
       return <line key={key} data-shape={`${arrow.from}${arrow.to}${kind}`} {...arrowCoordinates(arrow, orientation)} stroke={`var(--arrow-${kind})`} strokeWidth={arrow.faded ? 13 : 16} strokeLinecap="round"
         opacity={arrow.faded ? .55 : .8} markerEnd={`url(#${id}-${kind})`} />;
     })}

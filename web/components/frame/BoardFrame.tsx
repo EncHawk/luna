@@ -3,6 +3,7 @@ import type { Color, Score } from "../../../shared/types";
 import { useCurrentMove } from "../../hooks/currentMove";
 import { useStore } from "../../state/store";
 import { AppHeader } from "../AppHeader";
+import { Icon, TAB_ICONS } from "../Icon";
 import { evalLabel } from "../EvalBar";
 
 /**
@@ -43,7 +44,7 @@ export function BoardFrame({ page, title, notice, top, bottom, evalBar, board, t
 export function UnderTabs({ tabs, open, onOpen }: { tabs: FrameTab[]; open: string | null; onOpen(id: string | null): void }) {
   return <section className="under-tabs" aria-label="More tools">
     <div className="under-tab-bar">{tabs.map(tab => <button key={tab.id} id={`under-${tab.id}-tab`} aria-expanded={open === tab.id} aria-controls={`under-${tab.id}`}
-      onClick={() => onOpen(open === tab.id ? null : tab.id)}>{tab.label}</button>)}</div>
+      onClick={() => onOpen(open === tab.id ? null : tab.id)}>{TAB_ICONS[tab.id] && <Icon name={TAB_ICONS[tab.id]!} />}{tab.label}</button>)}</div>
     {tabs.map(tab => <div key={tab.id} id={`under-${tab.id}`} role="region" aria-labelledby={`under-${tab.id}-tab`} className="under-tab-panel" hidden={open !== tab.id}>{tab.content}</div>)}
   </section>;
 }
@@ -102,12 +103,12 @@ export function ControlBar({ nav, onFlip, menu }: { nav?: { first(): void; prev(
     document.addEventListener("click", close); return () => document.removeEventListener("click", close);
   }, []);
   return <div className="control-bar" role="toolbar" aria-label="Board controls">
-    {nav && <><button onClick={nav.first} disabled={!nav.canPrev} aria-label="First move" aria-keyshortcuts="ArrowUp">⇤</button>
-      <button onClick={nav.prev} disabled={!nav.canPrev} aria-label="Previous move" aria-keyshortcuts="ArrowLeft">←</button>
-      <button onClick={nav.next} disabled={!nav.canNext} aria-label="Next move" aria-keyshortcuts="ArrowRight">→</button>
-      <button onClick={nav.last} disabled={!nav.canNext} aria-label="Last move" aria-keyshortcuts="ArrowDown">⇥</button></>}
-    <button data-flip-board aria-keyshortcuts="F" onClick={onFlip}>Flip</button>
-    <details ref={details} className="frame-menu"><summary aria-label="More actions">☰</summary>
+    {nav && <><button onClick={nav.first} disabled={!nav.canPrev} aria-label="First move" aria-keyshortcuts="ArrowUp"><Icon name="first" /></button>
+      <button onClick={nav.prev} disabled={!nav.canPrev} aria-label="Previous move" aria-keyshortcuts="ArrowLeft"><Icon name="prev" /></button>
+      <button onClick={nav.next} disabled={!nav.canNext} aria-label="Next move" aria-keyshortcuts="ArrowRight"><Icon name="next" /></button>
+      <button onClick={nav.last} disabled={!nav.canNext} aria-label="Last move" aria-keyshortcuts="ArrowDown"><Icon name="last" /></button></>}
+    <button data-flip-board aria-keyshortcuts="F" onClick={onFlip}><Icon name="flip" />Flip</button>
+    <details ref={details} className="frame-menu"><summary aria-label="More actions"><Icon name="more" /></summary>
       <div className="frame-menu-list" onClick={event => { if ((event.target as HTMLElement).closest("button, a")) details.current!.open = false; }}>{menu}</div></details>
   </div>;
 }

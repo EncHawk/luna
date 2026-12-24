@@ -5,7 +5,9 @@ import { START_FEN } from "../../shared/constants";
 import type { Move, Settings, Square } from "../../shared/types";
 import { Position } from "../../server/chess/position";
 import { brushFor, toggleShape, type DrawnShape } from "../../web/components/board/shapes";
-import { diffBoards, soundFor } from "../../web/components/board/animation";
+import { diffBoards, moveSound, soundFor } from "../../web/components/board/animation";
+import { SettingsPanel } from "../../web/components/SettingsPanel";
+import { SOUND_SETS } from "../../web/components/board/prefs";
 import { playBoardSound, RECIPES, setAudioFactory } from "../../web/components/board/sounds";
 import { promotionLayout, PromotionDialog } from "../../web/components/board/PromotionDialog";
 import { clientToBoard } from "../../web/components/board/useBoardInput";
@@ -27,8 +29,8 @@ const render = (fen = START_FEN, props: Partial<Parameters<typeof Board>[0]> = {
 
 test("board preferences are one additive settings key with defaults for old databases", () => {
   const old = settingsSchema.parse({ theme: "dark" });
-  expect(old.board).toEqual({ theme: "green", pieceSize: "large", coordinates: "inside", animation: true, sounds: false, bestMoveArrow: true });
-  expect(settingsSchema.parse({ board: { theme: "wood" } }).board.sounds).toBe(false);
+  expect(old.board).toEqual({ theme: "violet", pieceSize: "large", coordinates: "inside", animation: true, sounds: true, soundSet: "wood", bestMoveArrow: true });
+  expect(settingsSchema.parse({ board: { theme: "wood", sounds: false } }).board).toMatchObject({ theme: "wood", sounds: false, soundSet: "wood" });
   expect(settingsUpdateSchema.parse({ board: { ...old.board, sounds: true } }).board?.sounds).toBe(true);
   expect(() => settingsSchema.parse({ board: { theme: "neon" } })).toThrow();
   expect(() => settingsSchema.parse({ board: { colour: "green" } })).toThrow();
@@ -80,6 +82,26 @@ test("sound choice: capture when material leaves the board, move otherwise", () 
   expect(soundFor(null, start)).toBeNull();
 });
 
+test("check, mate, castling and promotion sound once, when played and not when stepped back over", () => {
+  const sound = (fen: string, uci: string, san: string) => {
+    const before = Position.fromFen(fen).view().board, after = Position.fromFen(fen).play(uci).view().board;
+    expect(moveSound(after, before, { uci, san })).not.toBe("mate"); expect(moveSound(after, before, { uci, san })).not.toBe("check");
+    return moveSound(before, after, { uci, san });
+  };
+  expect(sound("4k3/8/8/8/8/8/8/4K2R w K - 0 1", "h1h8", "Rh8+")).toBe("check");
+  expect(sound("6k1/5ppp/8/8/8/8/8/4K2R w K - 0 1", "e1g1", "O-O")).toBe("castle");
+  expect(sound("8/P7/8/8/8/8/k7/4K3 w - - 0 1", "a7a8q", "a8=Q")).toBe("promote");
+  expect(sound("6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1", "a1a8", "Ra8#")).toBe("mate");
+  expect(sound(START_FEN, "g1f3", "Nf3")).toBe("move");
+});
+
+test("every sound set covers every event at a safe level", () => {
+  for (const set of SOUND_SETS) for (const tones of Object.values(RECIPES[set.value])) {
+    expect(tones.length).toBeGreaterThan(0);
+    expect(tones.reduce((sum, tone) => sum + tone.gain, 0)).toBeLessThan(1);
+  }
+});
+
 test("sounds are synthesised with Web Audio oscillators, never audio files", () => {
   const started: { type: string; frequency: number }[] = [];
   const param = () => ({ setValueAtTime() {}, exponentialRampToValueAtTime() {} });
@@ -90,7 +112,7 @@ test("sounds are synthesised with Web Audio oscillators, never audio files", () 
   }));
   expect(playBoardSound("move")).toBe(true);
   expect(playBoardSound("capture")).toBe(true);
-  expect(started).toEqual([...RECIPES.move, ...RECIPES.capture].map(tone => ({ type: tone.type, frequency: tone.frequency })));
+  expect(started).toEqual([...RECIPES.wood.move, ...RECIPES.wood.capture].map(tone => ({ type: tone.type, frequency: tone.frequency })));
   setAudioFactory(() => null);
   expect(playBoardSound("move")).toBe(false);
 });
@@ -180,4 +202,10 @@ test("Lichess-style shortcuts: Home/End, A and Space; arrows still step one ply"
   expect(shortcutFor(key("ArrowLeft"), false, false)).toBe("previous");
   expect(shortcutFor(key("ArrowRight"), false, false)).toBe("next");
   expect(shortcutFor(key(" "), true, false)).toBeUndefined();
+});
+
+test("the settings page shows one board section with the saved theme selected", () => {
+  const html = renderToStaticMarkup(<SettingsPanel settings={settingsSchema.parse({ board: { theme: "coral" } })} saving={false} onSave={async () => true} />);
+  expect(html.match(/aria-label="Board colours"/g)).toHaveLength(1);
+  expect(html.match(/<input type="radio"[^>]*checked=""[^>]*>/g)).toEqual([expect.stringContaining('value="coral"')]);
 });

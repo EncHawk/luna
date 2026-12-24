@@ -32,7 +32,7 @@ Owners: **board** = luna-12 (`web/components/board/*`), **layout** = luna-10 (pa
 | Threat arrow | yes (X) | have (T) | board |
 | Coordinates inside / outside / off | yes | have | board |
 | Board colour themes, piece size | yes | have (own palettes, our pieces) | board |
-| Move / capture sounds (off by default here) | yes | have (Web Audio, no files) | board |
+| Move / capture sounds (on by default, four sound sets) | yes | have (Web Audio, no files) | board |
 | Premoves | play only | n/a in analysis | out |
 | Board orientation rules, flip | yes | have (being reworked) | layout |
 

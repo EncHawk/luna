@@ -4,7 +4,8 @@ import { deckApi } from "../api/deck";
 import { EvalBar } from "../components/EvalBar";
 import { EvalGraph } from "../components/EvalGraph";
 import { BoardFrame, ControlBar, EngineHeader, formatMoves, PlayerStrip, type FrameTab } from "../components/frame/BoardFrame";
-import { MoveList } from "../components/MoveList";
+import { MoveList, REVIEW_GLYPH } from "../components/MoveList";
+import type { Square } from "../../shared/types";
 import { LunaPanel } from "../components/LunaPanel";
 import { moveTopic } from "../components/lunaTopics";
 import { PvLines } from "../components/PvLines";
@@ -87,6 +88,7 @@ export function ReviewPage({ id }: { id: string }) {
     board={view ? <Board board={view.board} orientation={orientation} turn={view.turn} legalMoves={view.legalMoves}
       overlay={badge && <ExplainBadge spot={badge} orientation={orientation} onExplain={() => explainFromBadge(setOpenTab)} />}
       interactive={!!game && !explore.loading} onMove={uci => void playOnBoard(uci)} {...(last ? { lastMove: last } : {})}
+      moveTile={!inSideLine && last && selected && REVIEW_GLYPH[selected.classification] ? { square: last.uci.slice(2, 4) as Square, glyph: REVIEW_GLYPH[selected.classification], tone: selected.classification } : undefined}
       arrows={!inSideLine && shown ? [{ from: shown.move.from, to: shown.move.to }] : []} /> : <div className="board-loading">Loading board…</div>}
     tools={<>
       <EngineHeader label="Evaluation for White" score={analysis?.score ?? null} depth={analysis ? analysis.depth : null} status={running ? `reviewing ${review.progress.done}/${review.progress.total}` : review ? "game review" : "loading"} />

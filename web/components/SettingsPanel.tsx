@@ -15,7 +15,7 @@ export function SettingsPanel({ settings, saving, onSave }: { settings: Settings
     <label>Opening time budget (milliseconds, 0 = depth search)<input type="number" min={0} max={30000} step={100} required value={draft.prepMovetime} onChange={e => field("prepMovetime", Number(e.target.value))} /></label>
     <label>Review depth<input type="number" min={10} max={24} step={1} required value={draft.reviewDepth} onChange={e => field("reviewDepth", Number(e.target.value))} /></label>
     <label className="checkbox-label"><input type="checkbox" checked={draft.showThreats} onChange={e => field("showThreats", e.target.checked)} />Show opponent threat arrows by default</label>
-  </fieldset><fieldset disabled={saving}><legend>Luna</legend>
+  </fieldset><fieldset disabled={saving}><legend>Board display</legend><BoardSettingsFields value={draft.board} onChange={board => field("board", board)} /></fieldset><fieldset disabled={saving}><legend>Luna</legend>
     <p>Luna writes every explanation and answers every question in this app, on this computer, through Ollama. To install it, run <code>ollama create luna -f models/luna.Modelfile</code>; set LUNA_MODEL in .env to use another Ollama model.</p>
   </fieldset><fieldset disabled={saving}><legend>Board and appearance</legend>
     <label>Board orientation<select value={draft.orientation} onChange={e => field("orientation", e.target.value as Settings["orientation"])}><option value="w">White at bottom</option><option value="b">Black at bottom</option></select></label>
@@ -23,6 +23,6 @@ export function SettingsPanel({ settings, saving, onSave }: { settings: Settings
   </fieldset><fieldset disabled={saving} aria-describedby="maia-settings-help"><legend>Human play · lc0 / Maia</legend>
     <label>Human rating<select value={draft.humanRating} onChange={e => field("humanRating", Number(e.target.value))}>{[1100, 1300, 1500, 1700, 1900].map(rating => <option key={rating} value={rating}>{rating}</option>)}</select></label>
     <p id="maia-settings-help">The Human versus engine panel uses this saved rating. Configure LC0_PATH (lc0 0.31.2+) and MAIA_WEIGHTS_DIR in .env, then restart the app. Use original Maia-1 maia-1100/1300/1500/1700/1900.pb.gz files; only installed ratings appear on Analyze. With no lc0 or weights the panel is hidden; service status below shows availability. Installation is optional and never automatic.</p>
-  </fieldset><fieldset disabled={saving}><legend>Board display</legend><BoardSettingsFields value={draft.board} onChange={board => field("board", board)} /></fieldset>
+  </fieldset>
   <div className="button-row"><button className="primary" disabled={saving}>{saving ? "Saving settings…" : "Save settings"}</button><button type="button" disabled={saving} onClick={() => setDraft(settings)}>Discard edits</button></div></form>;
 }

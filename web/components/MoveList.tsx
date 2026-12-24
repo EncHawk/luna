@@ -3,7 +3,7 @@ import { gameTree } from "../state/explore";
 import { moveListModel, nodeId, type Cell, type MoveTree } from "../state/tree";
 import { TreeMoveTable } from "./frame/TreeMoveTable";
 
-const glyph = { best: "", good: "", inaccuracy: "?!", mistake: "?", blunder: "??", only_move: "!" };
+export const REVIEW_GLYPH = { best: "", good: "", inaccuracy: "?!", mistake: "?", blunder: "??", only_move: "!" };
 const commented = new Set(["inaccuracy", "mistake", "blunder"]);
 function reviewComment(result: ReviewPly | undefined) {
   if (!result || !(commented.has(result.classification) || result.flags.length)) return undefined;
@@ -34,7 +34,7 @@ export function MoveList({ initialFen, plies, reviewed, current, tree, onSelect,
   const decorate = (cell: Cell) => {
     if (!gameIds.has(nodeId(cell.path))) return { tone: "side-line", srText: "side line, not reviewed" };
     const result = results.get(cell.ply);
-    return { glyph: result ? glyph[result.classification] : "", tone: result?.classification ?? "pending",
+    return { glyph: result ? REVIEW_GLYPH[result.classification] : "", tone: result?.classification ?? "pending",
       title: result ? `${result.classification}: ${result.loss.toFixed(1)} points lost` : "Awaiting review", srText: result?.classification ?? "pending" };
   };
   return <TreeMoveTable label="Game moves" rows={rows} atStart={current.length === 0} onSelect={onSelect} onStart={onStart} startLabel="Starting position" decorate={decorate} />;

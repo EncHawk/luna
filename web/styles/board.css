@@ -1,9 +1,19 @@
 /* The shell is the board's exact box: overlays (promotion picker, explain badge) position against it. */
-.board-shell { position: relative; border-radius: 8px; overflow: hidden; box-shadow: 0 12px 35px #0003;
+.board-shell { position: relative; border-radius: 12px; overflow: hidden; box-shadow: 0 12px 35px #0003;
   --check-glow: #e0322b; --arrow-green: #1f8a43; --arrow-red: #c8352c; --arrow-blue: #2a6fc0; --arrow-yellow: #d8a21a; }
-.board-shell[data-board-theme="wood"] { --light-square: #ecd8b8; --dark-square: #a9805a; }
-.board-shell[data-board-theme="blue"] { --light-square: #dfe7f0; --dark-square: #7d98b5; }
-.board-shell[data-board-theme="slate"] { --light-square: #d9dcdf; --dark-square: #8a9198; }
+/* Board themes apply to boards, opening cards and the Settings swatches alike. */
+[data-board-theme="violet"] { --light-square: #b5b2e0; --dark-square: #5b43d6; --last-move: #f58ce8; }
+[data-board-theme="midnight"] { --light-square: #9a94c8; --dark-square: #4d4688; --last-move: #46d6c8; }
+[data-board-theme="dusk"] { --light-square: #d6ccdd; --dark-square: #8d7ba3; --last-move: #ff9d73; }
+[data-board-theme="coral"] { --light-square: #fbdcd0; --dark-square: #e07f63; --last-move: #ffd84f; }
+[data-board-theme="mint"] { --light-square: #d8f2e7; --dark-square: #43a68c; --last-move: #ffe066; }
+[data-board-theme="ice"] { --light-square: #e8f2f9; --dark-square: #7fb0d3; --last-move: #b39bff; }
+[data-board-theme="sand"] { --light-square: #f1e6cf; --dark-square: #c8a66d; --last-move: #7fc8a9; }
+[data-board-theme="mono"] { --light-square: #dadae0; --dark-square: #777783; --last-move: #a58bff; }
+[data-board-theme="green"] { --light-square: #dee5ce; --dark-square: #719588; --last-move: #e5cf44; }
+[data-board-theme="wood"] { --light-square: #ecd8b8; --dark-square: #a9805a; --last-move: #e5cf44; }
+[data-board-theme="blue"] { --light-square: #dfe7f0; --dark-square: #7d98b5; --last-move: #e5cf44; }
+[data-board-theme="slate"] { --light-square: #d9dcdf; --dark-square: #8a9198; --last-move: #e5cf44; }
 /* Outside coordinates sit in a gutter left of and below the board; the shell itself stays square. */
 .board-shell.coords-outside { overflow: visible; margin: 0 0 18px 16px; }
 .board-shell.coords-outside .chessboard { border-radius: 8px; overflow: hidden; }
@@ -16,8 +26,8 @@
 .chessboard [aria-disabled="true"] { cursor: default; }
 .square-light { fill: var(--light-square); }
 .square-dark { fill: var(--dark-square); }
-.last-move { fill: #e5cf44; opacity: .32; }
-.selected-square { fill: #e9d34d; opacity: .65; }
+.last-move { fill: var(--last-move); opacity: .62; }
+.selected-square { fill: var(--last-move); opacity: .85; }
 .check-square { opacity: .9; }
 .drag-over { fill: none; stroke: #f4f1e8; stroke-width: 6; opacity: .75; }
 .piece-ghost { opacity: .3; }
@@ -25,7 +35,7 @@
 .piece-slide { animation: piece-slide 180ms ease-out; }
 @keyframes piece-slide { from { transform: translate(var(--slide-x), var(--slide-y)); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .piece-slide { animation: none; } }
-.square-focus { fill: none; stroke: #142422; stroke-width: 5; opacity: 0; pointer-events: none; }
+.square-focus { fill: none; stroke: #0f0f12; stroke-width: 5; opacity: 0; pointer-events: none; }
 .chessboard g:focus-visible .square-focus { opacity: 1; }
 .coordinate { font-size: 15px; font-weight: 700; opacity: .9; }
 .coordinate.on-light { fill: var(--dark-square); }
@@ -34,10 +44,10 @@
 .legal-capture { fill: none; stroke: #162c27; stroke-width: 7; opacity: .45; }
 .board-loading { aspect-ratio: 1; display: grid; place-items: center; background: var(--panel); border-radius: 8px; }
 dialog { color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 26px; max-width: min(480px, 94vw); }
-dialog::backdrop { background: #0b1714b8; }
+dialog::backdrop { background: #08060fc4; }
 dialog p { color: var(--muted); font-size: 13px; }
 /* On-board promotion picker: dims the board, the choices fill the promotion file. */
-.promotion-picker { position: absolute; inset: 0; z-index: 5; background: #0b171488; }
+.promotion-picker { position: absolute; inset: 0; z-index: 5; background: #08060f99; }
 .board-shell .promotion-choice { position: absolute; width: 12.5%; height: 12.5%; min-height: 0; padding: 4%; margin: 0; border: 0; border-radius: 50%;
   background: radial-gradient(circle, #f3f1ea 55%, #c9c4b4 100%); box-shadow: 0 2px 6px #0007; cursor: pointer; transition: border-radius 120ms, background 120ms; }
 .board-shell .promotion-choice:hover, .board-shell .promotion-choice:focus-visible { border-radius: 6%; background: #fff; outline: 3px solid var(--accent); outline-offset: -3px; }

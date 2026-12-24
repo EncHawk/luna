@@ -8,7 +8,7 @@
 main.board-page { padding: 0 12px 4px; }
 .board-page .app-header { padding: 3px 0; gap: 10px; }
 .board-page .brand { font-size: 15px; }
-.board-page .brand small, .board-page .brand-mark { display: none; }
+.board-page .brand small { display: none; }
 .board-page .app-header nav a, .board-page .app-header nav button { min-height: 28px; padding: 2px 8px; font-size: 13px; }
 .board-page .offline { flex: 0 0 auto; margin: 4px 0 0; }
 .frame-host { flex: 1; min-height: 0; min-width: 0; container: frame / size; margin-top: 4px; }
@@ -84,10 +84,10 @@ main.board-page { padding: 0 12px 4px; }
 .move-cell { display: block; width: 100%; min-height: 0; padding: 4px 8px; border: 0; border-radius: 0; background: none; text-align: left; font-weight: 600; font-size: 13px; }
 .move-cell:hover { background: var(--hover); }
 .move-cell[aria-current="step"] { background: var(--selected-bg); box-shadow: inset 3px 0 0 var(--accent); }
-.move-cell.inaccuracy { color: #2f86bd; }
-.move-cell.mistake { color: #b8700a; }
-.move-cell.blunder { color: #c83b33; }
-.move-cell.only_move { color: var(--accent); }
+.move-cell.inaccuracy { color: var(--tone-inaccuracy); }
+.move-cell.mistake { color: var(--tone-mistake); }
+.move-cell.blunder { color: var(--tone-blunder); }
+.move-cell.only_move { color: var(--tone-only); }
 .move-empty { padding: 4px 8px; color: var(--muted); }
 .move-comment td { padding: 3px 10px 5px 50px; font-size: 11px; line-height: 1.35; color: var(--muted); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .move-table-scroll .empty-state { padding: 10px; }
