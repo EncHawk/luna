@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { GameSummary } from "../../shared/types";
 import { ApiFailure } from "../api/client";
 import { reviewApi } from "../api/review";
+import { getEnginePrefs } from "../state/enginePrefs";
 import { useReviewStore } from "../state/review";
 export function ImportDialog() {
   const draft = useReviewStore(s => s.pgnDraft), open = useReviewStore(s => s.importOpen), close = useReviewStore(s => s.closeImport);
@@ -37,7 +38,7 @@ export function ImportDialog() {
     <fieldset disabled={busy}><legend>Choose a game</legend>{!games.length && <p>No imported games yet.</p>}{games.map(game => <label key={game.id} className="import-game"><input type="radio" name="game" value={game.id} checked={picked === game.id} onChange={() => setPicked(game.id)} /><span>{game.white} · {game.black} · {game.result} · {game.plyCount} plies{game.warnings.map((warning, i) => <small key={i}>{warning}</small>)}</span></label>)}</fieldset>
     <button className="primary" disabled={!picked || busy} onClick={async () => {
       setBusy(true); setError(""); const controller = new AbortController(); request.current = controller;
-      try { const result = await reviewApi.start({ gameId: picked }, controller.signal); if (!controller.signal.aborted) { close(); window.location.hash = `/review/${result.reviewId}`; } }
+      try { const result = await reviewApi.start({ gameId: picked, depth: getEnginePrefs().reviewDepth, multipv: getEnginePrefs().multipv }, controller.signal); if (!controller.signal.aborted) { close(); window.location.hash = `/review/${result.reviewId}`; } }
       catch (cause) { if (!controller.signal.aborted) setError(String(cause)); }
       finally { setBusy(false); }
     }}>Review selected game</button>

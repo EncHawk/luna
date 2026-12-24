@@ -7,6 +7,7 @@ import { ImportDialog } from "./components/ImportDialog";
 import { ReviewPage } from "./pages/ReviewPage";
 import { AnalyzePage } from "./pages/AnalyzePage";
 import { useEffect, useRef, useState } from "react";
+import { startEnginePrefsSync } from "./state/enginePrefs";
 import { useSettingsStore } from "./state/settings";
 import { useStore } from "./state/store";
 
@@ -17,6 +18,7 @@ export function App() {
   useEffect(() => { const focus = () => { const field = document.getElementById("fen-input"); if (field) field.focus(); else { focusFen.current = true; window.location.hash = "/analyze"; } }; window.addEventListener("talking-stockfish:focus-fen", focus); return () => window.removeEventListener("talking-stockfish:focus-fen", focus); }, []);
   const settings = useSettingsStore(s => s.settings);
   useEffect(() => { void useSettingsStore.getState().load(); void useStore.getState().refreshHealth(); const timer = setInterval(() => void useStore.getState().refreshHealth(), 5000); return () => clearInterval(timer); }, []);
+  useEffect(() => startEnginePrefsSync(), []);
   useEffect(() => { document.documentElement.dataset.theme = settings.theme; }, [settings.theme]);
   useEffect(() => { const title = document.querySelector<HTMLElement>("main h1"); if (title) { title.tabIndex = -1; title.id = "page-title"; title.focus(); document.title = `${title.textContent} · Talking Stockfish`; } if (focusFen.current) { focusFen.current = false; window.dispatchEvent(new Event("talking-stockfish:focus-fen")); } }, [hash]);
   const review = /^#\/review\/([^/]+)$/.exec(hash);

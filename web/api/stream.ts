@@ -28,8 +28,11 @@ export async function* readSse(response: Response): AsyncGenerator<{ event: stri
     }
   } finally { await reader.cancel().catch(() => {}); reader.releaseLock(); }
 }
-export async function* analysisStream(fen: string, signal: AbortSignal): AsyncGenerator<AnalysisProgress | AnalysisResult> {
-  const response = await fetch(`/api/analyze/stream?${new URLSearchParams({ fen })}`, { signal });
+export async function* analysisStream(fen: string, signal: AbortSignal, options: { depth?: number; multipv?: number } = {}): AsyncGenerator<AnalysisProgress | AnalysisResult> {
+  const query = new URLSearchParams({ fen });
+  if (options.depth !== undefined) query.set("depth", String(options.depth));
+  if (options.multipv !== undefined) query.set("multipv", String(options.multipv));
+  const response = await fetch(`/api/analyze/stream?${query}`, { signal });
   if (!response.ok) {
     const body = await response.json();
     throw new ApiFailure(body.error?.code ?? "bad_response", body.error?.message ?? "Analysis failed");
