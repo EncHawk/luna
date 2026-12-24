@@ -22,12 +22,12 @@ val sfWorkDir = layout.buildDirectory.dir("stockfish")
 
 android {
     namespace = "app.luna.chess.engine"
-    compileSdk = 35
+    compileSdk = libs.versions.compileSdk.get().toInt()
     ndkVersion = ndkPinned
 
     defaultConfig {
         // Matches :app. The executable itself targets API 29 (Stockfish's NDK clang wrapper).
-        minSdk = 26
+        minSdk = libs.versions.minSdk.get().toInt()
         ndk { abiFilters += "arm64-v8a" }
     }
     compileOptions {

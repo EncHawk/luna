@@ -6,16 +6,16 @@ plugins {
 
 android {
     namespace = "app.luna.chess"
-    compileSdk = 35
-    // Pinned (A5): AGP's default NDK (27.0) was deleted (D10); packaging strips native libs with this NDK.
+    compileSdk = libs.versions.compileSdk.get().toInt()
+    // Pinned (A5): packaging strips native libs with this NDK.
     ndkVersion = "27.3.13750724"
     // The Stockfish net ships in the install-time asset pack (spec 2.7). Plain assemble* APKs leave it out.
     assetPacks += ":enginenet"
 
     defaultConfig {
         applicationId = "app.luna.chess"
-        minSdk = 26
-        targetSdk = 35
+        minSdk = libs.versions.minSdk.get().toInt()
+        targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 1
         versionName = "0.1.0"
         ndk { abiFilters += "arm64-v8a" }
