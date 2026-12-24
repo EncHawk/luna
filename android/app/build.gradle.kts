@@ -59,6 +59,9 @@ dependencies {
     implementation(project(":coach"))
     // A5 packages libstockfish.so; I2 binds the real EngineAnalysis from :engine.
     implementation(project(":engine"))
+    implementation(project(":data"))
+    // Runs the Luna model through a bundled llama-server process.
+    implementation(project(":llm"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
