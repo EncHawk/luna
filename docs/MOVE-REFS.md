@@ -26,7 +26,7 @@ played moves, or threat probes in the evidence packet. Never reconstruct a line
 from prose. A repeated SAN can represent different positions; use the ref ID.
 
 The UI renders a focusable `.narration-move` span with `data-move-ref={id}`.
-`NarrationPanel` and `LessonText` accept `onMoveHover(ref | null)` for hover/focus
+`LessonText` accepts `onMoveHover(ref | null)` for hover/focus
 notifications. `MoveRefDelegate` consumes those tokens directly and plays `line`
 from `fenBefore` without changing the main board. See [HOVER-BOARD.md](HOVER-BOARD.md).
 

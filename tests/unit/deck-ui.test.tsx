@@ -20,7 +20,7 @@ test("DeckCard withholds result until grade; reveal includes answer, schedule an
   const before = renderToStaticMarkup(<DeckCard {...props} result={null} />);
   expect(before).not.toContain("Best move:"); expect(before).not.toContain("In your game:"); expect(before).not.toContain("Next due:"); expect(before).not.toContain("Theme:"); expect(before).toContain("Grade answer");
   const after = renderToStaticMarkup(<DeckCard {...props} result={result} explain={() => {}} />);
-  expect(after).toContain("Best move:"); expect(after).toContain("<strong>e4</strong>"); expect(after).toContain("Next due:"); expect(after).toContain("Next card"); expect(after).toContain("Read the explanation");
+  expect(after).toContain("Best move:"); expect(after).toContain("<strong>e4</strong>"); expect(after).toContain("Next due:"); expect(after).toContain("Next card"); expect(after).toContain("Ask Luna about it");
   const patterns = renderToStaticMarkup(<DeckPatterns stats={stats} />);
   expect(patterns).toContain("Mistakes by phase"); expect(patterns).toContain("Your recurring pattern");
 });

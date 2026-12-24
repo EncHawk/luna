@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { lessonPages, lessonSentences, MAX_CHARS, MAX_WORDS } from "../../web/components/LessonText";
-import { NarrationPanel } from "../../web/components/NarrationPanel";
 import { START_FEN } from "../../shared/constants";
 for (const level of ["beginner", "intermediate", "advanced"] as const) test(`compact ${level} pages bound prose, claims and unbroken paths without dropping text`, () => {
   const text = `${"W".repeat(600)} ${"Compare verified ideas. ".repeat(100)}`;
@@ -11,15 +10,6 @@ for (const level of ["beginner", "intermediate", "advanced"] as const) test(`com
   expect(pages.join("").replace(/\s/g, "")).toBe(text.replace(/\s/g, ""));
   expect(lessonPages("word ".repeat(200), level)[0]!.split(" ")).toHaveLength(MAX_WORDS[level]);
 });
-test("compact mode is explicit, retains the shared level/source and collapses secondary actions", () => {
-  const props = { fen: START_FEN, disabled: false, onHighlight: () => {} };
-  const full = renderToStaticMarkup(<NarrationPanel {...props} />);
-  expect(full).not.toContain("narration-compact"); expect(full).toContain("What is threatened?");
-  const compact = renderToStaticMarkup(<NarrationPanel {...props} compact />);
-  for (const label of ["narration-compact", 'aria-label="Explanation level"', 'aria-label="No narration result yet"', 'aria-label="Explanation view"', "More actions"]) expect(compact).toContain(label);
-  expect(compact).not.toContain("What is threatened?"); expect(compact).not.toContain("overflow: auto");
-});
-
 const prose = "Your move Qc7+ is classified as blunder. Nc1 opens bishop on f1 against knight on a6. Qc7+ allows Kxc7. Your eval fell from −0.5 to −6.9 after 17... Qg5. Best was b4!";
 test("explanations split into whole sentences without breaking decimals or SAN", () => {
   expect(lessonSentences(prose)).toEqual(["Your move Qc7+ is classified as blunder.", "Nc1 opens bishop on f1 against knight on a6.", "Qc7+ allows Kxc7.", "Your eval fell from −0.5 to −6.9 after 17... Qg5.", "Best was b4!"]);

@@ -17,6 +17,7 @@ import type { Narrator } from "../narrator/explain";
 import { evidence } from "./handlers/evidence";
 import { luna } from "./handlers/luna";
 import type { LunaInsights } from "../insights/luna";
+import { installedOllama } from "../narrator/ollama";
 import type { Config } from "../config";
 import type { EnginePool } from "../engine/pool";
 import type { Analyzer } from "../engine/analyze";
@@ -44,7 +45,10 @@ export function createRoutes(config: Config, engine: EnginePool, db: Database | 
     ...socraticRoutes(db, reviewJobs, analyzer, narrator, route, () => preferences.get().defaultLevel),
     "/api/narration/gaps": route("GET", () => narrator?.exportGaps() ?? new Response("", { headers: { "Content-Type": "application/x-ndjson" } })),
     "/api/explain": route("POST", req => { if (!narrator) throw new Error("Narrator unavailable"); return explain(req, analyzer, narrator, maia, preferences.get()); }),
-    "/api/health": route("GET", () => health(config, engine, db, startupError, narrator?.runtime, maia)),
+    "/api/health": route("GET", async () => {
+      const model = insights ? await installedOllama(undefined, config.LUNA_MODEL) : null;
+      return health(config, engine, db, startupError, narrator?.runtime, maia, model ? { available: model.available, model: model.model } : undefined);
+    }),
     "/api/humanlike": route("GET", req => humanlike(req, maia, preferences.get().humanRating)),
     "/api/evidence": route("POST", req => evidence(req, analyzer)),
     "/api/luna": route("POST", req => { if (!insights) throw new AppError("engine_unavailable", "Luna is not configured"); return luna(req, analyzer, insights, maia, { depth: config.DEFAULT_DEPTH, humanRating: preferences.get().humanRating }); }),

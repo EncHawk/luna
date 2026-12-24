@@ -5,7 +5,8 @@ import { request } from "../api/client";
 import { DeckCard, DeckPatterns } from "../components/DeckPanel";
 import { EvalBar } from "../components/EvalBar";
 import { BoardFrame, ControlBar, EngineHeader, PlayerStrip, type FrameTab } from "../components/frame/BoardFrame";
-import { NarrationPanel } from "../components/NarrationPanel";
+import { LunaPanel } from "../components/LunaPanel";
+import { moveTopic } from "../components/lunaTopics";
 import { PvLines } from "../components/PvLines";
 import { Board } from "../components/board/Board";
 import { ExplainBadge, explainFromBadge, revealBadge } from "../components/board/ExplainBadge";
@@ -38,7 +39,7 @@ export function TrainPage() {
   const strip = (color: "w" | "b") => <PlayerStrip color={color} name={color === turn ? `You · ${color === "w" ? "White" : "Black"}` : color === "w" ? "White" : "Black"} toMove={view?.turn === color}
     detail={color === turn ? result ? `${result.correct ? "Correct" : "Missed"} · theme ${card?.tags.map(t => t.replaceAll("_", " ")).join(", ")}` : guess ? `Your move: ${guess.san}` : view ? "Choose your move" : "" : ""} />;
   const tabs: FrameTab[] = [
-    ...(result && card ? [{ id: "explain", label: "Explanation", content: <NarrationPanel orientation={orientation} compact key={card.id} fen={card.fen} disabled={false} played={{ fen: card.fen, move: result.answer.playedMove.uci }} onHighlight={() => {}} /> }] : []),
+    ...(result && card ? [{ id: "explain", label: "Insights", content: <LunaPanel key={card.id} orientation={orientation} fen={card.fen} topic={moveTopic({ san: result.answer.playedMove.san, by: card.fen.split(" ")[1] === "b" ? "b" : "w" })} /> }] : []),
     { id: "patterns", label: "Your patterns", content: <DeckPatterns stats={state.stats} /> },
     { id: "fen", label: "Position FEN", content: <section className="panel" aria-label="Card FEN"><h2>FEN</h2><p className="pgn-text">{view?.fen ?? "—"}</p></section> },
   ];

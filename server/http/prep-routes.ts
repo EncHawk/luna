@@ -13,7 +13,8 @@ import { chapterInputSchema, exploreOptionsSchema } from "../../shared/prep";
 import { treeToPgn } from "../../shared/move-tree";
 import { studiesRepository } from "../db/repos/studies";
 import { loadTheory } from "../prep/theory";
-import { chapterFromLines, curatedSeeds } from "../prep/seeds";
+import { chapterFromLines, curatedSeeds, openingStarters, starterSeed } from "../prep/seeds";
+import { addLine, nodeAt } from "../../shared/move-tree";
 import { canonicalChapter, importChapters } from "../prep/studies";
 import { readJson } from "./middleware";
 
@@ -69,6 +70,23 @@ export function prepRoutes(db: Database | null, route: Route, theoryPath?: () =>
         return { studyId, created, total: chapters.length };
       }))();
       return Response.json(result);
+    }),
+    "/api/prep/starters": route("GET, POST", async req => {
+      if (req.method === "GET") return Response.json(openingStarters(theory().lines));
+      const { label } = await readJson(req, z.object({ label: z.string().max(80) }).strict());
+      const seed = starterSeed(theory().lines, label); if (!seed) throw new AppError("not_found", "Opening not found");
+      const storage = repo();
+      db!.transaction(() => {
+        if (!storage.list().some(study => study.id === seed.studyId)) storage.create(`${seed.color === "w" ? "White" : "Black"} openings`, seed.studyId);
+        if (!storage.chapters(seed.studyId).some(chapter => chapter.id === seed.id)) { storage.add(seed.chapter, seed.id); return; }
+        // An existing chapter keeps every edit; the card's moves are only added if they are missing.
+        const chapter = storage.chapter(seed.id);
+        if (chapter.initialFen !== seed.chapter.initialFen || nodeAt(chapter, seed.moves.uci)) return;
+        let pos = Position.fromStrictFen(chapter.initialFen);
+        const entries = seed.moves.uci.map((uci, index) => { pos = pos.play(uci); return { uci, san: seed.moves.sans[index]!, fen: pos.fen() }; });
+        storage.save(chapter.id, chapter.revision, { ...chapter, children: addLine(chapter, [], entries).children });
+      })();
+      return Response.json({ studyId: seed.studyId, chapterId: seed.id, uci: seed.moves.uci });
     }),
     "/api/prep/from-opening": route("POST", async req => {
       const input = await readJson(req, z.object({ studyId: z.string(), openingId: z.string(), repertoire: z.enum(["w", "b"]).nullable().default(null) }).strict());

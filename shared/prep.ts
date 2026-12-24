@@ -42,3 +42,5 @@ export function findChapterPosition(chapter: Pick<Chapter, "initialFen" | "child
   while (stack.length) { const entry = stack.pop()!; if (prepFen(entry.node.fen) === key) return entry.path; for (const node of entry.node.children) stack.push({ node, path: [...entry.path, node.uci] }); }
   return null;
 }
+/** A pickable opening card: the family's main line three moves deep for each side. */
+export interface OpeningStarter { label: string; side: "w" | "b"; uci: string[]; sans: string[]; board: string[] }

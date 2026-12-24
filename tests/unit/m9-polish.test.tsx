@@ -60,10 +60,10 @@ test("a late settings load cannot overwrite a newer successful save", async () =
   mocks.push(spyOn(settingsApi, "get").mockImplementation(() => new Promise(r => { resolve = r; })), spyOn(settingsApi, "models").mockResolvedValue([]), spyOn(settingsApi, "update").mockResolvedValue({ ...defaults, depth: 24 }));
   const loading = useSettingsStore.getState().load(); await useSettingsStore.getState().save({ depth: 24 }); resolve(defaults); await loading; expect(useSettingsStore.getState().settings.depth).toBe(24);
 });
-test("Settings exposes all preferences, local model availability and the Maia installation section", () => {
-  const html = renderToStaticMarkup(<SettingsPanel settings={defaults} models={[{ file: "small.gguf", name: "Small", sizeBytes: 1000000000, installed: true, minLlamaCpp: "b8110", license: "test" }, { file: "large.gguf", name: "Large", sizeBytes: 2000000000, installed: false, minLlamaCpp: "b8110", license: "test" }]} saving={false} onSave={async () => true} />);
-  for (const label of ["Default explanation level", "Analysis depth", "Candidate lines", "Review depth", "Show opponent threat", "Narrator mode", "Local model file", "Board orientation", "Theme", "Human rating"]) expect(html).toContain(label);
-  expect(html).toContain('value="large.gguf" disabled'); expect(html).toContain("LC0_PATH"); expect(html).toContain("install/import one in Narrator models");
+test("Settings exposes all preferences, Luna's setup and the Maia installation section", () => {
+  const html = renderToStaticMarkup(<SettingsPanel settings={defaults} saving={false} onSave={async () => true} />);
+  for (const label of ["Hint level", "Analysis depth", "Candidate lines", "Review depth", "Show opponent threat", "Luna", "Board orientation", "Theme", "Human rating"]) expect(html).toContain(label);
+  expect(html).toContain("ollama create luna"); expect(html).toContain("LC0_PATH"); expect(html).not.toContain("Explanation order");
 });
 test("board uses one keyboard tab stop, labels every square and threat status is explicit", () => {
   const view = Position.fromStrictFen(START_FEN).view();

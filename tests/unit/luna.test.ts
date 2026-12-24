@@ -200,3 +200,33 @@ test("rating talk is removed from Luna's answers, moves and casing intact", asyn
   expect(done.text).not.toMatch(/rating|level/i);
   expect(done.moveRefs.every(r => done.text.slice(r.start, r.end) === r.san)).toBe(true);
 });
+
+test("a reply that names a move no line backs is tried once more, and the cleaner answer is shown", async () => {
+  const bad = "a4 is fine, but the better idea is Nxh5, winning a piece.", good = "a4 gains space, and Black answers a5.";
+  const ask = async (replies: string[]) => {
+    const fake = new FakeToolLuna(replies.map(content => ({ content, toolCalls: [] })));
+    const luna = new LunaInsights(fake), brief = luna.brief("k", start, null, 1900), events: LunaEvent[] = [];
+    const tools = { briefAt: async () => brief };
+    for await (const e of luna.talk(brief, [{ role: "user", content: "White played a4 here. Is it a good move?" }], new AbortController().signal, tools)) events.push(e);
+    return { fake, events, done: events.find(e => e.event === "done")!.data as Extract<LunaEvent, { event: "done" }>["data"], shown: events.filter(e => e.event === "token").map(e => (e.data as { text: string }).text).join("") };
+  };
+  const fixed = await ask([bad, good]);
+  expect(fixed.done.text).toBe(good); expect(fixed.done.check.ok).toBe(true); expect(fixed.shown).toBe(good);
+  expect(fixed.events.filter(e => e.event === "retry")).toHaveLength(1);
+  // Later bad answers are never preferred, and the warning stays on the first.
+  const still = await ask([bad, `${bad} Then Qxh7 mates.`, bad]);
+  expect(still.done.text).toBe(bad); expect(still.done.check.ok).toBe(false); expect(still.fake.chats).toHaveLength(3);
+  expect((await ask([good])).fake.chats).toHaveLength(1);
+});
+
+test("move questions name only the played move, so the engine analyses that move and not a made-up line", async () => {
+  const { moveTopic, humanTopic } = await import("../../web/components/lunaTopics");
+  const { questionMoves } = await import("../../server/insights/questions");
+  for (const verdict of ["best", "only_move", "good", "inaccuracy", "mistake", "blunder", null] as const) for (const san of ["Nf6", "f4", "O-O", "exd5", "e8=Q+", "Qxf7#"]) {
+    const topic = moveTopic({ san, by: "w", verdict });
+    expect(topic.label).toBe(`Explain ${san}`);
+    expect(questionMoves(topic.question)).toEqual([san.replace(/[+#]$/, "")]);
+  }
+  expect(moveTopic({ san: "Nf6", by: "b", verdict: "blunder" }).question).toBe("Black played Nf6 here, and it was marked a blunder. Why is it wrong, and what should Black have played instead?");
+  for (const best of [true, false]) expect(questionMoves(humanTopic("e5", best).question)).toEqual(["e5"]);
+});

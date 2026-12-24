@@ -46,15 +46,13 @@ test("Socratic/Train badge: only after the reveal, on the best move's origin", (
 
 test("clicking the badge opens the explanation tab and starts an explanation once", () => {
   const opened: string[] = [], selectors: string[] = [];
-  const button = { disabled: false, label: "Explain", clicks: 0, getAttribute() { return this.label; }, click() { this.clicks++; } };
+  const button = { disabled: false, clicks: 0, click() { this.clicks++; } };
   const root = { querySelector: (selector: string) => { selectors.push(selector); return button; } } as unknown as Document;
   explainFromBadge(id => opened.push(id), root);
   expect(opened).toEqual(["explain"]);
   expect(selectors).toEqual(["#under-explain [data-explain-action]"]);
   expect(button.clicks).toBe(1);
-  // Already explaining: the same button now stops it, so the badge must not press it.
-  button.label = "Stop explanation"; explainFromBadge(() => {}, root); expect(button.clicks).toBe(1);
-  button.label = "Explain"; button.disabled = true; explainFromBadge(() => {}, root); expect(button.clicks).toBe(1);
+  button.disabled = true; explainFromBadge(() => {}, root); expect(button.clicks).toBe(1);
   // No DOM (server render) still switches the tab.
   explainFromBadge(id => opened.push(id), undefined);
   expect(opened).toEqual(["explain", "explain"]);
@@ -100,7 +98,9 @@ test("pages wire the badge: last move on Analyze/Review, best-move origin on Soc
   expect(analyze).toContain("lastMoveBadge(last, !!preview || state.loading)");
   expect(review).toContain("lastMoveBadge(selected ? last : null, review?.id !== id || explore.loading || !!line)");
   expect(socratic).toContain("revealBadge(revealed ? state.result!.bestMove : null, revealed)");
-  expect(socratic).toContain("badge ? [...new Set([...(highlight?.squares ?? []), badge.square])]");
+  expect(socratic).toContain("highlights={badge ? [badge.square] : hintSquares}");
+  // Every page's explain tab is Luna.
+  for (const page of [analyze, review, socratic, train]) { expect(page).toContain('id: "explain", label: "Insights"'); expect(page).toContain("<LunaPanel"); }
   expect(train).toContain("revealBadge(state.result?.answer.bestMove, !!state.result && !!state.current)");
   expect(train).toContain("highlights={badge ? [badge.square] : []}");
 });

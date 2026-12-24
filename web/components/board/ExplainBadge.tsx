@@ -28,14 +28,13 @@ export function revealBadge(bestMove: { from: Square; san: string } | null | und
 }
 
 /**
- * Opens the explanation tab (BoardFrame keeps one tab open at a time) and starts an
- * explanation. If one is already running its button reads "Stop explanation", and we
- * leave it alone rather than cancelling it.
+ * Opens the Luna tab (BoardFrame keeps one tab open at a time) and asks Luna to explain. While it
+ * answers, or once it has, there is no explain button, so an answer is never interrupted or repeated.
  */
 export function explainFromBadge(openTab: (id: string) => void, root: Pick<Document, "querySelector"> | undefined = typeof document === "undefined" ? undefined : document) {
   openTab("explain");
   const button = root?.querySelector<HTMLButtonElement>("#under-explain [data-explain-action]");
-  if (button && !button.disabled && button.getAttribute("aria-label") !== "Stop explanation") button.click();
+  if (button && !button.disabled) button.click();
 }
 
 export function ExplainBadge({ spot, orientation, onExplain }: { spot: BadgeSpot; orientation: Color; onExplain(): void }) {

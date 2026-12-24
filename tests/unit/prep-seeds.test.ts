@@ -31,3 +31,16 @@ test("seeding is idempotent and never overwrites edited chapter annotations", as
     expect(repo.chapter(chapter.id).rootComment).toBe("My own plan");
   } finally { db.close(); }
 });
+test("picking one opening card seeds only that chapter, three moves deep for each side", async () => {
+  const db = openDatabase(":memory:"), routes = prepRoutes(db, (_method, handler) => async req => handler(req), () => source);
+  try {
+    const call = async (body?: unknown) => (await routes["/api/prep/starters"](new Request("http://local/api/prep/starters", body ? { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } } : {}))).json();
+    const cards = await call(); expect(cards).toHaveLength(CURATED_OPENINGS.length);
+    expect(cards.every((card: { uci: string[]; board: string[] }) => card.uci.length === 6 && card.board.length === 8)).toBe(true);
+    const made = await call({ label: "Sicilian Najdorf" }); await call({ label: "Sicilian Najdorf" });
+    const repo = studiesRepository(db);
+    expect(repo.list().map(study => study.id)).toEqual(["prep-seed-b"]);
+    const chapters = repo.chapters("prep-seed-b"); expect(chapters.map(chapter => chapter.title)).toEqual(["Sicilian Najdorf"]);
+    let nodes = chapters[0]!.children; for (const uci of made.uci) { expect(nodes[0]!.uci).toBe(uci); nodes = nodes[0]!.children; }
+  } finally { db.close(); }
+});

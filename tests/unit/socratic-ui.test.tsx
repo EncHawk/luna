@@ -4,7 +4,6 @@ import { START_FEN } from "../../shared/constants";
 import type { GuessResult, SocraticRound } from "../../shared/types";
 import { Position } from "../../server/chess/position";
 import { SocraticPanel } from "../../web/components/SocraticPanel";
-import { NarrationPanel } from "../../web/components/NarrationPanel";
 import { useSocraticStore } from "../../web/state/socratic";
 import { useSettingsStore } from "../../web/state/settings";
 import { socraticApi } from "../../web/api/socratic";
@@ -20,7 +19,6 @@ test("asking withholds answers, displays three hint caps and has an explicit con
   await start(); const html = render();
   for (const text of ["Hint 1: Theme", "cap 90", "Hint 2: Piece", "cap 70", "Hint 3: Destination file", "cap 50", "Confirm guess"]) expect(html).toContain(text);
   expect(html).not.toContain("Best move:"); expect(html).not.toContain("Best line:"); expect(html).not.toContain("Your result");
-  expect(renderToStaticMarkup(<NarrationPanel fen={START_FEN} disabled={false} onHighlight={() => {}} socratic={{ handleId: round.handleId }} />)).toContain("Explain reveal");
 });
 test("only legal choices can be confirmed and the first confirmation locks selection during failure/retry", async () => {
   await start(); useSocraticStore.getState().choose("e2e5"); expect(useSocraticStore.getState().guess).toBeNull();

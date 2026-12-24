@@ -15,6 +15,7 @@ export const healthSchema = z.object({
     mode: z.enum(["model", "hybrid", "template"]), modelFile: z.string(), memory: availableMemorySchema.optional(),
     state: z.enum(["not_implemented", "idle", "loading_model", "ready", "template"]), error: z.string().optional(),
   }),
+  luna: z.object({ available: z.boolean(), model: z.string() }).optional(),
   maia: z.object({ available: z.boolean(), ratings: z.array(z.number().int()), error: z.string().optional() }),
   db: z.object({ ok: z.boolean() }),
 });

@@ -1,6 +1,7 @@
-import { NarrationPanel } from "./NarrationPanel";
+import { LunaPanel } from "./LunaPanel";
+import { humanTopic } from "./lunaTopics";
 import { useEffect } from "react";
-import type { Health, HumanLike, Line } from "../../shared/types";
+import type { Color, Health, HumanLike, Line } from "../../shared/types";
 import { useSettingsStore } from "../state/settings";
 import { useHumanStore } from "../state/humanlike";
 
@@ -19,7 +20,7 @@ export function HumanComparison({ data, best }: { data: HumanLike; best: Line | 
     </div>
   </>;
 }
-export function HumanVsEngine({ maia, fen, lines, disabled, paused = false }: { maia: Health["maia"] | undefined; fen: string | undefined; lines: Line[]; disabled: boolean; paused?: boolean }) {
+export function HumanVsEngine({ maia, fen, lines, disabled, paused = false, orientation = "w", lastMove }: { maia: Health["maia"] | undefined; fen: string | undefined; lines: Line[]; disabled: boolean; paused?: boolean; orientation?: Color; lastMove?: { fenBefore: string; uci: string } | undefined }) {
   const state = useHumanStore(), preferences = useSettingsStore();
   const preferred = preferences.settings.humanRating;
   const rating = maia?.ratings.includes(preferred) ? preferred : maia?.ratings[0];
@@ -40,5 +41,6 @@ export function HumanVsEngine({ maia, fen, lines, disabled, paused = false }: { 
     {current && <HumanComparison data={current} best={lines[0]} />}
     {state.error && <p className="error" role="alert">{state.error} <button disabled={!fen || disabled || paused || !rating} onClick={() => { if (fen && rating) void state.load(fen, rating); }}>Retry comparison</button></p>}
     {disabled && <p className="muted">Return to the main position to compare moves.</p>}
-  </section>{current && rating && <NarrationPanel fen={fen} disabled={disabled || paused} human={{ rating }} onHighlight={() => {}} />}</>;
+  </section>{current?.moves[0] && <LunaPanel fen={fen} lastMove={lastMove} orientation={orientation} disabled={disabled || paused}
+    topic={humanTopic(current.moves[0].san, current.moves[0].uci === (current.engineBest ?? lines[0]?.move)?.uci)} />}</>;
 }

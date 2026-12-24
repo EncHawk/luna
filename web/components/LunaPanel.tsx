@@ -1,3 +1,4 @@
+import "./NarrationPanel.css";
 import "./LunaPanel.css";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Color, MoveRef } from "../../shared/types";
@@ -6,11 +7,14 @@ import { readSse } from "../api/stream";
 import { useSettingsStore } from "../state/settings";
 import { MoveRefDelegate } from "./board/MoveRefDelegate";
 import { MoveText } from "./MoveText";
+import type { LunaTopic } from "./lunaTopics";
 
 interface Message { role: "user" | "assistant" | "note"; text: string; moveRefs: MoveRef[]; check?: LunaCheck; streaming?: boolean; tools?: { label: string; notLegal?: { move: string; reason: string } | undefined }[] }
-interface Props { fen: string | undefined; lastMove?: { fenBefore: string; uci: string } | undefined; orientation: Color; disabled?: boolean; title?: string }
+interface Props { fen: string | undefined; lastMove?: { fenBefore: string; uci: string } | undefined; orientation: Color; disabled?: boolean; title?: string;
+  /** What this page asks first, such as the move just played; X and the board badge ask it too. */
+  topic?: LunaTopic | undefined; suggestions?: readonly string[] }
 
-const SUGGESTIONS = ["What's the plan here?", "Why is the best move best?", "What should I avoid?"];
+const SUGGESTIONS = ["What's the plan here?", "Why is the best move best?", "What is threatened?", "What should I avoid?"];
 const REPEAT_NOTE = "Luna has nothing new to add to that beyond its answer above. Name a move, like “what if Nf6?”, and Luna will look at the position it leads to.";
 
 /** The conversation as the server takes it: alternating turns ending with the new question. Notes, and
@@ -32,21 +36,25 @@ export function lunaHistory(messages: readonly Message[], question: string): Lun
  * Luna's; the server checks each answer against the engine brief, and every move Luna names opens
  * the hover mini-board for that line.
  */
-export function LunaPanel({ fen, lastMove, orientation, disabled = false, title = "Luna" }: Props) {
+export function LunaPanel({ fen, lastMove, orientation, disabled = false, title = "Luna", topic, suggestions = SUGGESTIONS }: Props) {
   const settings = useSettingsStore(s => s.settings);
   const [messages, setMessages] = useState<Message[]>([]);
   const [status, setStatus] = useState(""), [error, setError] = useState(""), [brief, setBrief] = useState("");
   const [draft, setDraft] = useState("");
+  // Set while the conversation is about another position than the board's: a played move is judged from before it.
+  const [at, setAt] = useState<LunaTopic["at"]>(undefined);
   const pending = useRef<AbortController | null>(null), client = useRef(crypto.randomUUID()), log = useRef<HTMLDivElement>(null);
   const stop = () => { pending.current?.abort(); pending.current = null; setStatus(""); setMessages(m => m.filter(x => !x.streaming || x.text)); };
   // A new position is a new conversation.
-  useEffect(() => { stop(); setMessages([]); setError(""); setBrief(""); return stop; }, [fen, lastMove?.uci, lastMove?.fenBefore, settings.humanRating]);
+  const clear = () => { stop(); setMessages([]); setError(""); setBrief(""); setAt(undefined); };
+  useEffect(() => { clear(); return stop; }, [fen, lastMove?.uci, lastMove?.fenBefore, settings.humanRating]);
   useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [messages, status]);
 
   /** Streams one Luna answer into a new assistant message; resolves to it (or null when stopped). */
-  const ask = async (history: LunaTurn[], controller: AbortController): Promise<Message | null> => {
+  const ask = async (history: LunaTurn[], controller: AbortController, about: LunaTopic["at"]): Promise<Message | null> => {
+    const target = about ?? { fen, lastMove };
     const response = await fetch("/api/luna", { method: "POST", signal: controller.signal, headers: { "Content-Type": "application/json", "x-luna-client": client.current },
-      body: JSON.stringify({ fen, ...(lastMove ? { lastMove } : {}), rating: settings.humanRating, history }) });
+      body: JSON.stringify({ fen: target.fen, ...(target.lastMove ? { lastMove: target.lastMove } : {}), rating: settings.humanRating, history }) });
     if (!response.ok) { const body = await response.json().catch(() => ({})); throw new Error(body.error?.message ?? "Luna is unavailable"); }
     setMessages(m => [...m, { role: "assistant", text: "", moveRefs: [], streaming: true }]);
     const patch = (next: Partial<Message>) => setMessages(m => m.map((x, i) => i === m.length - 1 ? { ...x, ...next } : x));
@@ -72,15 +80,18 @@ export function LunaPanel({ fen, lastMove, orientation, disabled = false, title 
     throw new Error("Luna stopped before finishing");
   };
 
-  const run = async (question?: string) => {
+  const run = async (question?: string, about = at) => {
     if (!fen || disabled || pending.current) return;
     const controller = new AbortController(); pending.current = controller; setError("");
     try {
       // One answer per message: the player's question appears first and Luna answers it once. A first
       // question with nothing before it is answered with Luna's insight (the server decides).
-      if (!question) { if (!messages.length) await ask([], controller); return; }
-      setMessages(m => [...m, { role: "user", text: question, moveRefs: [] }]);
-      await ask(lunaHistory(messages, question), controller);
+      if (!question) { if (!messages.length) await ask([], controller, about); return; }
+      // A question about another position starts its own conversation.
+      const previous = about?.fen === at?.fen ? messages : [];
+      setAt(about); if (!previous.length) setBrief("");
+      setMessages([...previous, { role: "user", text: question, moveRefs: [] }]);
+      await ask(lunaHistory(previous, question), controller, about);
     } catch (e) {
       if (!controller.signal.aborted && pending.current === controller) { setError(e instanceof Error ? e.message : "Luna is unavailable"); setMessages(m => m.filter(x => !x.streaming)); }
     } finally { if (pending.current === controller) { pending.current = null; setStatus(""); } }
@@ -88,11 +99,18 @@ export function LunaPanel({ fen, lastMove, orientation, disabled = false, title 
   const submit = (e: FormEvent) => { e.preventDefault(); const q = draft.trim(); if (!q) return; setDraft(""); void run(q); };
   const busy = !!pending.current || !!status;
   const unavailable = !fen || disabled;
+  const asked = !!topic && messages.some(m => m.role === "user" && m.text === topic.question);
+  const askTopic = topic && !asked ? () => void run(topic.question, topic.at) : undefined;
+  const explainPosition = !messages.length ? () => void run(undefined, undefined) : undefined;
   const refs = messages.flatMap(m => m.moveRefs);
   return <section className="panel luna-panel" aria-label="Talk to Luna">
     <MoveRefDelegate moveRefs={refs} orientation={orientation} className="luna-delegate">
-      <div className="panel-heading"><h2>{title}</h2>{brief && <span className="luna-brief" title="What Luna was told about this position">{brief}</span>}
-        {busy ? <button className="small" onClick={stop}>Stop</button> : !messages.length && <button className="small" data-luna-action="" disabled={unavailable} onClick={() => void run()}>Explain this position</button>}
+      <div className="panel-heading"><h2>{title}</h2>{brief && <span className="luna-brief" title="What Luna was told about this position">{at ? "Before the move · " : ""}{brief}</span>}
+        <span className="luna-actions">{busy ? <button className="small" onClick={stop}>Stop</button> : <>
+          {messages.length > 0 && <button className="small" onClick={clear}>New chat</button>}
+          {askTopic ? <button className="small" data-explain-action="" aria-keyshortcuts="X" disabled={unavailable} onClick={askTopic}>{topic!.label}</button>
+            : explainPosition && <button className="small" data-explain-action="" aria-keyshortcuts="X" disabled={unavailable} onClick={explainPosition}>Explain this position</button>}
+        </>}</span>
       </div>
       <div className="luna-log" ref={log} aria-live="polite">
         {!messages.length && !busy && <p className="luna-empty">{unavailable ? "Luna is waiting for a position." : "Ask Luna what is going on. Point at any move Luna names to see it on a mini-board."}</p>}
@@ -104,7 +122,7 @@ export function LunaPanel({ fen, lastMove, orientation, disabled = false, title 
         {status && <p className="luna-status" role="status">{status}</p>}
         {error && <p className="error" role="alert">{error}</p>}
       </div>
-      {!messages.length && !busy && !unavailable && <div className="luna-suggestions">{SUGGESTIONS.map(s => <button key={s} className="small" onClick={() => void run(s)}>{s}</button>)}</div>}
+      {!messages.length && !busy && !unavailable && <div className="luna-suggestions">{askTopic && explainPosition && <button className="small" onClick={explainPosition}>Explain this position</button>}{suggestions.map(s => <button key={s} className="small" onClick={() => void run(s)}>{s}</button>)}</div>}
       <form className="luna-ask" onSubmit={submit}>
         <input aria-label="Ask Luna about this position" placeholder="Ask Luna about this position…" value={draft} maxLength={500} disabled={unavailable} onChange={e => setDraft(e.target.value)} />
         <button type="submit" disabled={unavailable || busy || !draft.trim()}>Ask</button>

@@ -17,7 +17,6 @@ test("viewport, board and explicit scroll-container contracts", () => {
   expect(css).toMatch(/\.review-page aside\s*\{[^}]*overflow: hidden/);
   expect(css).toMatch(/\.review-page \.moves-panel\s*\{[^}]*flex: 1[^}]*min-height: 0/);
   expect(css).toMatch(/\.review-page \.review-moves\s*\{[^}]*flex: 1[^}]*max-height: none/);
-  expect(css).toMatch(/\.workspace \.panel\.narration-compact\s*\{[^}]*height: 240px/);
   expect(css).toMatch(/\.settings-content\s*\{[^}]*overflow: auto/);
 });
 const frame = readFileSync(new URL("../../web/styles/frame.css", import.meta.url), "utf8");

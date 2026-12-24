@@ -1,4 +1,17 @@
-.prep-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 4px 8px; font-size: 12px; max-height: 90px; overflow: auto; }
+/* Fixed height: a Stop button or notice appearing must never resize the board. */
+.prep-status { display: flex; flex: none; align-items: center; gap: 12px; padding: 4px 8px; font-size: 12px; height: 38px; overflow: auto; }
+.prep-status strong, .prep-status button { flex: none; }
+/* Quick actions finish before the dimming starts, so controls don't flash on every click. */
+.openings-page :disabled { transition: opacity 0s linear .4s; }
+.prep-opening { padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.prep-opening button { width: 100%; min-height: 36px; }
+.opening-picker { width: min(960px, 96vw); max-width: 96vw; max-height: 90vh; overflow: auto; }
+.opening-picker h3 { font-size: 13px; margin-block: 14px 8px; }
+.opening-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.opening-card { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 4px; padding: 8px; }
+.opening-card-board { display: block; width: 100%; aspect-ratio: 1; border-radius: 6px; }
+.opening-card strong { font-size: 13px; }
+.opening-card span { font-size: 11px; color: var(--muted); line-height: 1.4; }
 .prep-status strong { color: var(--accent); }
 .prep-status .error { overflow-wrap: anywhere; }
 .prep-status button { min-height: 28px; padding: 2px 8px; }
@@ -26,9 +39,8 @@
 .prep-chapters li { display: flex; gap: 4px; margin-block: 4px; }
 .prep-chapters li > button:first-child { flex: 1; text-align: left; min-width: 0; }
 .prep-chapters [aria-current] { background: var(--selected-bg); border-color: var(--accent); }
-.opening-results, .prep-insight-list { list-style: none; padding: 0; margin: 8px 0; }
-.opening-results button, .prep-insight-list button { width: 100%; text-align: left; margin-bottom: 4px; min-height: 36px; }
-.prep-insight-list strong, .prep-insight-list span { display: block; }
+.opening-results { list-style: none; padding: 0; margin: 8px 0; }
+.opening-results button { width: 100%; text-align: left; margin-bottom: 4px; min-height: 36px; }
 .prep-job, .prep-discovery, .prep-memory-position { border-top: 1px solid var(--line); padding-block: 8px; }
 .prep-job { display: flex; flex-wrap: wrap; gap: 4px; }
 .prep-job span { flex: 1; }

@@ -164,12 +164,23 @@ export class LunaInsights {
       if (again && !earlier.some(e => repeats(e, again))) { text = again; repeat = false; }
       else if (!text) text = again;
     }
-    for (let i = 0; i < text.length; i += 24) yield { event: "token", data: { text: text.slice(i, i + 24) } };
-    const extra = reachedLines(f.fen, reaches), raw = checkReply(text, { ...f, lines: [...f.lines, ...extra] }, "reply");
+    const extra = reachedLines(f.fen, reaches);
     // A move the tool reported as illegal may be named: saying it cannot be played is the point.
     const illegal = new Set(notLegal.map(m => m.replace(/[+#!?]+$/, "")));
-    const reasons = raw.reasons.filter(r => !illegal.has(/^move (\S+) is not in the lines/.exec(r)?.[1]?.replace(/[+#!?]+$/, "") ?? "\0"));
-    const check = { ok: reasons.length === 0, reasons };
+    const checkText = (answer: string): LunaCheck => {
+      const reasons = checkReply(answer, { ...f, lines: [...f.lines, ...extra] }, "reply").reasons
+        .filter(r => !illegal.has(/^move (\S+) is not in the lines/.exec(r)?.[1]?.replace(/[+#!?]+$/, "") ?? "\0"));
+      return { ok: reasons.length === 0, reasons };
+    };
+    let check = checkText(text);
+    // An answer with moves or claims the engine does not back gets up to two more tries; the cleanest one is shown.
+    for (let attempt = 2; attempt <= 3 && text && !repeat && !check.ok; attempt++) {
+      yield { event: "retry", data: { attempt, reasons: check.reasons } };
+      yield { event: "status", data: { state: "generating", message: "Luna is taking another look…" } };
+      const again = dropRatingTalk((await runtime.chat(messages, { maxTokens: this.options.maxTokens, temperature: attempt === 2 ? 0.6 : 0.8 }, signal)).content.trim()), second = checkText(again);
+      if (again && second.reasons.length < check.reasons.length && !earlier.some(e => repeats(e, again))) { text = again; check = second; }
+    }
+    for (let i = 0; i < text.length; i += 24) yield { event: "token", data: { text: text.slice(i, i + 24) } };
     yield { event: "done", data: { kind: "reply", text, moveRefs: this.moveRefs(text, brief, extra), check, model: this.runtime.modelFile ?? "Luna", ...(repeat ? { repeat: true } : {}) } };
   }
 }

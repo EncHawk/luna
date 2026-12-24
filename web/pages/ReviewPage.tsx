@@ -1,23 +1,24 @@
 import { useEffect, useState } from "react";
-import type { Claim, Line, ReviewPly } from "../../shared/types";
+import type { Line, ReviewPly } from "../../shared/types";
 import { deckApi } from "../api/deck";
 import { EvalBar } from "../components/EvalBar";
 import { EvalGraph } from "../components/EvalGraph";
 import { BoardFrame, ControlBar, EngineHeader, formatMoves, PlayerStrip, type FrameTab } from "../components/frame/BoardFrame";
 import { MoveList } from "../components/MoveList";
-import { NarrationPanel } from "../components/NarrationPanel";
+import { LunaPanel } from "../components/LunaPanel";
+import { moveTopic } from "../components/lunaTopics";
 import { PvLines } from "../components/PvLines";
 import { Board } from "../components/board/Board";
 import { ExplainBadge, explainFromBadge, lastMoveBadge } from "../components/board/ExplainBadge";
 import { useShortcuts } from "../hooks/shortcuts";
 import { useBoardOrientation } from "../state/orientation";
 import { useReviewStore } from "../state/review";
-import { exploreGamePly, exploreLastMove, useExploreStore } from "../state/explore";
+import { exploreGamePly, exploreLastMove, explorePlayed, useExploreStore } from "../state/explore";
 
 const label = (ply: ReviewPly) => ply.classification.replace("_", " ");
 export function ReviewPage({ id }: { id: string }) {
   const state = useReviewStore();
-  const [highlight, setHighlight] = useState<Claim | null>(null), [line, setLine] = useState<Line | null>(null), [hover, setHover] = useState<Line | null>(null);
+  const [line, setLine] = useState<Line | null>(null), [hover, setHover] = useState<Line | null>(null);
   const [makingCards, setMakingCards] = useState(false), [cardMessage, setCardMessage] = useState("");
   const [openTab, setOpenTab] = useState<string | null>(null);
   useEffect(() => { setCardMessage(""); }, [id]);
@@ -62,8 +63,15 @@ export function ReviewPage({ id }: { id: string }) {
   };
   const moments = review?.plies.filter(p => ["inaccuracy", "mistake", "blunder"].includes(p.classification) || p.flags.length).sort((a, b) => b.loss - a.loss || a.ply - b.ply).slice(0, 12).sort((a, b) => a.ply - b.ply) ?? [];
   const pgn = game ? `${Object.entries(game.headers).map(([key, value]) => `[${key} "${value}"]`).join("\n")}\n\n${formatMoves(game.initialFen, game.plies.map(p => p.san))} ${game.result}` : "";
+  // A reviewed move is judged from the position before it, as is a side-line move; the start position has no move.
+  const before = selected && game?.plies[state.selectedPly - 2], [moved, earlier] = exploring ? explorePlayed(explore, 2) : [];
+  const lunaPanel = selected
+    ? <LunaPanel key="move" fen={selected.fenBefore} lastMove={before ? { fenBefore: before.fenBefore, uci: before.uci } : undefined} orientation={orientation} disabled={review?.id !== id}
+        topic={moveTopic({ san: selected.san, by: selected.color, verdict: selected.classification })} />
+    : <LunaPanel key="board" fen={view?.fen} lastMove={moved && { fenBefore: moved.fenBefore, uci: moved.uci }} orientation={orientation} disabled={explore.loading}
+        topic={moved && view ? moveTopic({ san: moved.san, by: view.turn === "w" ? "b" : "w", at: { fen: moved.fenBefore, lastMove: earlier && { fenBefore: earlier.fenBefore, uci: earlier.uci } } }) : undefined} />;
   const tabs: FrameTab[] = [
-    { id: "explain", label: "Explanation", content: <NarrationPanel orientation={orientation} compact fen={selected?.fenBefore} disabled={!selected || review?.id !== id} review={{ id, ply: state.selectedPly }} onHighlight={setHighlight} /> },
+    { id: "explain", label: "Insights", content: lunaPanel },
     { id: "graph", label: "Accuracy & graph", content: review ? <div className="review-graph">
       <div className="accuracy-row"><span>White <strong>{review.accuracy.white?.toFixed(1) ?? "—"}%</strong></span><span>Black <strong>{review.accuracy.black?.toFixed(1) ?? "—"}%</strong></span>
         <dl className="classification-counts">{Object.entries(review.counts).map(([name, count]) => <div key={name}><dt>{name.replace("_", " ")}</dt><dd>{count}</dd></div>)}</dl></div>
@@ -76,10 +84,10 @@ export function ReviewPage({ id }: { id: string }) {
     notice={state.error && <p role="alert" className="error">{state.error} <button onClick={() => void state.load(id)}>Retry review</button></p>}
     top={strip(orientation === "w" ? "b" : "w")} bottom={strip(orientation)}
     evalBar={<EvalBar score={analysis?.score ?? null} orientation={orientation} loading={false} />}
-    board={view ? <Board board={view.board} orientation={orientation} turn={view.turn} legalMoves={view.legalMoves} highlights={inSideLine ? [] : highlight?.squares ?? []}
+    board={view ? <Board board={view.board} orientation={orientation} turn={view.turn} legalMoves={view.legalMoves}
       overlay={badge && <ExplainBadge spot={badge} orientation={orientation} onExplain={() => explainFromBadge(setOpenTab)} />}
       interactive={!!game && !explore.loading} onMove={uci => void playOnBoard(uci)} {...(last ? { lastMove: last } : {})}
-      arrows={inSideLine ? [] : highlight?.arrows.map(arrow => ({ ...arrow, kind: "claim" as const })) ?? (shown ? [{ from: shown.move.from, to: shown.move.to }] : [])} /> : <div className="board-loading">Loading board…</div>}
+      arrows={!inSideLine && shown ? [{ from: shown.move.from, to: shown.move.to }] : []} /> : <div className="board-loading">Loading board…</div>}
     tools={<>
       <EngineHeader label="Evaluation for White" score={analysis?.score ?? null} depth={analysis ? analysis.depth : null} status={running ? `reviewing ${review.progress.done}/${review.progress.total}` : review ? "game review" : "loading"} />
       {running && <div className="review-progress tools-note" role="status">{review.status} · {review.progress.done}/{review.progress.total}<progress max={Math.max(1, review.progress.total)} value={review.progress.done} aria-label="Review progress" /><button onClick={() => void state.cancel()}>Cancel</button></div>}

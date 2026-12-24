@@ -90,10 +90,6 @@ test("Train and Socratic Read actions reuse the guarded badge trigger", async ()
     expect(source).toContain("const explain = () => explainFromBadge(setOpenTab)");
     expect(source).not.toContain('document.querySelector<HTMLButtonElement>');
   }
-  const panel = await Bun.file(new URL("../../web/components/NarrationPanel.tsx", import.meta.url)).text();
-  expect(panel).toContain("preferences.saving || pending.current");
-  expect(panel).not.toContain("if (socratic) void start()");
-  expect(panel).toContain("if (event.data.message) setNotice(event.data.message)");
 });
 
 test("played-move HTTP explanation analyzes the original FEN before the after-position", async () => {

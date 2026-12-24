@@ -263,11 +263,6 @@ aside { min-width: 0; min-height: 0; padding: 0 6px 0 0; overflow: auto; overscr
 .review-page [hidden], .learning-page [hidden] { display: none !important; }
 
 /* Preserve the shared 240px compact panel against broader workspace controls. */
-.workspace .panel.narration-compact { height: 240px; padding: 8px; margin: 0; }
-.workspace .panel.narration-compact button { min-height: 24px; padding: 2px 5px; font-size: 12px; }
-.workspace .panel.narration-compact select { min-height: 26px; padding: 2px 4px; font-size: 12px; }
-.workspace .panel.narration-compact .button-row { margin: 0; gap: 4px; }
-.workspace .panel.narration-compact .narration-text { font-size: 12px; line-height: 16px; margin: 0; }
 .board-shell { position: relative; }
 
 /* Analyze: keep the move entry on one row so the history sits higher in the side column. */

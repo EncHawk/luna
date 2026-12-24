@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Claim, Square } from "../../shared/types";
+import type { Square } from "../../shared/types";
 import { MoveAnnotations, OpeningName, PgnTools } from "../components/AnalysisTools";
 import { EvalBar } from "../components/EvalBar";
 import { EvidenceDrawer } from "../components/EvidenceDrawer";
@@ -7,8 +7,8 @@ import { FenInput } from "../components/FenInput";
 import { BoardFrame, ControlBar, EngineHeader, PlayerStrip, type FrameTab } from "../components/frame/BoardFrame";
 import { TreeMoveTable } from "../components/frame/TreeMoveTable";
 import { HumanVsEngine } from "../components/HumanVsEngine";
-import { NarrationPanel } from "../components/NarrationPanel";
 import { LunaPanel } from "../components/LunaPanel";
+import { moveTopic } from "../components/lunaTopics";
 import { PvLines } from "../components/PvLines";
 import { MovePreviewProvider } from "../components/board/preview";
 import { ThreatToggle, useThreat } from "../components/ThreatToggle";
@@ -25,7 +25,6 @@ export function AnalyzePage() {
   const state = useStore(), settings = useSettingsStore(s => s.settings);
   const [threats, setThreats] = useState(settings.showThreats);
   useEffect(() => setThreats(settings.showThreats), [settings.showThreats]);
-  const [highlight, setHighlight] = useState<Claim | null>(null);
   const [moveText, setMoveText] = useState(""), [moveError, setMoveError] = useState("");
   const [openTab, setOpenTab] = useState<string | null>(null);
   const view = state.preview?.view ?? state.view, preview = state.preview;
@@ -67,12 +66,12 @@ export function AnalyzePage() {
   const badge = lastMoveBadge(last, !!preview || state.loading);
   const rows = moveListModel(state.tree, state.line.slice(0, state.cursor), state.initialFen);
   const previousMove = (cursor: number) => cursor > 0 ? { fenBefore: cursor === 1 ? state.initialFen : state.history[cursor - 2]!.fen, uci: state.history[cursor - 1]!.uci } : undefined;
+  const played = state.cursor > 0 ? moveTopic({ san: state.history[state.cursor - 1]!.san, by: state.view?.turn === "w" ? "b" : "w", at: { fen: previousMove(state.cursor)!.fenBefore, lastMove: previousMove(state.cursor - 1) } }) : undefined;
   const tabs: FrameTab[] = [
-    { id: "luna", label: "Insights", content: <LunaPanel fen={state.view?.fen} lastMove={previousMove(state.cursor)} orientation={orientation} disabled={state.loading || !!preview} /> },
-    { id: "explain", label: "Explanation", content: <NarrationPanel lastMove={previousMove(state.cursor)} orientation={orientation} compact played={state.cursor > 0 ? { fen: state.cursor === 1 ? state.initialFen : state.history[state.cursor - 2]!.fen, move: state.history[state.cursor - 1]!.uci, ...(previousMove(state.cursor - 1) ? { lastMove: previousMove(state.cursor - 1)! } : {}) } : undefined} fen={state.view?.fen} disabled={state.loading || !!preview} onHighlight={setHighlight} /> },
+    { id: "explain", label: "Insights", content: <LunaPanel fen={state.view?.fen} lastMove={previousMove(state.cursor)} topic={played} orientation={orientation} disabled={state.loading || !!preview} /> },
     { id: "evidence", label: "Evidence", content: <EvidenceDrawer state={state.evidence} disabled={!state.view || state.loading || !!preview} onOpen={() => void state.showEvidence()} onClose={state.closeEvidence} /> },
     { id: "threat", label: "Threats", content: <ThreatToggle enabled={threats} toggle={() => setThreats(value => !value)} {...threat} /> },
-    { id: "human", label: "Human move", content: <HumanVsEngine maia={state.health?.maia} fen={state.view?.fen} lines={state.analysis.lines} disabled={state.loading || !!preview} paused={!state.analysisEnabled} /> },
+    { id: "human", label: "Human move", content: <HumanVsEngine maia={state.health?.maia} fen={state.view?.fen} lines={state.analysis.lines} disabled={state.loading || !!preview} paused={!state.analysisEnabled} orientation={orientation} lastMove={previousMove(state.cursor)} /> },
     { id: "fen", label: "Position tools", content: <div className="under-columns">
       <section className="panel" aria-label="Play a move">
         <form className="move-form" onSubmit={e => {
@@ -98,8 +97,7 @@ export function AnalyzePage() {
     board={view ? <Board board={view.board} orientation={orientation} legalMoves={view.legalMoves} turn={view.turn}
       {...(last ? { lastMove: last } : {})}
       {...(view.status.check ? { check: view.pieces.find(p => p.type === "k" && p.color === view.turn)!.sq } : {})}
-      highlights={!preview ? highlight?.squares ?? [] : []}
-      arrows={!preview ? [...(highlight?.arrows.map(arrow => ({ ...arrow, kind: "claim" as const })) ?? (state.hover ? [{ from: state.hover.move.from, to: state.hover.move.to }] : [])), ...(threats && threat.probe?.real && threat.probe.threatMove ? [{ from: threat.probe.threatMove.from, to: threat.probe.threatMove.to, kind: "threat" as const }] : [])] : []}
+      arrows={!preview ? [...(state.hover ? [{ from: state.hover.move.from, to: state.hover.move.to }] : []), ...(threats && threat.probe?.real && threat.probe.threatMove ? [{ from: threat.probe.threatMove.from, to: threat.probe.threatMove.to, kind: "threat" as const }] : [])] : []}
       bestMove={!preview && bestUci ? { from: bestUci.slice(0, 2) as Square, to: bestUci.slice(2, 4) as Square } : null}
       overlay={badge && <ExplainBadge spot={badge} orientation={orientation} onExplain={() => explainFromBadge(setOpenTab)} />}
       interactive={!state.loading && !preview} onMove={uci => { setMoveError(""); void state.playMove(uci); }} /> : <div className="board-loading">Loading board…</div>}

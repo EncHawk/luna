@@ -11,7 +11,6 @@ export function useShortcuts(actions: Partial<Record<Shortcut, () => void>> = {}
     const listener = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return;
       const target = event.target instanceof Element ? event.target : null;
-      if (target?.closest(".chessboard") && event.key.startsWith("Arrow")) return;
       // Space keeps its native meaning on focused controls and board squares.
       if (event.key === " " && target?.closest("button,a,summary,[role=button],[role=tab],[role=checkbox]")) return;
       const shortcut = shortcutFor(event, !!target?.closest("input,textarea,select,[contenteditable=true],[role=textbox]"), !!document.querySelector("dialog[open]"));

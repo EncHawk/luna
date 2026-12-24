@@ -1,5 +1,3 @@
-import compactPage from "./compact.html";
-import compactFrame from "./compact-frame.html";
 import page from "./levels.html";
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -25,19 +23,17 @@ const app = await startServer({ ...loadConfig({ STOCKFISH_PATH: stockfish, ENGIN
 const requests: { route: string; level: string }[] = [];
 const server = Bun.serve({ hostname: "127.0.0.1", port: Number(process.env.LEVEL_TEST_PORT ?? 3049), development: false, routes: {
   "/": page,
-  "/compact": compactPage,
-  "/compact-frame": compactFrame,
   "/test/context": () => Response.json({ reviewId: review.id }),
   "/test/requests": () => Response.json(requests),
   "/test/result": async req => { console.log(JSON.stringify(await req.json())); return Response.json({ ok: true }); },
 }, async fetch(req) {
   const url = new URL(req.url);
-  if (req.method === "POST" && (url.pathname.endsWith("/explain") || url.pathname === "/api/socratic/hint")) {
-    const body = await req.clone().json(); requests.push({ route: url.pathname, level: body.level ?? body.explanationLevel });
+  if (req.method === "POST" && (url.pathname === "/api/socratic/hint")) {
+    const body = await req.clone().json(); requests.push({ route: url.pathname, level: body.explanationLevel });
   }
   return fetch(new Request(new URL(url.pathname + url.search, app.server.url), req));
 } });
-await warmUp(server.url, ["/", "/compact", "/compact-frame"]);
+await warmUp(server.url, ["/"]);
 console.log(`Open ${server.url} for production-App level persistence checks. All fixtures and data are in ${dir}.`);
 let closing = false;
 async function close() { if (closing) return; closing = true; await server.stop(true); await app.close(); rmSync(dir, { recursive: true, force: true }); }

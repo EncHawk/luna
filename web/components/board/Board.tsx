@@ -105,12 +105,6 @@ export function Board({ board, orientation, legalMoves, turn, lastMove, check, i
           onKeyDown={e => {
             if (!interactive) return;
             if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.activate(square); return; }
-            const delta = ({ ArrowLeft: [-100, 0], ArrowRight: [100, 0], ArrowUp: [0, -100], ArrowDown: [0, 100] } as Record<string, number[]>)[e.key];
-            if (delta) {
-              e.preventDefault(); e.stopPropagation();
-              const next = coordinatesToSquare(x + delta[0]!, y + delta[1]!, orientation);
-              if (next) svg.current?.querySelector<SVGGElement>(`[data-square="${next}"]`)?.focus();
-            }
           }}>
           <rect x={x} y={y} width="100" height="100" className={(row + file) % 2 === 0 ? "square-light" : "square-dark"} />
           {last && <rect x={x} y={y} width="100" height="100" className="last-move" />}

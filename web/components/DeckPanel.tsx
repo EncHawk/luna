@@ -1,6 +1,3 @@
-import { SharedLevelSelect } from "./LevelSelect";
-import { useSettingsStore } from "../state/settings";
-import { LessonText } from "./LessonText";
 import type { Card, CardGradeResult, DeckStats, PositionView } from "../../shared/types";
 
 /** The card quiz: withholds the answer, tags and schedule until the move is graded. */
@@ -9,9 +6,7 @@ export function DeckCard({ card, view, guess, result, stats, loading, grading, e
   stats: DeckStats | null; loading: boolean; grading: boolean; error: string | null;
   choose(move: string): void; grade(): void; next(): void; explain?: () => void;
 }) {
-  const level = useSettingsStore(s => s.settings.defaultLevel);
   return <section className="panel" aria-label="Blunder deck"><div className="panel-heading"><h2>{result ? result.correct ? "Correct" : "Try this idea next time" : "Find the best move"}</h2><span className="count">{stats?.due ?? "—"} due</span></div>
-    {!result && <SharedLevelSelect />}
     {loading ? <p role="status">Loading cards…</p> : !card ? <p role="status">No cards due. Make cards from a completed game review, or return when your next review is due.</p> : <>
       {!result && <p>{view?.turn === "w" ? "White" : "Black"} to move. Choose on the board or in the move list, then grade your answer.</p>}
       {!result ? <form onSubmit={event => { event.preventDefault(); grade(); }}>
@@ -20,9 +15,9 @@ export function DeckCard({ card, view, guess, result, stats, loading, grading, e
         </select><div className="button-row"><button className="primary" disabled={!guess || !view || grading}>{grading ? "Grading…" : "Grade answer"}</button></div>
       </form> : <div role="status" className="deck-result">
         <p>Best move: <strong>{result.answer.bestMove.san}</strong> · Accepted: {result.answer.accepted.map(m => m.san).join(", ")}</p>
-        <LessonText compact level={level} text={`In your game: ${result.answer.playedMove.san}. ${result.correct ? "You recalled an accepted move." : `Compare your move with ${result.answer.bestMove.san} and replay the position before the next attempt.`}`} /><p>Theme: {card.tags.map(tag => tag.replaceAll("_", " ")).join(", ")} · {card.phase}</p>
+        <p>In your game: {result.answer.playedMove.san}</p><p>Theme: {card.tags.map(tag => tag.replaceAll("_", " ")).join(", ")} · {card.phase}</p>
         <p>Next due: <time dateTime={new Date(result.schedule.dueAt).toISOString()}>{new Date(result.schedule.dueAt).toLocaleString()}</time> · {result.schedule.intervalDays} day(s)</p>
-        <div className="button-row"><button className="primary" onClick={next}>Next card</button>{explain && <button onClick={explain}>Read the explanation</button>}</div>
+        <div className="button-row"><button className="primary" onClick={next}>Next card</button>{explain && <button onClick={explain}>Ask Luna about it</button>}</div>
       </div>}
     </>}
     {error && <p className="error" role="alert">{error} <button onClick={next}>Refresh deck</button></p>}

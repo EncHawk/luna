@@ -78,3 +78,11 @@ export function exploreGamePly(state: Pick<ExploreState, "active" | "tree" | "li
   return isMainline(state.tree, state.line.slice(0, state.cursor)) ? state.cursor : null;
 }
 export const exploreLastMove = (state: Pick<ExploreState, "tree" | "line" | "cursor">) => lineEntries(state.tree, state.line.slice(0, state.cursor)).at(-1);
+/** The last `back` moves before the cursor, newest first, each with the position it was played from. */
+export function explorePlayed(state: Pick<ExploreState, "tree" | "line" | "cursor" | "initialFen">, back: number) {
+  const entries = lineEntries(state.tree, state.line.slice(0, state.cursor));
+  return Array.from({ length: Math.min(back, entries.length) }, (_, i) => {
+    const index = entries.length - 1 - i, entry = entries[index]!;
+    return { san: entry.san, uci: entry.uci, fenBefore: entries[index - 1]?.fen ?? state.initialFen };
+  });
+}

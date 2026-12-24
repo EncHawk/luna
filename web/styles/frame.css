@@ -128,12 +128,6 @@ main.board-page { padding: 0 12px 4px; }
 .under-tab-panel > .panel, .under-columns > .panel { margin: 0; padding: 0; border: 0; background: none; border-radius: 0; }
 .under-tab-panel .panel h2 { font-size: 13px; margin: 0 0 4px; }
 .under-tab-panel .panel p { font-size: 12.5px; margin: 0 0 6px; }
-.under-tab-panel > .panel.narration-compact { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 0; border: 0; background: none; }
-.narration-compact .panel-heading { flex: 0 0 auto; margin-bottom: 4px; }
-.narration-compact .narration-actions { flex: 0 0 auto; margin: 0 0 4px; gap: 4px; }
-.narration-compact .narration-actions button, .narration-compact .panel-heading select, .narration-compact .narration-actions select { min-height: 26px; padding: 2px 6px; font-size: 12px; }
-.narration-compact .narration-content { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-.narration-compact .narration-detail { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 /* LessonText fills the space it is given and pages by whole sentences (see LessonText.tsx). */
 .lesson-text { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .lesson-text .lesson-body { position: relative; flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }

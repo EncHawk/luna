@@ -12,7 +12,7 @@ import { START_FEN } from "../../shared/constants";
 const chapter = { ...canonicalChapter(chapterInputSchema.parse({ studyId: "s", title: "C", repertoire: "w" })), id: "c", revision: 0 };
 test("Prep Studio exposes one board, explicit actions, study management and accessible controls", () => {
   const html = renderToStaticMarkup(<OpeningsPage />);
-  for (const label of ["Prep Studio", "Study", "Chapter", "Seed White + Black repertoires", "Create study", "Play SAN or UCI", "Explore current position", "Explore line endpoint", "Where it goes wrong", "Scan already-imported games", "Chapter move tree"]) expect(html).toContain(label);
+  for (const label of ["Prep Studio", "Study", "Chapter", "Choose an opening", "Create study", "Play SAN or UCI", "Explore current position", "Explore line endpoint", "Where it goes wrong", "Scan already-imported games", "Chapter move tree"]) expect(html).toContain(label);
   expect(html).toContain('href="#/openings" aria-current="page"'); expect(html).not.toContain('href="#/socratic"');
 });
 test("budget controls expose depth/node/time limits and keyboard shape annotation", () => {

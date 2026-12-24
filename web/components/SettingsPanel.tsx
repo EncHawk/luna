@@ -1,25 +1,22 @@
 import { useEffect, useState } from "react";
 import { BoardSettingsFields } from "./board/BoardSettings";
-import type { ModelChoice, Settings, SettingsUpdate } from "../../shared/types";
-export function SettingsPanel({ settings, models, saving, onSave }: { settings: Settings; models: ModelChoice[]; saving: boolean; onSave(patch: SettingsUpdate): Promise<boolean> }) {
+import type { Settings, SettingsUpdate } from "../../shared/types";
+export function SettingsPanel({ settings, saving, onSave }: { settings: Settings; saving: boolean; onSave(patch: SettingsUpdate): Promise<boolean> }) {
   const [draft, setDraft] = useState(settings);
   useEffect(() => setDraft(settings), [settings]);
   const field = <K extends keyof Settings>(key: K, value: Settings[K]) => setDraft(previous => ({ ...previous, [key]: value }));
   return <form className="settings-form" onSubmit={event => {
     event.preventDefault(); const patch = Object.fromEntries(Object.entries(draft).filter(([key, value]) => settings[key as keyof Settings] !== value)); void onSave(patch);
   }}><fieldset disabled={saving}><legend>Analysis and learning</legend>
-    <label>Default explanation level<select value={draft.defaultLevel} onChange={e => field("defaultLevel", e.target.value as Settings["defaultLevel"])}><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></label>
+    <label>Hint level<select value={draft.defaultLevel} onChange={e => field("defaultLevel", e.target.value as Settings["defaultLevel"])}><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></label>
     <label>Analysis depth<input type="number" min={8} max={30} step={1} required value={draft.depth} onChange={e => field("depth", Number(e.target.value))} /></label>
     <label>Candidate lines<input type="number" min={1} max={5} step={1} required value={draft.multipv} onChange={e => field("multipv", Number(e.target.value))} /></label>
     <label>Opening prep depth<input type="number" min={8} max={30} required value={draft.prepDepth} onChange={e => field("prepDepth", Number(e.target.value))} /></label>
     <label>Opening time budget (milliseconds, 0 = depth search)<input type="number" min={0} max={30000} step={100} required value={draft.prepMovetime} onChange={e => field("prepMovetime", Number(e.target.value))} /></label>
     <label>Review depth<input type="number" min={10} max={24} step={1} required value={draft.reviewDepth} onChange={e => field("reviewDepth", Number(e.target.value))} /></label>
     <label className="checkbox-label"><input type="checkbox" checked={draft.showThreats} onChange={e => field("showThreats", e.target.checked)} />Show opponent threat arrows by default</label>
-  </fieldset><fieldset disabled={saving}><legend>Local narration</legend>
-    <label>Explanation order<select value={draft.narratorMode} onChange={e => field("narratorMode", e.target.value as Settings["narratorMode"])}><option value="template">Code order · recommended, no model needed</option>{draft.narratorMode === "hybrid" && <option value="hybrid">Optional model fact selection (legacy setting)</option>}<option value="model">Optional model fact selection</option></select></label>
-    <label>Narrator provider<select value={draft.narratorProvider} onChange={e => field("narratorProvider", e.target.value as Settings["narratorProvider"])}><option value="auto">Automatic · Ollama Gemma E2B when installed</option><option value="ollama">Ollama · Gemma 4 E2B</option><option value="llama">llama-server · local GGUF</option></select></label>
-    <label>Local model file<select aria-describedby="model-help" value={draft.narratorModelFile ?? ""} onChange={e => setDraft(previous => ({ ...previous, narratorModelFile: e.target.value || null, narratorProvider: "llama" }))}><option value="">Use NARRATOR_MODEL_PATH from environment</option>{models.map(model => <option key={model.file} value={model.file} disabled={!model.installed}>{model.name} · {(model.sizeBytes / 1e9).toFixed(2)} GB · {model.installed ? "installed" : "not installed"}</option>)}</select></label>
-    <p id="model-help">Automatic prefers the already-installed Ollama gemma4:e2b; otherwise it uses the selected GGUF or templates. No models are downloaded automatically. Choose an installed GGUF or install/import one in Narrator models below. RAM, hash and runtime compatibility are checked on load. Missing or unusable weights fall back to template narration. Changing mode/file cancels active explanations.</p>
+  </fieldset><fieldset disabled={saving}><legend>Luna</legend>
+    <p>Luna writes every explanation and answers every question in this app, on this computer, through Ollama. To install it, run <code>ollama create luna -f models/luna.Modelfile</code>; set LUNA_MODEL in .env to use another Ollama model.</p>
   </fieldset><fieldset disabled={saving}><legend>Board and appearance</legend>
     <label>Board orientation<select value={draft.orientation} onChange={e => field("orientation", e.target.value as Settings["orientation"])}><option value="w">White at bottom</option><option value="b">Black at bottom</option></select></label>
     <label>Theme<select value={draft.theme} onChange={e => field("theme", e.target.value as Settings["theme"])}><option value="system">Follow system</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
