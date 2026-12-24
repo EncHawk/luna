@@ -34,7 +34,6 @@ const DRAG_THRESHOLD = 8;
 export function Board({ board, orientation, legalMoves, turn, lastMove, check, interactive, onMove, arrows = [], highlights = [], bestMove, overlay, moveTile, prefs: override, shapes: savedShapes, onShapesChange }: BoardProps) {
   const saved = useBoardPrefs(), prefs = override ? { ...saved, ...override } : saved;
   const scale = PIECE_SCALE[prefs.pieceSize];
-  const [focused, setFocused] = useState<Square>(orientation === "w" ? "a1" : "h8");
   const input = useBoardInput(legalMoves, onMove);
   const svg = useRef<SVGSVGElement>(null);
   const gradient = `${useId().replace(/:/g, "")}-check`;
@@ -52,12 +51,15 @@ export function Board({ board, orientation, legalMoves, turn, lastMove, check, i
 
   const squares = board.flatMap((rank, row) => [...rank].map((letter, file) => ({ letter, square: `${String.fromCharCode(97 + file)}${8 - row}` as Square, row, file })));
   const targets = new Set(legalMoves.filter(m => m.from === (drag?.from ?? input.selected)).map(m => m.to));
+  // Keyboard move entry is Tab to a square, then Enter/Space: movable pieces and the selected piece's targets are the tab stops. Arrow keys never move focus; they always navigate moves.
+  const origins = new Set(legalMoves.map(m => m.from)), selectedTargets = new Set(legalMoves.filter(m => m.from === input.selected).map(m => m.to));
   const pointAt = (e: { clientX: number; clientY: number }) => clientToBoard(e.clientX, e.clientY, svg.current!.getBoundingClientRect());
   const hovered = drag?.moved ? coordinatesToSquare(drag.x, drag.y, orientation) : null;
   const engine: Arrow[] = bestMove && prefs.bestMoveArrow && !arrows.some(a => a.from === bestMove.from && a.to === bestMove.to) ? [{ from: bestMove.from, to: bestMove.to, kind: "best", faded: true }] : [];
   const drawn: Arrow[] = [...shapes, ...(drawing ? [drawing] : [])].map(s => ({ from: s.from, to: s.to, kind: s.brush }));
   const ranks = orientation === "w" ? "87654321" : "12345678", files = orientation === "w" ? "abcdefgh" : "hgfedcba";
 
+  // A mouse press never focuses a square (no ring, no widget holding the arrow keys): it drops focus so the window shortcuts own the arrows. Keyboard users Tab to squares instead.
   return <div className={`board-shell coords-${prefs.coordinates}`} data-board-theme={prefs.theme} data-piece-size={prefs.pieceSize}>
     <svg ref={svg} className="chessboard" viewBox="0 0 800 800" role="group" aria-label="Chess board" aria-busy={!interactive}
       onContextMenu={e => e.preventDefault()}
@@ -89,7 +91,8 @@ export function Board({ board, orientation, legalMoves, turn, lastMove, check, i
         const selected = input.selected === square || drag?.moved && drag.from === square;
         const last = lastMove && (lastMove.uci.slice(0, 2) === square || lastMove.uci.slice(2, 4) === square);
         const label = letter === "." ? `${square} empty` : `${square} ${letter === letter.toUpperCase() ? "white" : "black"} ${pieceNames[letter.toLowerCase()]}`;
-        return <g key={square} role="button" tabIndex={interactive && square === focused ? 0 : -1} onFocus={() => setFocused(square)} data-square={square} aria-label={label} aria-pressed={!!selected} aria-disabled={!interactive}
+        return <g key={square} role="button" tabIndex={interactive && (origins.has(square) || selectedTargets.has(square)) ? 0 : -1} data-square={square} aria-label={label} aria-pressed={!!selected} aria-disabled={!interactive}
+          onMouseDown={e => { e.preventDefault(); (document.activeElement as HTMLElement | SVGElement | null)?.blur?.(); }}
           onPointerDown={e => {
             input.dragged.current = false;
             if (e.button === 2) {
@@ -108,10 +111,7 @@ export function Board({ board, orientation, legalMoves, turn, lastMove, check, i
             }
           }}
           onClick={() => { if (input.dragged.current) { input.dragged.current = false; return; } if (interactive) input.activate(square); }}
-          onKeyDown={e => {
-            if (!interactive) return;
-            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.activate(square); return; }
-          }}>
+          onKeyDown={e => { if (interactive && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); input.activate(square); } }}>
           <rect x={x} y={y} width="100" height="100" className={(row + file) % 2 === 0 ? "square-light" : "square-dark"} />
           {last && <rect x={x} y={y} width="100" height="100" className="last-move" />}
           {highlights.includes(square) && <rect x={x} y={y} width="100" height="100" className="selected-square" />}

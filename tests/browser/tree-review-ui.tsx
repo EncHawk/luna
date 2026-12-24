@@ -15,6 +15,15 @@ function assert(value: unknown, message: string): asserts value { if (!value) th
 const $ = <T extends Element>(selector: string) => document.querySelector<T>(selector);
 const $$ = <T extends Element>(selector: string) => [...document.querySelectorAll<T>(selector)];
 const key = (name: string, target: EventTarget = document.body) => target.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
+/** A real keydown goes to the focused element (or the body), never to a fixed target. */
+const press = (name: string) => key(name, document.activeElement ?? document.body);
+/** Mouse press, release and click on a board square, with the focus change a browser would make on mousedown. */
+function clickSquare(square: string) {
+  const g = $<SVGGElement>(`[data-square="${square}"]`)!, at = { bubbles: true, cancelable: true, button: 0, pointerId: 3, pointerType: "mouse", clientX: g.getBoundingClientRect().left + 5, clientY: g.getBoundingClientRect().top + 5 };
+  g.dispatchEvent(new PointerEvent("pointerdown", at));
+  const down = new MouseEvent("mousedown", at); g.dispatchEvent(down); if (!down.defaultPrevented) g.focus();
+  g.dispatchEvent(new PointerEvent("pointerup", at)); g.dispatchEvent(new MouseEvent("mouseup", at)); g.dispatchEvent(new MouseEvent("click", at));
+}
 const current = () => $(".move-table-scroll [aria-current='step']");
 const cell = (san: string, side = false) => $$<HTMLButtonElement>(side ? ".move-table .variation-move" : ".move-table .move-cell").find(b => (b.textContent ?? "").replace(/^\d+\.+/, "").startsWith(san));
 const button = (text: string) => $$<HTMLButtonElement>("button").find(b => b.textContent?.trim() === text);
@@ -72,6 +81,32 @@ async function run() {
     key("ArrowRight"); await until(() => useStore.getState().cursor === 2 && !useStore.getState().loading, "ArrowRight did not step one ply");
     assert(current()?.classList.contains("variation-move") && /c5/.test(current()!.textContent ?? ""), "did not return into the side line");
   });
+  await check("Analyze: arrows keep stepping after clicking a square, the nav buttons, a move cell and a panel tab, and with a square focused by keyboard", async () => {
+    const at = (cursor: number) => until(() => useStore.getState().cursor === cursor && !useStore.getState().loading, `cursor did not reach ${cursor} (at ${useStore.getState().cursor})`);
+    clickSquare("a5"); await pause(40);
+    assert(!document.activeElement?.closest(".chessboard"), `a clicked square kept focus: ${document.activeElement?.outerHTML.slice(0, 60)}`);
+    assert(!$(".chessboard :focus-visible"), "a clicked square shows a focus ring");
+    press("ArrowLeft"); await at(1); press("ArrowRight"); await at(2);
+    press("ArrowUp"); await at(0); press("ArrowDown"); await at(2);
+    $<HTMLButtonElement>('[aria-label="Previous move"]')!.focus(); $<HTMLButtonElement>('[aria-label="Previous move"]')!.click(); await at(1);
+    press("ArrowRight"); await at(2);
+    cell("e4")!.focus(); cell("e4")!.click(); await at(1); press("ArrowRight"); await at(2); press("ArrowLeft"); await at(1);
+    $<HTMLButtonElement>("#under-fen-tab")!.focus(); $<HTMLButtonElement>("#under-fen-tab")!.click(); press("ArrowRight"); await at(2);
+    // Keyboard move entry: Tab-focusing a square never captures the arrows.
+    const g = $<SVGGElement>('[data-square="g1"]')!; g.focus(); assert(document.activeElement === g, "squares are not focusable");
+    press("ArrowLeft"); await at(1); press("ArrowRight"); await at(2);
+  });
+  await check("Analyze: arrows do nothing while typing in a field and while a dialog is open", async () => {
+    const field = $<HTMLTextAreaElement>("#move-comment")!; field.focus(); const before = useStore.getState().cursor;
+    assert(key("ArrowLeft", field), "ArrowLeft in a text field was cancelled (caret movement blocked)");
+    await pause(80); assert(useStore.getState().cursor === before, "arrow in a text field stepped the ply"); field.blur();
+    const dialog = document.createElement("dialog"); dialog.append(document.createElement("button")); document.body.append(dialog); dialog.showModal();
+    press("ArrowLeft"); await pause(80); assert(useStore.getState().cursor === before, "arrow stepped the ply behind a modal dialog");
+    dialog.close(); dialog.remove(); press("ArrowLeft"); await until(() => useStore.getState().cursor === before - 1 && !useStore.getState().loading, "arrows did not resume after the dialog closed");
+    press("ArrowRight"); await until(() => useStore.getState().cursor === before && !useStore.getState().loading, "ArrowRight did not return");
+    // Leave the side line c5 selected, as the later annotation cases expect.
+    cell("c5", true)!.click(); await until(() => useStore.getState().line.join() === "e2e4,c7c5" && useStore.getState().cursor === 2 && !useStore.getState().loading, "side line c5 not reselected");
+  });
   await check("Analyze: opening name from the optional local openings file shows in the top strip", async () => {
     await until(() => /Sicilian Defense/.test($(".frame-strip .opening-name")?.textContent ?? ""), "opening name missing");
   });
@@ -109,6 +144,13 @@ async function run() {
     key("ArrowLeft"); await until(() => useExploreStore.getState().cursor === 2 && useReviewStore.getState().selectedPly === 2, "did not step back onto e5");
     await until(() => /mistake/i.test($(".review-result")?.textContent ?? ""), "reviewed move result not shown");
     key("ArrowRight"); await until(() => useExploreStore.getState().cursor === 3 && /Bc4/.test(current()?.textContent ?? ""), "did not step back into the side line");
+  });
+  await check("Review: arrows still step after clicking a square and the Previous button", async () => {
+    const at = (ply: number) => until(() => !useExploreStore.getState().active ? useReviewStore.getState().selectedPly === ply : useExploreStore.getState().cursor === ply, `ply did not reach ${ply}`);
+    const start = useExploreStore.getState().cursor; clickSquare("a5"); await pause(40);
+    assert(!document.activeElement?.closest(".chessboard"), "a clicked square kept focus on the board");
+    press("ArrowLeft"); await at(start - 1); press("ArrowRight"); await at(start);
+    $<HTMLButtonElement>('[aria-label="Previous move"]')!.click(); await at(start - 1); press("ArrowRight"); await at(start);
   });
   await check("Review: Back to game discards the side line; the stored review is unchanged", async () => {
     button("Back to game")!.click();
