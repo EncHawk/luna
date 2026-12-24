@@ -44,3 +44,57 @@ export function findChapterPosition(chapter: Pick<Chapter, "initialFen" | "child
 }
 /** A pickable opening card: the family's main line three moves deep for each side. */
 export interface OpeningStarter { label: string; side: "w" | "b"; uci: string[]; sans: string[]; board: string[] }
+
+// ---- Explore tab: shared positions (transpositions) and variation outcomes. Pure data, built on the server. ----
+/** Everything a page needs to hover-preview a line: start FEN, UCI follow-up, optional caption pieces. */
+export interface PreviewSpec { fenBefore: string; line: string[]; maxPlies?: number; label?: string; evalLabel?: string }
+export interface UncoveredMove { uci: string; san: string; names: string[] }
+export interface SharedPositionHit {
+  id: string; fen: string;
+  kind: "other-opening" | "other-chapter" | "move-order";
+  /** Where Prep Studio had this position in hand. `path` is the chapter path (explored/current/endpoint) or chapter path + engine PV prefix. */
+  found: { where: "current" | "endpoint" | "explored" | "engine-line"; label: string; path: string[]; inChapter: boolean };
+  route: { uci: string[]; san: string[]; initialFen: string };
+  routeOpening: string | null;
+  other: { source: "catalog" | "chapter"; eco: string | null; name: string; uci: string[]; san: string[]; initialFen: string; chapterId?: string; studyId?: string; chapterTitle?: string; chapterPath?: string[] };
+  /** A user chapter (possibly the current one at another path) that already contains this position. */
+  covered: { chapterId: string; studyId: string; chapterTitle: string; path: string[] } | null;
+  uncovered: UncoveredMove[];
+  preview: PreviewSpec;
+}
+export interface SharedPositionsResult { hits: SharedPositionHit[]; checked: number; truncated: boolean }
+export const sharedPositionsRequestSchema = z.object({
+  chapterId: z.string(), path: z.array(z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/)).max(600).default([]),
+  /** Visible engine candidate lines (UCI, from the position at `path`). */
+  pvLines: z.array(z.array(z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/)).max(24)).max(5).default([]),
+}).strict();
+export const graftTranspositionRequestSchema = z.object({
+  chapterId: z.string(), mode: z.enum(["both", "order", "continuations"]).default("both"),
+  route: z.array(z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/)).max(600),
+  alt: z.object({ fenBefore: z.string().max(180), uci: z.array(z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/)).max(600) }).strict().optional(),
+  continuations: z.array(z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/)).max(12).default([]),
+}).strict();
+
+export type GamePhase = "opening" | "middlegame" | "endgame";
+export interface VariationBranch {
+  id: string; source: "study" | "book" | "engine";
+  /** The first move and the move it is "instead of" (the study/engine/book main choice at that point). */
+  first: { uci: string; san: string }; instead: { uci: string; san: string } | null;
+  line: { uci: string[]; san: string[] };
+  end: { fen: string; phase: GamePhase; queensOff: boolean; labels: string[]; imbalance: string | null; summary: string };
+  score: Score | null; depth: number | null;
+  /** Features of the resulting position that no sibling branch from the same divergence point reaches. */
+  unique: string[];
+  /** Other branches from the same point that end on this exact position (transposition inside the tree). */
+  alsoVia: { source: VariationBranch["source"]; san: string }[];
+  /** Another catalog opening that names the resulting position, when there is one. */
+  namedAs: string | null;
+  preview: PreviewSpec;
+}
+export interface VariationGroup { id: string; path: string[]; fen: string; after: string; branches: VariationBranch[] }
+export interface VariationsResult { groups: VariationGroup[]; truncated: boolean }
+export const variationsRequestSchema = z.object({ chapterId: z.string(), path: z.array(z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/)).max(600).default([]) }).strict();
+export const graftBranchRequestSchema = z.object({
+  chapterId: z.string(), route: z.array(z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/)).max(600),
+  line: z.array(z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/)).min(1).max(24), source: z.enum(["engine", "book"]),
+}).strict();

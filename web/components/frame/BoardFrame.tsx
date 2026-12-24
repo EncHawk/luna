@@ -25,8 +25,7 @@ export function BoardFrame({ page, title, notice, top, bottom, evalBar, board, t
   return <main className={`board-page ${page}-page`} id="main-content" tabIndex={-1}>
     <AppHeader page={page} />
     <h1 className="sr-only">{title}</h1>
-    {notice}
-    <div className="frame-host"><div className={`frame${open ? " tab-open" : ""}`}>
+    <div className="frame-host">{notice && <div className="frame-notice">{notice}</div>}<div className={`frame${open ? " tab-open" : ""}`}>
       <section className="frame-board" aria-label={label}>
         <div className="frame-strip">{top}</div>
         <div className="frame-stage">{evalBar}<div className="frame-board-shell">{board}</div></div>

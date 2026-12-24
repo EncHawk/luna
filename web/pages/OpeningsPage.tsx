@@ -1,18 +1,20 @@
 import { Icon } from "../components/Icon";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { START_FEN } from "../../shared/constants";
-import { exploreOptionsSchema, prepFen, type Chapter, type Exploration, type ExploredPosition, type ExploreOptions, type PrepInsight, type PrepMemory, type PrepObservation, type PrepShape, type Study, findChapterPosition, type OpeningStarter } from "../../shared/prep";
+import { exploreOptionsSchema, prepFen, type Chapter, type Exploration, type ExploredPosition, type ExploreOptions, type PrepInsight, type PrepMemory, type PrepObservation, type PrepShape, type SharedPositionHit, type Study, type VariationBranch, type VariationGroup, findChapterPosition, type OpeningStarter } from "../../shared/prep";
 import { searchOpenings, type OpeningLine } from "../../shared/openings";
 import type { AnalysisResult, Color, Line, PositionView } from "../../shared/types";
 import { addLine, adoptPath, deleteNode, lineEntries, mainContinuation, nodeAt, promoteNode, setComment, setNodeShapes, toggleNag } from "../../shared/move-tree";
 import { prepRequest } from "../api/prep";
 import { readSse } from "../api/stream";
 import { Board } from "../components/board/Board";
+import { ToastRegion, useToasts } from "../components/Toast";
 import { MovePreviewProvider, PreviewMove } from "../components/board/preview";
 import { LunaPanel } from "../components/LunaPanel";
 import { moveTopic } from "../components/lunaTopics";
 import { PvLines } from "../components/PvLines";
 import { exploredTarget } from "../components/prep/previews";
+import { SharedPositionsSection, VariationsSection, useExploreLookups } from "../components/prep/PrepSharing";
 import { hoverLine } from "../components/board/moveHover";
 import { EvalBar, evalLabel } from "../components/EvalBar";
 import { BoardFrame, ControlBar, EngineHeader, PlayerStrip } from "../components/frame/BoardFrame";
@@ -37,7 +39,9 @@ export function OpeningsPage() {
   const [position, setPosition] = useState<PositionResult | null>(null), [positionLoading, setPositionLoading] = useState(false);
   const [jobs, setJobs] = useState<Exploration[]>([]), [job, setJob] = useState<Exploration | null>(null), [assessment, setAssessment] = useState<Assessment | null>(null);
   const [memory, setMemory] = useState<PrepMemory[]>([]), [options, setOptions] = useState<ExploreOptions>(storedOptions);
-  const [openTab, setOpenTab] = useState<string | null>("studies"), [busy, setBusy] = useState(""), [dirty, setDirty] = useState(false), [error, setError] = useState(""), [notice, setNotice] = useState("");
+  const [openTab, setOpenTab] = useState<string | null>("studies"), [busy, setBusy] = useState(""), [dirty, setDirty] = useState(false);
+  // Transient messages are toasts (fixed, out of flow) so they can never move the board.
+  const toasts = useToasts(), setError = (message: string) => { if (message) toasts.error(message); }, setNotice = (message: string) => { if (message) toasts.info(message); };
   const [newStudy, setNewStudy] = useState("My preparation"), [newChapter, setNewChapter] = useState("New chapter"), [pgn, setPgn] = useState(""), [san, setSan] = useState("");
   const [hoverPv, setHoverPv] = useState<Line | null>(null), [progress, setProgress] = useState(""), [scanSide, setScanSide] = useState<Color>("w");
   const [starters, setStarters] = useState<OpeningStarter[]>([]), [picking, setPicking] = useState(false);
@@ -132,6 +136,7 @@ export function OpeningsPage() {
   const currentFen = path.length && chapter ? nodeAt(chapter, path)?.fen : chapter?.initialFen;
   const explored = [...[...jobs].reverse().flatMap(item => item.results), ...(job?.results ?? [])].findLast(result => prepFen(result.analysis.fen) === prepFen(currentFen ?? START_FEN));
   const analysis = explored?.analysis ?? (assessment && prepFen(assessment.view.fen) === prepFen(currentFen ?? "") ? assessment.afterAnalysis : null);
+  const lookups = useExploreLookups(chapter?.id, chapter?.revision, path, analysis?.lines.map(line => line.pvUci.slice(0, 16)) ?? [], jobs.reduce((count, item) => count + item.results.length, 0) + (job?.results.length ?? 0), !!chapter && openTab === "explore");
   const matches = useMemo(() => searchOpenings(catalog, query), [catalog, query]);
   const createStudy = () => void act("Creating study", async signal => { await save(); const made = await prepRequest<Study>("studies", { title: newStudy }, "POST", signal); setStudies(await prepRequest<Study[]>("studies")); await loadStudy(made.id); });
   const openPicker = () => {
@@ -175,11 +180,24 @@ export function OpeningsPage() {
     {query && <ul className="opening-results">{matches.slice(0, 50).map(line => <li key={line.id}><button disabled={!!busy || !studyId} onClick={() => void act("Adding opening", async signal => { await save(); const made = await prepRequest<Chapter>("from-opening", { studyId, openingId: line.id, repertoire: chapter?.repertoire ?? null }, "POST", signal); await loadStudy(studyId, made.id); setOpenTab("explore"); })}>{line.eco} · {line.name}</button></li>)}</ul>}
     {query && matches.length > 50 && <p>First 50 shown; refine the search to narrow the list.</p>}
   </section>;
+  const openCovered = (target: { chapterId: string; studyId: string; path: string[] }) => void act("Opening chapter", async () => { await save(); await loadStudy(target.studyId, target.chapterId); setPath(target.path); });
+  const addHit = (hit: SharedPositionHit) => void act("Adding transposition", async signal => {
+    const saved = await save(); if (!saved) return;
+    const grafted = await prepRequest<Chapter>("graft-transposition", { chapterId: saved.id, mode: hit.uncovered.length ? "both" : "order", route: hit.route.uci, alt: { fenBefore: hit.other.initialFen, uci: hit.other.uci }, continuations: hit.uncovered.slice(0, 6).map(move => move.uci) }, "POST", signal);
+    update(grafted); setNotice(`Added ${hit.other.name} as tagged variations. Not saved to memory as repertoire; delete the branch to undo, or save the chapter.`);
+  });
+  const addBranch = (group: VariationGroup, branch: VariationBranch) => void act("Adding branch", async signal => {
+    const saved = await save(); if (!saved) return;
+    update(await prepRequest<Chapter>("graft-branch", { chapterId: saved.id, route: group.path, line: branch.line.uci, source: branch.source === "engine" ? "engine" : "book" }, "POST", signal));
+    setNotice(`Added ${branch.first.san} line as a tagged variation. Delete the branch to undo, or save the chapter.`);
+  });
   const enginePanel = <section className="panel prep-panel"><h2>Beyond-theory discovery</h2><p>Explore is explicit and bounded. Start at the line endpoint to investigate the resulting middlegame. Completed positions remain cached; stop or leave at any time.</p>
     <div className="button-row"><button disabled={!chapter || !!busy} onClick={() => exploreFrom()}>Explore current position</button><button disabled={!chapter || !!busy} onClick={() => exploreFrom(undefined, true)}>Explore line endpoint</button>{busy && <button onClick={stop}>Stop engine work</button>}</div>
     <p role="status">{progress || "No exploration started."}</p><ExploreFields value={options} onChange={setOptions} disabled={!!busy} />
     {jobs.map(item => <div className="prep-job" key={item.id}><span>{item.results.length} saved positions · {item.status} · {Math.round(item.elapsedMs)} ms spent</span><button disabled={!!busy || item.status === "complete"} onClick={() => exploreFrom(item.id)}>Resume saved exploration</button></div>)}
     {job?.results.map(result => <article className="prep-discovery" key={result.path.join(".")}><PreviewMove as="button" target={exploredTarget(result, chapter?.initialFen ?? START_FEN, { fen: currentFen ?? START_FEN, path })} onClick={() => navigate(result.path)}>Inspect explored position after {result.path.length} plies</PreviewMove><p>Depth {result.analysis.depth} · {evalLabel(result.analysis.score)} · {result.insights.filter(item => item.source !== "board").map(item => item.kind).join(" · ") || "engine line"}</p></article>)}
+    <SharedPositionsSection hits={lookups.shared?.hits ?? []} truncated={!!lookups.shared?.truncated} loading={lookups.loading} error={lookups.error} busy={!!busy} onNavigate={navigate} onOpenChapter={openCovered} onAdd={addHit} />
+    <VariationsSection groups={lookups.variations?.groups ?? []} truncated={!!lookups.variations?.truncated} loading={lookups.loading} busy={!!busy} onNavigate={navigate} onAdd={addBranch} />
   </section>;
   const lunaLastMove = path.length && chapter ? { fenBefore: (path.length > 1 ? nodeAt(chapter, path.slice(0, -1))?.fen : chapter.initialFen) ?? chapter.initialFen, uci: path.at(-1)! } : undefined;
   const view = position?.view;
@@ -200,15 +218,15 @@ export function OpeningsPage() {
   const empty = hoverLine(START_FEN, []).frames[0]!;
   const strips = (color: Color) => <PlayerStrip color={color} name={color === "w" ? "White" : "Black"} toMove={(view?.turn ?? "w") === color} detail={chapter?.repertoire === color ? "your repertoire" : ""} />;
   return <MovePreviewProvider orientation={orientation}><OpeningPicker open={picking} starters={starters} disabled={!!busy} onPick={pick} onClose={() => setPicking(false)} /><BoardFrame page="openings" title="Prep Studio" label="Preparation study board" openTab={openTab} onOpenTab={setOpenTab} top={strips(orientation === "w" ? "b" : "w")} bottom={strips(orientation)}
-    notice={<div className="prep-status" role="status"><strong>{busy || (dirty ? "Unsaved changes" : "Local preparation studio")}</strong>{notice && <span>{notice}</span>}{error && <span className="error" role="alert">{error}</span>}{busy && <button onClick={stop}>Stop</button>}{dirty && <button onClick={() => void act("Saving chapter", async () => { await save(); })}>Save changes</button>}</div>}
     evalBar={<EvalBar score={analysis?.score ?? null} loading={!!busy && !analysis} orientation={orientation} />}
     board={<Board board={view?.board ?? empty.board} turn={view?.turn ?? "w"} legalMoves={view?.legalMoves ?? []} orientation={orientation} interactive={!!chapter && !busy && !positionLoading} onMove={play} shapes={shapes} onShapesChange={editShapes} arrows={(hoverPv ?? analysis?.lines[0]) ? [{ from: (hoverPv ?? analysis!.lines[0]!).move.from, to: (hoverPv ?? analysis!.lines[0]!).move.to, kind: "best" }] : []} {...(path.length && chapter ? { lastMove: { uci: path.at(-1)!, san: nodeAt(chapter, path)?.san ?? "" } } : {})} />}
     tools={<><EngineHeader label="Evaluation for White" score={analysis?.score ?? null} depth={analysis?.depth ?? null} status={busy || "explicit exploration"} />
+      <div className="prep-status" role="status"><strong>{busy || (dirty ? "Unsaved changes" : "Local preparation studio")}</strong>{busy && <button onClick={stop}>Stop</button>}{dirty && <button onClick={() => void act("Saving chapter", async () => { await save(); })}>Save changes</button>}</div>
       {analysis?.lines.length ? <PvLines lines={analysis.lines} loading={false} disabled={!!busy || !chapter} max={analysis.lines.length} fen={analysis.fen} onHover={setHoverPv} onPlay={play} /> : null}
       <div className="prep-opening"><button className="primary" disabled={!!busy} onClick={openPicker}>{chapter ? `${chapter.title} · change opening` : "Choose an opening"}</button></div>
       <form className="prep-move-form" onSubmit={event => { event.preventDefault(); const move = view?.legalMoves.find(move => move.san === san.trim() || move.uci === san.trim()); if (!move) setError("Choose a legal SAN or UCI move from the displayed position."); else play(move.uci); }}><label htmlFor="prep-move">Play SAN or UCI</label><div className="button-row"><input id="prep-move" value={san} autoComplete="off" onChange={event => setSan(event.target.value)} disabled={!chapter || !!busy || positionLoading} /><button disabled={!chapter || !!busy || positionLoading}>Play and remember</button></div></form>
       <TreeMoveTable rows={chapter ? moveListModel(chapter, path, chapter.initialFen) : []} atStart={!path.length} onSelect={navigate} onStart={() => navigate([])} label="Chapter move tree" empty="Choose an opening to begin." />
     </>}
     tabs={[{ id: "studies", label: "Studies", content: studiesPanel }, { id: "theory", label: "Theory", content: theoryPanel }, { id: "explore", label: "Explore", content: enginePanel }, { id: "insights", label: "Insights", content: insightPanel }, { id: "memory", label: "Memory", content: memoryPanel }, { id: "annotate", label: "Annotate", content: annotations }]}
-    controls={<ControlBar nav={{ first: () => navigate([]), prev: () => navigate(path.slice(0, -1)), next: () => { const next = path.length ? selected?.children[0] : chapter?.children[0]; if (next) navigate([...path, next.uci]); }, last: () => navigate(mainEnd), canPrev: !!path.length, canNext: !!(path.length ? selected?.children.length : chapter?.children.length) }} onFlip={() => setFlipped(value => !value)} menu={<><button onClick={() => setOpenTab("studies")}>Studies and chapters</button><button disabled={!chapter || !!busy} onClick={() => exploreFrom(undefined, true)}>Explore line endpoint</button><button disabled={!dirty || !!busy} onClick={() => void act("Saving chapter", async () => { await save(); })}>Save chapter now</button><a href="#/train">Spaced review</a></>} />} /></MovePreviewProvider>;
+    controls={<ControlBar nav={{ first: () => navigate([]), prev: () => navigate(path.slice(0, -1)), next: () => { const next = path.length ? selected?.children[0] : chapter?.children[0]; if (next) navigate([...path, next.uci]); }, last: () => navigate(mainEnd), canPrev: !!path.length, canNext: !!(path.length ? selected?.children.length : chapter?.children.length) }} onFlip={() => setFlipped(value => !value)} menu={<><button onClick={() => setOpenTab("studies")}>Studies and chapters</button><button disabled={!chapter || !!busy} onClick={() => exploreFrom(undefined, true)}>Explore line endpoint</button><button disabled={!dirty || !!busy} onClick={() => void act("Saving chapter", async () => { await save(); })}>Save chapter now</button><a href="#/train">Spaced review</a></>} />} /><ToastRegion toasts={toasts.toasts} onDismiss={toasts.dismiss} /></MovePreviewProvider>;
 }

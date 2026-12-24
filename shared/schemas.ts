@@ -40,7 +40,7 @@ export const historyEntrySchema = z.object({ uci: uciMoveSchema, san: z.string()
 /** One move in the analysis tree. `id` is the uci path from the root joined by "." (deterministic); children[0] is the main continuation. */
 export const moveNodeSchema = z.object({
   id: z.string(), uci: uciMoveSchema, san: z.string(), fen: z.string(),
-  prepStatus: z.enum(["theory", "engine", "practice", "repertoire"]).optional(),
+  prepStatus: z.enum(["theory", "engine", "practice", "repertoire", "transposition"]).optional(),
   shapes: z.array(z.object({ from: squareSchema, to: squareSchema, brush: z.enum(["green", "red", "blue", "yellow"]) })).max(64).optional(),
   comment: z.string().max(4000).optional(), nags: z.array(z.number().int().min(1).max(255)).max(8).optional(),
   get children(): z.ZodArray<typeof moveNodeSchema> { return z.array(moveNodeSchema); },

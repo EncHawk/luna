@@ -9,7 +9,9 @@ import { explore, startExploration, graftExploration, repertoireMoves } from "..
 import { middlegameInsights } from "../prep/insights";
 import { Position } from "../chess/position";
 import { uciMoveSchema } from "../../shared/schemas";
-import { chapterInputSchema, exploreOptionsSchema } from "../../shared/prep";
+import { chapterInputSchema, exploreOptionsSchema, graftBranchRequestSchema, graftTranspositionRequestSchema, sharedPositionsRequestSchema, variationsRequestSchema } from "../../shared/prep";
+import { variationGroups } from "../prep/variations";
+import { findSharedPositions, graftLine, graftTransposition, sharedQueries } from "../prep/transpositions";
 import { treeToPgn } from "../../shared/move-tree";
 import { studiesRepository } from "../db/repos/studies";
 import { loadTheory } from "../prep/theory";
@@ -32,6 +34,26 @@ export function prepRoutes(db: Database | null, route: Route, theoryPath?: () =>
       let pos = Position.fromStrictFen(input.fen); const history = [];
       for (const uci of input.moves) { const move = pos.legalMoves().find(move => move.uci === uci); if (!move) throw new AppError("illegal_move", "Illegal prep move"); pos = pos.play(uci); history.push({ uci, san: move.san, fen: pos.fen() }); }
       return Response.json({ view: pos.view(), history, theory: theory().at(pos.fen()), insights: middlegameInsights(pos) });
+    }),
+    // Pure lookups over the bundled CC0 catalog and saved chapters; never starts the engine.
+    "/api/prep/shared-positions": route("POST", async req => {
+      const input = await readJson(req, sharedPositionsRequestSchema), storage = repo(), chapter = storage.chapter(input.chapterId);
+      const chapters = storage.list().flatMap(study => storage.chapters(study.id));
+      const seen = new Set<string>(), explored = storage.explorations(chapter.id).flatMap(snapshot => snapshot.results).filter(result => !seen.has(result.path.join(" ")) && !!seen.add(result.path.join(" ")));
+      return Response.json(findSharedPositions({ theory: theory(), chapter, chapters, queries: sharedQueries(chapter, input.path, explored, input.pvLines) }));
+    }),
+    "/api/prep/variations": route("POST", async req => {
+      const input = await readJson(req, variationsRequestSchema), storage = repo(), chapter = storage.chapter(input.chapterId);
+      const explored = storage.explorations(chapter.id).flatMap(snapshot => snapshot.results);
+      return Response.json(variationGroups({ chapter, path: input.path, theory: theory(), explored }));
+    }),
+    "/api/prep/graft-branch": route("POST", async req => {
+      const input = await readJson(req, graftBranchRequestSchema);
+      return Response.json(graftLine(repo().chapter(input.chapterId), input.route, input.line, input.source === "book" ? "theory" : "engine"));
+    }),
+    "/api/prep/graft-transposition": route("POST", async req => {
+      const input = await readJson(req, graftTranspositionRequestSchema), chapter = repo().chapter(input.chapterId);
+      return Response.json(graftTransposition(chapter, { mode: input.mode, route: input.route, alt: input.alt, continuations: input.continuations }));
     }),
     "/api/prep/explorations": route("GET", req => Response.json(repo().explorations(new URL(req.url).searchParams.get("chapterId") ?? ""))),
     "/api/prep/explore": route("POST", async req => {

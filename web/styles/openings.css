@@ -1,6 +1,6 @@
-/* Fixed height: a Stop button or notice appearing must never resize the board. */
-.prep-status { display: flex; flex: none; align-items: center; gap: 12px; padding: 4px 8px; font-size: 12px; height: 38px; overflow: auto; }
-.prep-status strong, .prep-status button { flex: none; }
+/* Fixed height: busy/dirty state changes never resize the tools column header or the board. */
+.prep-status { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; height: 36px; box-sizing: border-box; padding: 0 8px; font-size: 12px; overflow: hidden; }
+.prep-status strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Quick actions finish before the dimming starts, so controls don't flash on every click. */
 .openings-page :disabled { transition: opacity 0s linear .4s; }
 .prep-opening { padding: 6px 10px; border-bottom: 1px solid var(--line); }
@@ -13,8 +13,7 @@
 .opening-card strong { font-size: 13px; }
 .opening-card span { font-size: 11px; color: var(--muted); line-height: 1.4; }
 .prep-status strong { color: var(--accent); }
-.prep-status .error { overflow-wrap: anywhere; }
-.prep-status button { min-height: 28px; padding: 2px 8px; }
+.prep-status button { flex: 0 0 auto; min-height: 28px; padding: 2px 8px; }
 .prep-selectors { display: grid; gap: 4px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
 .prep-selectors label { display: grid; grid-template-columns: 58px minmax(0, 1fr); align-items: center; gap: 6px; margin: 0; font-size: 12px; }
 .prep-selectors select { width: 100%; max-width: 100%; min-width: 0; font-size: 12px; min-height: 30px; padding: 3px; }
@@ -70,3 +69,16 @@
   .openings-page .control-bar > button, .openings-page .frame-menu summary { min-height: 40px; }
   .openings-page .prep-selectors select { min-height: 36px; }
 }
+
+/* Explore tab: transpositions and variation outcomes */
+.prep-sharing { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
+.prep-sharing h3 { margin: 0 0 4px; font-size: 14px; }
+.prep-sharing h4 { margin: 10px 0 4px; font-size: 12px; opacity: .85; }
+.prep-sharing-note { font-size: 12px; opacity: .8; margin: 0 0 8px; }
+.prep-hit-list, .prep-branch-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.prep-hit, .prep-branch { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.prep-hit-main, .prep-branch-main { display: block; width: 100%; min-width: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; line-height: 1.4; }
+.prep-hit-detail, .prep-branch-detail { margin: 4px 0; font-size: 12px; overflow-wrap: anywhere; }
+.prep-hit[data-kind="other-opening"] { border-left: 3px solid var(--accent, #3b82a0); }
+.prep-branch[data-source="engine"] { border-left: 3px solid var(--accent, #3b82a0); }
+.link-button { background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; font: inherit; color: inherit; min-height: 0; }

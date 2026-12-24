@@ -10,7 +10,6 @@ main.board-page { padding: 0 12px 4px; }
 .board-page .brand { font-size: 15px; }
 .board-page .brand small { display: none; }
 .board-page .app-header nav a, .board-page .app-header nav button { min-height: 28px; padding: 2px 8px; font-size: 13px; }
-.board-page .offline { flex: 0 0 auto; margin: 4px 0 0; }
 .frame-host { flex: 1; min-height: 0; min-width: 0; container: frame / size; margin-top: 4px; }
 .frame {
   --gap: 10px; --strip: 22px; --sgap: 3px; --bar: 14px; --bgap: 4px; --coord-l: 0px; --coord-b: 0px;
@@ -196,3 +195,8 @@ main.board-page { padding: 0 12px 4px; }
 }
 .frame-tools .pv-line .pv-moves [data-pv-ply]:hover { text-decoration: underline dotted; text-underline-offset: 3px; }
 .frame-tools .pv-line[aria-disabled="true"] { cursor: default; opacity: .75; }
+
+/* Page notices (Analyze offline, Review error) float over the top of the frame: out of flow, so the board never moves. */
+.frame-host { position: relative; }
+.frame-notice { position: absolute; z-index: 30; top: 4px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 16px); box-sizing: border-box; background: var(--panel); border-radius: 8px; box-shadow: 0 4px 16px #0003; }
+.frame-notice > * { margin: 0; }
