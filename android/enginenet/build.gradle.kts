@@ -2,9 +2,8 @@ import java.util.Properties
 
 // Install-time asset pack `engine_net` (SPEC-ANDROID.md section 2.7, decisions D1 + D6): only
 // assets/engine/<net>, cloned from the read-only Stockfish checkout at build time and never committed.
-// Play installs it with the app; the code reads it through AssetManager; no INTERNET permission and no
-// Play Core library. Plain assembleDebug APKs never contain asset packs, so debug installs stay small and
-// developers push the net once with tools/device-engine-smoke.sh (or adb + run-as).
+// Used by Play bundles only (-Pluna.playBundle); ordinary APKs take the same file straight into their assets.
+// Either way the code reads it through AssetManager, without the Play Core library.
 plugins {
     id("com.android.asset-pack")
 }

@@ -4,16 +4,13 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.luna.chess.core.BoardPrefs
-import app.luna.chess.core.ExplainRequest
 import app.luna.chess.core.Feature
 import app.luna.chess.core.FenResult
+import app.luna.chess.core.LastMoveRef
 import app.luna.chess.core.HumanLike
 import app.luna.chess.core.OrientationPref
-import app.luna.chess.core.QuestionType
-import app.luna.chess.core.Claim
 import app.luna.chess.core.ThreatProbe
 import app.luna.chess.core.model.GameStatus
-import app.luna.chess.core.model.Level
 import app.luna.chess.core.model.Line
 import app.luna.chess.core.model.Move
 import app.luna.chess.core.model.Nag
@@ -26,10 +23,16 @@ import app.luna.chess.core.tree.MoveTree
 import app.luna.chess.core.tree.PgnImport
 import app.luna.chess.core.tree.PgnImporter
 import app.luna.chess.di.AppContainer
+import app.luna.chess.ui.common.BestMoves
 import app.luna.chess.di.enabled
-import app.luna.chess.ui.narration.EvidenceUi
-import app.luna.chess.ui.narration.NarrationController
+import app.luna.chess.ui.luna.EvidenceUi
+import app.luna.chess.ui.luna.LunaChat
+import app.luna.chess.ui.luna.LunaPosition
+import app.luna.chess.ui.luna.LunaTopic
+import app.luna.chess.ui.luna.LunaTopics
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -54,7 +57,7 @@ data class ThreatUi(val enabled: Boolean = false, val loading: Boolean = false, 
 data class HumanUi(val loading: Boolean = false, val data: HumanLike? = null, val error: String? = null)
 data class PvPreview(val line: Line, val ply: Int, val view: PositionView)
 
-enum class AnalyzeSheet { EXPLAIN, EVIDENCE, PGN }
+enum class AnalyzeSheet { LUNA, EVIDENCE, PGN }
 
 object AnalyzeSections {
     const val ENGINE = "engine"
@@ -79,18 +82,19 @@ data class AnalyzeState(
     val preview: PvPreview? = null,
     val openSection: String? = AnalyzeSections.ENGINE,
     val sheet: AnalyzeSheet? = null,
-    val highlight: Claim? = null,
     val moveError: String? = null,
     val fenError: String? = null,
     val warnings: List<String> = emptyList(),
     val message: String? = null,
     val board: BoardPrefs = BoardPrefs(),
-    val level: Level = Level.INTERMEDIATE,
+    /** Forward was pressed at the end of the line: the best move is played once the search is deep enough. */
+    val wantsBest: Boolean = false,
 ) {
     val displayView: PositionView get() = preview?.view ?: view
     val line: List<Int> get() = tree.lineThrough(current)
     val canPrev: Boolean get() = current != MoveTree.ROOT
-    val canNext: Boolean get() = tree.node(current).children.isNotEmpty()
+    val canLast: Boolean get() = tree.node(current).children.isNotEmpty()
+    val canNext: Boolean get() = canLast || analysis.enabled && view.legalMoves.isNotEmpty()
     val atRoot: Boolean get() = current == MoveTree.ROOT
 }
 
@@ -113,12 +117,12 @@ class AnalyzeViewModel(private val c: AppContainer, handle: SavedStateHandle) : 
             threat = ThreatUi(enabled = settings.showThreats),
             humanRating = settings.humanRating,
             board = settings.board,
-            level = settings.defaultLevel,
         ),
     )
     val state: StateFlow<AnalyzeState> = _state.asStateFlow()
-    val narration = NarrationController(c.narrator, viewModelScope)
+    val chat = LunaChat(c.luna, viewModelScope) { settings.humanRating }
 
+    private val memory = AnalysisMemory()
     private var analysisJob: Job? = null
     private var threatJob: Job? = null
     private var humanJob: Job? = null
@@ -127,12 +131,13 @@ class AnalyzeViewModel(private val c: AppContainer, handle: SavedStateHandle) : 
     init {
         viewModelScope.launch {
             c.settings.settings.collect { s ->
-                _state.update { it.copy(board = s.board, level = s.defaultLevel, humanRating = s.humanRating) }
+                _state.update { it.copy(board = s.board, humanRating = s.humanRating) }
             }
         }
         viewModelScope.launch {
             c.settings.settings.map { it.depth to it.multiPv }.distinctUntilChanged().collect { restartAnalysis() }
         }
+        chat.position(initialFen)
         refreshDerived()
     }
 
@@ -148,12 +153,12 @@ class AnalyzeViewModel(private val c: AppContainer, handle: SavedStateHandle) : 
         val view = c.chess.view(tree.fenAt(id))
         _state.update {
             it.copy(
-                tree = tree, current = id, view = view.copy(lastMove = null), preview = null, highlight = null, moveError = null,
+                tree = tree, current = id, view = view.copy(lastMove = null), preview = null, moveError = null, wantsBest = false,
                 evidence = EvidenceUi(), threat = it.threat.copy(probe = null, error = null), human = HumanUi(),
             )
         }
         _state.update { it.copy(view = it.view.copy(lastMove = moveOf(id))) }
-        narration.reset()
+        chat.position(tree.fenAt(id), lastMoveRef(tree, id))
         refreshDerived()
     }
 
@@ -183,12 +188,28 @@ class AnalyzeViewModel(private val c: AppContainer, handle: SavedStateHandle) : 
 
     fun goTo(id: Int) { if (id in _state.value.tree.nodes) select(_state.value.tree, id) }
 
-    /** One ply back (-1) or forward (+1, along the current line's main continuation). */
+    /**
+     * One ply back (-1) or forward (+1, along the current line's main continuation). Forward at the end of the line
+     * plays the engine's best move for the side to move.
+     */
     fun step(delta: Int) {
         val s = _state.value
         if (s.preview != null) { stepPreview(delta); return }
         val target = if (delta < 0) s.tree.parentOf(s.current) else s.tree.node(s.current).children.firstOrNull()
         if (target != null) select(s.tree, target)
+        else if (delta > 0 && s.canNext) {
+            _state.update { it.copy(wantsBest = true) }
+            if (!playWantedBest() && !s.analysis.searching) restartAnalysis()
+        } else _state.update { it.copy(wantsBest = false) }
+    }
+
+    /** Plays the move Forward asked for, if the search is far enough that it is not a shallow guess. */
+    private fun playWantedBest(): Boolean {
+        val s = _state.value
+        val best = s.analysis.lines.firstOrNull() ?: return false
+        if (!s.wantsBest || s.analysis.searching && (s.analysis.depth ?: 0) < BestMoves.DEPTH) return false
+        playMove(best.move.uci)
+        return true
     }
 
     fun toStart() { val s = _state.value; if (s.preview != null) previewAt(0) else select(s.tree, MoveTree.ROOT) }
@@ -225,7 +246,7 @@ class AnalyzeViewModel(private val c: AppContainer, handle: SavedStateHandle) : 
         }
     }
 
-    fun exportPgn(): String = _state.value.tree.toPgn(mapOf("Event" to "Luna analysis", "Site" to "Luna on Android"))
+    fun exportPgn(): String = _state.value.tree.toPgn(mapOf("Event" to "Knightly analysis", "Site" to "Knightly on Android"))
 
     fun setComment(text: String) { val s = _state.value; if (!s.atRoot) _state.update { it.copy(tree = s.tree.withComment(s.current, text)) } }
     fun toggleNag(nag: Nag) { val s = _state.value; if (!s.atRoot) _state.update { it.copy(tree = s.tree.toggleNag(s.current, nag)) } }
@@ -235,7 +256,7 @@ class AnalyzeViewModel(private val c: AppContainer, handle: SavedStateHandle) : 
     // ---- Engine, threats, human comparison ---------------------------------------------
 
     fun toggleEngine() {
-        _state.update { it.copy(analysis = it.analysis.copy(enabled = !it.analysis.enabled)) }
+        _state.update { it.copy(analysis = it.analysis.copy(enabled = !it.analysis.enabled), wantsBest = false) }
         restartAnalysis()
     }
 
@@ -243,18 +264,31 @@ class AnalyzeViewModel(private val c: AppContainer, handle: SavedStateHandle) : 
         analysisJob?.cancel()
         val s = _state.value
         if (!s.analysis.enabled) { _state.update { it.copy(analysis = it.analysis.copy(searching = false)) }; return }
-        _state.update { it.copy(analysis = AnalysisUi(enabled = true, searching = true)) }
         val fen = s.view.fen
+        val depth = settings.depth
+        val multiPv = settings.multiPv
+        val known = memory.recall(fen)
+        if (known != null && known.depth >= depth && known.multiPv >= multiPv) { // already answered: nothing to search
+            _state.update { it.copy(analysis = AnalysisUi(enabled = true, depth = known.depth, lines = known.lines.take(multiPv))) }
+            return
+        }
+        val shown = known ?: s.tree.parentOf(s.current)?.let { AnalysisMemory.carry(memory.recall(s.tree.fenAt(it)), s.tree.node(s.current).uci, s.view) }
+        _state.update { it.copy(analysis = AnalysisUi(enabled = true, searching = true, depth = shown?.depth, lines = shown?.lines.orEmpty().take(multiPv))) }
         analysisJob = viewModelScope.launch {
             try {
-                c.engine.analyze(fen, settings.depth, settings.multiPv).collect { u ->
-                    _state.update { it.copy(analysis = it.analysis.copy(depth = u.depth, lines = u.lines, nps = u.nps, terminal = u.terminal)) }
+                c.gameEngine.analyze(fen, depth, multiPv).collect { u ->
+                    memory.remember(fen, KnownAnalysis(u.lines, u.depth, multiPv))
+                    val (at, lines) = if (u.final) u.depth to u.lines else AnalysisMemory.merge(shown, u.depth, u.lines, multiPv)
+                    _state.update { it.copy(analysis = it.analysis.copy(depth = at, lines = lines, nps = u.nps, terminal = u.terminal)) }
+                    // Playing starts the next position's search and cancels this one.
+                    if (playWantedBest()) currentCoroutineContext().ensureActive()
                 }
                 _state.update { it.copy(analysis = it.analysis.copy(searching = false)) }
+                if (!playWantedBest()) _state.update { it.copy(wantsBest = false) }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (t: Throwable) {
-                _state.update { it.copy(analysis = it.analysis.copy(searching = false, error = t.message ?: "Engine error")) }
+                _state.update { it.copy(analysis = it.analysis.copy(searching = false, error = t.message ?: "Engine error"), wantsBest = false) }
             }
         }
     }
@@ -270,7 +304,7 @@ class AnalyzeViewModel(private val c: AppContainer, handle: SavedStateHandle) : 
         if (!s.threat.enabled || s.preview != null) return
         _state.update { it.copy(threat = it.threat.copy(loading = true)) }
         threatJob = viewModelScope.launch {
-            val probe = runCatching { c.engine.threat(s.view.fen) }
+            val probe = runCatching { c.gameEngine.threat(s.view.fen) }
             _state.update { it.copy(threat = it.threat.copy(loading = false, probe = probe.getOrNull(), error = probe.exceptionOrNull()?.message)) }
         }
     }
@@ -278,10 +312,10 @@ class AnalyzeViewModel(private val c: AppContainer, handle: SavedStateHandle) : 
     private fun refreshHuman() {
         humanJob?.cancel()
         val s = _state.value
-        if (!c.engine.status.value.maiaAvailable || s.view.legalMoves.isEmpty()) return
+        if (!c.gameEngine.status.value.maiaAvailable || s.view.legalMoves.isEmpty()) return
         _state.update { it.copy(human = HumanUi(loading = true)) }
         humanJob = viewModelScope.launch {
-            val r = runCatching { c.engine.humanMoves(s.view.fen, s.humanRating) }
+            val r = runCatching { c.gameEngine.humanMoves(s.view.fen, s.humanRating) }
             _state.update { it.copy(human = HumanUi(false, r.getOrNull(), r.exceptionOrNull()?.message)) }
         }
     }
@@ -298,7 +332,7 @@ class AnalyzeViewModel(private val c: AppContainer, handle: SavedStateHandle) : 
 
     // ---- PV preview -------------------------------------------------------------------
 
-    fun enterPreview(line: Line) { _state.update { it.copy(preview = PvPreview(line, 0, it.view)) }; previewAt(1) }
+    fun enterPreview(line: Line) { _state.update { it.copy(preview = PvPreview(line, 0, it.view), wantsBest = false) }; previewAt(1) }
 
     private fun previewAt(ply: Int) {
         val p = _state.value.preview ?: return
@@ -326,24 +360,32 @@ class AnalyzeViewModel(private val c: AppContainer, handle: SavedStateHandle) : 
         val fen = _state.value.view.fen
         _state.update { it.copy(evidence = EvidenceUi(loading = true)) }
         evidenceJob = viewModelScope.launch {
-            val r = runCatching { c.narrator.evidence(fen) }
+            val r = runCatching { c.luna.evidence(fen) }
             _state.update { it.copy(evidence = EvidenceUi(false, r.getOrNull(), r.exceptionOrNull()?.message)) }
         }
     }
 
-    fun explain(type: QuestionType = QuestionType.WHY_BEST) {
+    private fun lastMoveRef(tree: MoveTree, id: Int): LastMoveRef? =
+        tree.parentOf(id)?.let { LastMoveRef(tree.fenAt(it), tree.node(id).uci) }
+
+    /** What to ask Luna first: the move just played, judged from the position before it. */
+    fun topic(): LunaTopic? {
         val s = _state.value
-        val played = if (type == QuestionType.WHY_MISTAKE && !s.atRoot) s.tree.node(s.current) else null
-        val fen = played?.let { s.tree.fenAt(s.tree.parentOf(it.id)!!) } ?: s.view.fen
-        narration.explain(
-            ExplainRequest(fen, type, s.level, playedUci = played?.uci, rating = s.humanRating),
-        )
+        val parent = s.tree.parentOf(s.current) ?: return null
+        val n = s.tree.node(s.current)
+        return LunaTopics.move(n.san, n.side, at = LunaPosition(s.tree.fenAt(parent), lastMoveRef(s.tree, parent)))
     }
 
-    /** The floating badge on the last-moved piece: open the explanation and start it. */
-    fun explainFromBadge() { openSheet(AnalyzeSheet.EXPLAIN); explain(QuestionType.WHY_BEST) }
+    /** The badge on the last-moved piece: open the chat and ask about that move. */
+    fun explainFromBadge() { openSheet(AnalyzeSheet.LUNA); topic()?.let(chat::ask) }
 
-    fun setLevel(level: Level) { viewModelScope.launch { c.settings.update { it.copy(defaultLevel = level) } } }
-    fun highlight(claim: Claim?) = _state.update { it.copy(highlight = claim, sheet = null) }
+    fun askAboutHumanMove() {
+        val h = _state.value.human.data ?: return
+        val top = h.moves.firstOrNull() ?: return
+        openSheet(AnalyzeSheet.LUNA)
+        chat.ask(LunaTopics.human(top.move.san, top.move.uci == h.engineBest?.uci))
+    }
+
     fun clearMessage() = _state.update { it.copy(message = null) }
+
 }

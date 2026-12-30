@@ -3,14 +3,12 @@ package app.luna.chess.ui.play
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.luna.chess.core.BoardPrefs
-import app.luna.chess.core.ExplainRequest
+import app.luna.chess.core.LastMoveRef
 import app.luna.chess.core.Feature
 import app.luna.chess.core.HumanLike
 import app.luna.chess.core.PlayStrength
-import app.luna.chess.core.QuestionType
 import app.luna.chess.core.SocraticSource
 import app.luna.chess.core.model.GameStatus
-import app.luna.chess.core.model.Level
 import app.luna.chess.core.model.Move
 import app.luna.chess.core.model.PositionView
 import app.luna.chess.core.model.Side
@@ -19,7 +17,11 @@ import app.luna.chess.core.tree.MoveTree
 import app.luna.chess.di.AppContainer
 import app.luna.chess.di.enabled
 import app.luna.chess.di.reviewOptions
-import app.luna.chess.ui.narration.NarrationController
+import app.luna.chess.ui.luna.LunaChat
+import app.luna.chess.ui.luna.LunaPosition
+import app.luna.chess.ui.luna.LunaTopic
+import app.luna.chess.ui.luna.LunaTopics
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -47,7 +49,6 @@ data class PlayState(
     val openSection: String? = "game",
     val explainOpen: Boolean = false,
     val board: BoardPrefs = BoardPrefs(),
-    val level: Level = Level.INTERMEDIATE,
     /** A Socratic level-1 hint for the current position, with its highlighted squares. */
     val hint: String? = null,
     val hintSquares: Set<Int> = emptySet(),
@@ -70,11 +71,11 @@ class PlayViewModel(private val c: AppContainer) : ViewModel() {
     /** Human-move probabilities need lc0/Maia, which phone v1 does not ship (SPEC-ANDROID D8). */
     val humanMoves: Boolean = c.enabled(Feature.HUMAN_MOVES)
     val state: StateFlow<PlayState> = _state.asStateFlow()
-    val narration = NarrationController(c.narrator, viewModelScope)
+    val chat = LunaChat(c.luna, viewModelScope) { c.settings.settings.value.humanRating }
     private var engineJob: Job? = null
 
     init {
-        viewModelScope.launch { c.settings.settings.collect { s -> _state.update { it.copy(board = s.board, level = s.defaultLevel) } } }
+        viewModelScope.launch { c.settings.settings.collect { s -> _state.update { it.copy(board = s.board) } } }
     }
 
     fun setSide(side: Side) = _state.update { it.copy(userSide = side) }
@@ -86,11 +87,11 @@ class PlayViewModel(private val c: AppContainer) : ViewModel() {
 
     fun newGame() {
         engineJob?.cancel()
-        narration.reset()
+        chat.position(null)
         val s = _state.value
         _state.update {
             PlayState(setup = false, userSide = s.userSide, strengthLevel = s.strengthLevel, humanRating = s.humanRating, tree = MoveTree.start(c.chess.startFen), view = c.chess.view(c.chess.startFen),
-                orientation = s.userSide, board = s.board, level = s.level)
+                orientation = s.userSide, board = s.board)
         }
         if (s.userSide == Side.BLACK) engineReply()
     }
@@ -132,10 +133,12 @@ class PlayViewModel(private val c: AppContainer) : ViewModel() {
     }
 
     private fun engineReply() {
-        _state.update { it.copy(thinking = true) }
+        _state.update { it.copy(thinking = true, error = null) }
         engineJob = viewModelScope.launch {
             val s = _state.value
-            val move = runCatching { c.engine.bestMove(s.view.fen, s.strength) }.getOrNull()
+            val history = (listOf(MoveTree.ROOT) + s.tree.path(s.current)).dropLast(1).map(s.tree::fenAt)
+            val move = runCatching { c.engine.bestMove(s.view.fen, s.strength, history) }
+                .onFailure { e -> if (e is CancellationException) throw e; _state.update { it.copy(error = e.message ?: "No move from ${s.strength.opponent}") } }.getOrNull()
             if (move == null) { _state.update { it.copy(thinking = false) }; return@launch }
             val after = c.chess.play(s.view.fen, move.uci) ?: run { _state.update { it.copy(thinking = false) }; return@launch }
             val (tree, id) = _state.value.tree.add(s.current, move.uci, after.lastMove!!.san, after.fen)
@@ -184,16 +187,24 @@ class PlayViewModel(private val c: AppContainer) : ViewModel() {
         }
     }
 
-    fun explainHuman() {
+    fun topic(): LunaTopic? {
         val s = _state.value
+        val parent = s.tree.parentOf(s.current) ?: return null
+        val n = s.tree.node(s.current)
+        return LunaTopics.move(n.san, n.side, at = LunaPosition(s.tree.fenAt(parent), lastMoveRef(s.tree, parent)))
+    }
+
+    private fun lastMoveRef(tree: MoveTree, id: Int): LastMoveRef? = tree.parentOf(id)?.let { LastMoveRef(tree.fenAt(it), tree.node(id).uci) }
+
+    /** Luna talks about a game once it is over; during it the hint is the only help. */
+    fun openLuna() {
+        val s = _state.value
+        if (s.result == null) return
+        chat.position(s.view.fen, lastMoveRef(s.tree, s.current))
         _state.update { it.copy(explainOpen = true) }
-        val h = s.human
-        narration.explain(ExplainRequest(s.view.fen, QuestionType.HUMAN_VS_ENGINE, s.level,
-            playedUci = h?.moves?.firstOrNull()?.move?.uci, secondUci = h?.engineBest?.uci, rating = s.humanRating))
     }
 
     fun closeExplain() = _state.update { it.copy(explainOpen = false) }
-    fun setLevel(level: Level) { viewModelScope.launch { c.settings.update { it.copy(defaultLevel = level) } } }
 
     /** Socratic hint level 1 for your move (SPEC-ANDROID 4.2): a nudge, never the answer. */
     fun hint() {
@@ -225,9 +236,9 @@ class PlayViewModel(private val c: AppContainer) : ViewModel() {
 
     fun pgn(): String {
         val s = _state.value
-        val luna = "Luna · ${s.strength.label}"
+        val luna = s.strength.opponent
         val white = if (s.userSide == Side.WHITE) "You" else luna
         val black = if (s.userSide == Side.BLACK) "You" else luna
-        return s.tree.toPgn(mapOf("Event" to "Luna Play", "White" to white, "Black" to black, "Result" to (s.result ?: "*")), s.result?.replace("½-½", "1/2-1/2") ?: "*")
+        return s.tree.toPgn(mapOf("Event" to "Knightly Play", "White" to white, "Black" to black, "Result" to (s.result ?: "*")), s.result?.replace("½-½", "1/2-1/2") ?: "*")
     }
 }

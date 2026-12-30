@@ -16,8 +16,11 @@ import app.luna.chess.core.model.PieceType
 import app.luna.chess.core.model.Score
 import app.luna.chess.core.model.Wdl
 import app.luna.chess.engine.analysis.AnalysisEvent
+import app.luna.chess.engine.analysis.AnalysisProgress
+import app.luna.chess.engine.analysis.AnalysisResult
 import app.luna.chess.engine.analysis.AnalyzeOptions
 import app.luna.chess.engine.analysis.Analyzer
+import app.luna.chess.engine.analysis.ProbeResult
 import app.luna.chess.engine.analysis.nullMoveProbe
 import app.luna.chess.engine.uci.EnginePool
 import app.luna.chess.engine.uci.Go
@@ -69,37 +72,22 @@ class StockfishEngineAnalysis(
 
     override fun analyze(fen: String, depth: Int, multiPv: Int): Flow<AnalysisUpdate> = flow {
         var nps = 0L
-        analyzer.analyzeStream(fen, AnalyzeOptions(depth = depth, multipv = multiPv)).collect { event ->
+        analyzer.analyzeStream(fen, AnalyzeOptions(depth = depth, multipv = multiPv, live = true)).collect { event ->
             when (event) {
                 is AnalysisEvent.Progress -> {
                     nps = event.progress.nps
                     _status.value = snapshot(event.progress.depth)
-                    emit(AnalysisUpdate(event.progress.depth, event.progress.lines.map { toCore(it) }, nps))
+                    emit(toCore(event.progress))
                 }
                 is AnalysisEvent.Done -> {
-                    val r = event.result
-                    val terminal = when (r.terminal) {
-                        "checkmate" -> GameStatus.CHECKMATE
-                        "stalemate" -> GameStatus.STALEMATE
-                        else -> null
-                    }
-                    _status.value = snapshot(r.depth)
-                    emit(AnalysisUpdate(r.depth, r.lines.map { toCore(it) }, nps, terminal, final = true))
+                    _status.value = snapshot(event.result.depth)
+                    emit(toCore(event.result, nps))
                 }
             }
         }
     }
 
-    override suspend fun threat(fen: String): ThreatProbe {
-        val probe = nullMoveProbe(fen, "before", analyzer)
-        return ThreatProbe(
-            real = probe.real,
-            threatMove = probe.threatMove?.let { toCore(it) },
-            pvSan = probe.pvSan.orEmpty(),
-            skippedReason = probe.skipped,
-            after = false,
-        )
-    }
+    override suspend fun threat(fen: String): ThreatProbe = toCore(nullMoveProbe(fen, "before", analyzer))
 
     override suspend fun humanMoves(fen: String, rating: Int): HumanLike =
         HumanLike(rating = rating, moves = emptyList(), engineBest = null, hardToFind = false, popularMistake = false)
@@ -108,7 +96,8 @@ class StockfishEngineAnalysis(
      * Play: `UCI_LimitStrength` + `UCI_Elo` or `Skill Level`, Threads 1, `go movetime`, MultiPV 1, then every
      * option is reset before the engine goes back to the pool. Never touches the analysis cache.
      */
-    override suspend fun bestMove(fen: String, strength: PlayStrength): Move? {
+    override suspend fun bestMove(fen: String, strength: PlayStrength, history: List<String>): Move? {
+        require(strength.maia == null) { "Maia's moves come from MaiaPlayer" }
         val position = Position.fromStrictFen(fen)
         if (position.legalMoves().isEmpty()) return null
         val best = pool.run(0) { engine ->
@@ -158,6 +147,26 @@ class StockfishEngineAnalysis(
             mate = MoveFlag.MATE in move.flags,
             castle = MoveFlag.CASTLE in move.flags,
             captured = move.captured?.let { PieceType.fromLetter(it[0]) },
+        )
+
+        fun toCore(p: AnalysisProgress) = AnalysisUpdate(p.depth, p.lines.map { toCore(it) }, p.nps)
+
+        /** The last update of a search; [nps] is the last speed it reported. */
+        fun toCore(r: AnalysisResult, nps: Long): AnalysisUpdate {
+            val terminal = when (r.terminal) {
+                "checkmate" -> GameStatus.CHECKMATE
+                "stalemate" -> GameStatus.STALEMATE
+                else -> null
+            }
+            return AnalysisUpdate(r.depth, r.lines.map { toCore(it) }, nps, terminal, final = true)
+        }
+
+        fun toCore(probe: ProbeResult) = ThreatProbe(
+            real = probe.real,
+            threatMove = probe.threatMove?.let { toCore(it) },
+            pvSan = probe.pvSan.orEmpty(),
+            skippedReason = probe.skipped,
+            after = false,
         )
 
         fun toCore(score: EngineScore): Score =

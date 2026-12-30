@@ -58,3 +58,9 @@ fun renderPieceList(position: Position): Map<Color, List<String>> {
     for (p in position.pieces()) result.getValue(p.color).add("${p.type.uppercase()}${p.square}")
     return result
 }
+
+private val PIECE_NAMES = mapOf("P" to "pawn", "N" to "knight", "B" to "bishop", "R" to "rook", "Q" to "queen", "K" to "king")
+private val PIECE_LETTER_ON = Regex("""\b([PNBRQK]) on\b""")
+
+/** Port of `fullPieceNames` (server/facts/narration.ts): "N on f3" becomes "knight on f3". */
+fun fullPieceNames(text: String): String = PIECE_LETTER_ON.replace(text) { "${PIECE_NAMES.getValue(it.groupValues[1])} on" }

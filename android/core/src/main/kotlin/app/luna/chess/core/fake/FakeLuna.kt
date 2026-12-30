@@ -31,10 +31,11 @@ class FakeLuna(
     val settings = FakeSettingsStore()
     private val brain = FakeBrain(chess)
     val engine = FakeEngineAnalysis(brain, chess, dispatcher, stepMillis)
-    val narrator = FakeNarrator(brain, chess, settings, scope, dispatcher, stepMillis)
-    /** The fake narrator also plays the model store. */
-    val models: ModelStore get() = narrator
+    val luna = FakeLunaCoach(brain, chess, dispatcher, stepMillis)
+    val models: ModelStore = FakeModelStore(stepMillis)
     val reviews = FakeReviewRepository(chess, brain, scope, dispatcher, stepMillis)
     val deck = FakeDeckRepository(chess, brain, reviews, stepMillis)
     val socratic = FakeSocraticCoach(chess, brain, reviews, deck, stepMillis)
+    val openings = FakeOpeningPrep()
+    val daily = FakeDailyPuzzles(reviews, deck, scope, stepMillis)
 }

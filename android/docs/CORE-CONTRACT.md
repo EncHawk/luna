@@ -1,5 +1,7 @@
 # `:core` contract for the ports
 
+> **2026-12-24:** the app now runs Luna through `llama-server` and uses the internet for the model download and game import. Where this document describes the template/hybrid narrator, JNI llama.cpp or "no INTERNET", it is history; see [README](../README.md).
+
 luna-14 owns the names and signatures in `:core` (`app.luna.chess.core`). This page maps each need in SPEC-ANDROID §2.1.1 to the member that covers it. Real implementations replace the fakes in `AppContainer` and change no screen. `ContractTest` (in `:core`) runs these behaviours against the fakes, so a port can run the same assertions against its own class.
 
 ## Interfaces
@@ -19,8 +21,8 @@ luna-14 owns the names and signatures in `:core` (`app.luna.chess.core`). This p
 | Lines with SAN PVs, a White-POV score with WDL, nps | `AnalysisUpdate(depth, lines, nps, terminal, final)`. `Line.pvSan`/`pvUci`. `Score(cp, mate, wdl: Wdl?)` with per-mille W/D/L |
 | Threat probe for the side to move | `threat(fen): ThreatProbe` |
 | Engine health (name, version, state, busy) | `status: StateFlow<EngineStatus>` with `name`, `version`, `state`, `busy`, `poolSize`, `depth` and `error` |
-| Play: `bestMove(fen, strength)` with `UCI_Elo` 1320–3190 or `Skill Level` 0–20 and `go movetime` | `bestMove(fen, PlayStrength)`. `PlayStrength(label, elo?, skill?, movetimeMs)` validates the ranges. `PlayStrength.LADDER` is the list the Play screen offers |
-| (Maia, v1 dropped by D8) | `humanMoves(fen, rating)`. Report `maiaAvailable = false`; the screens then hide the section |
+| Play: `bestMove(fen, strength)` with `UCI_Elo` 1320–3190 or `Skill Level` 0–20 and `go movetime` | `bestMove(fen, PlayStrength, history)`. `PlayStrength(label, elo?, skill?, movetimeMs, maia?)` validates the ranges. `PlayStrength.LADDER` holds every opponent (settings store the index, so only append) and `PlayStrength.GROUPS` is the order in the Play selector. With `maia` set the move comes from `MaiaPlayer`, and `history` (earlier FENs, oldest first) feeds the network |
+| (Maia move probabilities, v1 dropped by D8) | `humanMoves(fen, rating)`. Report `maiaAvailable = false`; the screens then hide the section |
 | **Narrator** | |
 | `explain(request)` as a Flow of `status`, `evidence`, `claims`, `token`, `postcheck`, `done` (with the mode used) | `NarrationEvent.Status`, `Evidence(packet)`, `Claims`, `Token`, `PostCheck(passed, coverage, flagged)`, `Done(text, mode, reason)` and `Error` |
 | Request = FEN, question type, optional move or two moves, level | `ExplainRequest(fen, type, level, playedUci, secondUci, reviewId, ply, socraticHandle, rating)` |

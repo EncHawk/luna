@@ -20,8 +20,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -55,6 +53,7 @@ import app.luna.chess.di.FakeAppContainer
 import app.luna.chess.nav.LunaNavigator
 import app.luna.chess.ui.common.ChoiceChips
 import app.luna.chess.ui.common.ErrorText
+import app.luna.chess.ui.common.LunaIcons
 import app.luna.chess.ui.common.Muted
 import app.luna.chess.ui.common.SectionTitle
 import app.luna.chess.ui.theme.LunaTheme
@@ -72,7 +71,7 @@ fun GamesScreen(vm: GamesViewModel, nav: LunaNavigator) {
         }
         ExtendedFloatingActionButton(
             onClick = nav::importGame,
-            icon = { Icon(Icons.Filled.Add, null) },
+            icon = { Icon(LunaIcons.Import, null) },
             text = { Text("Import") },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
         )
@@ -115,10 +114,10 @@ fun ImportDialogContent(vm: ImportViewModel, nav: LunaNavigator) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Import a game", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                IconButton(onClick = nav::up) { Icon(Icons.Filled.Close, "Close import dialog") }
+                IconButton(onClick = nav::up) { Icon(LunaIcons.Close, "Close import dialog") }
             }
             if (vm.sources.size > 1) ChoiceChips(vm.sources, s.source, { it.label }, vm::setSource)
-            else Muted("Paste PGN, choose a .pgn file, or share a game to Luna from another chess app.")
+            else Muted("Paste PGN, choose a .pgn file, or share a game to Knightly from another chess app.")
             when (s.source) {
                 ImportSource.PGN -> {
                     OutlinedTextField(s.pgn, vm::setPgn, label = { Text("Paste PGN") }, minLines = 5, modifier = Modifier.fillMaxWidth())

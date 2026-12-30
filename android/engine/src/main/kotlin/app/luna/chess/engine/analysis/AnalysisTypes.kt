@@ -43,7 +43,7 @@ sealed interface AnalysisEvent {
 
 /**
  * [priority]: 0 interactive, 1 review, 2 probe. [exact] puts depth and MultiPV in the cache identity.
- * Movetime searches never use the cache.
+ * Movetime searches never use the cache. [live] is the board being played on: it keeps Stockfish's hash between moves.
  */
 data class AnalyzeOptions(
     val depth: Int? = null,
@@ -52,6 +52,7 @@ data class AnalyzeOptions(
     val fresh: Boolean? = null,
     val priority: Int = 0,
     val exact: Boolean = false,
+    val live: Boolean = false,
 )
 
 data class ProbeResult(

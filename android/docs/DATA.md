@@ -1,5 +1,7 @@
 # `:data` — storage (A9)
 
+> **2026-12-24:** the app now runs Luna through `llama-server` and uses the internet for the model download and game import. Where this document describes the template/hybrid narrator, JNI llama.cpp or "no INTERNET", it is history; see [README](../README.md).
+
 One SQLite database through the platform `SQLiteOpenHelper` (no Room, no new runtime dependencies). `:data` imports `:core` and `:coach`. The app stays bound to the fakes; integration I4–I6 binds these stores in `AppContainer`.
 
 ## Schema

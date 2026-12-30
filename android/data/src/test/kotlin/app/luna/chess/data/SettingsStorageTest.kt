@@ -25,7 +25,7 @@ class SettingsCodecTest {
         defaultLevel = Level.ADVANCED, depth = 22, multiPv = 2, reviewDepth = 20, showThreats = true,
         narratorMode = NarratorMode.HYBRID, narratorModelFile = "lfm2.5-350m-q4_k_m.gguf", orientation = OrientationPref.BLACK,
         theme = ThemeMode.DARK, humanRating = 1900,
-        board = BoardPrefs(BoardTheme.WOOD, PieceSize.LARGE, Coordinates.OUTSIDE, bestMoveArrow = false, animation = false, sounds = false),
+        board = BoardPrefs(BoardTheme.WOOD, PieceSize.LARGE, Coordinates.OUTSIDE, bestMoveArrow = false, animation = false, sounds = false, soundSet = app.luna.chess.core.SoundSet.GLASS),
         engineThreads = 3, engineHashMb = 64, narratorIdleMinutes = 12, quickReview = true, playLevel = 6,
     )
 
@@ -37,10 +37,10 @@ class SettingsCodecTest {
         assertEquals("\"hybrid\"", rows["narratorMode"])
         assertEquals("\"b\"", rows["orientation"])
         assertEquals("\"dark\"", rows["theme"])
-        assertEquals("{\"theme\":\"wood\",\"pieceSize\":\"large\",\"coordinates\":\"outside\",\"animation\":false,\"sounds\":false,\"bestMoveArrow\":false}", rows["board"])
+        assertEquals("{\"theme\":\"wood\",\"pieceSize\":\"large\",\"coordinates\":\"outside\",\"animation\":false,\"sounds\":false,\"soundSet\":\"glass\",\"bestMoveArrow\":false}", rows["board"])
         val defaults = SettingsCodec.encode(Settings())
         assertEquals("the desktop reads 'auto' as White", "\"auto\"", defaults["orientation"])
-        assertEquals("Luna slate is the desktop 'slate'", "\"slate\"", Regex("\"theme\":(\"\\w+\")").find(defaults.getValue("board"))!!.groupValues[1])
+        assertEquals("the desktop's default board", "\"violet\"", Regex("\"theme\":(\"\\w+\")").find(defaults.getValue("board"))!!.groupValues[1])
         assertEquals("null", defaults["narratorModelFile"])
     }
 
@@ -51,7 +51,7 @@ class SettingsCodecTest {
         val desktop = SettingsCodec.decode(mapOf("depth" to "24", "orientation" to "\"w\"", "board" to "{\"theme\":\"slate\",\"sounds\":true}", "narratorModelFile" to "null"))
         assertEquals(24, desktop.depth)
         assertEquals(OrientationPref.WHITE, desktop.orientation)
-        assertEquals(BoardTheme.LUNA, desktop.board.theme)
+        assertEquals(BoardTheme.SLATE, desktop.board.theme)
         assertEquals("missing board fields keep the phone defaults", BoardPrefs().pieceSize, desktop.board.pieceSize)
         assertNull(desktop.narratorModelFile)
         assertEquals(Settings().engineThreads, desktop.engineThreads)

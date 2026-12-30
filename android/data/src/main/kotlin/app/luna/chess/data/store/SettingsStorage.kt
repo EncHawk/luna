@@ -9,6 +9,7 @@ import app.luna.chess.core.OrientationPref
 import app.luna.chess.core.PieceSize
 import app.luna.chess.core.Settings
 import app.luna.chess.core.SettingsStore
+import app.luna.chess.core.SoundSet
 import app.luna.chess.core.ThemeMode
 import app.luna.chess.core.model.Level
 import app.luna.chess.data.db.inTransaction
@@ -77,9 +78,8 @@ object SettingsCodec {
     fun orientation(o: OrientationPref) = when (o) { OrientationPref.AUTO -> "auto"; OrientationPref.WHITE -> "w"; OrientationPref.BLACK -> "b" }
     fun orientation(code: String?) = when (code) { "w" -> OrientationPref.WHITE; "b" -> OrientationPref.BLACK; "auto" -> OrientationPref.AUTO; else -> null }
 
-    /** The phone's Luna slate is the desktop `slate`. */
-    fun boardTheme(t: BoardTheme) = if (t == BoardTheme.LUNA) "slate" else t.name.lowercase()
-    fun boardTheme(code: String?) = if (code == "slate") BoardTheme.LUNA else BoardTheme.entries.firstOrNull { it.name.lowercase() == code }
+    fun boardTheme(t: BoardTheme) = t.name.lowercase()
+    fun boardTheme(code: String?) = BoardTheme.entries.firstOrNull { it.name.lowercase() == code }
 
     private inline fun <reified E : Enum<E>> enumOf(code: Any?): E? = enumValues<E>().firstOrNull { it.name.lowercase() == code }
 
@@ -98,7 +98,7 @@ object SettingsCodec {
         v[BOARD] = linkedMapOf(
             "theme" to boardTheme(s.board.theme), "pieceSize" to s.board.pieceSize.name.lowercase(),
             "coordinates" to s.board.coordinates.name.lowercase(), "animation" to s.board.animation,
-            "sounds" to s.board.sounds, "bestMoveArrow" to s.board.bestMoveArrow,
+            "sounds" to s.board.sounds, "soundSet" to s.board.soundSet.name.lowercase(), "bestMoveArrow" to s.board.bestMoveArrow,
         )
         v[ENGINE_THREADS] = s.engineThreads
         v[ENGINE_HASH_MB] = s.engineHashMb
@@ -133,6 +133,7 @@ object SettingsCodec {
                 bestMoveArrow = board?.get("bestMoveArrow") as? Boolean ?: b.bestMoveArrow,
                 animation = board?.get("animation") as? Boolean ?: b.animation,
                 sounds = board?.get("sounds") as? Boolean ?: b.sounds,
+                soundSet = enumOf<SoundSet>(board?.get("soundSet")) ?: b.soundSet,
             ),
             engineThreads = int(ENGINE_THREADS, d.engineThreads),
             engineHashMb = int(ENGINE_HASH_MB, d.engineHashMb),

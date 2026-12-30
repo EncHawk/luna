@@ -12,6 +12,9 @@ import app.luna.chess.engine.NetSpec
 import app.luna.chess.engine.ProcessTransport
 import app.luna.chess.engine.StockfishService
 import app.luna.chess.engine.UciCommands
+import app.luna.chess.engine.analysis.CacheRepository
+import app.luna.chess.engine.analysis.InMemoryCacheRepository
+import app.luna.chess.engine.maia.MaiaPlayer
 import app.luna.chess.engine.uci.EnginePool
 import app.luna.chess.engine.uci.UciOptions
 import app.luna.chess.engine.uci.UciProcess
@@ -75,19 +78,22 @@ object StockfishExecutable {
      * The app binding (I2): the `asimddp` check, then the net install from the asset pack (or the dev copy in
      * `filesDir/engine`), then the one-process pool. Runs in the background; see [StockfishService].
      */
-    fun service(context: Context, scope: CoroutineScope): StockfishService {
+    fun service(
+        context: Context, scope: CoroutineScope, hashMb: suspend () -> Int = { 32 }, cache: () -> CacheRepository = { InMemoryCacheRepository() },
+    ): StockfishService {
         val app = context.applicationContext
         return StockfishService(
             scope = scope,
+            cache = cache,
+            maia = MaiaPlayer { rating -> app.assets.open("maia/maia-$rating.net") },
             cpuSupported = { CpuFeatures.supportsStockfish(runCatching { File("/proc/cpuinfo").readText() }.getOrDefault("")) },
             boot = {
                 if (!file(app).isFile) throw LunaError("engine_unavailable", "Stockfish is missing from this build (${EngineNet.EXECUTABLE}).")
                 when (val net = installer(app).install()) {
-                    is InstallResult.Ready -> pool(app, net.file).also { it.start() }
+                    is InstallResult.Ready -> pool(app, net.file, hashMb = hashMb()).also { it.start() }
                     is InstallResult.Missing -> throw LunaError(
                         "engine_unavailable",
-                        "Stockfish's network file is not installed. Install the app from its bundle, or copy ${EngineNet.DEFAULT.fileName} " +
-                            "into the app's engine folder (developer builds).",
+                        "Stockfish's network file is not installed. Reinstall the app.",
                     )
                     is InstallResult.NoSpace -> throw LunaError(
                         "engine_unavailable",

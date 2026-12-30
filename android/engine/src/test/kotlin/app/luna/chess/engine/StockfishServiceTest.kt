@@ -10,6 +10,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
@@ -75,7 +76,7 @@ class StockfishServiceTest {
         val s = service { gate.await(); fakes.pool() }
         assertEquals(EngineAvailability.Starting, s.availability.value)
         assertEquals(EngineState.SEARCHING, s.status.value.state)
-        val updates = kotlinx.coroutines.async { s.analyze(START, 8, 3).toList() }
+        val updates = async { s.analyze(START, 8, 3).toList() }
         kotlinx.coroutines.delay(30)
         assertFalse(updates.isCompleted)
         gate.complete(Unit)

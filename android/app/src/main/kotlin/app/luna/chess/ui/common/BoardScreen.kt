@@ -26,18 +26,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -173,12 +172,13 @@ fun MoveStrip(moves: List<StripMove>, onSelect: (Int) -> Unit, modifier: Modifie
 
 data class MenuAction(val label: String, val enabled: Boolean = true, val onClick: () -> Unit)
 
-/** ⏮ ◀ ▶ ⏭ · Flip · Explain · ⋮. Each arrow steps exactly one ply. */
+/** First, back, forward, last · Flip · Ask Luna · more. Each arrow steps exactly one ply. */
 @Composable
 fun ControlBar(
     modifier: Modifier = Modifier,
     canPrev: Boolean = false,
     canNext: Boolean = false,
+    canLast: Boolean = canNext,
     onFirst: (() -> Unit)? = null,
     onPrev: (() -> Unit)? = null,
     onNext: (() -> Unit)? = null,
@@ -191,17 +191,17 @@ fun ControlBar(
     var open by remember { mutableStateOf(false) }
     Row(modifier.fillMaxWidth().height(44.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onPrev != null) {
-            TextButton(onClick = { onFirst?.invoke() }, enabled = canPrev, modifier = Modifier.semantics { contentDescription = "First move" }) { Text("⏮") }
-            IconButton(onClick = onPrev, enabled = canPrev) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous move") }
-            IconButton(onClick = { onNext?.invoke() }, enabled = canNext) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Next move") }
-            TextButton(onClick = { onLast?.invoke() }, enabled = canNext, modifier = Modifier.semantics { contentDescription = "Last move" }) { Text("⏭") }
+            IconButton(onClick = { onFirst?.invoke() }, enabled = canPrev) { Icon(LunaIcons.First, "First move") }
+            IconButton(onClick = onPrev, enabled = canPrev) { Icon(LunaIcons.Prev, "Previous move") }
+            IconButton(onClick = { onNext?.invoke() }, enabled = canNext) { Icon(LunaIcons.Next, "Next move") }
+            IconButton(onClick = { onLast?.invoke() }, enabled = canLast) { Icon(LunaIcons.Last, "Last move") }
         }
         extra()
         Spacer(Modifier.weight(1f))
-        TextButton(onClick = onFlip, modifier = Modifier.semantics { contentDescription = "Flip board" }) { Text("⇅ Flip") }
-        if (onExplain != null) IconButton(onClick = onExplain) { Icon(Icons.Filled.Info, "Explain") }
+        IconButton(onClick = onFlip) { Icon(LunaIcons.Flip, "Flip board") }
+        if (onExplain != null) IconButton(onClick = onExplain) { Icon(LunaIcons.Luna, "Ask Luna", tint = MaterialTheme.colorScheme.primary) }
         if (menu.isNotEmpty()) Box {
-            IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, "More actions") }
+            IconButton(onClick = { open = true }) { Icon(LunaIcons.More, "More actions") }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 menu.forEach { a ->
                     DropdownMenuItem(text = { Text(a.label) }, enabled = a.enabled, onClick = { open = false; a.onClick() })
@@ -277,6 +277,32 @@ fun PvLines(lines: List<Line>, loading: Boolean, onTap: (Line) -> Unit, modifier
 fun <T> ChoiceChips(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         options.forEach { o -> FilterChip(selected = o == selected, enabled = enabled, onClick = { onSelect(o) }, label = { Text(label(o)) }) }
+    }
+}
+
+/** A drop-down list with headings, for more options than fit in a row of chips. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun <T> Selector(title: String, groups: List<Pair<String, List<T>>>, selected: T, label: (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+    var open by remember { mutableStateOf(false) }
+    ExposedDropdownMenuBox(open, { open = it }, modifier) {
+        OutlinedTextField(
+            value = label(selected), onValueChange = {}, readOnly = true, singleLine = true, label = { Text(title) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(open) },
+            modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
+        )
+        ExposedDropdownMenu(open, { open = false }) {
+            groups.forEach { (heading, options) ->
+                Text(heading, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp))
+                options.forEach { o ->
+                    DropdownMenuItem(
+                        text = { Text(label(o), fontWeight = if (o == selected) FontWeight.SemiBold else null) },
+                        onClick = { open = false; onSelect(o) },
+                        modifier = if (o == selected) Modifier.background(MaterialTheme.colorScheme.secondaryContainer) else Modifier,
+                    )
+                }
+            }
+        }
     }
 }
 

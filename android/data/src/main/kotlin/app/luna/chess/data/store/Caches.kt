@@ -21,6 +21,8 @@ interface AnalysisCacheStore {
 
 object AnalysisCacheSql {
     const val DEFAULT_LIMIT = 200_000
+    /** SPEC-ANDROID 2.5: a phone keeps a tenth of the desktop's rows. */
+    const val PHONE_LIMIT = 20_000
 
     // Desktop statements, verbatim.
     const val FIND = "SELECT result_json FROM analysis_cache WHERE fen = ? AND engine = ? AND depth >= ? AND multipv >= ? ORDER BY depth, multipv, key"
@@ -43,6 +45,10 @@ class SqliteAnalysisCache(
     private val limit: Int = AnalysisCacheSql.DEFAULT_LIMIT,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : AnalysisCacheStore {
+    /** Finding the oldest rows reads the whole index, so it is done once per hundredth of the limit, starting with the first write. */
+    private val pruneEvery = maxOf(1, limit / 100)
+    private var writes = 0
+
     override fun <T : Any> find(fen: String, engine: String, depth: Int, multiPv: Int, parse: (String) -> T?): T? {
         val rows = db.queryRows(AnalysisCacheSql.FIND, arrayOf(fen, engine, depth, multiPv)) { it.string("result_json") }
         for (json in rows) {
@@ -54,7 +60,7 @@ class SqliteAnalysisCache(
 
     override fun put(key: String, fen: String, engine: String, depth: Int, multiPv: Int, resultJson: String) = db.inTransaction {
         db.write(AnalysisCacheSql.PUT, key, fen, engine, depth, multiPv, resultJson, clock())
-        db.write(AnalysisCacheSql.PRUNE, limit)
+        if (writes++ % pruneEvery == 0) db.write(AnalysisCacheSql.PRUNE, limit) // inside the transaction, so one thread at a time
         Unit
     }
 }

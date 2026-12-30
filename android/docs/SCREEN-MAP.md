@@ -1,5 +1,7 @@
 # Luna for Android: screen map
 
+> **2026-12-24:** the app now runs Luna through `llama-server` and uses the internet for the model download and game import. Where this document describes the template/hybrid narrator, JNI llama.cpp or "no INTERNET", it is history; see [README](../README.md).
+
 Every surface of the web app (`web/` at luna-12, hash routes in `App.tsx`) and where it lives in the native app. Package `app.luna.chess`, module `:app`. The navigation table is `nav/NavSpec.kt`. `NavSpecTest` checks that every destination is reachable and that the settings gear works from every tab.
 
 **Legend.** *Tab* is a bottom-bar destination. *Pushed* is a full screen with a back arrow. *Dialog* is a full-screen dialog destination. *Sheet* is a modal bottom sheet. *Section* is one of the collapsible tool sections under a board, and only one section is open at a time.
@@ -16,8 +18,9 @@ Every surface of the web app (`web/` at luna-12, hash routes in `App.tsx`) and w
 | `#/train` | **Train** tab | `ui/train/TrainScreen.kt` |
 | `#/settings` | **Settings**, pushed from the gear on any screen (not a tab) | `ui/settings/SettingsScreens.kt` |
 | (no web page; the web app lists games inside `ImportDialog`) | **Games** tab: list of stored games with players, result, plies and review status. Tapping a game starts or opens its review (using the review depth, or Quick review). The 🗑 button deletes a game after confirmation | `ui/games/GamesScreen.kt` |
-| (new on Android) | **Play** tab: play Stockfish at a level from `PlayStrength.LADDER` (Skill Level 0–20, then UCI_Elo 1320–3190, then full strength) | `ui/play/PlayScreen.kt` |
+| (new on Android) | **Play** tab: play Stockfish (Level 1–8, a rating, or full strength) or Maia 1100–1900, chosen from `PlayStrength.GROUPS` | `ui/play/PlayScreen.kt` |
 | (new on Android) | **Share sheet**: PGN text or a `.pgn` file shared from any app (including the Lichess and chess.com apps) opens the Import dialog with the text filled in | `MainActivity.kt`, `SharedInbox` |
+| (new on Android) | **Loading screen**: the logo until the settings are loaded and Stockfish has started, at most 10 s; not shown while the app is still in memory | `ui/loading/LoadingScreen.kt`, `AppContainer.startup` |
 | `StatusBar` (engine, pool, Maia and narrator health) | **Status chip** in the top bar (engine state dot and narrator mode). Tapping it opens the **Status** sheet with full details | `ui/status/StatusViews.kt`, `StatusSheet` in `LunaApp.kt` |
 | `StatusBar` → "Keyboard shortcuts" | Settings → **Help & gestures** (pushed). Lists the touch equivalents of every shortcut (table in section 7) | `HelpScreen` |
 | "Skip to main content" link, focusing the page `h1` | Not needed: the top-bar title is the first TalkBack element on each screen | — |
@@ -141,8 +144,8 @@ Every surface of the web app (`web/` at luna-12, hash routes in `App.tsx`) and w
 
 | Spec item | Android |
 | --- | --- |
-| Colour and strength | Setup section: You play White or Black, and a **Strength** ladder (Level 1–4 = Skill Level 0/4/8/12, Elo 1400/1700/2000/2400, Full strength), stored as `Settings.playLevel` |
-| Engine replies | `EngineAnalysis.bestMove(fen, PlayStrength)` with `go movetime` 300–1000 ms |
+| Colour and strength | Setup section: You play White or Black, and an **Opponent** drop-down (Stockfish Level 1–8 = Skill Level 0/4/8/12/14/16/18/19, Elo 1400/1700/2000/2400, Full strength, Maia 1100/1300/1500/1700/1900), stored as `Settings.playLevel` |
+| Engine replies | `EngineAnalysis.bestMove(fen, PlayStrength, history)`: Stockfish with `go movetime` 300–1000 ms, or one evaluation of a Maia network |
 | Takeback | Game section and ⋮ → "Take back" (your move and the engine's reply) |
 | Hint | Game section and ⋮ → "Hint": Socratic hint level 1, with its squares highlighted. Making a move clears it |
 | "Review this game" | After the game (and in ⋮): stores the PGN with `ReviewRepository.importPgn`, starts a review with the settings' options, and opens **Review** |

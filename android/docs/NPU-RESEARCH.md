@@ -17,6 +17,43 @@ The user asked: *"explore running on Android NPUs for the models to make them fa
 9. **Licensing:** do not bundle Qualcomm's QNN libraries (about 100 MB per SoC [S14], proprietary, and a GPLv3 problem). Only `dlopen` the phone's own system libraries (`libcdsprpc.so`, `libOpenCL.so`), with CPU fallback everywhere.
 10. **Proposed path:** A19 device probe and bench harness → A20 Stockfish CPU tuning → A21 Adreno OpenCL spike → A22 Hexagon spike (only with approval: SDK, disk, Q4_0) → A23 runtime backend selector. Maia (deferred) is a natural GPU/NPU fit, but needs only one eval per move, so CPU is fine there too.
 
+## 0.1 Measured on 2026-12-30
+
+Everything below this section is the original research; these are measurements that settle its open points. Mac: M4, 16 GB, on battery with other apps open.
+
+**Stockfish on the Apple Neural Engine: slower than one CPU core.** The dense layers of the net (1024 → 32 → 32 → 1, float16, random weights, as 1×1 convolutions) ran through Core ML with `cpuAndNeuralEngine`. The accumulator, which is 98% of the net, was left out, so this flatters the accelerator.
+
+| Positions per call | Placed on | Median per call | Per position |
+| --- | --- | --- | --- |
+| 1 | CPU (Core ML does not use the Neural Engine for it) | 14.6 µs | 14.6 µs |
+| 64 | Neural Engine | 119 µs | 1.86 µs |
+| 1,024 | Neural Engine | 679 µs | 0.66 µs |
+| 4,096 | Neural Engine | 2,519 µs | 0.62 µs |
+
+Stockfish needs about 0.5–0.6 µs for a whole node on one core (search, move generation, accumulator and these layers), and it cannot supply batches (section 1.5). D13 stands.
+
+**What did speed Stockfish up.** Time to depth 18, MultiPV 3, Hash 64, one thread, six positions, median of three rounds:
+
+| Desktop build | Time | Speed |
+| --- | --- | --- |
+| Homebrew Stockfish 19 | 9.80 s | 0.50 Mnps |
+| `feb944e2`, profile-guided (`scripts/build-stockfish.sh`) | 3.04 s | 1.63 Mnps |
+
+The phone build now uses a profile too (`engine/stockfish-armv8-dotprod.profdata`): 1.80 → 1.85 Mnps (+3%, median of four alternating runs, same node count), measured with static builds in arm64 Linux on the M4, not on a phone.
+
+**The test phone has no usable NPU.** Geekbench lists the OnePlus CPH2467 with Qualcomm's `holi` board, the Snapdragon 480/695 family; Qualcomm's brief gives the 695 a Hexagon 686 and it has an Adreno 619. llama.cpp's Hexagon backend starts at v73, and its OpenCL backend calls A6xx phone GPUs "likely not supported". A21 and A22 therefore need another phone. Confirm with `adb shell getprop ro.soc.model`.
+
+**Luna: Gemma 4's drafter (speculative decoding), not yet shipped.** llama.cpp `333ab2e` with Google's E4B MTP drafter (172 MB), M4 GPU, held-out insight prompts, greedy. About 57% of the guesses were accepted, although the drafter was made for the base model and not for Luna's fine-tune. Mean of three alternating rounds:
+
+| Setup | Decode | Range |
+| --- | --- | --- |
+| No drafter | 16.2 tok/s | 13.9–18.0 |
+| Drafter, 2 tokens | 18.9 tok/s | 18.8–19.0 |
+| Drafter, 2 tokens, `--swa-full` | 22.0 tok/s | 17.9–25.3 |
+| Drafter, 3 tokens, `--swa-full` | 21.1 tok/s | 17.5–25.9 |
+
+The spread is too wide to call this final: repeat on mains power. The pinned b8855 has no `draft-mtp`, so shipping it means a newer llama.cpp. On the phone's CPU it is unmeasured.
+
 ## 1. Stockfish on an NPU
 
 ### 1.1 How NNUE evaluation works in this checkout

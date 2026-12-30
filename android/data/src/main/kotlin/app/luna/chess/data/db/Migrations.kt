@@ -65,19 +65,21 @@ class UnsupportedSchemaException(version: String?) : IllegalStateException("Unsu
 object Migrations {
     const val DIR = "migrations"
 
-    /** server/db/migrations, applied verbatim. The numbering has gaps on the desktop too (001, 005, 007, 009). */
+    /** server/db/migrations, applied verbatim. The numbering has gaps on the desktop too (001, 005, 007, 009, 010, 011). */
     val DESKTOP = listOf(
         Migration("$DIR/001_init.sql", null, "1"),
         Migration("$DIR/005_review.sql", "1", "2"),
         Migration("$DIR/007_deck.sql", "2", "3"),
         Migration("$DIR/009_settings.sql", "3", "4"),
+        Migration("$DIR/010_opening_prep.sql", "4", "5"),
+        Migration("$DIR/011_prep_studio.sql", "5", "6"),
     )
 
     /** Versions the desktop accepts on open; anything else is refused rather than guessed at. */
-    val SUPPORTED = setOf("1", "2", "3", "4")
+    val SUPPORTED = setOf("1", "2", "3", "4", "5", "6")
     val LATEST = DESKTOP.last().toVersion
 
-    val PHONE = listOf(PhoneMigration("$DIR/phone/001_narration_cache.sql", 1))
+    val PHONE = listOf(PhoneMigration("$DIR/phone/001_narration_cache.sql", 1), PhoneMigration("$DIR/phone/002_daily.sql", 2))
     val PHONE_LATEST = PHONE.last().version
 
     const val HAS_META = "SELECT name FROM sqlite_master WHERE type='table' AND name='meta'"

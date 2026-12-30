@@ -60,32 +60,36 @@ class ContractTest {
         val luna = luna()
         PlayStrength.LADDER.forEach { assertTrue(it.elo == null || it.elo in PlayStrength.ELO_RANGE) }
         try { PlayStrength("bad", elo = 1000); fail("Elo below 1320 must be rejected") } catch (_: IllegalArgumentException) {}
-        val full = luna.engine.bestMove("6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1", PlayStrength.LADDER.last())
+        try { PlayStrength("bad", skill = 3, maia = 1500); fail("Maia and Stockfish settings exclude each other") } catch (_: IllegalArgumentException) {}
+        // Settings store the index: the nine first levels must never move.
+        assertEquals(listOf("Level 1", "Level 2", "Level 3", "Level 4", "Elo 1400", "Elo 1700", "Elo 2000", "Elo 2400", "Full strength"), PlayStrength.LADDER.take(9).map { it.label })
+        val groups = PlayStrength.GROUPS.map { (_, ids) -> ids.map { PlayStrength.LADDER[it].label } }
+        assertEquals((1..8).map { "Level $it" }, groups[0])
+        assertEquals("Full strength", groups[1].last())
+        assertEquals(PlayStrength.MAIA_RATINGS.map { "Maia $it" }, groups[2])
+        assertEquals("every opponent is offered once", PlayStrength.LADDER.indices.toList(), PlayStrength.GROUPS.flatMap { it.second }.sorted())
+        val full = luna.engine.bestMove("6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1", PlayStrength.FULL)
         assertEquals("Rd8#", full?.san)
         assertNull(luna.engine.bestMove("7k/6Q1/6K1/8/8/8/8/8 b - - 0 1", PlayStrength.LADDER.first()))
     }
 
-    @Test fun narrationEmitsTheDesktopEventOrder() = runTest {
+    @Test fun lunaEmitsTheDesktopEventOrder() = runTest {
         val luna = luna()
-        val events = luna.narrator.explain(ExplainRequest(luna.chess.startFen, QuestionType.WHY_BEST, app.luna.chess.core.model.Level.BEGINNER)).toList()
-        val kinds = events.map { it::class.simpleName }.distinct()
-        assertEquals(listOf("Status", "Evidence", "Claims", "Token", "PostCheck", "Done"), kinds)
+        val events = luna.luna.talk(LunaRequest(luna.chess.startFen)).toList()
+        assertEquals(listOf("Status", "Brief", "Token", "Done"), events.map { it::class.simpleName }.distinct())
+        val done = events.last() as LunaEvent.Done
+        assertEquals(done.text, events.filterIsInstance<LunaEvent.Token>().joinToString("") { it.text }.trim())
+        done.links.forEach { assertEquals(it.san, done.text.substring(it.start, it.end)) }
     }
 
-    @Test fun modelStoreImportVerifyLicenceAndRam() = runTest {
-        val luna = luna()
-        val store: ModelStore = luna.models
-        val lib = store.models.value
-        assertEquals(true, lib.fits(lib.installed.single()))
-        store.importLocal("content://downloads/42", "LFM2-700M-Q4_K_M.gguf")
-        val imported = store.models.value.installed.first { it.file == "LFM2-700M-Q4_K_M.gguf" }
-        assertFalse(imported.licenseAccepted)
-        try { store.activate(imported.file); fail("LFM licence must be accepted first") } catch (_: IllegalArgumentException) {}
-        store.acceptLicense(imported.file)
-        assertEquals(ModelVerification.VERIFIED, store.verify(imported.file).verification)
-        store.activate(imported.file)
-        assertEquals(imported.file, luna.settings.settings.value.narratorModelFile)
-        try { store.importLocal("content://x/notes.txt"); fail("Only GGUF files") } catch (_: IllegalArgumentException) {}
+    @Test fun modelDownloadPausesResumesAndIsNotRepeated() = runTest {
+        val store = app.luna.chess.core.fake.FakeModelStore(1, ModelState.MISSING)
+        store.download()
+        assertEquals(ModelState.READY, store.model.value.state)
+        store.download(); assertEquals(ModelState.READY, store.model.value.state)
+        store.delete(); assertEquals(ModelState.MISSING, store.model.value.state)
+        val half = LunaModelState(store.model.value.info, ModelState.DOWNLOADING, bytes = store.model.value.info.sizeBytes / 2, bytesPerSecond = 1_000_000)
+        assertEquals(0.5f, half.fraction, 0.001f); assertEquals(2650L, half.etaSeconds)
     }
 
     @Test fun reviewOptionsGetAndDelete() = runTest {
@@ -117,7 +121,7 @@ class ContractTest {
 
     @Test fun featureGates() {
         assertTrue(Feature.entries.all { AllEnabled.isEnabled(it) })
-        assertFalse(PhoneV1Features.isEnabled(Feature.NETWORK))
+        assertTrue(PhoneV1Features.isEnabled(Feature.NETWORK))
         assertFalse(PhoneV1Features.isEnabled(Feature.HUMAN_MOVES))
         assertTrue(PhoneV1Features.isEnabled(Feature.MODEL_NARRATION))
     }

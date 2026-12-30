@@ -95,7 +95,7 @@ fun SQLiteDatabase.typedQuery(sql: String, args: Array<out Any?>): Cursor =
     rawQueryWithFactory({ _, driver, editTable, query ->
         args.forEachIndexed { i, a -> query.bindValue(i + 1, a) }
         SQLiteCursor(driver, editTable, query)
-    }, sql, null, null)
+    }, sql, null, "")
 
 /** Maps every row of a query. */
 inline fun <T> SQLiteDatabase.queryRows(sql: String, args: Array<out Any?> = emptyArray(), map: (Row) -> T): List<T> =

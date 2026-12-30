@@ -9,7 +9,7 @@ interface FeatureGate {
 }
 
 enum class Feature {
-    /** Narration with a local model (template narration is always available). */
+    /** Talking to Luna. */
     MODEL_NARRATION,
 
     /** Review depth above 16. */
@@ -21,7 +21,7 @@ enum class Feature {
     /** Unlimited Socratic rounds per day. */
     UNLIMITED_SOCRATIC,
 
-    /** Anything that needs the network: Lichess / Chess.com import and model downloads. Off in phone v1 (D6). */
+    /** Lichess and chess.com import, and the model download. Everything else works offline. */
     NETWORK,
 
     /** Human-move probabilities (lc0/Maia). Off in phone v1 (D8). */
@@ -33,7 +33,7 @@ object AllEnabled : FeatureGate {
     override fun isEnabled(feature: Feature) = true
 }
 
-/** Phone v1 defaults: everything except [Feature.NETWORK] and [Feature.HUMAN_MOVES]. */
+/** What the phone offers: everything except [Feature.HUMAN_MOVES]. */
 object PhoneV1Features : FeatureGate {
-    override fun isEnabled(feature: Feature) = feature != Feature.NETWORK && feature != Feature.HUMAN_MOVES
+    override fun isEnabled(feature: Feature) = feature != Feature.HUMAN_MOVES
 }

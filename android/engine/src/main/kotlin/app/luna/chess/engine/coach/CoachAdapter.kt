@@ -7,8 +7,8 @@ import app.luna.chess.coach.facts.Evidence
 import app.luna.chess.coach.facts.EvidencePacket
 import app.luna.chess.engine.analysis.AnalysisResult
 import app.luna.chess.engine.analysis.AnalyzeOptions
-import app.luna.chess.engine.analysis.Analyzer
 import app.luna.chess.engine.analysis.Line
+import app.luna.chess.engine.analysis.PositionAnalyzer
 import app.luna.chess.engine.analysis.ProbeResult
 import app.luna.chess.engine.analysis.Score
 import app.luna.chess.engine.analysis.nullMoveProbe
@@ -48,7 +48,7 @@ object CoachAdapter {
  * analysis, the after-move analysis for a played move, both null-move probes, then [Evidence.buildEvidencePacket].
  * Evidence must be deterministic, so the engine must run with Threads 1, as on desktop.
  */
-class EngineEvidence(private val analyzer: Analyzer) {
+class EngineEvidence(private val analyzer: PositionAnalyzer) {
     suspend fun analysis(fen: String, depth: Int? = null, multipv: Int? = null): CoachAnalysis =
         CoachAdapter.result(analyzer.analyze(fen, AnalyzeOptions(depth = depth, multipv = multipv, exact = true)))
 
@@ -56,9 +56,7 @@ class EngineEvidence(private val analyzer: Analyzer) {
         val position = Position.fromStrictFen(fen)
         // Validate a played move before spending engine time.
         val after = move?.let { position.play(it) }
-        if (analyzer.pool.engines.any { it.options.threads != 1 }) {
-            throw LunaError("bad_request", "Deterministic evidence requires Threads 1")
-        }
+        if (!analyzer.repeatable) throw LunaError("bad_request", "Deterministic evidence requires Threads 1")
         val opts = AnalyzeOptions(depth = depth, multipv = multipv, exact = true)
         val root = analyzer.analyze(position.fen(), opts)
         val afterAnalysis = after?.let { analyzer.analyze(it.fen(), opts) }

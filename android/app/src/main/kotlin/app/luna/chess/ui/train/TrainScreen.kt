@@ -21,8 +21,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.luna.chess.core.QuestionType
 import app.luna.chess.di.FakeAppContainer
+import app.luna.chess.nav.DestId
 import app.luna.chess.nav.LunaNavigator
 import app.luna.chess.ui.board.ArrowKind
 import app.luna.chess.ui.board.BoardArrow
@@ -31,8 +31,9 @@ import app.luna.chess.ui.board.EvalBar
 import app.luna.chess.ui.common.BoardScreenLayout
 import app.luna.chess.ui.common.ControlBar
 import app.luna.chess.ui.common.EngineHeader
+import app.luna.chess.ui.common.EngineWalkState
+import app.luna.chess.ui.common.EngineWalkStrip
 import app.luna.chess.ui.common.ErrorText
-import app.luna.chess.ui.common.LevelChips
 import app.luna.chess.ui.common.MenuAction
 import app.luna.chess.ui.common.MoveStrip
 import app.luna.chess.ui.common.Muted
@@ -42,7 +43,8 @@ import app.luna.chess.ui.common.SectionTitle
 import app.luna.chess.ui.common.StripMove
 import app.luna.chess.ui.common.ToolSection
 import app.luna.chess.ui.common.ToolSections
-import app.luna.chess.ui.narration.ExplanationSheet
+import app.luna.chess.ui.common.TrainSwitch
+import app.luna.chess.ui.luna.LunaChatSheet
 import app.luna.chess.ui.theme.LunaTheme
 import java.text.DateFormat
 import java.util.Date
@@ -50,31 +52,37 @@ import java.util.Date
 @Composable
 fun TrainScreen(vm: TrainViewModel, nav: LunaNavigator) {
     val s by vm.state.collectAsStateWithLifecycle()
-    val narration by vm.narration.state.collectAsStateWithLifecycle()
+    val walk by vm.walk.state.collectAsStateWithLifecycle()
     val view = s.view
+    val shown = walk.view ?: view
+    val lines = if (walk.away) walk.lines else s.lines
+    val picked = s.previewLine?.takeIf { it in lines }
     val card = s.current
     val result = s.result
     val guess = view?.legalMoves?.firstOrNull { it.uci == s.guess }
     val arrows = when {
-        result != null -> listOf((s.previewLine?.move ?: result.bestMove).let { BoardArrow(it.from, it.to, ArrowKind.BEST) })
+        walk.away -> listOfNotNull(picked?.move).map { BoardArrow(it.from, it.to, ArrowKind.BEST) }
+        result != null -> listOf((picked?.move ?: result.bestMove).let { BoardArrow(it.from, it.to, ArrowKind.BEST) })
         guess != null -> listOf(BoardArrow(guess.from, guess.to, ArrowKind.GUESS))
         else -> emptyList()
     }
-    val turn = view?.turn
+    val turn = shown?.turn
 
     BoardScreenLayout(
+        notice = { TrainSwitch(DestId.TRAIN, nav) },
         top = { PlayerStrip(s.orientation.opposite, s.orientation.opposite.label, toMove = turn == s.orientation.opposite) },
-        evalBar = { EvalBar(if (result != null) s.lines.firstOrNull()?.score else null, s.orientation) },
+        evalBar = { EvalBar(if (result != null) lines.firstOrNull()?.score else null, s.orientation) },
         board = {
             ChessBoard(
-                view, s.orientation, interactive = !s.loading && !s.grading && result == null, onMove = vm::choose, arrows = arrows,
-                highlights = if (result != null) setOf(result.bestMove.from) else emptySet(), prefs = s.board,
-                badgeSquare = if (result != null) result.bestMove.from else null, onBadgeTap = vm::explain,
+                shown, s.orientation, interactive = !s.loading && !s.grading && result == null, onMove = vm::choose, arrows = arrows,
+                highlights = if (result != null && !walk.away) setOf(result.bestMove.from) else emptySet(), prefs = s.board,
+                badgeSquare = if (result != null && !walk.away) result.bestMove.from else null, onBadgeTap = vm::explain,
+                onSwipe = vm.walk::step,
             )
         },
         bottom = {
             PlayerStrip(
-                s.orientation, if (turn == s.orientation) "You · ${s.orientation.label}" else s.orientation.label,
+                s.orientation, if (view?.turn == s.orientation) "You · ${s.orientation.label}" else s.orientation.label,
                 detail = when {
                     result != null -> "${if (result.correct) "Correct" else "Missed"} · theme ${card?.tags?.joinToString { it.label }}"
                     guess != null -> "Your move: ${guess.san}"
@@ -85,13 +93,15 @@ fun TrainScreen(vm: TrainViewModel, nav: LunaNavigator) {
             )
         },
         moveStrip = {
-            MoveStrip(
+            if (walk.away) EngineWalkStrip(walk, vm.walk) else MoveStrip(
                 listOfNotNull(guess?.let { StripMove(1, "Your move", it.san, selected = result == null) }, result?.let { StripMove(2, "Best", it.bestMove.san, selected = true) }),
                 onSelect = {}, empty = if (s.loading) "Loading position…" else if (card == null) "No cards due." else "Choose a move on the board.",
             )
         },
         controls = {
             ControlBar(
+                canPrev = walk.away, canNext = walk.canNext, canLast = walk.canLast,
+                onFirst = vm.walk::toStart, onPrev = { vm.walk.step(-1) }, onNext = { vm.walk.step(1) }, onLast = vm.walk::toEnd,
                 onFlip = vm::flip, onExplain = if (result != null) vm::explain else null,
                 menu = buildList {
                     card?.let { add(MenuAction("Practise this card with hints") { nav.learn(cardId = it.id) }) }
@@ -103,7 +113,7 @@ fun TrainScreen(vm: TrainViewModel, nav: LunaNavigator) {
         tools = {
             ToolSections(
                 sections = listOf(
-                    ToolSection(TrainSections.CARD, if (result == null) "Find the best move" else if (result.correct) "Correct" else "Try this idea") { CardSection(s, vm) },
+                    ToolSection(TrainSections.CARD, if (result == null) "Find the best move" else if (result.correct) "Correct" else "Try this idea") { CardSection(s, walk, vm) },
                     ToolSection(TrainSections.DUE, "Due · ${s.stats.due}") { DueSection(s, vm) },
                     ToolSection(TrainSections.PATTERNS, "Your patterns") { PatternsSection(s) },
                     ToolSection(TrainSections.FEN, "Position FEN") { Text(view?.fen ?: "—", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall) },
@@ -114,18 +124,14 @@ fun TrainScreen(vm: TrainViewModel, nav: LunaNavigator) {
     )
 
     if (s.explainOpen) {
-        ExplanationSheet(
-            narration, s.level, vm::setLevel, { vm.explain() }, vm.narration::stop, vm.narration::retry, {}, vm::closeExplain,
-            primary = QuestionType.WHY_MISTAKE, primaryLabel = "Explain this card",
-        )
+        LunaChatSheet(vm.chat, s.orientation, s.board, onModel = { vm.closeExplain(); nav.lunaModel() }, vm::closeExplain, topic = vm.topic())
     }
 }
 
 @Composable
-private fun CardSection(s: TrainState, vm: TrainViewModel) {
+private fun CardSection(s: TrainState, walk: EngineWalkState, vm: TrainViewModel) {
     val card = s.current
     val result = s.result
-    if (result == null) LevelChips(s.level, vm::setLevel)
     when {
         s.loading -> Muted("Loading cards…")
         card == null -> Muted("No cards due. Make cards from a completed game review, or return when your next review is due.")
@@ -141,11 +147,13 @@ private fun CardSection(s: TrainState, vm: TrainViewModel) {
             )
             Muted("Theme: ${card.tags.joinToString { it.label }} · ${card.phase.name.lowercase()}")
             Muted("Next due: ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(result.nextDueMillis))} · ${result.intervalDays} day(s)")
-            EngineHeader(s.lines.firstOrNull()?.score, s.lines.firstOrNull()?.depth, if (s.linesLoading) "evaluating…" else "after grading")
-            PvLines(s.lines, loading = s.linesLoading, onTap = vm::togglePreview, selectedRank = s.previewLine?.rank)
+            val lines = if (walk.away) walk.lines else s.lines
+            EngineHeader(lines.firstOrNull()?.score, lines.firstOrNull()?.depth, if (walk.searching) "playing best move…" else if (s.linesLoading) "evaluating…" else "after grading")
+            PvLines(lines, loading = if (walk.away) walk.searching else s.linesLoading, onTap = vm::togglePreview, selectedRank = s.previewLine?.takeIf { it in lines }?.rank)
+            walk.error?.let { ErrorText(it) }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Button(onClick = vm::next) { Text("Next card") }
-                TextButton(onClick = vm::explain) { Text("Read the explanation") }
+                TextButton(onClick = vm::explain) { Text("Ask Luna why") }
             }
         }
     }

@@ -1,5 +1,7 @@
 # Talking Stockfish for Android: Spec
 
+> **2026-12-24:** the app now runs Luna through `llama-server` and uses the internet for the model download and game import. Where this document describes the template/hybrid narrator, JNI llama.cpp or "no INTERNET", it is history; see [README](README.md).
+
 Dec 10, 2026 · planning document for the native Android port of luna. Nothing in this file has been built or measured yet.
 
 ## 0. Summary
@@ -19,7 +21,7 @@ The Android app does what the desktop app does, with no server and no cloud: Sto
 | LLM | llama.cpp **b8855** (local copy, supports `lfm2`) built through CMake into a JNI library. Tokens stream into a Kotlin `Flow` |
 | Default model | `LFM2.5-350M-Q4_K_M.gguf` (229,312,224 bytes), **never bundled**: the user imports it through the file picker. Q4_K_M for CPU and GPU; a second, user-imported **Q4_0** file only for the optional NPU path (D18, 2.4.1). The app never downloads models. Narrator defaults to `hybrid` |
 | Accelerators | **All optional.** The narrator tries `HTP` (Hexagon NPU) → `OPENCL` (Adreno GPU) → `CPU` → `TEMPLATE`, keeping the first backend that passes a golden probe (2.4.1). The app must run well on **any** arm64 phone (Snapdragon, Tensor, Dimensity, Exynos); non-Snapdragon phones simply start at `CPU`. Only system libraries are `dlopen`ed; no Qualcomm/vendor libraries are bundled (D17) |
-| Fallback | Template mode (code-written text) whenever the model is missing, RAM is short, the CPU lacks dotprod, the device is too hot, or loading fails |
+| Fallback | Template mode (code-written text) whenever the model is missing, RAM is short, the CPU lacks dotprod, or loading fails |
 | Network | **No `INTERNET` permission in v1 (settled, D6).** Games arrive by paste, file picker or the Android share sheet (including PGN shared from the Lichess and chess.com apps). The model is imported from a file. The net arrives with the app install |
 | Third-party code | Only AndroidX, Compose, kotlinx-coroutines and kotlinx-serialization at runtime. Stockfish and llama.cpp are native builds, not Kotlin dependencies |
 | Parity | Desktop TypeScript is the reference. A one-time export writes recorded inputs and expected outputs to JSON, and Kotlin tests on the host JVM must match them |
@@ -186,9 +188,8 @@ So the pool size on phones is **1 process** (`ENGINE_POOL_SIZE` = 1). A second p
 1. no model file is imported or active, or its SHA-256 or size does not match the manifest entry;
 2. `ActivityManager.isLowRamDevice()`, or `MemoryInfo.totalMem < 3 GiB`, or `MemoryInfo.availMem < 1.3 × modelBytes + 150 MiB`, or `MemoryInfo.lowMemory` (the desktop 1.3× rule plus a fixed headroom for Android);
 3. `/proc/cpuinfo` lacks `asimddp` while the build is the single dotprod variant. This check runs in Kotlin **before** `System.loadLibrary`, because the library may contain dotprod instructions anywhere;
-4. `PowerManager.currentThermalStatus ≥ THERMAL_STATUS_SEVERE`;
-5. the load fails, a generation errors twice, or (after A8b) the `:llm` process dies;
-6. the user picks template mode.
+4. the load fails, a generation errors twice, or (after A8b) the `:llm` process dies;
+5. the user picks template mode.
 
 Template mode needs no native library at all, so the app works fully, with explanations, on any arm64 phone.
 
@@ -606,7 +607,7 @@ So the first wave is **A0 (luna-14) + A1**, the second is **A2 + A5** (one heavy
 | **D5** | llama.cpp: a single `armv8.2-a+dotprod` CPU variant; all-variants is only studied in A18 | 2.4, A18 |
 | **D6** | **No `INTERNET` permission in v1.** Games arrive by paste, file picker or share sheet (including from the Lichess and chess.com apps); the model by file import. Install-time asset packs need no permission | 0, 2.6, 2.7, 3.7 |
 | **D7** | The LLM runs in a separate `:llm` process (A8b) before any public build | 2.1, 2.4, A8b, A17 |
-| **D8** | Maia / HumanVsEngine later, not in v1. The Play tab uses Stockfish `UCI_Elo` / `Skill Level` | 3.3, 4.2 |
+| **D8** | HumanVsEngine later, not in v1. The Play tab uses Stockfish `UCI_Elo` / `Skill Level`. **Changed 2026-12-30:** Maia 1100–1900 can be played against; `:engine` evaluates the networks in Kotlin (`engine/maia`), without lc0 | 3.3, 4.2 |
 | **D9** | Opening names from the CC0 lichess-org/chess-openings data, **done**: vendored at `vendor/chess-openings/` (commit `48a8c0e7`, 3,865 rows, CC0 1.0 `COPYING.txt`, `SOURCE.md`), for both desktop and Android | 3.2 |
 | **D10** | Delete NDK 27.0.12077973 and 27.1.12297006 (4.8 GB), keeping 27.3. **Done 2026-12-10** after the orchestrator's GO; free space went from about 10 GiB to about 15 GiB. Pin `ndkVersion = "27.3.13750724"` | 5.1 |
 | **D11** | Testing is on the user's own arm64 phone over USB with `adb`. **No emulator.** A0 acceptance is `assembleDebug`, then `adb install` and launch when the phone is connected | 6 |

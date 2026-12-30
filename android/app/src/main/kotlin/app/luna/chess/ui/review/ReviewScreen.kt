@@ -47,8 +47,8 @@ import app.luna.chess.ui.common.StripMove
 import app.luna.chess.ui.common.ToolSection
 import app.luna.chess.ui.common.ToolSections
 import app.luna.chess.ui.common.treeStrip
-import app.luna.chess.ui.narration.ExplanationSheet
-import app.luna.chess.ui.narration.PgnToolsSheet
+import app.luna.chess.ui.luna.LunaChatSheet
+import app.luna.chess.ui.luna.PgnToolsSheet
 import app.luna.chess.ui.theme.LunaTheme
 import app.luna.chess.ui.theme.classificationColor
 
@@ -57,7 +57,6 @@ private fun moveLabel(p: ReviewPly) = if (p.ply % 2 == 1) "${(p.ply + 1) / 2}. $
 @Composable
 fun ReviewScreen(vm: ReviewViewModel, nav: LunaNavigator) {
     val s by vm.state.collectAsStateWithLifecycle()
-    val narration by vm.narration.state.collectAsStateWithLifecycle()
     val game = s.game
     val review = s.review
     val sideLine = s.side
@@ -75,8 +74,7 @@ fun ReviewScreen(vm: ReviewViewModel, nav: LunaNavigator) {
     }
 
     val arrows = buildList {
-        s.highlight?.arrows?.forEach { add(BoardArrow(it.from, it.to, ArrowKind.CLAIM)) }
-        if (s.highlight == null) s.previewLine?.let { add(BoardArrow(it.move.from, it.move.to, ArrowKind.ALT)) }
+        s.previewLine?.let { add(BoardArrow(it.move.from, it.move.to, ArrowKind.ALT)) }
     }
 
     BoardScreenLayout(
@@ -85,11 +83,10 @@ fun ReviewScreen(vm: ReviewViewModel, nav: LunaNavigator) {
         evalBar = { EvalBar(s.score, s.orientation) },
         board = {
             ChessBoard(
-                s.view, s.orientation, interactive = game != null, onMove = vm::playOnBoard, arrows = arrows,
-                highlights = s.highlight?.squares?.toSet() ?: emptySet(), prefs = s.board,
+                s.view, s.orientation, interactive = game != null, onMove = vm::playOnBoard, arrows = arrows, prefs = s.board,
                 badgeSquare = if (selected != null && s.previewLine == null) s.view?.lastMove?.to else null,
-                badgeLabel = selected?.classification?.glyph?.ifEmpty { "?" } ?: "?",
-                onBadgeTap = vm::explainFromBadge, onSwipe = vm::step,
+                badgeLabel = selected?.classification?.glyph?.ifEmpty { null },
+                onBadgeTap = vm::explain, onSwipe = vm::step,
             )
         },
         bottom = strip(s.orientation),
@@ -118,9 +115,9 @@ fun ReviewScreen(vm: ReviewViewModel, nav: LunaNavigator) {
         },
         controls = {
             ControlBar(
-                canPrev = s.canPrev, canNext = s.canNext,
+                canPrev = s.canPrev, canNext = s.canNext, canLast = s.canLast,
                 onFirst = vm::toStart, onPrev = { vm.step(-1) }, onNext = { vm.step(1) }, onLast = vm::toEnd,
-                onFlip = vm::flip, onExplain = if (selected != null) ({ vm.openSheet(ReviewSheet.EXPLAIN) }) else null,
+                onFlip = vm::flip, onExplain = { vm.openSheet(ReviewSheet.LUNA) },
                 menu = buildList {
                     add(MenuAction(if (s.makingCards) "Making cards…" else "Make deck cards", enabled = review?.status == app.luna.chess.core.ReviewStatus.DONE && !s.makingCards) { vm.makeCards() })
                     add(MenuAction("Open blunder deck") { nav.train() })
@@ -163,12 +160,13 @@ fun ReviewScreen(vm: ReviewViewModel, nav: LunaNavigator) {
                     },
                     ToolSection(ReviewSections.LINES, "Engine lines") {
                         EngineHeader(s.score, if (s.lines.isEmpty()) null else s.lines.first().depth, when {
+                            s.searching -> "playing best move…"
                             review?.running == true -> "reviewing ${review.done}/${review.total}"
                             review != null -> "game review"
                             else -> "loading"
                         })
                         PvLines(s.lines, loading = review?.running == true && s.lines.isEmpty(), onTap = vm::togglePreview, selectedRank = s.previewLine?.rank)
-                        if (sideLine?.inSideLine == true) Muted("Side line positions have no stored review.")
+                        if (sideLine?.inSideLine == true) Muted("Side line moves are not graded.")
                     },
                 ),
                 openId = s.openSection, onToggle = vm::toggleSection,
@@ -177,10 +175,7 @@ fun ReviewScreen(vm: ReviewViewModel, nav: LunaNavigator) {
     )
 
     when (s.sheet) {
-        ReviewSheet.EXPLAIN -> ExplanationSheet(
-            narration, s.level, vm::setLevel, { vm.explain() }, vm.narration::stop, vm.narration::retry, vm::highlight, vm::closeSheet,
-            title = "Explain this move", primaryLabel = "Explain this move",
-        )
+        ReviewSheet.LUNA -> LunaChatSheet(vm.chat, s.orientation, s.board, onModel = { vm.closeSheet(); nav.lunaModel() }, vm::closeSheet, topic = vm.topic())
         ReviewSheet.PGN -> PgnToolsSheet(s.view?.fen ?: "", vm.pgn(), vm::closeSheet)
         null -> Unit
     }
@@ -207,7 +202,7 @@ private fun Summary(s: ReviewState, vm: ReviewViewModel, nav: LunaNavigator) {
     val sel = s.selected
     Text(
         when {
-            side?.inSideLine == true -> "Side line positions have no stored review. Back to game returns to the reviewed move."
+            side?.inSideLine == true -> "Side line moves are not graded. Forward plays Stockfish's best move; Back to game returns to the reviewed move."
             sel != null -> "${s.game?.plies?.getOrNull(sel.ply - 1)?.san} · ${sel.classification.label} · ${"%.1f".format(sel.loss)} lost · Best ${sel.bestMove.san}${if (sel.missedMate) " · Missed mate" else ""}"
             s.selectedPly > 0 -> "Awaiting review of this move."
             else -> "Starting position · select a move to see its result."
@@ -216,7 +211,7 @@ private fun Summary(s: ReviewState, vm: ReviewViewModel, nav: LunaNavigator) {
         color = sel?.classification?.takeIf { it.isError }?.let(::classificationColor) ?: MaterialTheme.colorScheme.onSurface,
     )
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (sel != null) AssistChip(onClick = { vm.openSheet(ReviewSheet.EXPLAIN); vm.explain() }, label = { Text("Explain this move") })
+        if (sel != null) AssistChip(onClick = { vm.explain() }, label = { Text("Explain this move") })
         if (sel != null && sel.classification.isError) AssistChip(onClick = { nav.learn(reviewId = s.reviewId, ply = sel.ply) }, label = { Text("Guess from this mistake") })
     }
     if (review?.status == app.luna.chess.core.ReviewStatus.DONE) OutlinedButton(onClick = vm::makeCards, enabled = !s.makingCards) { Text(if (s.makingCards) "Making cards…" else "Make deck cards") }

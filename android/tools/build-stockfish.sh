@@ -5,7 +5,11 @@
 # into the Gradle build tree, and make runs on the copy. No Stockfish file is edited or added to.
 #
 #   build-stockfish.sh --step sync|build|all --checkout DIR --work DIR --out DIR \
-#                      --ndk DIR --props FILE [--arch armv8-dotprod] [--jobs 3]
+#                      --ndk DIR --props FILE [--arch armv8-dotprod] [--profile FILE] [--jobs 3]
+#
+#   --profile is an LLVM profile of Stockfish's own `bench` for this commit, arch and NDK (about +3% speed, same
+#   search). To renew it after changing any of them: build with -fprofile-generate and -static, run `bench` on an
+#   arm64 Linux or Android, then `llvm-profdata merge`. The source stays unmodified.
 #
 #   sync   copy src/ scripts/ Copying.txt AUTHORS README.md into WORK/sf-src, clone the net,
 #          check the commit and the net's SHA-256, write WORK/sf-src/SOURCE_COMMIT.
@@ -17,7 +21,7 @@ set -eu
 die() { echo "build-stockfish: error: $*" >&2; exit 1; }
 log() { echo "build-stockfish: $*"; }
 
-STEP=all CHECKOUT='' WORK='' OUT='' NDK='' PROPS='' ARCH=armv8-dotprod JOBS=3
+STEP=all CHECKOUT='' WORK='' OUT='' NDK='' PROPS='' ARCH=armv8-dotprod PROFILE_DATA='' JOBS=3
 while [ $# -gt 0 ]; do
   case "$1" in
     --step) STEP=$2; shift 2 ;;
@@ -27,6 +31,7 @@ while [ $# -gt 0 ]; do
     --ndk) NDK=$2; shift 2 ;;
     --props) PROPS=$2; shift 2 ;;
     --arch) ARCH=$2; shift 2 ;;
+    --profile) PROFILE_DATA=$2; shift 2 ;;
     --jobs) JOBS=$2; shift 2 ;;
     *) die "unknown argument: $1" ;;
   esac
@@ -116,8 +121,13 @@ EOF
   # GIT_*: the copy sits inside the luna repo, so the Makefile's own `git rev-parse HEAD` would read
   # luna's commit (and `git update-index` would touch luna's index). GIT_CEILING_DIRECTORIES stops git
   # discovery above the copy; the values Stockfish would have derived come from the pinned checkout.
+  cxxflags=-DNNUE_EMBEDDING_OFF pgo='non-PGO make build'
+  if [ -n "$PROFILE_DATA" ]; then
+    [ -f "$PROFILE_DATA" ] || die "missing profile $PROFILE_DATA"
+    cxxflags="$cxxflags -fprofile-use=$PROFILE_DATA" pgo="PGO, profile sha256 $(sha256 "$PROFILE_DATA")"
+  fi
   set -- ARCH="$ARCH" COMP=ndk \
-    EXTRACXXFLAGS=-DNNUE_EMBEDDING_OFF \
+    EXTRACXXFLAGS="$cxxflags" \
     EXTRALDFLAGS=-Wl,-z,max-page-size=16384 \
     GIT_SHA="$(prop sf.gitSha)" GIT_DATE="$(prop sf.gitDate)"
   log "make -j$JOBS build $*"
@@ -147,7 +157,7 @@ EOF
     echo "commit=$(cat "$SF_SRC/SOURCE_COMMIT")"
     echo "arch=$ARCH"
     echo "ndk=$NDK"
-    echo "flags=COMP=ndk EXTRACXXFLAGS=-DNNUE_EMBEDDING_OFF EXTRALDFLAGS=-Wl,-z,max-page-size=16384 (non-PGO make build)"
+    echo "flags=COMP=ndk EXTRACXXFLAGS=-DNNUE_EMBEDDING_OFF EXTRALDFLAGS=-Wl,-z,max-page-size=16384 ($pgo)"
     echo "size_bytes=$(file_size "$lib")"
     echo "sha256=$(sha256 "$lib")"
     echo "load_alignment=$(printf '%s' "$loads" | tr '\n' ' ')"

@@ -57,15 +57,16 @@ class MigrationsTest {
 
     @Test fun planFollowsTheDesktopRunner() {
         assertEquals(Migrations.DESKTOP, Migrations.plan(hasMeta = false, version = null))
-        assertEquals(listOf("005_review.sql", "007_deck.sql", "009_settings.sql"), Migrations.plan(true, "1").map { it.asset.substringAfterLast('/') })
-        assertEquals(listOf("009_settings.sql"), Migrations.plan(true, "3").map { it.asset.substringAfterLast('/') })
-        assertTrue(Migrations.plan(true, "4").isEmpty())
-        for (bad in listOf(null, "0", "5", "4.0", "")) {
+        assertEquals(listOf("005_review.sql", "007_deck.sql", "009_settings.sql", "010_opening_prep.sql", "011_prep_studio.sql"), Migrations.plan(true, "1").map { it.asset.substringAfterLast('/') })
+        assertEquals(listOf("009_settings.sql", "010_opening_prep.sql", "011_prep_studio.sql"), Migrations.plan(true, "3").map { it.asset.substringAfterLast('/') })
+        assertTrue(Migrations.plan(true, "6").isEmpty())
+        for (bad in listOf(null, "0", "7", "4.0", "")) {
             try { Migrations.plan(true, bad); fail("version $bad is refused") } catch (_: UnsupportedSchemaException) {}
         }
-        assertEquals("4", Migrations.LATEST)
+        assertEquals("6", Migrations.LATEST)
         assertEquals(Migrations.PHONE, Migrations.phonePlan(null))
-        assertTrue(Migrations.phonePlan("1").isEmpty())
+        assertEquals(listOf("migrations/phone/002_daily.sql"), Migrations.phonePlan("1").map { it.asset })
+        assertTrue(Migrations.phonePlan("2").isEmpty())
         try { Migrations.phonePlan("9"); fail("a newer phone schema is refused") } catch (_: UnsupportedSchemaException) {}
     }
 
@@ -74,8 +75,8 @@ class MigrationsTest {
         val migrator = Migrator(sql, ::asset)
         migrator.migrate()
         assertEquals(Migrations.DESKTOP.map { it.asset } + Migrations.PHONE.map { it.asset }, migrator.applied)
-        assertEquals("4", sql.metaRows!!["schema_version"])
-        assertEquals("1", sql.metaRows!!["phone_schema_version"])
+        assertEquals("6", sql.metaRows!!["schema_version"])
+        assertEquals("2", sql.metaRows!!["phone_schema_version"])
         val expected = migrator.applied.sumOf { SqlScript.statements(asset(it)).size }
         assertEquals(expected, sql.executed.size)
         assertEquals("one transaction", 1, sql.transactions)
@@ -90,14 +91,14 @@ class MigrationsTest {
         val sql = ScriptedSql(linkedMapOf("schema_version" to "2"))
         val migrator = Migrator(sql, ::asset)
         migrator.migrate()
-        assertEquals(listOf("migrations/007_deck.sql", "migrations/009_settings.sql", "migrations/phone/001_narration_cache.sql"), migrator.applied)
-        assertEquals("4", sql.metaRows!!["schema_version"])
+        assertEquals(listOf("migrations/007_deck.sql", "migrations/009_settings.sql", "migrations/010_opening_prep.sql", "migrations/011_prep_studio.sql", "migrations/phone/001_narration_cache.sql", "migrations/phone/002_daily.sql"), migrator.applied)
+        assertEquals("6", sql.metaRows!!["schema_version"])
     }
 
     @Test fun desktopDatabaseOnlyGainsThePhoneTable() {
-        val sql = ScriptedSql(linkedMapOf("schema_version" to "4"))
+        val sql = ScriptedSql(linkedMapOf("schema_version" to "6"))
         Migrator(sql, ::asset).also { it.migrate() }.let { assertEquals(Migrations.PHONE.map { p -> p.asset }, it.applied) }
-        assertEquals("the desktop version is untouched", "4", sql.metaRows!!["schema_version"])
+        assertEquals("the desktop version is untouched", "6", sql.metaRows!!["schema_version"])
     }
 
     @Test fun unknownVersionIsRefusedBeforeAnyChange() {

@@ -1,3 +1,4 @@
+import java.security.MessageDigest
 import java.util.Properties
 
 // :engine, native half (A5): official Stockfish cross-compiled with the NDK and shipped as an executable
@@ -18,6 +19,9 @@ val stockfishCheckout: String = (findProperty("luna.stockfishCheckout") as Strin
 /** armv8-dotprod (spec 2.2 / D4). */
 val stockfishArch: String = (findProperty("luna.stockfishArch") as String?) ?: "armv8-dotprod"
 val buildScript = rootProject.file("tools/build-stockfish.sh")
+/** Profile for profile-guided optimisation; only valid for the pinned commit, NDK and the dotprod build. */
+val stockfishProfile = file("stockfish-armv8-dotprod.profdata").takeIf { stockfishArch == "armv8-dotprod" }
+val maiaDir = rootProject.file("../models/maia")
 val sfWorkDir = layout.buildDirectory.dir("stockfish")
 
 android {
@@ -42,6 +46,7 @@ android {
             it.systemProperty("luna.stockfishProps", file("stockfish.properties").absolutePath)
             // Desktop parity fixtures (A1): parity/uci/*.json.
             it.systemProperty("luna.parity.dir", rootProject.file("parity").absolutePath)
+            it.systemProperty("luna.maiaDir", maiaDir.absolutePath)
             // Opt-in smoke test against a host (macOS) Stockfish binary, run read-only:
             //   ./gradlew :engine:testDebugUnitTest -Pluna.hostStockfish=/path/to/stockfish
             (findProperty("luna.hostStockfish") as String?)?.let { p -> it.systemProperty("luna.hostStockfish", p) }
@@ -90,6 +95,7 @@ val buildStockfish = tasks.register<BuildStockfish>("buildStockfish") {
     inputs.property("arch", stockfishArch)
     inputs.property("ndk", ndkPinned)
     inputs.file(buildScript)
+    stockfishProfile?.let { inputs.file(it) }
     jniLibsDir.set(sfWorkDir.map { it.dir("jniLibs") })
     outputs.file(sfWorkDir.map { it.file("stockfish-build.txt") })
     doFirst {
@@ -102,12 +108,45 @@ val buildStockfish = tasks.register<BuildStockfish>("buildStockfish") {
             "--props", file("stockfish.properties").absolutePath,
             "--arch", stockfishArch,
             "--jobs", "3",
+            *(stockfishProfile?.let { arrayOf("--profile", it.absolutePath) } ?: emptyArray()),
         )
     }
 }
 
+/** Maia's networks (GPL-3.0, models/maia/README.md) as assets, checked. Renamed: the asset packager unpacks .gz files. */
+abstract class MaiaNets : DefaultTask() {
+    @get:InputFiles @get:PathSensitive(PathSensitivity.NAME_ONLY) abstract val nets: ConfigurableFileCollection
+    @get:Input abstract val sha256: MapProperty<String, String>
+    @get:OutputDirectory abstract val assets: DirectoryProperty
+
+    @TaskAction fun copy() {
+        val out = assets.dir("maia").get().asFile.apply { deleteRecursively(); mkdirs() }
+        for ((name, hash) in sha256.get()) {
+            val net = nets.files.first { it.name == "$name.pb.gz" }
+            if (!net.isFile) throw GradleException("Missing $net; models/maia/README.md says where to get it")
+            val bytes = net.readBytes()
+            val got = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+            if (got != hash) throw GradleException("$net has SHA-256 $got, expected $hash")
+            out.resolve("$name.net").writeBytes(bytes)
+        }
+    }
+}
+
+val maiaHashes = mapOf(
+    "maia-1100" to "e1cf1cd0c96b8a4fa6a275f4b9fd54ed1ffebf9fe44641b9fceded310e9619c4",
+    "maia-1300" to "36195f87bf4761834baa0bf87472b18509a7261a9d7d6f1a8443261369a733f2",
+    "maia-1500" to "35ab6f20421d59e1df3b17c5a5016947af4c6761368ef84044a9a9c7619a9a00",
+    "maia-1700" to "d277eacd792d340a30abb464dc65127254e65cac57abca17facc469889b96478",
+    "maia-1900" to "e2f565f42d7cd9f122557e6dc4eb84e5bbaedceda1d404dc485d3611c7c97a12",
+)
+val maiaNets = tasks.register<MaiaNets>("maiaNets") {
+    nets.from(maiaHashes.keys.map { maiaDir.resolve("$it.pb.gz") })
+    sha256.set(maiaHashes)
+}
+
 androidComponents {
     onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(maiaNets, MaiaNets::assets)
         variant.sources.jniLibs?.addGeneratedSourceDirectory(buildStockfish, BuildStockfish::jniLibsDir)
     }
 }

@@ -24,9 +24,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.luna.chess.core.QuestionType
 import app.luna.chess.core.SocraticCoach
 import app.luna.chess.di.FakeAppContainer
+import app.luna.chess.nav.DestId
 import app.luna.chess.nav.LunaNavigator
 import app.luna.chess.ui.board.ArrowKind
 import app.luna.chess.ui.board.BoardArrow
@@ -36,6 +36,7 @@ import app.luna.chess.ui.common.BoardScreenLayout
 import app.luna.chess.ui.common.ChoiceChips
 import app.luna.chess.ui.common.ControlBar
 import app.luna.chess.ui.common.EngineHeader
+import app.luna.chess.ui.common.EngineWalkStrip
 import app.luna.chess.ui.common.ErrorText
 import app.luna.chess.ui.common.LevelChips
 import app.luna.chess.ui.common.MenuAction
@@ -47,37 +48,41 @@ import app.luna.chess.ui.common.SectionTitle
 import app.luna.chess.ui.common.StripMove
 import app.luna.chess.ui.common.ToolSection
 import app.luna.chess.ui.common.ToolSections
-import app.luna.chess.ui.narration.ExplanationSheet
+import app.luna.chess.ui.common.TrainSwitch
+import app.luna.chess.ui.luna.LunaChatSheet
 import app.luna.chess.ui.theme.LunaTheme
 
 @Composable
 fun LearnScreen(vm: LearnViewModel, nav: LunaNavigator) {
     val s by vm.state.collectAsStateWithLifecycle()
-    val narration by vm.narration.state.collectAsStateWithLifecycle()
+    val walk by vm.walk.state.collectAsStateWithLifecycle()
     val view = s.view
+    val shown = walk.view ?: view
+    val lines = if (walk.away) walk.lines else s.result?.lines.orEmpty()
     val result = s.result
     val ownMove = view?.legalMoves?.firstOrNull { it.uci == s.guess }
-    val bestLine = s.previewLine ?: result?.lines?.firstOrNull()
+    val picked = s.previewLine?.takeIf { it in lines }
+    val bestLine = picked ?: result?.lines?.firstOrNull()
 
     val arrows = buildList {
-        s.highlight?.arrows?.forEach { add(BoardArrow(it.from, it.to, ArrowKind.CLAIM)) }
-        if (s.highlight == null) {
-            if (s.revealed) (bestLine?.move ?: result?.bestMove)?.let { add(BoardArrow(it.from, it.to, ArrowKind.BEST)) }
-            if (ownMove != null) add(BoardArrow(ownMove.from, ownMove.to, ArrowKind.GUESS))
-        }
+        if (walk.away) picked?.move?.let { add(BoardArrow(it.from, it.to, ArrowKind.BEST)) }
+        else if (s.revealed) (bestLine?.move ?: result?.bestMove)?.let { add(BoardArrow(it.from, it.to, ArrowKind.BEST)) }
+        if (ownMove != null && !walk.away) add(BoardArrow(ownMove.from, ownMove.to, ArrowKind.GUESS))
     }
     val hintSquares = if (s.status == LearnStatus.ASKING) s.hints.flatMap { it.highlight }.toSet() else emptySet()
     val you = view?.turn
 
     BoardScreenLayout(
-        top = { PlayerStrip(s.orientation.opposite, s.orientation.opposite.label, toMove = view?.turn == s.orientation.opposite) },
-        evalBar = { EvalBar(if (s.revealed) result?.lines?.firstOrNull()?.score else null, s.orientation) },
+        notice = { TrainSwitch(DestId.LEARN, nav) },
+        top = { PlayerStrip(s.orientation.opposite, s.orientation.opposite.label, toMove = shown?.turn == s.orientation.opposite) },
+        evalBar = { EvalBar(if (s.revealed) lines.firstOrNull()?.score else null, s.orientation) },
         board = {
             ChessBoard(
-                view, s.orientation, interactive = s.interactive, onMove = vm::choose, arrows = arrows,
-                highlights = (s.highlight?.squares?.toSet() ?: hintSquares) + listOfNotNull(if (s.revealed) result?.bestMove?.from else null),
+                shown, s.orientation, interactive = s.interactive, onMove = vm::choose, arrows = arrows,
+                highlights = hintSquares + listOfNotNull(if (s.revealed && !walk.away) result?.bestMove?.from else null),
                 prefs = s.board,
-                badgeSquare = if (s.revealed) result?.bestMove?.from else null, badgeLabel = "?", onBadgeTap = vm::explain,
+                badgeSquare = if (s.revealed && !walk.away) result?.bestMove?.from else null, onBadgeTap = vm::explain,
+                onSwipe = vm.walk::step,
             )
         },
         bottom = {
@@ -89,17 +94,19 @@ fun LearnScreen(vm: LearnViewModel, nav: LunaNavigator) {
                     s.confirmed -> "Guess locked"
                     else -> "Score cap ${s.scoreCap}"
                 },
-                toMove = view?.turn == s.orientation,
+                toMove = shown?.turn == s.orientation,
             )
         },
         moveStrip = {
-            MoveStrip(
+            if (walk.away) EngineWalkStrip(walk, vm.walk) else MoveStrip(
                 listOfNotNull(ownMove?.let { StripMove(1, "Your move", it.san, selected = true) }, result?.let { StripMove(2, "Best", it.bestMove.san) }),
                 onSelect = {}, empty = if (view == null) "Start a round to see your position." else "Choose a move on the board.",
             )
         },
         controls = {
             ControlBar(
+                canPrev = walk.away, canNext = walk.canNext, canLast = walk.canLast,
+                onFirst = vm.walk::toStart, onPrev = { vm.walk.step(-1) }, onNext = { vm.walk.step(1) }, onLast = vm.walk::toEnd,
                 onFlip = vm::flip, onExplain = if (s.revealed) vm::explain else null,
                 menu = buildList {
                     if (s.round != null) add(MenuAction("New round") { vm.newRound() })
@@ -112,8 +119,9 @@ fun LearnScreen(vm: LearnViewModel, nav: LunaNavigator) {
                 sections = buildList {
                     add(ToolSection("round", if (s.revealed) "Your result" else "Find your move") { RoundSection(s, vm) })
                     if (s.revealed) add(ToolSection("lines", "Engine lines") {
-                        EngineHeader(result?.lines?.firstOrNull()?.score, result?.lines?.firstOrNull()?.depth, "revealed")
-                        PvLines(result?.lines.orEmpty(), loading = false, onTap = vm::togglePreview, selectedRank = s.previewLine?.rank)
+                        EngineHeader(lines.firstOrNull()?.score, lines.firstOrNull()?.depth, if (walk.searching) "playing best move…" else "revealed")
+                        PvLines(lines, loading = walk.searching, onTap = vm::togglePreview, selectedRank = picked?.rank)
+                        walk.error?.let { ErrorText(it) }
                     })
                     add(ToolSection("fen", "Position FEN") { Text(view?.fen ?: "Start a round to see its FEN.", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall) })
                 },
@@ -123,10 +131,7 @@ fun LearnScreen(vm: LearnViewModel, nav: LunaNavigator) {
     )
 
     if (s.explainOpen) {
-        ExplanationSheet(
-            narration, s.level, vm::setLevel, { vm.explain() }, vm.narration::stop, vm.narration::retry, vm::highlight, vm::closeExplain,
-            title = "Explain the reveal", primary = QuestionType.SOCRATIC_REVEAL, primaryLabel = "Explain reveal",
-        )
+        LunaChatSheet(vm.chat, s.orientation, s.board, onModel = { vm.closeExplain(); nav.lunaModel() }, vm::closeExplain, topic = vm.topic())
     }
 }
 
@@ -186,7 +191,7 @@ private fun RoundSection(s: LearnState, vm: LearnViewModel) {
             Text("Best move: ${r.bestMove.san}", fontWeight = FontWeight.SemiBold)
             Muted("Best line: ${r.lines.firstOrNull()?.pvSan?.take(8)?.joinToString(" ") ?: "—"}")
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Button(onClick = vm::explain) { Text("Read the explanation") }
+                Button(onClick = vm::explain) { Text("Ask Luna why") }
                 TextButton(onClick = vm::newRound) { Text("New round") }
             }
         }

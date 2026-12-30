@@ -17,20 +17,22 @@ class LunaNavigator(
     fun importGame() = go(Routes.IMPORT, NavMode.PUSH)
     fun review(reviewId: String) = go(Routes.review(reviewId), NavMode.PUSH)
     fun learn(fen: String? = null, reviewId: String? = null, ply: Int? = null, cardId: String? = null) =
-        if (fen == null && reviewId == null && ply == null && cardId == null) tab(Tab.LEARN)
+        if (fen == null && reviewId == null && ply == null && cardId == null) go("learn", NavMode.TAB)
         else go(Routes.learn(fen, reviewId, ply, cardId), NavMode.TAB_WITH_ARGS)
-    fun train() = tab(Tab.TRAIN)
+    fun daily() = tab(Tab.TRAIN)
+    fun train() = go(Routes.TRAIN, NavMode.TAB)
+    fun openings(chapterId: String? = null) = if (chapterId == null) tab(Tab.OPENINGS) else go(Routes.openings(chapterId), NavMode.TAB_WITH_ARGS)
     fun play() = tab(Tab.PLAY)
     fun settings() = go(Routes.SETTINGS, NavMode.PUSH)
-    fun narratorModels() = go(Routes.SETTINGS_MODELS, NavMode.PUSH)
+    fun lunaModel() = go(Routes.SETTINGS_MODELS, NavMode.PUSH)
     fun help() = go(Routes.SETTINGS_HELP, NavMode.PUSH)
     fun up() = back()
 
-    /** The navigation a top-bar action performs (STATUS only opens its sheet; its link is [narratorModels]). */
+    /** The navigation a top-bar action performs (STATUS only opens its sheet; its link is [lunaModel]). */
     fun perform(action: TopAction) = when (action) {
         TopAction.SETTINGS -> settings()
         TopAction.IMPORT -> importGame()
-        TopAction.STATUS -> narratorModels()
+        TopAction.STATUS -> lunaModel()
     }
 
     /** Opens any destination with no arguments (used by link tests and deep links). */
@@ -40,10 +42,12 @@ class LunaNavigator(
         DestId.IMPORT -> importGame()
         DestId.REVIEW -> review("r-sample-learner")
         DestId.LEARN -> learn()
+        DestId.OPENINGS -> openings()
+        DestId.DAILY -> daily()
         DestId.TRAIN -> train()
         DestId.PLAY -> play()
         DestId.SETTINGS -> settings()
-        DestId.SETTINGS_MODELS -> narratorModels()
+        DestId.SETTINGS_MODELS -> lunaModel()
         DestId.SETTINGS_HELP -> help()
     }
 }

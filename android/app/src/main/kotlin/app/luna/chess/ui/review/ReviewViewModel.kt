@@ -4,13 +4,10 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.luna.chess.core.BoardPrefs
-import app.luna.chess.core.Claim
-import app.luna.chess.core.ExplainRequest
+import app.luna.chess.core.LastMoveRef
 import app.luna.chess.core.Game
-import app.luna.chess.core.QuestionType
 import app.luna.chess.core.Review
 import app.luna.chess.core.ReviewPly
-import app.luna.chess.core.model.Level
 import app.luna.chess.core.model.Line
 import app.luna.chess.core.model.Move
 import app.luna.chess.core.model.PositionView
@@ -19,7 +16,12 @@ import app.luna.chess.core.model.Side
 import app.luna.chess.core.model.Squares
 import app.luna.chess.core.tree.MoveTree
 import app.luna.chess.di.AppContainer
-import app.luna.chess.ui.narration.NarrationController
+import app.luna.chess.ui.common.BestMoves
+import app.luna.chess.ui.luna.LunaChat
+import app.luna.chess.ui.luna.LunaPosition
+import app.luna.chess.ui.luna.LunaTopic
+import app.luna.chess.ui.luna.LunaTopics
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,11 +29,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** A side line explored from a game ply. It is private to the screen; the stored review never changes. */
-data class SideLine(val rootPly: Int, val tree: MoveTree, val current: Int) {
+data class SideLine(val rootPly: Int, val tree: MoveTree, val current: Int, /** What the engine already said about [current]. */ val lines: List<Line> = emptyList()) {
     val inSideLine: Boolean get() = current != MoveTree.ROOT
 }
 
-enum class ReviewSheet { EXPLAIN, PGN }
+enum class ReviewSheet { LUNA, PGN }
 
 object ReviewSections {
     const val SUMMARY = "summary"
@@ -51,37 +53,41 @@ data class ReviewState(
     val openSection: String? = ReviewSections.SUMMARY,
     val sheet: ReviewSheet? = null,
     val previewLine: Line? = null,
-    val highlight: Claim? = null,
     val makingCards: Boolean = false,
     val cardMessage: String? = null,
     val error: String? = null,
     val board: BoardPrefs = BoardPrefs(),
-    val level: Level = Level.INTERMEDIATE,
+    /** Forward was pressed at the end of the line: Stockfish is looking for the move to play. */
+    val searching: Boolean = false,
 ) {
     val total: Int get() = game?.plies?.size ?: 0
     val selected: ReviewPly? get() = if (side?.inSideLine == true) null else review?.plies?.firstOrNull { it.ply == selectedPly }
     val lines: List<Line> get() = when {
-        side?.inSideLine == true -> emptyList()
+        side?.inSideLine == true -> side.lines
         selectedPly == 0 -> review?.startLines.orEmpty()
         else -> selected?.lines.orEmpty()
     }
     val score: Score? get() = when {
-        side?.inSideLine == true -> null
+        side?.inSideLine == true -> side.lines.firstOrNull()?.score
         selectedPly == 0 -> review?.startLines?.firstOrNull()?.score
         else -> selected?.score
     }
     val canPrev: Boolean get() = side?.let { it.current != MoveTree.ROOT } ?: (selectedPly > 0)
-    val canNext: Boolean get() = side?.let { it.tree.node(it.current).children.isNotEmpty() } ?: (selectedPly < total)
+    val canNext: Boolean get() = canLast || !searching && view?.legalMoves?.isNotEmpty() == true
+    val canLast: Boolean get() = side?.let { it.tree.node(it.current).children.isNotEmpty() } ?: (selectedPly < total)
 }
 
 class ReviewViewModel(private val c: AppContainer, handle: SavedStateHandle) : ViewModel() {
     private val reviewId: String = checkNotNull(handle.get<String>("reviewId")) { "reviewId argument missing" }
     private val _state = MutableStateFlow(ReviewState(reviewId))
     val state: StateFlow<ReviewState> = _state.asStateFlow()
-    val narration = NarrationController(c.narrator, viewModelScope)
+    val chat = LunaChat(c.luna, viewModelScope) { c.settings.settings.value.humanRating }
+
+    private val best = BestMoves(c, c.gameEngine)
+    private var bestJob: Job? = null
 
     init {
-        viewModelScope.launch { c.settings.settings.collect { s -> _state.update { it.copy(board = s.board, level = s.defaultLevel) } } }
+        viewModelScope.launch { c.settings.settings.collect { s -> _state.update { it.copy(board = s.board) } } }
         viewModelScope.launch {
             try {
                 c.reviews.review(reviewId).collect { r ->
@@ -105,21 +111,45 @@ class ReviewViewModel(private val c: AppContainer, handle: SavedStateHandle) : V
 
     /** Jumps to a game ply (from the graph, moments, strip or arrows). Leaves any side line. */
     fun select(ply: Int) {
+        bestJob?.cancel()
         val game = _state.value.game ?: return
         val p = ply.coerceIn(0, game.plies.size)
         val fen = if (p == 0) game.initialFen else game.plies[p - 1].fenAfter
         val last = if (p == 0) null else game.plies[p - 1].let { moveOfUci(it.uci, it.san) }
-        _state.update { it.copy(selectedPly = p, side = null, view = c.chess.view(fen).copy(lastMove = last), previewLine = null, highlight = null) }
-        narration.reset()
+        _state.update { it.copy(selectedPly = p, side = null, view = c.chess.view(fen).copy(lastMove = last), previewLine = null, searching = false) }
+        chat.position(fen, lastMoveRef(game, p))
     }
 
+    /** One ply. Forward follows the game; past its last move, and at the end of a side line, it plays Stockfish's best move. */
     fun step(delta: Int) {
         val s = _state.value
         val side = s.side
-        if (side != null) {
+        if (delta > 0 && !s.canLast) playBest() else if (side != null) {
             val target = if (delta < 0) side.tree.parentOf(side.current) else side.tree.node(side.current).children.firstOrNull()
             if (target != null) selectSide(side.copy(current = target)) else if (delta < 0) backToGame()
         } else select(s.selectedPly + delta)
+    }
+
+    private fun playBest() {
+        val s = _state.value
+        val fen = s.view?.fen ?: return
+        if (!s.canNext) return
+        // The stored review's line is on screen, so that is what is played; only then is anything searched.
+        if (s.side?.inSideLine != true) best.remember(fen, s.lines)
+        (s.lines.takeIf { s.side?.inSideLine != true }?.firstOrNull()?.move ?: best.known(fen))?.let { playOnBoard(it.uci); return }
+        bestJob?.cancel()
+        _state.update { it.copy(searching = true, error = null) }
+        bestJob = viewModelScope.launch {
+            try {
+                val move = best.find(fen)
+                _state.update { it.copy(searching = false) }
+                if (move != null) playOnBoard(move.uci)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                _state.update { it.copy(searching = false, error = t.message ?: "Engine error") }
+            }
+        }
     }
 
     fun toStart() { val side = _state.value.side; if (side != null) selectSide(side.copy(current = MoveTree.ROOT)) else select(0) }
@@ -129,10 +159,13 @@ class ReviewViewModel(private val c: AppContainer, handle: SavedStateHandle) : V
         if (side != null) selectSide(side.copy(current = side.tree.continuation(side.current).lastOrNull() ?: side.current)) else select(s.total)
     }
 
-    private fun selectSide(side: SideLine) {
-        val n = side.tree.node(side.current)
+    private fun selectSide(to: SideLine) {
+        bestJob?.cancel()
+        val n = to.tree.node(to.current)
+        val side = to.copy(lines = if (to.inSideLine) best.lines(n.fen) else emptyList())
         val last = if (side.current == MoveTree.ROOT) null else moveOfUci(n.uci, n.san)
-        _state.update { it.copy(side = side, view = c.chess.view(n.fen).copy(lastMove = last), previewLine = null, highlight = null) }
+        _state.update { it.copy(side = side, view = c.chess.view(n.fen).copy(lastMove = last), previewLine = null, searching = false) }
+        chat.position(n.fen, lastMoveRef(side, side.current))
     }
 
     /** A move on the board: following the game just advances; anything else starts or extends a side line. */
@@ -144,10 +177,12 @@ class ReviewViewModel(private val c: AppContainer, handle: SavedStateHandle) : V
             if (s.selectedPly < game.plies.size && game.plies[s.selectedPly].uci == uci) { select(s.selectedPly + 1); return }
             val root = MoveTree.start(s.view?.fen ?: return)
             val after = c.chess.play(root.rootFen, uci) ?: return
+            best.carry(root.rootFen, uci, after)
             val (tree, id) = root.add(MoveTree.ROOT, uci, after.lastMove!!.san, after.fen)
             selectSide(SideLine(s.selectedPly, tree, id))
         } else {
             val after = c.chess.play(side.tree.fenAt(side.current), uci) ?: return
+            best.carry(side.tree.fenAt(side.current), uci, after)
             val (tree, id) = side.tree.add(side.current, uci, after.lastMove!!.san, after.fen)
             selectSide(side.copy(tree = tree, current = id))
         }
@@ -166,17 +201,28 @@ class ReviewViewModel(private val c: AppContainer, handle: SavedStateHandle) : V
     /** Tapping an engine line toggles its arrow (the review board is not for playing lines). */
     fun togglePreview(line: Line) = _state.update { it.copy(previewLine = if (it.previewLine?.rank == line.rank) null else line) }
 
-    fun explain() {
+    private fun lastMoveRef(game: Game, ply: Int): LastMoveRef? = if (ply == 0) null else game.plies[ply - 1].let { LastMoveRef(it.fenBefore, it.uci) }
+    private fun lastMoveRef(side: SideLine, id: Int): LastMoveRef? = side.tree.parentOf(id)?.let { LastMoveRef(side.tree.fenAt(it), side.tree.node(id).uci) }
+
+    /** What to ask Luna first: the selected move with its verdict, judged from the position before it. */
+    fun topic(): LunaTopic? {
         val s = _state.value
-        val sel = s.selected ?: return
-        val game = s.game ?: return
-        narration.explain(ExplainRequest(game.plies[sel.ply - 1].fenBefore, QuestionType.REVIEW_MOVE, s.level, playedUci = game.plies[sel.ply - 1].uci, reviewId = reviewId, ply = sel.ply))
+        val game = s.game ?: return null
+        val side = s.side
+        if (side != null) {
+            val parent = side.tree.parentOf(side.current) ?: return null
+            val n = side.tree.node(side.current)
+            val before = lastMoveRef(side, parent) ?: lastMoveRef(game, side.rootPly)
+            return LunaTopics.move(n.san, n.side, at = LunaPosition(side.tree.fenAt(parent), before))
+        }
+        if (s.selectedPly == 0) return null
+        val ply = game.plies[s.selectedPly - 1]
+        val by = s.view?.turn?.opposite ?: return null
+        return LunaTopics.move(ply.san, by, s.selected?.classification, LunaPosition(ply.fenBefore, lastMoveRef(game, s.selectedPly - 1)))
     }
 
-    fun explainFromBadge() { openSheet(ReviewSheet.EXPLAIN); explain() }
-
-    fun setLevel(level: Level) { viewModelScope.launch { c.settings.update { it.copy(defaultLevel = level) } } }
-    fun highlight(claim: Claim?) = _state.update { it.copy(highlight = claim, sheet = null) }
+    /** Opens the chat and asks about the selected move. */
+    fun explain() { openSheet(ReviewSheet.LUNA); topic()?.let(chat::ask) }
 
     fun makeCards() {
         _state.update { it.copy(makingCards = true, cardMessage = null) }

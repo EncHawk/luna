@@ -89,7 +89,7 @@ class FakeEngineAnalysis internal constructor(
         return score.copy(wdl = Wdl(win, draw, 1000 - win - draw))
     }
 
-    override suspend fun bestMove(fen: String, strength: PlayStrength): Move? {
+    override suspend fun bestMove(fen: String, strength: PlayStrength, history: List<String>): Move? {
         val rating = strength.approxRating
         if (rating >= 2400) {
             delay(stepMillis * 5)

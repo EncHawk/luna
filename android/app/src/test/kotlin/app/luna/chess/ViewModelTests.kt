@@ -2,15 +2,20 @@ package app.luna.chess
 
 import androidx.lifecycle.SavedStateHandle
 import app.luna.chess.core.AllEnabled
+import app.luna.chess.core.EngineAnalysis
 import app.luna.chess.core.Feature
 import app.luna.chess.core.FeatureGate
-import app.luna.chess.core.ModelVerification
+import app.luna.chess.core.ModelState
 import app.luna.chess.core.PlayStrength
 import app.luna.chess.core.ReviewStatus
 import app.luna.chess.core.Settings
 import app.luna.chess.core.fake.FakeLuna
+import app.luna.chess.core.fake.FakeLunaCoach
+import app.luna.chess.core.fake.FakeModelStore
+import app.luna.chess.core.model.Classification
 import app.luna.chess.core.model.Side
 import app.luna.chess.core.tree.MoveTree
+import app.luna.chess.di.AppContainer
 import app.luna.chess.di.FakeAppContainer
 import app.luna.chess.ui.analyze.AnalyzeSections
 import app.luna.chess.ui.analyze.AnalyzeSheet
@@ -21,9 +26,14 @@ import app.luna.chess.ui.games.ImportSource
 import app.luna.chess.ui.games.ImportViewModel
 import app.luna.chess.ui.learn.LearnStatus
 import app.luna.chess.ui.learn.LearnViewModel
+import app.luna.chess.ui.luna.ChatMessage
+import app.luna.chess.ui.luna.LunaChat
+import app.luna.chess.ui.luna.LunaTopics
+import app.luna.chess.ui.luna.Speaker
 import app.luna.chess.ui.play.PlayViewModel
 import app.luna.chess.ui.review.ReviewViewModel
-import app.luna.chess.ui.settings.ModelsViewModel
+import app.luna.chess.ui.settings.LunaModelUi
+import app.luna.chess.ui.settings.LunaModelViewModel
 import app.luna.chess.ui.settings.SettingsViewModel
 import app.luna.chess.ui.train.TrainViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -60,6 +70,7 @@ abstract class VmTest {
 
     @After fun tearDown() = Dispatchers.resetMain()
 
+    protected val FakeAppContainer.lunaRequests get() = (luna as FakeLunaCoach).requests
     protected fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 }
 
@@ -92,6 +103,51 @@ class AnalyzeViewModelTest : VmTest() {
         vm.flip(); assertEquals(Side.BLACK, vm.state.value.orientation)
         vm.playMove("b8c6"); advanceUntilIdle()
         assertEquals("only Flip changes orientation", Side.BLACK, vm.state.value.orientation)
+    }
+
+    @Test fun forwardAtTheEndPlaysTheBestMoveForEachSide() = test {
+        val vm = vm()
+        // Pressed before the engine has said anything: it waits for a real answer.
+        vm.step(1); testScheduler.runCurrent()
+        assertTrue(vm.state.value.atRoot); assertTrue(vm.state.value.wantsBest)
+        advanceUntilIdle()
+        val s1 = vm.state.value
+        assertEquals("one press, one move", 1, s1.tree.path(s1.current).size)
+        assertFalse(s1.wantsBest); assertEquals(Side.BLACK, s1.view.turn)
+        val best = s1.analysis.lines.first().move.uci
+        vm.step(1)
+        assertEquals("Black's best move, at once", best, vm.state.value.tree.node(vm.state.value.current).uci)
+        val end = vm.state.value.current
+        vm.step(-1); vm.step(1); assertEquals("a known move is followed, not replaced", end, vm.state.value.current)
+        // Going back cancels a waiting move.
+        vm.loadFen("4k3/8/8/8/8/8/4P3/4K3 w - - 0 1"); vm.step(1)
+        assertTrue(vm.state.value.wantsBest)
+        vm.step(-1); advanceUntilIdle(); assertTrue(vm.state.value.atRoot)
+        vm.step(1); advanceUntilIdle()
+        val only = vm.state.value.current; assertFalse(vm.state.value.atRoot)
+        vm.toggleEngine(); vm.step(1); advanceUntilIdle()
+        assertEquals("nothing is played with the engine off", only, vm.state.value.current); assertFalse(vm.state.value.canNext)
+        vm.loadFen("7k/6Q1/6K1/8/8/8/8/8 b - - 0 1"); vm.toggleEngine(); vm.step(1); advanceUntilIdle()
+        assertTrue(vm.state.value.atRoot); assertFalse(vm.state.value.canNext)
+    }
+
+    @Test fun aMoveNeverRestartsTheEngineDisplayFromNothing() = test {
+        val vm = vm()
+        while ((vm.state.value.analysis.depth ?: 0) < 15) { testScheduler.advanceTimeBy(1); testScheduler.runCurrent() }
+        val before = vm.state.value.analysis
+        val line = before.lines.first { it.pvUci.size > 1 }
+        vm.playMove(line.move.uci) // cuts the search short
+        val carried = vm.state.value.analysis
+        assertTrue(carried.searching); assertEquals(line.depth - 1, carried.depth)
+        assertEquals(line.pvUci.drop(1), carried.lines.single().pvUci); assertEquals(line.score, carried.score)
+        var lowest = carried.depth!!
+        while (vm.state.value.analysis.searching) { testScheduler.advanceTimeBy(1); testScheduler.runCurrent(); lowest = minOf(lowest, vm.state.value.analysis.depth!!) }
+        assertEquals("the depth shown never drops", carried.depth, lowest)
+        vm.step(-1)
+        assertEquals("the unfinished search is still there", before.depth, vm.state.value.analysis.depth); assertTrue(vm.state.value.analysis.searching)
+        vm.step(1)
+        assertFalse("a finished position is not searched again", vm.state.value.analysis.searching)
+        assertEquals(Settings().multiPv, vm.state.value.analysis.lines.size)
     }
 
     @Test fun playingFromAnEarlierMoveCreatesAVariation() = test {
@@ -146,11 +202,17 @@ class AnalyzeViewModelTest : VmTest() {
         // A quiet move (the best move here is Qxf7#, after which nothing is left to explain).
         vm.playMove("b1c3"); advanceUntilIdle()
         vm.explainFromBadge(); advanceUntilIdle()
-        assertEquals(AnalyzeSheet.EXPLAIN, vm.state.value.sheet)
-        val n = vm.narration.state.value
-        assertTrue(n.text.isNotEmpty()); assertNull(n.status); assertTrue(n.claims.isNotEmpty())
-        assertNotNull("evidence event reaches the UI", n.evidence)
-        assertTrue(n.postCheck!!.passed)
+        assertEquals(AnalyzeSheet.LUNA, vm.state.value.sheet)
+        val chat = vm.chat.state.value
+        assertNull(chat.error); assertFalse(chat.busy)
+        assertEquals(listOf(Speaker.PLAYER, Speaker.LUNA), chat.messages.map { it.by })
+        assertEquals("White played Nc3 here. Is it a good move, and was there something better?", chat.messages[0].text)
+        assertTrue(chat.messages[1].check!!.ok); assertTrue(chat.messages[1].links.isNotEmpty())
+        val asked = container.lunaRequests.last()
+        assertEquals("a played move is judged from before it", vm.state.value.tree.rootFen, asked.fen)
+        assertTrue(chat.beforeMove)
+        vm.step(-1); advanceUntilIdle()
+        assertTrue("a new position is a new conversation", vm.chat.state.value.messages.isEmpty())
         vm.openSheet(AnalyzeSheet.EVIDENCE); advanceUntilIdle()
         assertNotNull(vm.state.value.evidence.packet)
     }
@@ -166,6 +228,9 @@ class ReviewViewModelTest : VmTest() {
         assertEquals(Side.BLACK, s.orientation)
         assertEquals(7, s.total)
         vm.select(6)
+        assertTrue(vm.topic()!!.question.startsWith("Black played ${vm.state.value.game!!.plies[5].san} here, and it was marked a"))
+        assertEquals(vm.state.value.game!!.plies[5].fenBefore, vm.topic()!!.at!!.fen)
+        assertEquals(vm.state.value.game!!.plies[4].uci, vm.topic()!!.at!!.lastMove!!.uci)
         assertTrue(vm.state.value.selected!!.classification.isError)
         assertNotNull(vm.state.value.score)
         vm.step(1); assertEquals(7, vm.state.value.selectedPly)
@@ -180,7 +245,29 @@ class ReviewViewModelTest : VmTest() {
         assertNull(vm.state.value.side); assertEquals(2, vm.state.value.selectedPly)
         vm.makeCards(); advanceUntilIdle()
         assertNotNull(vm.state.value.cardMessage)
+        // Forward at the end of a side line plays the best move for whoever is to move; the game itself stays as it was.
+        val plies = vm.state.value.game!!.plies
+        vm.playOnBoard("b1c3"); assertFalse(vm.state.value.canLast); assertTrue(vm.state.value.canNext)
+        vm.step(1); assertTrue(vm.state.value.searching); vm.step(1); advanceUntilIdle()
+        val side = vm.state.value.side!!
+        assertEquals("one search, one move", 2, side.tree.path(side.current).size); assertFalse(vm.state.value.searching)
+        assertEquals(Side.WHITE, vm.state.value.view!!.turn)
+        vm.step(-1); vm.step(1); assertEquals("a known move is followed", side.current, vm.state.value.side!!.current)
+        vm.step(-1); vm.step(-1); vm.step(-1); vm.playOnBoard("b1a3"); vm.step(1); vm.step(-1); advanceUntilIdle()
+        assertFalse("going back cancels the search", vm.state.value.side?.inSideLine == true)
+        assertEquals(plies, vm.state.value.game!!.plies)
         assertTrue(vm.pgn().contains("Qxf7#"))
+    }
+
+    @Test fun forwardAfterAnUnfinishedGamePlaysTheStoredBestMoveAtOnce() = test {
+        val summary = container.reviews.importPgn("1. e4 e5 2. Nf3 *", null).single()
+        val id = container.reviews.startReview(summary.id); advanceUntilIdle()
+        val vm = ReviewViewModel(container, SavedStateHandle(mapOf("reviewId" to id))); advanceUntilIdle()
+        vm.toEnd(); val best = vm.state.value.lines.first().move.uci
+        vm.step(1)
+        val side = vm.state.value.side!!
+        assertEquals(best, side.tree.node(side.current).uci); assertFalse(vm.state.value.searching)
+        vm.backToGame(); assertEquals(3, vm.state.value.selectedPly)
     }
 }
 
@@ -195,6 +282,7 @@ class LearnViewModelTest : VmTest() {
         val vm = LearnViewModel(container, SavedStateHandle(mapOf("fen" to "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1"))); advanceUntilIdle()
         assertEquals(LearnStatus.ASKING, vm.state.value.status)
         assertEquals(Side.WHITE, vm.state.value.orientation)
+        vm.walk.step(1); assertFalse("nothing is given away before the reveal", vm.walk.state.value.away)
         vm.hint(); advanceUntilIdle()
         assertEquals(90, vm.state.value.scoreCap)
         vm.choose("d1d8"); vm.confirm()
@@ -203,8 +291,17 @@ class LearnViewModelTest : VmTest() {
         advanceUntilIdle()
         assertTrue(vm.state.value.revealed)
         assertTrue(vm.state.value.result!!.accepted)
+        // Now the arrows play the engine's line; mate ends it, and back returns to the position.
+        vm.walk.step(1)
+        assertTrue(vm.walk.state.value.away); assertEquals("d1d8", vm.walk.state.value.view!!.lastMove!!.uci); assertFalse(vm.walk.state.value.canNext)
+        vm.walk.step(-1); assertFalse(vm.walk.state.value.away)
         vm.explain(); advanceUntilIdle()
-        assertTrue(vm.narration.state.value.text.contains("Rd8#"))
+        val chat = vm.chat.state.value
+        assertEquals("White played Rd8# here, and it was the best move. Why does it work?", chat.messages[0].text)
+        assertTrue(chat.messages[1].text.contains("Rd8#"))
+        vm.newRound()
+        assertTrue(vm.chat.state.value.messages.isEmpty())
+        assertNull(vm.walk.state.value.from)
     }
 
     @Test fun startsFromAReviewMistake() = test {
@@ -223,12 +320,19 @@ class TrainViewModelTest : VmTest() {
         assertEquals(4, first.due.size)
         assertNotNull(first.current)
         assertTrue("no engine lines before grading", first.lines.isEmpty())
+        vm.walk.step(1); advanceUntilIdle()
+        assertFalse("the arrows give nothing away before grading", vm.walk.state.value.away); assertFalse(vm.walk.state.value.canNext)
         vm.choose(first.view!!.legalMoves.first().uci)
         vm.grade(); advanceUntilIdle()
         assertNotNull(vm.state.value.result)
+        vm.walk.step(1)
+        val walk = vm.walk.state
+        assertEquals("the answer on screen is played first", vm.state.value.result!!.bestMove.uci, walk.value.tree!!.node(walk.value.current).uci)
+        if (walk.value.canNext) { vm.walk.step(1); advanceUntilIdle(); assertEquals(2, walk.value.tree!!.path(walk.value.current).size); vm.walk.step(-1) }
+        vm.walk.step(-1); assertFalse(walk.value.away)
         assertTrue(vm.state.value.lines.isNotEmpty())
-        vm.next(); advanceUntilIdle()
-        assertNull(vm.state.value.result)
+        vm.walk.step(1); vm.next(); advanceUntilIdle()
+        assertNull(vm.state.value.result); assertNull("a new card starts hidden again", walk.value.from)
         vm.toggleSection("patterns"); assertEquals("patterns", vm.state.value.openSection)
     }
 }
@@ -255,6 +359,24 @@ class PlayViewModelTest : VmTest() {
         assertFalse("cannot play while browsing history", vm.state.value.canMove)
         assertEquals(MoveTree.ROOT, vm.state.value.current)
         vm.resign(); assertEquals("1-0", vm.state.value.result)
+    }
+
+    @Test fun maiaIsNamedAndGetsTheWholeGame() = test {
+        val asked = ArrayList<Triple<String, PlayStrength, List<String>>>()
+        val spy = object : EngineAnalysis by container.engine {
+            override suspend fun bestMove(fen: String, strength: PlayStrength, history: List<String>) =
+                container.engine.bestMove(fen, strength, history).also { asked += Triple(fen, strength, history) }
+        }
+        val vm = PlayViewModel(object : AppContainer by container { override val engine = spy })
+        vm.setStrength(PlayStrength.LADDER.indexOfFirst { it.maia == 1500 })
+        vm.setSide(Side.WHITE); vm.newGame()
+        vm.playMove("e2e4"); advanceUntilIdle()
+        val start = vm.state.value.tree.fenAt(MoveTree.ROOT)
+        val (fen, strength, history) = asked.single()
+        assertEquals(1500, strength.maia)
+        assertEquals("earlier positions only, oldest first", listOf(start), history)
+        assertTrue(" b " in fen)
+        assertTrue("[Black \"Maia 1500\"]" in vm.pgn())
     }
 
     @Test fun strengthLadderHintAndReviewThisGame() = test {
@@ -301,33 +423,22 @@ class SettingsAndGamesViewModelTest : VmTest() {
         assertEquals(24, SettingsViewModel(FakeAppContainer(features = AllEnabled)).reviewDepthRange.last)
     }
 
-    @Test fun importedModelNeedsItsLicenceBeforeActivation() = test {
-        val vm = ModelsViewModel(container)
-        assertFalse("no downloads without the network feature", vm.downloads)
-        vm.importLocal("content://com.android.providers.downloads.documents/document/7", "LFM2-1.2B-Q4_K_M.gguf"); advanceUntilIdle()
-        val m = vm.library.value.installed.first { it.file == "LFM2-1.2B-Q4_K_M.gguf" }
-        assertFalse(m.licenseAccepted)
-        vm.activate(m.file); advanceUntilIdle()
-        assertNotNull(vm.ui.value.error)
-        vm.acceptLicense(m.file); advanceUntilIdle()
-        vm.activate(m.file); advanceUntilIdle()
-        assertNull(vm.ui.value.error)
-        assertEquals(m.file, container.settings.settings.value.narratorModelFile)
-        vm.verify(m.file); advanceUntilIdle()
-        assertEquals(ModelVerification.VERIFIED, vm.library.value.installed.first { it.file == m.file }.verification)
-    }
-
-    @Test fun narratorModelsInstallActivateAndDelete() = test {
-        val vm = ModelsViewModel(container)
-        val qwen = vm.library.value.catalog.first { it.file.startsWith("Qwen") }.file
-        vm.acceptCatalog(qwen, true)
-        vm.installCatalog(qwen); advanceUntilIdle()
-        assertTrue(vm.library.value.installed.any { it.file == qwen })
-        vm.activate(qwen); advanceUntilIdle()
-        assertEquals(qwen, container.settings.settings.value.narratorModelFile)
-        val old = vm.library.value.installed.first { !it.active }.file
-        vm.delete(old); advanceUntilIdle()
-        assertFalse(vm.library.value.installed.any { it.file == old })
+    @Test fun theModelDownloadsPausesAndGoesOnWhereItStopped() = test {
+        val store = FakeModelStore(stepMillis = 1_000, initial = ModelState.MISSING)
+        val vm = LunaModelViewModel(object : app.luna.chess.di.AppContainer by container { override val models = store })
+        vm.download()
+        testScheduler.advanceTimeBy(3_500); testScheduler.runCurrent()
+        assertEquals(ModelState.DOWNLOADING, vm.model.value.state)
+        vm.pause(); advanceUntilIdle()
+        val kept = vm.model.value.bytes
+        assertEquals(ModelState.PAUSED, vm.model.value.state); assertTrue(kept > 0)
+        vm.download(); testScheduler.runCurrent()
+        assertTrue("nothing is downloaded twice", vm.model.value.bytes >= kept)
+        advanceUntilIdle()
+        assertEquals(ModelState.READY, vm.model.value.state)
+        vm.confirm(LunaModelUi.Confirm.DELETE); assertEquals(LunaModelUi.Confirm.DELETE, vm.ui.value.confirm)
+        vm.delete(); advanceUntilIdle()
+        assertEquals(ModelState.MISSING, vm.model.value.state); assertNull(vm.ui.value.confirm)
     }
 
     @Test fun gamesListImportAndReview() = test {
@@ -356,7 +467,59 @@ class SettingsAndGamesViewModelTest : VmTest() {
         assertNull("the inbox is emptied", container.inbox.pgn.value)
         container.inbox.put("1. d4 *"); advanceUntilIdle()
         assertEquals("a share while the dialog is open replaces the text", "1. d4 *", vm.state.value.pgn)
-        assertEquals("paste, file and share only in phone v1", listOf(ImportSource.PGN), vm.sources)
-        assertEquals(ImportSource.entries, ImportViewModel(FakeAppContainer(features = AllEnabled)).sources)
+        assertEquals(ImportSource.entries, vm.sources)
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class LunaChatTest : VmTest() {
+    private val start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+    private fun TestScope.chat() = LunaChat(container.luna, this) { 1700 }.also { it.position(start) }
+
+    @Test fun theConversationIsSentAndRepeatsAreNotShownTwice() = test {
+        val chat = chat()
+        chat.explainPosition(); advanceUntilIdle()
+        assertEquals(emptyList<Any>(), container.lunaRequests.last().history)
+        assertEquals(1700, container.lunaRequests.last().rating)
+        chat.ask("What is threatened?"); advanceUntilIdle()
+        assertEquals(listOf(false, true), container.lunaRequests.last().history.map { it.fromPlayer })
+        chat.ask("And now?"); advanceUntilIdle()
+        assertEquals(Speaker.NOTE, chat.state.value.messages.last().by)
+        assertEquals(5, chat.state.value.messages.size)
+    }
+
+    @Test fun stoppingKeepsWhatWasSaidButNeverSendsItBack() = test {
+        val slow = object : app.luna.chess.core.Luna by container.luna {
+            override fun talk(request: app.luna.chess.core.LunaRequest) = kotlinx.coroutines.flow.flow {
+                emit(app.luna.chess.core.LunaEvent.Token("White wants to"))
+                kotlinx.coroutines.awaitCancellation()
+            }
+        }
+        val chat = LunaChat(slow, this) { 1500 }
+        chat.position(start)
+        chat.ask("What's the plan here?"); advanceUntilIdle()
+        assertTrue(chat.state.value.busy)
+        chat.stop(); advanceUntilIdle()
+        val cut = chat.state.value.messages.last()
+        assertTrue(cut.cut); assertFalse(chat.state.value.busy)
+        assertEquals(1, LunaChat.history(chat.state.value.messages, "Next?").size)
+    }
+
+    @Test fun anErrorCanBeTriedAgain() = test {
+        val chat = LunaChat(container.luna, this) { 1500 }
+        chat.position("7k/6Q1/6K1/8/8/8/8/8 b - - 0 1")
+        chat.ask("Why?"); advanceUntilIdle()
+        assertTrue(chat.state.value.error!!.startsWith("The game is over"))
+        assertEquals(listOf(Speaker.PLAYER), chat.state.value.messages.map { it.by })
+        chat.retry(); advanceUntilIdle()
+        assertEquals(listOf(Speaker.PLAYER), chat.state.value.messages.map { it.by })
+        assertEquals(2, container.lunaRequests.size)
+    }
+
+    @Test fun topicsNameTheSideAndTheVerdict() {
+        assertEquals("Black played Qh4 here, and it was marked a blunder. Why is it wrong, and what should Black have played instead?",
+            LunaTopics.move("Qh4", Side.BLACK, Classification.BLUNDER).question)
+        val said = listOf(ChatMessage(Speaker.LUNA, "a"), ChatMessage(Speaker.PLAYER, "unanswered"), ChatMessage(Speaker.NOTE, "note"))
+        assertEquals(listOf("a", "next"), LunaChat.history(said, "next").map { it.text })
     }
 }

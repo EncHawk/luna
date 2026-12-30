@@ -3,7 +3,7 @@ package app.luna.chess.nav
 import java.net.URLEncoder
 
 /** Every destination in the app. The NavHost registers exactly these (an exhaustive `when` over [DestId]). */
-enum class DestId { ANALYZE, GAMES, IMPORT, REVIEW, LEARN, TRAIN, PLAY, SETTINGS, SETTINGS_MODELS, SETTINGS_HELP }
+enum class DestId { ANALYZE, GAMES, IMPORT, REVIEW, OPENINGS, DAILY, TRAIN, LEARN, PLAY, SETTINGS, SETTINGS_MODELS, SETTINGS_HELP }
 
 enum class DestKind { SCREEN, DIALOG }
 
@@ -11,12 +11,13 @@ enum class DestKind { SCREEN, DIALOG }
 enum class Tab(val dest: DestId, val label: String) {
     ANALYZE(DestId.ANALYZE, "Analyze"),
     GAMES(DestId.GAMES, "Games"),
-    LEARN(DestId.LEARN, "Learn"),
-    TRAIN(DestId.TRAIN, "Train"),
+    OPENINGS(DestId.OPENINGS, "Openings"),
+    /** Daily puzzles, the blunder deck and guess-the-move, switched at the top of each. */
+    TRAIN(DestId.DAILY, "Train"),
     PLAY(DestId.PLAY, "Play"),
 }
 
-/** Top app bar actions. The status chip opens a sheet that links to Narrator models. */
+/** Top app bar actions. The status chip opens a sheet that links to the Luna model screen. */
 enum class TopAction { STATUS, IMPORT, SETTINGS }
 
 data class Destination(
@@ -45,6 +46,8 @@ object Routes {
     const val REVIEW = "review/{reviewId}"
     const val LEARN = "learn?fen={fen}&reviewId={reviewId}&ply={ply}&cardId={cardId}"
     const val TRAIN = "train"
+    const val DAILY = "daily"
+    const val OPENINGS = "openings?chapterId={chapterId}"
     const val PLAY = "play"
     const val SETTINGS = "settings"
     const val SETTINGS_MODELS = "settings/models"
@@ -54,6 +57,7 @@ object Routes {
     fun encode(value: String): String = URLEncoder.encode(value, "UTF-8").replace("+", "%20")
 
     fun analyze(fen: String? = null): String = if (fen == null) "analyze" else "analyze?fen=${encode(fen)}"
+    fun openings(chapterId: String? = null): String = if (chapterId == null) "openings" else "openings?chapterId=${encode(chapterId)}"
     fun review(reviewId: String): String = "review/${encode(reviewId)}"
     fun learn(fen: String? = null, reviewId: String? = null, ply: Int? = null, cardId: String? = null): String {
         val query = listOfNotNull(
@@ -80,13 +84,15 @@ object NavSpec {
             links = listOf(DestId.REVIEW)),
         Destination(DestId.REVIEW, Routes.REVIEW, "Game review", Tab.GAMES, showBack = true, actions = tabActions, args = listOf("reviewId"),
             links = listOf(DestId.LEARN, DestId.TRAIN, DestId.ANALYZE)),
-        Destination(DestId.LEARN, Routes.LEARN, "Guess the move", Tab.LEARN, actions = tabActions, args = listOf("fen", "reviewId", "ply", "cardId"),
-            links = listOf(DestId.TRAIN)),
-        Destination(DestId.TRAIN, Routes.TRAIN, "Blunder deck", Tab.TRAIN, actions = tabActions, links = listOf(DestId.LEARN)),
+        Destination(DestId.LEARN, Routes.LEARN, "Guess the move", Tab.TRAIN, actions = tabActions, args = listOf("fen", "reviewId", "ply", "cardId"),
+            links = listOf(DestId.DAILY, DestId.TRAIN)),
+        Destination(DestId.OPENINGS, Routes.OPENINGS, "Openings", Tab.OPENINGS, actions = tabActions, args = listOf("chapterId"), links = listOf(DestId.ANALYZE)),
+        Destination(DestId.DAILY, Routes.DAILY, "Daily puzzles", Tab.TRAIN, actions = tabActions, links = listOf(DestId.TRAIN, DestId.LEARN, DestId.REVIEW)),
+        Destination(DestId.TRAIN, Routes.TRAIN, "Blunder deck", Tab.TRAIN, actions = tabActions, links = listOf(DestId.DAILY, DestId.LEARN)),
         Destination(DestId.PLAY, Routes.PLAY, "Play", Tab.PLAY, actions = tabActions, links = listOf(DestId.ANALYZE)),
         Destination(DestId.SETTINGS, Routes.SETTINGS, "Settings", null, showBack = true, actions = emptyList(),
             links = listOf(DestId.SETTINGS_MODELS, DestId.SETTINGS_HELP)),
-        Destination(DestId.SETTINGS_MODELS, Routes.SETTINGS_MODELS, "Narrator models", null, showBack = true, actions = emptyList()),
+        Destination(DestId.SETTINGS_MODELS, Routes.SETTINGS_MODELS, "Luna model", null, showBack = true, actions = emptyList()),
         Destination(DestId.SETTINGS_HELP, Routes.SETTINGS_HELP, "Help & gestures", null, showBack = true, actions = emptyList()),
     )
 
@@ -95,7 +101,7 @@ object NavSpec {
     /** Destination for a back-stack route pattern (NavDestination.route). */
     fun forRoute(route: String?): Destination? = destinations.firstOrNull { it.route == route }
 
-    /** Where a top-bar action leads. STATUS opens a sheet whose link goes to Narrator models. */
+    /** Where a top-bar action leads. STATUS opens a sheet whose link goes to the Luna model screen. */
     fun actionTarget(action: TopAction): DestId = when (action) {
         TopAction.STATUS -> DestId.SETTINGS_MODELS
         TopAction.IMPORT -> DestId.IMPORT

@@ -5,6 +5,7 @@ import app.luna.chess.data.db.Migrations
 import app.luna.chess.data.json.JsonException
 import app.luna.chess.data.store.AnalysisCacheSql
 import app.luna.chess.data.store.CardsSql
+import app.luna.chess.data.store.DailySql
 import app.luna.chess.data.store.GamesSql
 import app.luna.chess.data.store.NarrationCacheSql
 import app.luna.chess.data.store.ReviewsSql
@@ -52,7 +53,9 @@ class SqlShapeTest {
 
     @Test fun insertsBindEveryColumnOfTheirTable() {
         val c = Schema.columns
-        assertEquals(listOf("meta", "analysis_cache", "games", "reviews", "review_plies", "cards", "card_log", "settings", "narration_cache"), c.keys.toList())
+        assertEquals(listOf("meta", "analysis_cache", "games", "reviews", "review_plies", "cards", "card_log", "settings", "opening_prep_cache",
+            "prep_studies", "prep_chapters", "prep_explorations", "prep_observations", "narration_cache",
+            "daily_players", "daily_games", "daily_mistakes", "daily_sets", "daily_syncs"), c.keys.toList())
         assertEquals(c.getValue("games").size, placeholders(GamesSql.INSERT))
         assertEquals(c.getValue("reviews").size, placeholders(ReviewsSql.INSERT))
         assertEquals(c.getValue("review_plies").size, placeholders(ReviewsSql.INSERT_PLY))
@@ -60,6 +63,8 @@ class SqlShapeTest {
         assertEquals(c.getValue("analysis_cache").size, placeholders(AnalysisCacheSql.PUT.substringBefore(" ON CONFLICT")))
         assertEquals(c.getValue("settings").size, placeholders(SettingsSql.WRITE))
         assertEquals(c.getValue("narration_cache").size, placeholders(NarrationCacheSql.PUT))
+        assertEquals(c.getValue("daily_games").size, placeholders(DailySql.INSERT_GAME))
+        assertEquals(c.getValue("daily_mistakes").size, placeholders(DailySql.INSERT_MISTAKE))
         // Cards name their columns; every named column exists and is bound once.
         val named = CardsSql.INSERT.substringAfter("cards (").substringBefore(")").split(",")
         assertTrue(c.getValue("cards").containsAll(named))
@@ -93,6 +98,7 @@ class SqlShapeTest {
         ).mapValues { DesktopSql.normalize(it.value) }
         for ((name, sql) in ported) assertTrue("$name is not a desktop statement: $sql", sql in desktop)
 
+        // The opening studio (prep_* tables) is desktop only; the phone only keeps its tables in the schema.
         // Desktop statements the phone deliberately does not run (docs/DATA.md).
         val notPorted = setOf(
             "UPDATE reviews SET status='failed', error='Review interrupted by server restart', finished_at=? WHERE status IN ('queued','running')",
@@ -100,7 +106,7 @@ class SqlShapeTest {
             "SELECT ply_json FROM review_plies WHERE review_id=? ORDER BY ply", // ReviewsSql.PLIES keeps every column
             "SELECT 1 AS ok", // databaseHealthy
         )
-        assertEquals("every desktop statement is either ported or listed", desktop, ported.values.toSet() + notPorted)
+        assertEquals("every desktop statement is either ported or listed", desktop.filterNot { "prep_" in it || "opening_prep_cache" in it }.toSet(), ported.values.toSet() + notPorted)
         assertTrue(listOf(CardsSql.DUE, AnalysisCacheSql.PUT, SettingsSql.WRITE, CardsSql.INSERT).all { "OVER" in it || "ON CONFLICT" in it })
     }
 }

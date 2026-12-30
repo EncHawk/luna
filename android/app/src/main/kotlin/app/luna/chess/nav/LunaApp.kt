@@ -3,15 +3,6 @@
 package app.luna.chess.nav
 
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Face
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -25,11 +16,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -42,6 +36,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.luna.chess.di.LocalAppContainer
 import app.luna.chess.di.lunaViewModel
+import app.luna.chess.ui.common.LunaIcons
 import app.luna.chess.ui.analyze.AnalyzeScreen
 import app.luna.chess.ui.analyze.AnalyzeViewModel
 import app.luna.chess.ui.games.GamesScreen
@@ -50,26 +45,31 @@ import app.luna.chess.ui.games.ImportDialogContent
 import app.luna.chess.ui.games.ImportViewModel
 import app.luna.chess.ui.learn.LearnScreen
 import app.luna.chess.ui.learn.LearnViewModel
+import app.luna.chess.ui.daily.DailyScreen
+import app.luna.chess.ui.daily.DailyViewModel
+import app.luna.chess.ui.openings.OpeningsScreen
+import app.luna.chess.ui.openings.OpeningsViewModel
 import app.luna.chess.ui.play.PlayScreen
 import app.luna.chess.ui.play.PlayViewModel
 import app.luna.chess.ui.review.ReviewScreen
 import app.luna.chess.ui.review.ReviewViewModel
 import app.luna.chess.ui.settings.HelpScreen
-import app.luna.chess.ui.settings.ModelsViewModel
-import app.luna.chess.ui.settings.NarratorModelsScreen
+import app.luna.chess.ui.settings.LunaModelViewModel
+import app.luna.chess.ui.settings.LunaModelScreen
 import app.luna.chess.ui.settings.SettingsScreen
 import app.luna.chess.ui.settings.SettingsViewModel
 import app.luna.chess.ui.status.StatusChip
 import app.luna.chess.ui.status.StatusSheet
 import app.luna.chess.ui.train.TrainScreen
 import app.luna.chess.ui.train.TrainViewModel
+import kotlinx.coroutines.launch
 
 fun Tab.icon(): ImageVector = when (this) {
-    Tab.ANALYZE -> Icons.Filled.Search
-    Tab.GAMES -> Icons.AutoMirrored.Filled.List
-    Tab.LEARN -> Icons.Filled.Face
-    Tab.TRAIN -> Icons.Filled.Refresh
-    Tab.PLAY -> Icons.Filled.PlayArrow
+    Tab.ANALYZE -> LunaIcons.Analyze
+    Tab.GAMES -> LunaIcons.Graph
+    Tab.OPENINGS -> LunaIcons.Book
+    Tab.TRAIN -> LunaIcons.Deck
+    Tab.PLAY -> LunaIcons.Position
 }
 
 /** Builds the navigator over a NavController with the tab/push semantics described in [NavMode]. */
@@ -97,12 +97,17 @@ fun LunaApp() {
     // A dialog destination keeps the screen underneath (Games) in charge of the bars.
     val screen = if (current.kind == DestKind.DIALOG) NavSpec.of(DestId.GAMES) else current
     val container = LocalAppContainer.current
-    val engine by container.engine.status.collectAsStateWithLifecycle()
-    val narrator by container.narrator.status.collectAsStateWithLifecycle()
+    val engine by container.gameEngine.status.collectAsStateWithLifecycle()
+    val luna by container.luna.status.collectAsStateWithLifecycle()
+    val model by container.models.model.collectAsStateWithLifecycle()
     var statusOpen by remember { mutableStateOf(false) }
     // PGN shared from another app: open the Import dialog, which takes it from the inbox.
     val shared by container.inbox.pgn.collectAsStateWithLifecycle()
     LaunchedEffect(shared) { if (shared != null && current.id != DestId.IMPORT) navigator.importGame() }
+
+    // Every time the app comes to the front: fetch the followed accounts' new games if today's have not been.
+    val scope = rememberCoroutineScope()
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { scope.launch { container.daily.syncIfDue() } }
 
     Scaffold(
         topBar = {
@@ -110,14 +115,14 @@ fun LunaApp() {
                 title = { Text(screen.title) },
                 expandedHeight = 52.dp,
                 navigationIcon = {
-                    if (screen.showBack) IconButton(onClick = navigator::up) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+                    if (screen.showBack) IconButton(onClick = navigator::up) { Icon(LunaIcons.Prev, "Back") }
                 },
                 actions = {
                     screen.actions.forEach { action ->
                         when (action) {
-                            TopAction.STATUS -> StatusChip(engine, narrator) { statusOpen = true }
-                            TopAction.IMPORT -> IconButton(onClick = { navigator.perform(action) }) { Icon(Icons.Filled.Add, "Import game") }
-                            TopAction.SETTINGS -> IconButton(onClick = { navigator.perform(action) }) { Icon(Icons.Filled.Settings, "Settings") }
+                            TopAction.STATUS -> StatusChip(engine, luna, model.takeUnless { container.cloud }) { statusOpen = true }
+                            TopAction.IMPORT -> IconButton(onClick = { navigator.perform(action) }) { Icon(LunaIcons.Import, "Import game") }
+                            TopAction.SETTINGS -> IconButton(onClick = { navigator.perform(action) }) { Icon(LunaIcons.Settings, "Settings") }
                         }
                     }
                 },
@@ -130,7 +135,7 @@ fun LunaApp() {
                         selected = screen.tab == tab,
                         onClick = { navigator.tab(tab) },
                         icon = { Icon(tab.icon(), null) },
-                        label = { Text(tab.label) },
+                        label = { Text(tab.label, maxLines = 1, softWrap = false) },
                     )
                 }
             }
@@ -138,7 +143,7 @@ fun LunaApp() {
     ) { padding ->
         NavHost(nav, startDestination = NavSpec.of(NavSpec.START).route, modifier = Modifier.padding(padding)) {
             for (d in NavSpec.destinations) {
-                val args = d.args.map { name -> navArgument(name) { type = NavType.StringType; nullable = name != "reviewId"; if (name != "reviewId") defaultValue = null } }
+                val args = d.args.map { name -> val inPath = "/{$name}" in d.route; navArgument(name) { type = NavType.StringType; nullable = !inPath; if (!inPath) defaultValue = null } }
                 if (d.kind == DestKind.DIALOG) {
                     dialog(d.route, args, dialogProperties = DialogProperties(usePlatformDefaultWidth = false)) { DestinationScreen(d.id, navigator) }
                 } else {
@@ -149,7 +154,7 @@ fun LunaApp() {
     }
 
     if (statusOpen) {
-        StatusSheet(engine, narrator, onModels = { statusOpen = false; navigator.narratorModels() }, onHelp = { statusOpen = false; navigator.help() }, onDismiss = { statusOpen = false })
+        StatusSheet(engine, luna, model.takeUnless { container.cloud }, onModel = { statusOpen = false; navigator.lunaModel() }, onHelp = { statusOpen = false; navigator.help() }, onDismiss = { statusOpen = false })
     }
 }
 
@@ -162,10 +167,12 @@ private fun DestinationScreen(id: DestId, nav: LunaNavigator) {
         DestId.IMPORT -> androidx.compose.foundation.layout.Box(Modifier.padding(16.dp)) { ImportDialogContent(lunaViewModel { c, _ -> ImportViewModel(c) }, nav) }
         DestId.REVIEW -> ReviewScreen(lunaViewModel { c, h -> ReviewViewModel(c, h) }, nav)
         DestId.LEARN -> LearnScreen(lunaViewModel { c, h -> LearnViewModel(c, h) }, nav)
+        DestId.OPENINGS -> OpeningsScreen(lunaViewModel { c, h -> OpeningsViewModel(c, h) }, nav)
+        DestId.DAILY -> DailyScreen(lunaViewModel { c, _ -> DailyViewModel(c) }, nav)
         DestId.TRAIN -> TrainScreen(lunaViewModel { c, _ -> TrainViewModel(c) }, nav)
         DestId.PLAY -> PlayScreen(lunaViewModel { c, _ -> PlayViewModel(c) }, nav)
         DestId.SETTINGS -> SettingsScreen(lunaViewModel { c, _ -> SettingsViewModel(c) }, nav)
-        DestId.SETTINGS_MODELS -> NarratorModelsScreen(lunaViewModel { c, _ -> ModelsViewModel(c) })
+        DestId.SETTINGS_MODELS -> LunaModelScreen(lunaViewModel { c, _ -> LunaModelViewModel(c) })
         DestId.SETTINGS_HELP -> HelpScreen()
     }
 }

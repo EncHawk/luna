@@ -11,7 +11,10 @@ import app.luna.chess.core.ThreatProbe
 import app.luna.chess.core.model.Move
 import app.luna.chess.engine.analysis.AnalysisCache
 import app.luna.chess.engine.analysis.Analyzer
+import app.luna.chess.engine.analysis.CacheRepository
 import app.luna.chess.engine.analysis.InMemoryCacheRepository
+import app.luna.chess.coach.chess.Position
+import app.luna.chess.engine.maia.MaiaPlayer
 import app.luna.chess.engine.uci.EnginePool
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
@@ -23,7 +26,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 
 /** Where the real engine is in its lifecycle. [Unavailable.code] is `unsupported_cpu` or `engine_unavailable`. */
@@ -46,7 +51,9 @@ class StockfishService(
     private val scope: CoroutineScope,
     private val cpuSupported: () -> Boolean,
     private val boot: suspend () -> EnginePool,
-    io: CoroutineDispatcher = Dispatchers.IO,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val cache: () -> CacheRepository = { InMemoryCacheRepository() },
+    private val maia: MaiaPlayer? = null,
 ) : EngineAnalysis {
     private val _availability = MutableStateFlow<EngineAvailability>(EngineAvailability.Starting)
     val availability: StateFlow<EngineAvailability> = _availability.asStateFlow()
@@ -67,8 +74,7 @@ class StockfishService(
         try {
             if (!cpuSupported()) throw LunaError(UNSUPPORTED_CPU, UNSUPPORTED_CPU_MESSAGE)
             val pool = boot()
-            // In-memory cache until :data (A9) provides the SQLite repository.
-            val analyzer = Analyzer(pool, AnalysisCache(InMemoryCacheRepository()))
+            val analyzer = Analyzer(pool, AnalysisCache(cache()))
             val analysis = StockfishEngineAnalysis(pool, analyzer, scope)
             engine.complete(Started(pool, analyzer, analysis))
             _availability.value = EngineAvailability.Ready
@@ -92,15 +98,21 @@ class StockfishService(
 
     override fun analyze(fen: String, depth: Int, multiPv: Int): Flow<AnalysisUpdate> = flow {
         emitAll(started().analysis.analyze(fen, depth, multiPv))
-    }
+    }.flowOn(io) // the cache is a database
 
-    override suspend fun threat(fen: String): ThreatProbe = started().analysis.threat(fen)
+    override suspend fun threat(fen: String): ThreatProbe = withContext(io) { started().analysis.threat(fen) }
 
     /** Phone v1 has no lc0/Maia (D8); answers without waiting for Stockfish. */
     override suspend fun humanMoves(fen: String, rating: Int): HumanLike =
         HumanLike(rating = rating, moves = emptyList(), engineBest = null, hardToFind = false, popularMistake = false)
 
-    override suspend fun bestMove(fen: String, strength: PlayStrength): Move? = started().analysis.bestMove(fen, strength)
+    /** Maia needs no Stockfish, so it also plays on phones where the engine cannot run. */
+    override suspend fun bestMove(fen: String, strength: PlayStrength, history: List<String>): Move? {
+        val rating = strength.maia ?: return started().analysis.bestMove(fen, strength, history)
+        val player = maia ?: throw LunaError("engine_unavailable", "Maia is missing from this build")
+        val uci = player.move(history + fen, rating) ?: return null
+        return Position.fromStrictFen(fen).legalMoves().firstOrNull { it.uci == uci }?.let(StockfishEngineAnalysis::toCore)
+    }
 
     /** Stops every engine process (app shutdown, tests). */
     suspend fun close() {

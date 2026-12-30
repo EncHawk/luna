@@ -9,12 +9,14 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.luna.chess.core.ChessGame
+import app.luna.chess.core.DailyPuzzles
 import app.luna.chess.core.DeckRepository
 import app.luna.chess.core.EngineAnalysis
 import app.luna.chess.core.Feature
 import app.luna.chess.core.FeatureGate
 import app.luna.chess.core.ModelStore
-import app.luna.chess.core.Narrator
+import app.luna.chess.core.Luna
+import app.luna.chess.core.OpeningPrep
 import app.luna.chess.core.PhoneV1Features
 import app.luna.chess.core.ReviewOptions
 import app.luna.chess.core.ReviewRepository
@@ -28,25 +30,35 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/**
- * Service locator for the domain interfaces. Today every service is a fake from :core; later workers swap
- * in the NDK Stockfish engine and the JNI llama.cpp narrator here without touching any screen.
- */
+/** Service locator for the domain interfaces: [app.luna.chess.services.LocalContainer] in the app, [FakeAppContainer] in previews and tests. */
+/** What the loading screen waits for, in order. [READY] also covers a phone on which Stockfish cannot run. */
+enum class Startup { SETTINGS, ENGINE, READY }
+
 interface AppContainer {
     val chess: ChessGame
+    /** Stockfish on this phone: play, training and openings. */
     val engine: EngineAnalysis
-    val narrator: Narrator
+    /** The Stockfish behind the Analyze tab and game reviews. */
+    val gameEngine: EngineAnalysis get() = engine
+    /** [gameEngine], reviews and Luna run in the cloud, so the phone needs no model. */
+    val cloud: Boolean get() = false
+    val luna: Luna
     val models: ModelStore
     val reviews: ReviewRepository
     val deck: DeckRepository
     val settings: SettingsStore
     val socratic: SocraticCoach
+    val openings: OpeningPrep
+    val daily: DailyPuzzles
 
     /** Feature gating (SPEC-ANDROID 2.1): only navigation and ViewModel entry points ask it. */
     val features: FeatureGate
 
     /** PGN text received through the share sheet, waiting for the Import dialog. */
     val inbox: SharedInbox
+
+    /** Sample services have nothing to load. */
+    val startup: StateFlow<Startup> get() = MutableStateFlow(Startup.READY)
 }
 
 fun AppContainer.enabled(feature: Feature) = features.isEnabled(feature)
@@ -66,25 +78,19 @@ class SharedInbox {
     fun take(): String? = _pgn.value.also { _pgn.value = null }
 }
 
-/**
- * Which rules core backs [AppContainer.chess]. Integration milestone I1 swaps the fake for `:coach`; the
- * fake stays as a fallback binding (SPEC-ANDROID 2.1: "Use fake engine/narrator" for UI work).
- */
+/** Which rules core backs a [FakeAppContainer]. */
 enum class ChessBinding { COACH, FAKE }
 
-/**
- * Which engine backs [AppContainer.engine]. Integration milestone I2 binds Stockfish from `:engine`
- * (`StockfishService`); the fake stays as a fallback binding, like [ChessBinding.FAKE].
- */
+/** Which engine backs a [FakeAppContainer]. */
 enum class EngineBinding { STOCKFISH, FAKE }
 
 /**
  * Fakes for every service, except [chess] when [chessBinding] is [ChessBinding.COACH] and [engine] when
  * [engineBinding] is [EngineBinding.STOCKFISH] (built once, on first use, by [stockfish]; without a factory
- * the fake is used). The phone v1 feature set (no network, no Maia) is the default.
+ * the fake is used). The phone feature set (no Maia) is the default.
  */
 class FakeAppContainer(
-    private val luna: FakeLuna = FakeLuna(),
+    private val fakes: FakeLuna = FakeLuna(),
     override val features: FeatureGate = PhoneV1Features,
     val chessBinding: ChessBinding = ChessBinding.FAKE,
     val engineBinding: EngineBinding = EngineBinding.FAKE,
@@ -93,17 +99,19 @@ class FakeAppContainer(
     override val inbox = SharedInbox()
     override val chess: ChessGame = when (chessBinding) {
         ChessBinding.COACH -> CoachChessGame()
-        ChessBinding.FAKE -> luna.chess
+        ChessBinding.FAKE -> fakes.chess
     }
     override val engine: EngineAnalysis by lazy {
-        stockfish?.takeIf { engineBinding == EngineBinding.STOCKFISH }?.invoke() ?: luna.engine
+        stockfish?.takeIf { engineBinding == EngineBinding.STOCKFISH }?.invoke() ?: fakes.engine
     }
-    override val narrator: Narrator get() = luna.narrator
-    override val models: ModelStore get() = luna.models
-    override val reviews: ReviewRepository get() = luna.reviews
-    override val deck: DeckRepository get() = luna.deck
-    override val settings: SettingsStore get() = luna.settings
-    override val socratic: SocraticCoach get() = luna.socratic
+    override val luna: Luna get() = fakes.luna
+    override val models: ModelStore get() = fakes.models
+    override val reviews: ReviewRepository get() = fakes.reviews
+    override val deck: DeckRepository get() = fakes.deck
+    override val settings: SettingsStore get() = fakes.settings
+    override val socratic: SocraticCoach get() = fakes.socratic
+    override val openings: OpeningPrep get() = fakes.openings
+    override val daily: DailyPuzzles get() = fakes.daily
 }
 
 val LocalAppContainer = staticCompositionLocalOf<AppContainer> { error("AppContainer not provided") }

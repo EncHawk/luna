@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="luna_background">#FFF7F7FB</color>
-    <color name="luna_icon_background">#FF1E2350</color>
+    <!-- Behind the logo while the app starts; ui/loading/LoadingScreen.kt uses the same colour. -->
+    <color name="luna_night">#FF1A0B45</color>
 </resources>

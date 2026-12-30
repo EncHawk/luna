@@ -3,6 +3,7 @@ package app.luna.chess.coach.openings
 import app.luna.chess.coach.Constants
 import app.luna.chess.coach.chess.JsText
 import app.luna.chess.coach.chess.Position
+import app.luna.chess.coach.prep.Book
 import java.io.File
 
 data class Opening(val eco: String, val name: String)
@@ -93,15 +94,19 @@ object Openings {
     fun bundledTable(): Map<String, Opening>? = bundled
 }
 
-/** Build step: `./gradlew :coach:generateOpeningsTable` replays the vendored TSV and writes the bundled table. */
+/** Build step: `./gradlew :coach:generateOpeningsTable` replays the vendored TSV and writes the bundled table, and [Book] beside it. */
 object OpeningsTableGenerator {
     @JvmStatic
     fun main(args: Array<String>) {
         require(args.size == 2) { "usage: OpeningsTableGenerator <openings.tsv> <openings-table.tsv>" }
-        val table = Openings.parseOpenings(File(args[0]).readText(Charsets.UTF_8))
+        val tsv = File(args[0]).readText(Charsets.UTF_8)
+        val table = Openings.parseOpenings(tsv)
         val out = File(args[1])
         out.parentFile.mkdirs()
         out.writeText(Openings.writeTable(table), Charsets.UTF_8)
         println("openings table: ${table.size} positions -> ${out.path}")
+        val book = Book.parse(tsv)
+        out.resolveSibling(Book.BUNDLED_RESOURCE.substringAfterLast('/')).writeText(book.write(), Charsets.UTF_8)
+        println("opening book: ${book.lines.size} lines, ${book.positions} positions")
     }
 }

@@ -81,6 +81,10 @@ data class PacketMeta(val engine: String, val depth: Int, val multipv: Int, val 
     }
 }
 
+data class PacketLastMove(val fenBefore: String, val move: Move) : JsonEncodable {
+    override fun toJson(): Map<String, Any?> = linkedMapOf("fenBefore" to fenBefore, "move" to move)
+}
+
 data class EvidencePacket(
     val position: PacketPosition,
     val eval: Score?,
@@ -89,18 +93,24 @@ data class EvidencePacket(
     val threats: Probes,
     val meta: PacketMeta,
     val playedMove: PlayedMove? = null,
+    /** The move that led to [position], when the caller knows it (the desktop adds it after building the packet). */
+    val lastMove: PacketLastMove? = null,
 ) : JsonEncodable {
     override fun toJson(): Map<String, Any?> = linkedMapOf<String, Any?>(
         "position" to position, "eval" to eval, "lines" to lines,
     ).apply {
         if (playedMove != null) put("playedMove", playedMove)
         put("facts", facts); put("threats", threats); put("meta", meta)
+        if (lastMove != null) put("lastMove", lastMove)
     }
 }
 
 // --- server/facts/index.ts -------------------------------------------------------------------------------------------
 
 object Evidence {
+    /** Plies kept of each engine line and refutation (desktop `slice(0, 12)`; probes keep 8). */
+    const val PV_PLIES = 12
+
     /** Every raw fact about [position], plus `only_move` when the top two [analysis] lines are 15+ points apart. */
     fun computeFacts(position: Position, analysis: AnalysisResult? = null, probes: Probes? = null): List<Fact> {
         val material = position.material()
@@ -189,8 +199,8 @@ object Evidence {
             discoversAttack = discoveredByMove(position, move),
             parriesThreat = parriesThreat,
             createsThreat = probes?.threatAfter?.takeIf { it.real },
-            refutation = if (loss >= 5 && reply != null) Refutation(reply.move, reply.pvSan.take(8), reply.pvUci.take(8)) else null,
-            materialAlongPv = if (reply != null) materialAlongPv(after, reply.pvUci.take(8)) else emptyList(),
+            refutation = if (loss >= 5 && reply != null) Refutation(reply.move, reply.pvSan.take(PV_PLIES), reply.pvUci.take(PV_PLIES)) else null,
+            materialAlongPv = if (reply != null) materialAlongPv(after, reply.pvUci.take(PV_PLIES)) else emptyList(),
         )
     }
 
@@ -211,7 +221,7 @@ object Evidence {
         val facts = linkedMapOf<Color, List<Fact>>()
         for (side in listOf(Color.WHITE, Color.BLACK)) facts[side] = rankFacts(raw.filter { it.side == side }).map { it.copy(id = "f${++id}") }
         val lines = analysis.lines.take(5).map { line ->
-            PacketLine(line.rank, line.move, line.score, line.pvSan.take(8), line.pvUci.take(8), materialAlongPv(position, line.pvUci.take(8)))
+            PacketLine(line.rank, line.move, line.score, line.pvSan.take(PV_PLIES), line.pvUci.take(PV_PLIES), materialAlongPv(position, line.pvUci.take(PV_PLIES)))
         }
         var played: PlayedMove? = null
         if (!playedMove.isNullOrEmpty()) {

@@ -33,7 +33,7 @@ class NavSpecTest {
     }
 
     @Test fun bottomBarHasFiveTabsInOrder() {
-        assertEquals(listOf("Analyze", "Games", "Learn", "Train", "Play"), Tab.entries.map { it.label })
+        assertEquals(listOf("Analyze", "Games", "Openings", "Train", "Play"), Tab.entries.map { it.label })
         Tab.entries.forEach { assertTrue(NavSpec.of(it.dest).showBottomBar) }
     }
 
@@ -66,7 +66,7 @@ class NavSpecTest {
         assertEquals(DestId.IMPORT, NavSpec.resolve(recorded.single().first)?.id)
     }
 
-    @Test fun statusChipIsOnEveryTabAndLinksToNarratorModels() {
+    @Test fun statusChipIsOnEveryTabAndLinksToTheLunaModel() {
         Tab.entries.forEach { assertTrue(TopAction.STATUS in NavSpec.of(it.dest).actions) }
         assertEquals(DestId.SETTINGS_MODELS, NavSpec.actionTarget(TopAction.STATUS))
     }
@@ -89,7 +89,7 @@ class NavSpecTest {
 
     @Test fun tabsSaveStateButArgumentLinksStartFresh() {
         recorded.clear()
-        navigator.tab(Tab.LEARN)
+        navigator.learn()
         navigator.learn(reviewId = "r-1", ply = 6)
         navigator.analyze("8/8/8/4k3/8/8/8/4K3 w - - 0 1")
         assertEquals(listOf(NavMode.TAB, NavMode.TAB_WITH_ARGS, NavMode.TAB_WITH_ARGS), recorded.map { it.second })

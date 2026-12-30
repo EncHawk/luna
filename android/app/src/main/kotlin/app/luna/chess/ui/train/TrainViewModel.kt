@@ -6,14 +6,14 @@ import app.luna.chess.core.BoardPrefs
 import app.luna.chess.core.Card
 import app.luna.chess.core.CardGrade
 import app.luna.chess.core.DeckStats
-import app.luna.chess.core.ExplainRequest
-import app.luna.chess.core.QuestionType
-import app.luna.chess.core.model.Level
 import app.luna.chess.core.model.Line
 import app.luna.chess.core.model.PositionView
 import app.luna.chess.core.model.Side
 import app.luna.chess.di.AppContainer
-import app.luna.chess.ui.narration.NarrationController
+import app.luna.chess.ui.common.EngineWalk
+import app.luna.chess.ui.luna.LunaChat
+import app.luna.chess.ui.luna.LunaTopic
+import app.luna.chess.ui.luna.LunaTopics
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -48,17 +48,18 @@ data class TrainState(
     val openSection: String? = TrainSections.CARD,
     val explainOpen: Boolean = false,
     val board: BoardPrefs = BoardPrefs(),
-    val level: Level = Level.INTERMEDIATE,
 )
 
 class TrainViewModel(private val c: AppContainer) : ViewModel() {
     private val _state = MutableStateFlow(TrainState())
     val state: StateFlow<TrainState> = _state.asStateFlow()
-    val narration = NarrationController(c.narrator, viewModelScope)
+    val chat = LunaChat(c.luna, viewModelScope) { c.settings.settings.value.humanRating }
+    /** Only after grading: before it the arrows would give the answer away. */
+    val walk = EngineWalk(c, viewModelScope)
     private var linesJob: Job? = null
 
     init {
-        viewModelScope.launch { c.settings.settings.collect { s -> _state.update { it.copy(board = s.board, level = s.defaultLevel) } } }
+        viewModelScope.launch { c.settings.settings.collect { s -> _state.update { it.copy(board = s.board) } } }
         viewModelScope.launch { c.deck.stats.collect { st -> _state.update { it.copy(stats = st) } } }
         load()
     }
@@ -81,7 +82,8 @@ class TrainViewModel(private val c: AppContainer) : ViewModel() {
     private fun show(card: Card?) {
         shownAtMillis = System.currentTimeMillis()
         linesJob?.cancel()
-        narration.reset()
+        walk.clear()
+        chat.position(null)
         val view = card?.let { c.chess.view(it.fen) }
         _state.update {
             it.copy(current = card, view = view, orientation = view?.turn ?: Side.WHITE, guess = null, result = null, lines = emptyList(), previewLine = null, explainOpen = false)
@@ -101,9 +103,11 @@ class TrainViewModel(private val c: AppContainer) : ViewModel() {
             runCatching { c.deck.grade(card.id, guess, elapsedMs = System.currentTimeMillis() - shownAtMillis, hintsUsed = 0) }
                 .onSuccess { g ->
                     _state.update { it.copy(grading = false, result = g, linesLoading = true) }
+                    if (_state.value.current == card) _state.value.view?.let { walk.begin(it, g.bestMove.uci) }
                     linesJob = viewModelScope.launch {
                         val last = runCatching { c.engine.analyze(card.fen, 8, 3).lastOrNull() }.getOrNull()
                         _state.update { it.copy(lines = last?.lines.orEmpty(), linesLoading = false) }
+                        if (_state.value.current == card) walk.known(last?.lines.orEmpty())
                     }
                 }
                 .onFailure { e -> _state.update { it.copy(grading = false, error = e.message) } }
@@ -117,17 +121,22 @@ class TrainViewModel(private val c: AppContainer) : ViewModel() {
         if (s.result != null) load() else show(remaining.firstOrNull() ?: s.current)
     }
 
-    fun explain() {
+    fun topic(): LunaTopic? {
         val s = _state.value
-        val card = s.current ?: return
-        val result = s.result ?: return
+        return LunaTopics.move(s.result?.playedMove?.san ?: return null, s.view?.turn ?: return null)
+    }
+
+    /** Only after grading: before it Luna would give the answer away. */
+    fun explain() {
+        val card = _state.value.current ?: return
+        if (_state.value.result == null) return
         _state.update { it.copy(explainOpen = true) }
-        narration.explain(ExplainRequest(card.fen, QuestionType.WHY_MISTAKE, s.level, playedUci = result.playedMove.uci))
+        chat.position(card.fen)
+        topic()?.let(chat::ask)
     }
 
     fun closeExplain() = _state.update { it.copy(explainOpen = false) }
     fun flip() = _state.update { it.copy(orientation = it.orientation.opposite) }
     fun togglePreview(line: Line) = _state.update { it.copy(previewLine = if (it.previewLine?.rank == line.rank) null else line) }
     fun toggleSection(id: String) = _state.update { it.copy(openSection = if (it.openSection == id) null else id) }
-    fun setLevel(level: Level) { viewModelScope.launch { c.settings.update { it.copy(defaultLevel = level) } } }
 }

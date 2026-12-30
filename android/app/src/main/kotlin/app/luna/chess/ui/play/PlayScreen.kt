@@ -22,7 +22,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.luna.chess.core.QuestionType
 import app.luna.chess.core.PlayStrength
 import app.luna.chess.core.model.Side
 import app.luna.chess.core.tree.MoveTree
@@ -38,20 +37,20 @@ import app.luna.chess.ui.common.MoveStrip
 import app.luna.chess.ui.common.Muted
 import app.luna.chess.ui.common.PlayerStrip
 import app.luna.chess.ui.common.SectionTitle
+import app.luna.chess.ui.common.Selector
 import app.luna.chess.ui.common.ToolSection
 import app.luna.chess.ui.common.ToolSections
 import app.luna.chess.ui.common.treeStrip
-import app.luna.chess.ui.narration.ExplanationSheet
-import app.luna.chess.ui.narration.PgnToolsSheet
+import app.luna.chess.ui.luna.LunaChatSheet
+import app.luna.chess.ui.luna.PgnToolsSheet
 import app.luna.chess.ui.theme.LunaTheme
 
 @Composable
 fun PlayScreen(vm: PlayViewModel, nav: LunaNavigator) {
     val s by vm.state.collectAsStateWithLifecycle()
-    val narration by vm.narration.state.collectAsStateWithLifecycle()
     var pgnOpen by remember { mutableStateOf(false) }
     val engineSide = s.userSide.opposite
-    fun name(side: Side) = if (side == s.userSide) "You · ${side.label}" else "Luna · ${s.strength.label}"
+    fun name(side: Side) = if (side == s.userSide) "You · ${side.label}" else s.strength.opponent
 
     BoardScreenLayout(
         top = { PlayerStrip(s.orientation.opposite, name(s.orientation.opposite), detail = if (s.thinking && engineSide == s.orientation.opposite) "thinking…" else "", toMove = s.view.turn == s.orientation.opposite) },
@@ -66,7 +65,7 @@ fun PlayScreen(vm: PlayViewModel, nav: LunaNavigator) {
             ControlBar(
                 canPrev = s.current != MoveTree.ROOT, canNext = !s.atLatest,
                 onFirst = vm::toStart, onPrev = { vm.step(-1) }, onNext = { vm.step(1) }, onLast = vm::toEnd,
-                onFlip = vm::flip,
+                onFlip = vm::flip, onExplain = if (s.result != null) vm::openLuna else null,
                 menu = listOf(
                     MenuAction("New game…") { vm.backToSetup() },
                     MenuAction("Hint", enabled = s.canMove) { vm.hint() },
@@ -94,7 +93,6 @@ fun PlayScreen(vm: PlayViewModel, nav: LunaNavigator) {
                             }
                             if (h.hardToFind) Muted("Hard to find: the engine’s best move is rarely played at this rating.")
                             if (h.popularMistake) Muted("Popular mistake: the most likely human move loses ground.")
-                            TextButton(onClick = vm::explainHuman) { Text("Explain human comparison") }
                         }
                     },
                 ),
@@ -104,8 +102,7 @@ fun PlayScreen(vm: PlayViewModel, nav: LunaNavigator) {
     )
 
     if (s.explainOpen) {
-        ExplanationSheet(narration, s.level, vm::setLevel, { vm.explainHuman() }, vm.narration::stop, vm.narration::retry, {}, vm::closeExplain,
-            title = "Human versus engine", primary = QuestionType.HUMAN_VS_ENGINE, primaryLabel = "Explain human comparison")
+        LunaChatSheet(vm.chat, s.orientation, s.board, onModel = { vm.closeExplain(); nav.lunaModel() }, vm::closeExplain, topic = vm.topic())
     }
     if (pgnOpen) PgnToolsSheet(s.view.fen, vm.pgn(), onDismiss = { pgnOpen = false })
 }
@@ -113,22 +110,24 @@ fun PlayScreen(vm: PlayViewModel, nav: LunaNavigator) {
 @Composable
 private fun GameSection(s: PlayState, vm: PlayViewModel, nav: LunaNavigator) {
     if (s.setup) {
-        SectionTitle("Play Stockfish")
-        Muted("Untimed. Pick a level: the lower ones use Stockfish’s skill levels, the higher ones a target Elo.")
+        SectionTitle("New game")
+        Muted("Untimed. Play Stockfish at a level or rating, or Maia, which learned from people’s games and makes their kind of moves and mistakes.")
         Text("You play", style = MaterialTheme.typography.labelLarge)
         ChoiceChips(listOf(Side.WHITE, Side.BLACK), s.userSide, { it.label }, vm::setSide)
-        Text("Strength", style = MaterialTheme.typography.labelLarge)
-        ChoiceChips(PlayStrength.LADDER.indices.toList(), s.strengthLevel, { PlayStrength.LADDER[it].label }, vm::setStrength)
-        Muted(s.strength.let { st -> st.elo?.let { "Plays at about Elo $it." } ?: st.skill?.let { "Stockfish skill level $it of 20." } ?: "Full strength. Good luck." })
+        Selector("Opponent", PlayStrength.GROUPS, s.strengthLevel, { PlayStrength.LADDER[it].label }, vm::setStrength)
+        Muted(s.strength.let { st ->
+            st.elo?.let { "Stockfish at about Elo $it." } ?: st.skill?.let { "Stockfish at skill $it of 20." }
+                ?: st.maia?.let { "Plays like a Lichess player rated about $it." } ?: "Stockfish at full strength. Good luck."
+        })
         Button(onClick = vm::newGame) { Text("Start game") }
     } else {
         Text(
             when {
                 s.result != null -> "Game over · ${s.result}${s.resultReason?.let { " · $it" } ?: ""}"
-                s.thinking -> "Luna is thinking…"
+                s.thinking -> if (s.strength.maia != null) "${s.strength.label} is thinking…" else "Luna is thinking…"
                 !s.atLatest -> "Browsing earlier moves · go to the last move to play."
                 s.userToMove -> "Your move."
-                else -> "Waiting for Luna…"
+                else -> "Waiting for ${if (s.strength.maia != null) s.strength.label else "Luna"}…"
             },
             fontWeight = FontWeight.SemiBold,
         )
@@ -139,6 +138,7 @@ private fun GameSection(s: PlayState, vm: PlayViewModel, nav: LunaNavigator) {
                 Button(onClick = { vm.reviewGame(nav::review) }, enabled = !s.reviewing && s.tree.mainline.isNotEmpty()) {
                     Text(if (s.reviewing) "Saving…" else "Review this game")
                 }
+                OutlinedButton(onClick = vm::openLuna) { Text("Ask Luna") }
                 TextButton(onClick = vm::backToSetup) { Text("New game") }
             }
         } else {

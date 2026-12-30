@@ -22,15 +22,6 @@ class FakeServicesTest {
         assertEquals(2, updates.last().lines.size)
     }
 
-    @Test fun narrationStreamsTokensThenDone() = runTest {
-        val luna = FakeLuna(StandardTestDispatcher(testScheduler), backgroundScope, stepMillis = 1)
-        val events = luna.narrator.explain(ExplainRequest(luna.chess.startFen, QuestionType.WHY_BEST, app.luna.chess.core.model.Level.BEGINNER)).toList()
-        val done = events.last() as NarrationEvent.Done
-        val streamed = events.filterIsInstance<NarrationEvent.Token>().joinToString("") { it.text }
-        assertEquals(done.text, streamed)
-        assertTrue(events.any { it is NarrationEvent.Claims })
-    }
-
     @Test fun reviewFlagsTheLearnerBlunderAndMakesCards() = runTest {
         val luna = FakeLuna(StandardTestDispatcher(testScheduler), backgroundScope, stepMillis = 1)
         val id = luna.reviews.startReview(SampleData.LEARNER.id)

@@ -173,6 +173,18 @@ class AnalyzerTest {
     }
 
     @Test
+    fun `the live board keeps the hash and never feeds repeatable work`() = runBlocking<Unit> {
+        val (analyzer, _, fakes) = setup()
+        analyzer.analyze(START, AnalyzeOptions(live = true))
+        analyzer.analyze(afterE4, AnalyzeOptions(live = true))
+        assertEquals(0, fakes.count("ucinewgame"))
+        analyzer.analyze(START, AnalyzeOptions(live = true))
+        assertEquals("cached for the board", 2, fakes.count("go depth 18"))
+        analyzer.analyze(START)
+        assertEquals("but searched cleanly elsewhere", 1, fakes.count("ucinewgame"))
+    }
+
+    @Test
     fun `invalid options are rejected before the engine`() = runBlocking<Unit> {
         val (analyzer, _, fakes) = setup()
         val before = fakes.commands()

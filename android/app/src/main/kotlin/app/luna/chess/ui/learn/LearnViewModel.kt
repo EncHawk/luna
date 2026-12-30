@@ -4,11 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.luna.chess.core.BoardPrefs
-import app.luna.chess.core.Claim
-import app.luna.chess.core.ExplainRequest
 import app.luna.chess.core.GuessResult
 import app.luna.chess.core.Hint
-import app.luna.chess.core.QuestionType
 import app.luna.chess.core.SocraticCoach
 import app.luna.chess.core.SocraticRound
 import app.luna.chess.core.SocraticSource
@@ -17,7 +14,10 @@ import app.luna.chess.core.model.Line
 import app.luna.chess.core.model.PositionView
 import app.luna.chess.core.model.Side
 import app.luna.chess.di.AppContainer
-import app.luna.chess.ui.narration.NarrationController
+import app.luna.chess.ui.common.EngineWalk
+import app.luna.chess.ui.luna.LunaChat
+import app.luna.chess.ui.luna.LunaTopic
+import app.luna.chess.ui.luna.LunaTopics
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -47,7 +47,6 @@ data class LearnState(
     val result: GuessResult? = null,
     val error: String? = null,
     val previewLine: Line? = null,
-    val highlight: Claim? = null,
     val explainOpen: Boolean = false,
     val openSection: String? = "round",
     val board: BoardPrefs = BoardPrefs(),
@@ -72,7 +71,10 @@ class LearnViewModel(private val c: AppContainer, handle: SavedStateHandle) : Vi
         ),
     )
     val state: StateFlow<LearnState> = _state.asStateFlow()
-    val narration = NarrationController(c.narrator, viewModelScope)
+    val chat = LunaChat(c.luna, viewModelScope) { c.settings.settings.value.humanRating }
+
+    /** Only after the reveal: before it the arrows would give the answer away. */
+    val walk = EngineWalk(c, viewModelScope)
 
     init {
         viewModelScope.launch { c.settings.settings.collect { s -> _state.update { it.copy(board = s.board, level = s.defaultLevel) } } }
@@ -93,8 +95,8 @@ class LearnViewModel(private val c: AppContainer, handle: SavedStateHandle) : Vi
             SourceKind.REVIEW -> SocraticSource.FromReview(s.reviewId, s.ply.toIntOrNull())
             SourceKind.CARD -> SocraticSource.FromCard(s.cardId.ifBlank { null })
         }
-        narration.reset()
-        _state.update { it.copy(status = LearnStatus.LOADING, error = null, result = null, hints = emptyList(), guess = null, confirmed = false, previewLine = null, highlight = null) }
+        chat.position(null); walk.clear()
+        _state.update { it.copy(status = LearnStatus.LOADING, error = null, result = null, hints = emptyList(), guess = null, confirmed = false, previewLine = null) }
         viewModelScope.launch {
             runCatching { c.socratic.start(source) }
                 .onSuccess { round ->
@@ -128,19 +130,28 @@ class LearnViewModel(private val c: AppContainer, handle: SavedStateHandle) : Vi
         _state.update { it.copy(confirmed = true, busy = Busy.GUESS, error = null) }
         viewModelScope.launch {
             runCatching { c.socratic.guess(round.handleId, guess) }
-                .onSuccess { r -> _state.update { it.copy(busy = null, status = LearnStatus.REVEALED, result = r) } }
+                .onSuccess { r ->
+                    _state.update { it.copy(busy = null, status = LearnStatus.REVEALED, result = r) }
+                    if (_state.value.round == round) _state.value.view?.let { walk.begin(it, r.bestMove.uci, r.lines) }
+                }
                 .onFailure { e -> _state.update { it.copy(busy = null, error = e.message) } }
         }
     }
 
-    fun newRound() { narration.reset(); _state.update { it.copy(status = LearnStatus.IDLE, round = null, view = null, result = null, hints = emptyList(), guess = null, confirmed = false, explainOpen = false) } }
+    fun newRound() { chat.position(null); walk.clear(); _state.update { it.copy(status = LearnStatus.IDLE, round = null, view = null, result = null, hints = emptyList(), guess = null, confirmed = false, explainOpen = false) } }
 
+    fun topic(): LunaTopic? {
+        val r = _state.value.result ?: return null
+        return LunaTopics.move(r.move.san, _state.value.view?.turn ?: return null, r.classification)
+    }
+
+    /** Only after the reveal: before it Luna would give the answer away. */
     fun explain() {
         val s = _state.value
-        val round = s.round ?: return
         if (!s.revealed) return
         _state.update { it.copy(explainOpen = true) }
-        narration.explain(ExplainRequest(round.fen, QuestionType.SOCRATIC_REVEAL, s.level, socraticHandle = round.handleId))
+        chat.position(s.round?.fen)
+        topic()?.let(chat::ask)
     }
 
     fun closeExplain() = _state.update { it.copy(explainOpen = false) }
@@ -148,5 +159,4 @@ class LearnViewModel(private val c: AppContainer, handle: SavedStateHandle) : Vi
     fun togglePreview(line: Line) = _state.update { it.copy(previewLine = if (it.previewLine?.rank == line.rank) null else line) }
     fun toggleSection(id: String) = _state.update { it.copy(openSection = if (it.openSection == id) null else id) }
     fun setLevel(level: Level) { viewModelScope.launch { c.settings.update { it.copy(defaultLevel = level) } } }
-    fun highlight(claim: Claim?) = _state.update { it.copy(highlight = claim, explainOpen = false) }
 }

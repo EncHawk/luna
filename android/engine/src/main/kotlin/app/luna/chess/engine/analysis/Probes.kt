@@ -13,7 +13,7 @@ import app.luna.chess.coach.chess.Position
 suspend fun nullMoveProbe(
     fen: String,
     kind: String,
-    analyzer: Analyzer,
+    analyzer: PositionAnalyzer,
     move: String? = null,
     analysis: AnalysisResult? = null,
 ): ProbeResult {

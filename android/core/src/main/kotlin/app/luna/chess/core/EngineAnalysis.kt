@@ -31,32 +31,39 @@ interface EngineAnalysis {
 
     /**
      * Play mode: the engine's move at [strength] (`UCI_LimitStrength` + `UCI_Elo`, or `Skill Level`, with
-     * `go movetime` and Threads 1). Null when the game is over. Must not touch the analysis cache.
+     * `go movetime` and Threads 1), or Maia's move when [PlayStrength.maia] is set. Null when the game is over.
+     * Must not touch the analysis cache. [history] holds the earlier positions of the game, oldest first.
      */
-    suspend fun bestMove(fen: String, strength: PlayStrength): Move?
+    suspend fun bestMove(fen: String, strength: PlayStrength, history: List<String> = emptyList()): Move?
 }
 
 /**
- * Play-mode strength. Exactly one of [elo] (Stockfish allows 1320–3190) or [skill] (`Skill Level` 0–20)
- * is set, or neither for full strength. [movetimeMs] is the per-move think time (300–1000 ms).
+ * Play-mode opponent. At most one of [elo] (Stockfish allows 1320–3190), [skill] (`Skill Level` 0–20) or [maia]
+ * (a Maia network's rating) is set; none is Stockfish at full strength. [movetimeMs] is Stockfish's think time per
+ * move (300–1000 ms); Maia does not search.
  */
-data class PlayStrength(val label: String, val elo: Int? = null, val skill: Int? = null, val movetimeMs: Int = 500) {
+data class PlayStrength(val label: String, val elo: Int? = null, val skill: Int? = null, val movetimeMs: Int = 500, val maia: Int? = null) {
     init {
-        require(elo == null || skill == null) { "Set either elo or skill, not both" }
+        require(listOfNotNull(elo, skill, maia).size <= 1) { "Set only one of elo, skill and maia" }
+        require(maia == null || maia in MAIA_RATINGS) { "Maia must be one of $MAIA_RATINGS" }
         require(elo == null || elo in ELO_RANGE) { "Elo must be in $ELO_RANGE" }
         require(skill == null || skill in SKILL_RANGE) { "Skill must be in $SKILL_RANGE" }
         require(movetimeMs in MOVETIME_RANGE) { "Move time must be in $MOVETIME_RANGE ms" }
     }
 
     /** A rough rating for display and for fakes. */
-    val approxRating: Int get() = elo ?: skill?.let { 800 + it * 25 } ?: 3200
+    val approxRating: Int get() = elo ?: maia ?: skill?.let { 800 + it * 25 } ?: 3200
+
+    /** Who the player sits across from. */
+    val opponent: String get() = if (maia != null) label else "Luna · $label"
 
     companion object {
+        val MAIA_RATINGS = listOf(1100, 1300, 1500, 1700, 1900)
         val ELO_RANGE = 1320..3190
         val SKILL_RANGE = 0..20
         val MOVETIME_RANGE = 300..1000
 
-        /** The levels the Play screen offers, weakest first: Skill Level below 1320, then UCI_Elo. */
+        /** Every opponent. Settings store the index, so new ones go at the end; [GROUPS] has the order on screen. */
         val LADDER = listOf(
             PlayStrength("Level 1", skill = 0, movetimeMs = 300),
             PlayStrength("Level 2", skill = 4, movetimeMs = 300),
@@ -67,6 +74,19 @@ data class PlayStrength(val label: String, val elo: Int? = null, val skill: Int?
             PlayStrength("Elo 2000", elo = 2000, movetimeMs = 600),
             PlayStrength("Elo 2400", elo = 2400, movetimeMs = 800),
             PlayStrength("Full strength", movetimeMs = 1000),
+            PlayStrength("Level 5", skill = 14, movetimeMs = 500),
+            PlayStrength("Level 6", skill = 16, movetimeMs = 600),
+            PlayStrength("Level 7", skill = 18, movetimeMs = 700),
+            PlayStrength("Level 8", skill = 19, movetimeMs = 800),
+        ) + MAIA_RATINGS.map { PlayStrength("Maia $it", maia = it) }
+
+        val FULL = LADDER.first { it.elo == null && it.skill == null && it.maia == null }
+
+        /** The Play screen's selector: a heading and [LADDER] indices, weakest first. */
+        val GROUPS: List<Pair<String, List<Int>>> = listOf(
+            "Stockfish levels" to LADDER.indices.filter { LADDER[it].skill != null },
+            "Stockfish by rating" to LADDER.indices.filter { LADDER[it].elo != null || LADDER[it] == FULL },
+            "Maia · plays like a person" to LADDER.indices.filter { LADDER[it].maia != null },
         )
         const val DEFAULT_LEVEL = 3
     }

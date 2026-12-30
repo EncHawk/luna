@@ -60,17 +60,19 @@ data class Move(
 /** Win/draw/loss expectation in per mille from White's point of view (Stockfish `UCI_ShowWDL`). */
 data class Wdl(val win: Int, val draw: Int, val loss: Int)
 
-/** Engine score from White's point of view. [wdl] is set when the engine reports it. */
-data class Score(val cp: Int?, val mate: Int?, val wdl: Wdl? = null) {
+/** Engine score from White's point of view. [wdl] is set when the engine reports it; [wonBy] after checkmate. */
+data class Score(val cp: Int?, val mate: Int?, val wdl: Wdl? = null, val wonBy: Side? = null) {
     /** White's expected score in percent (0..100), the same logistic curve the web app uses. */
     val winPct: Double
         get() = when {
+            wonBy != null -> if (wonBy == Side.WHITE) 100.0 else 0.0
             mate != null -> if (mate > 0) 100.0 else 0.0
             else -> 50 + 50 * (2 / (1 + exp(-0.00368208 * (cp ?: 0))) - 1)
         }
 
     val label: String
         get() = when {
+            wonBy != null -> if (wonBy == Side.WHITE) "1-0" else "0-1"
             mate != null -> "${if (mate < 0) "−" else ""}M${abs(mate)}"
             else -> {
                 val v = (cp ?: 0) / 100.0

@@ -1,29 +1,46 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
 
+// Stockfish's network (138 MB) ships inside the APK, so installing one file is enough. A Play bundle has a size limit
+// for that: build it with -Pluna.playBundle to use the install-time asset pack instead (spec 2.7).
+val playBundle = providers.gradleProperty("luna.playBundle").isPresent
+
+// Luna's cloud (cloud/README.md): where testers' reviews, analysis and questions go. The token stays out of git.
+val localProps = Properties().apply { rootProject.file("local.properties").takeIf { it.isFile }?.inputStream()?.use { load(it) } }
+val onPhone = providers.gradleProperty("luna.onPhone").isPresent
+fun cloud(key: String): String = if (onPhone) "" else localProps.getProperty("luna.cloud.$key").orEmpty()
+
 android {
     namespace = "app.luna.chess"
     compileSdk = libs.versions.compileSdk.get().toInt()
     // Pinned (A5): packaging strips native libs with this NDK.
     ndkVersion = "27.3.13750724"
-    // The Stockfish net ships in the install-time asset pack (spec 2.7). Plain assemble* APKs leave it out.
-    assetPacks += ":enginenet"
+    if (playBundle) assetPacks += ":enginenet"
+    else sourceSets["main"].assets.srcDir(project(":enginenet").file("src/main/assets"))
+    androidResources { noCompress += "nnue" }
 
     defaultConfig {
         applicationId = "app.luna.chess"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 11
+        versionName = "0.5.0"
         ndk { abiFilters += "arm64-v8a" }
+        buildConfigField("String", "CLOUD_ENGINE_URL", "\"${cloud("engineUrl")}\"")
+        buildConfigField("String", "CLOUD_LUNA_URL", "\"${cloud("lunaUrl")}\"")
+        buildConfigField("String", "CLOUD_TOKEN", "\"${cloud("token")}\"")
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            // Sideloaded, not published: the machine's debug key, so an update keeps everything the app stored.
+            signingConfig = signingConfigs["debug"]
         }
     }
     compileOptions {
@@ -32,26 +49,39 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     // I2: host tests drive the real :engine stack over :engine's scripted fake engine (FakeUciTransport).
     sourceSets["test"].java.srcDir(project(":engine").file("src/testShared/kotlin"))
     testOptions {
         unitTests.isReturnDefaultValues = true
+        unitTests.isIncludeAndroidResources = true // Robolectric
+        unitTests.all { it.maxHeapSize = "1500m"; it.maxParallelForks = 2; it.systemProperty("luna.cloud", "off"); findProperty("luna.testCloud")?.let { on -> it.systemProperty("luna.testCloud", on); it.testLogging.showStandardStreams = true; it.outputs.upToDateWhen { false } }; it.systemProperty("luna.screenshots", layout.buildDirectory.dir("screenshots").get().asFile.path) }
     }
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
         jniLibs {
-            // libstockfish.so is an executable, not a library (spec 2.2 item 5). Extract native libs at
+            // libstockfish.so and libllama-server*.so are executables, not libraries (spec 2.2 item 5). Extract native libs at
             // install time (manifest extractNativeLibs=true) so it can be exec'd from nativeLibraryDir,
-            // and do not re-strip the already stripped executable.
+            // and do not re-strip the already stripped executables.
             useLegacyPackaging = true
-            keepDebugSymbols += "**/libstockfish.so"
+            keepDebugSymbols += listOf("**/libstockfish.so", "**/libllama-server*.so")
         }
     }
 }
 
 kotlin {
     jvmToolchain(17)
+}
+
+if (!playBundle) tasks.configureEach {
+    if (name.startsWith("merge") && name.endsWith("Assets") || name.contains("lint", ignoreCase = true)) dependsOn(":enginenet:cloneEngineNet")
+}
+
+// The app testers get must not quietly run everything on their phones because a line is missing here.
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    val missing = !onPhone && listOf("engineUrl", "lunaUrl", "token").any { cloud(it).isEmpty() }
+    doFirst { if (missing) throw GradleException("local.properties has no luna.cloud settings (cloud/README.md). To build an app that runs everything on the phone, pass -Pluna.onPhone.") }
 }
 
 dependencies {
@@ -77,6 +107,11 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.kotlinx.coroutines.test)
 }

@@ -5,8 +5,9 @@ import androidx.lifecycle.viewModelScope
 import app.luna.chess.core.BoardPrefs
 import app.luna.chess.core.EngineStatus
 import app.luna.chess.core.Feature
-import app.luna.chess.core.HubListing
-import app.luna.chess.core.ModelLibrary
+import app.luna.chess.core.LunaModelState
+import app.luna.chess.core.LunaStatus
+import app.luna.chess.core.ModelState
 import app.luna.chess.core.Settings
 import app.luna.chess.di.AppContainer
 import app.luna.chess.di.enabled
@@ -19,14 +20,16 @@ import kotlinx.coroutines.launch
 /** Settings apply immediately (mobile convention) instead of the web form's Save / Discard. */
 class SettingsViewModel(private val c: AppContainer) : ViewModel() {
     val settings: StateFlow<Settings> = c.settings.settings
-    val models: StateFlow<ModelLibrary> = c.models.models
+    val model: StateFlow<LunaModelState> = c.models.model
     val engine: StateFlow<EngineStatus> = c.engine.status
+    val cloud: Boolean = c.cloud
     val deepReview: Boolean = c.enabled(Feature.DEEP_REVIEW)
-    val modelNarration: Boolean = c.enabled(Feature.MODEL_NARRATION)
     val humanMoves: Boolean = c.enabled(Feature.HUMAN_MOVES)
 
     /** Review depth choices: above 16 only when [Feature.DEEP_REVIEW] is on. */
     val reviewDepthRange: IntRange = if (deepReview) Settings.REVIEW_DEPTH_RANGE else Settings.REVIEW_DEPTH_RANGE.first..16
+    /** Marked on the depth sliders. On the phone's own Stockfish these depths would be slow and warm, so only with the cloud. */
+    val recommendedDepth: IntRange? = Settings.RECOMMENDED_DEPTH.takeIf { cloud && it.last <= reviewDepthRange.last }
 
     fun update(transform: (Settings) -> Settings) {
         viewModelScope.launch {
@@ -41,63 +44,37 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
     fun resetDefaults() = update { Settings() }
 }
 
-data class ModelsUi(
-    val busy: Boolean = false,
-    val message: String? = null,
-    val error: String? = null,
-    val repo: String = "",
-    val listing: HubListing? = null,
-    val selectedFile: String? = null,
-    val hubAccepted: Boolean = false,
-    val catalogAccepted: Set<String> = emptySet(),
-    val confirmDelete: String? = null,
-)
+data class LunaModelUi(val message: String? = null, val error: String? = null, val confirm: Confirm? = null) {
+    enum class Confirm { DELETE, DISCARD, METERED }
+}
 
-/** Settings → Narrator models, backed by [app.luna.chess.core.ModelStore]. */
-class ModelsViewModel(private val c: AppContainer) : ViewModel() {
-    val library: StateFlow<ModelLibrary> = c.models.models
-    /** Downloads need the network, which phone v1 does not use (SPEC-ANDROID D6). */
-    val downloads: Boolean = c.enabled(Feature.NETWORK)
-    private val _ui = MutableStateFlow(ModelsUi())
-    val ui: StateFlow<ModelsUi> = _ui.asStateFlow()
+/** Settings → Luna model. The download itself lives in the store and goes on without this screen. */
+class LunaModelViewModel(private val c: AppContainer) : ViewModel() {
+    val model: StateFlow<LunaModelState> = c.models.model
+    val luna: StateFlow<LunaStatus> = c.luna.status
+    val cloud: Boolean = c.cloud
+    private val _ui = MutableStateFlow(LunaModelUi())
+    val ui: StateFlow<LunaModelUi> = _ui.asStateFlow()
 
-    private fun action(done: String? = null, work: suspend () -> Unit) {
-        if (_ui.value.busy) return
-        _ui.update { it.copy(busy = true, error = null, message = null) }
+    private fun action(done: String? = null, work: suspend () -> String?) {
+        _ui.value = LunaModelUi()
         viewModelScope.launch {
             runCatching { work() }
-                .onSuccess { _ui.update { it.copy(busy = false, message = done ?: it.message) } }
-                .onFailure { e -> _ui.update { it.copy(busy = false, error = e.message ?: "Action failed") } }
+                .onSuccess { said -> _ui.update { it.copy(message = said ?: done) } }
+                .onFailure { e -> _ui.update { it.copy(error = e.message ?: "That did not work") } }
         }
     }
 
-    fun refresh() = action("Model list refreshed.") { c.models.refresh() }
-    fun runActive() = action { val state = c.models.runActiveModel(); _ui.update { it.copy(message = "Narrator $state.") } }
-    fun activate(file: String) = action("Selected in model mode. It loads lazily on your next explanation.") { c.models.activate(file) }
-    fun acceptLicense(file: String) = action("Licence accepted. You can activate the model now.") { c.models.acceptLicense(file) }
-    fun verify(file: String) = action { val m = c.models.verify(file); _ui.update { it.copy(message = "${m.name}: ${m.verification.label}.") } }
-    fun askDelete(file: String?) = _ui.update { it.copy(confirmDelete = file) }
-    fun delete(file: String) = action("Model removed; disk space freed.") { c.models.delete(file); _ui.update { it.copy(confirmDelete = null) } }
-
-    /** [uri] is the SAF document picked by the user; the store copies it into app storage and hashes it. */
-    fun importLocal(uri: String, displayName: String?) =
-        action("Model imported. Activate it from the installed list.") { c.models.importLocal(uri, displayName) }
-
-    // ---- Downloads (only shown when Feature.NETWORK is on) ----
-    fun acceptCatalog(file: String, accepted: Boolean) = _ui.update { it.copy(catalogAccepted = if (accepted) it.catalogAccepted + file else it.catalogAccepted - file) }
-    fun installCatalog(file: String) = action("Download started.") { c.models.installFromCatalog(file); _ui.update { it.copy(catalogAccepted = it.catalogAccepted - file) } }
-    fun setRepo(text: String) = _ui.update { it.copy(repo = text, listing = null, hubAccepted = false) }
-    fun listRepo() = action { val l = c.models.listHubRepo(_ui.value.repo); _ui.update { it.copy(listing = l, selectedFile = null, hubAccepted = false) } }
-    fun selectHubFile(path: String) = _ui.update { it.copy(selectedFile = path, hubAccepted = false) }
-    fun acceptHub(accepted: Boolean) = _ui.update { it.copy(hubAccepted = accepted) }
-    fun installHub() {
-        val u = _ui.value
-        val l = u.listing ?: return
-        val file = u.selectedFile ?: return
-        if (!u.hubAccepted) return
-        action("Download started.") { c.models.installFromHub(l.repo, l.revision, file); _ui.update { it.copy(hubAccepted = false) } }
-    }
-    fun pause() = action { c.models.pauseDownload() }
-    fun resume() = action { c.models.resumeDownload() }
-    fun cancelDownload() = action("Download cancelled; partial file removed.") { c.models.cancelDownload() }
+    fun confirm(what: LunaModelUi.Confirm?) = _ui.update { it.copy(confirm = what) }
+    /** Starts or resumes; what is already on the phone is never downloaded again. */
+    fun download(allowMetered: Boolean = false) = action { c.models.download(allowMetered); null }
+    fun pause() = action { c.models.pause(); null }
+    fun discard() = action("The partial download is gone.") { c.models.discardDownload(); null }
+    /** Android's file access was turned on or off: the model moves, or is found again. */
+    fun fileAccessChanged() = action { c.models.refresh(); null }
+    fun refresh() = action { c.models.refresh(); if (model.value.state == ModelState.READY) "Luna's model is here and complete." else "No complete model found." }
+    fun importLocal(uri: String) = action("Luna's model is installed.") { c.models.importLocal(uri); null }
+    fun verify() = action { if (c.models.verify()) "The model file is intact." else throw IllegalStateException("The model file is damaged. Download it again.") }
+    fun delete() = action("The model is deleted; its space is free again.") { c.luna.sleep(); c.models.delete(); null }
+    fun sleep() = action("Luna is asleep.") { c.luna.sleep(); null }
 }
