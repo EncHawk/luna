@@ -4,6 +4,7 @@ import type { AnalysisProgress, AnalysisResult, Color, EvidencePacket, FenWarnin
 import { streams } from "../api/stream";
 import { api, ApiFailure } from "../api/client";
 import { getEnginePrefs } from "./enginePrefs";
+import { carryLine, mergeAnalysis, recallAnalysis, rememberAnalysis } from "./analysisMemory";
 import { addLine, deleteNode, EMPTY_TREE, lineEntries, mainContinuation, nodeAt, promoteNode, setComment, toggleNag, treeToPgn, type MoveTree } from "../../shared/move-tree";
 
 export interface AnalysisState {
@@ -24,6 +25,10 @@ interface PositionState {
   setAnalysisEnabled: (enabled: boolean) => void;
   startAnalysis: () => void;
   stopAnalysis: () => void;
+  /** Forward was pressed at the end of the line: the engine's best move is played once the search is deep enough. */
+  wantsBest: boolean;
+  /** One ply forward; at the end of the line this plays the engine's best move for the side to move. */
+  forward: () => Promise<void>;
   enterPreview: (line: Line, ply?: number) => Promise<void>;
   stepPreview: (delta: number) => Promise<void>;
   exitPreview: () => void;
@@ -76,10 +81,13 @@ let openingPending: AbortController | null = null, openingsAvailable = true;
 const lineState = (tree: MoveTree, line: string[]) => ({ tree, line, history: lineEntries(tree, line) });
 const fresh = () => ({ tree: EMPTY_TREE, line: [] as string[], history: [] as HistoryEntry[], cursor: 0, headers: {}, opening: null });
 let requestedCursor: number | null = null;
+/** Depth a running search must reach before Forward plays its first line, so a quick press never plays a shallow guess. */
+export const BEST_MOVE_DEPTH = 12;
 const emptyAnalysis = (): AnalysisState => ({ status: "idle", lines: [], depth: 0, nps: 0, score: null, terminal: null, error: null });
 
 export const useStore = create<PositionState>((set, get) => {
   const load = async (task: (signal: AbortSignal) => Promise<Partial<PositionState>>, importing = false) => {
+    set({ wantsBest: false });
     get().stopAnalysis(); get().exitPreview(); get().closeEvidence();
     pending?.abort();
     const controller = new AbortController();
@@ -113,7 +121,7 @@ export const useStore = create<PositionState>((set, get) => {
       }
     },
     analysisEnabled: true,
-    setAnalysisEnabled: enabled => { set({ analysisEnabled: enabled }); if (!enabled) get().stopAnalysis(); },
+    setAnalysisEnabled: enabled => { set({ analysisEnabled: enabled, wantsBest: false }); if (!enabled) get().stopAnalysis(); },
     analysis: emptyAnalysis(), preview: null, hover: null,
     stopAnalysis: () => {
       clearTimeout(debounce); analysisPending?.abort(); analysisPending = null;
@@ -121,21 +129,29 @@ export const useStore = create<PositionState>((set, get) => {
     },
     startAnalysis: () => {
       get().stopAnalysis();
-      const fen = get().view?.fen;
+      const { view, history, cursor, initialFen } = get(), fen = view?.fen;
       if (!fen || !get().analysisEnabled) return;
+      const { depth, multipv } = getEnginePrefs(), known = recallAnalysis(fen);
+      if (known && known.depth >= depth && known.multipv >= multipv) { // already answered: nothing to search
+        set({ analysis: { ...emptyAnalysis(), status: "done", fen, depth: known.depth, score: known.score, lines: known.lines.slice(0, multipv) } });
+        return;
+      }
+      const played = cursor ? history[cursor - 1] : undefined;
+      const shown = known ?? (played?.fen === fen ? carryLine(recallAnalysis(cursor > 1 ? history[cursor - 2]!.fen : initialFen), played.uci, view) : null);
       const controller = new AbortController(); analysisPending = controller;
-      set({ analysis: { ...emptyAnalysis(), status: "loading", fen } });
+      set({ analysis: { ...emptyAnalysis(), status: "loading", fen, ...(shown ? { depth: shown.depth, score: shown.score, lines: shown.lines.slice(0, multipv) } : {}) } });
       debounce = setTimeout(() => { void (async () => {
         let frame: number | undefined, latest: AnalysisProgress | undefined;
         const apply = (update: AnalysisProgress | AnalysisResult) => {
           if (controller.signal.aborted || analysisPending !== controller) return;
-          const final = "fen" in update;
-          set({ analysis: { fen, status: final ? "done" : "loading", lines: update.lines, depth: update.depth,
-            nps: final ? get().analysis.nps : update.nps, score: final ? update.score : update.lines[0]?.score ?? null,
+          const final = "fen" in update, found = { lines: update.lines, depth: update.depth, score: final ? update.score : update.lines[0]?.score ?? null };
+          rememberAnalysis(fen, { ...found, multipv });
+          set({ analysis: { fen, status: final ? "done" : "loading", ...(final ? found : mergeAnalysis(shown, found, multipv)),
+            nps: final ? get().analysis.nps : update.nps,
             terminal: final ? update.terminal : null, error: null } });
         };
         try {
-          for await (const update of streams.analysis(fen, controller.signal, (({ depth, multipv }) => ({ depth, multipv }))(getEnginePrefs()))) {
+          for await (const update of streams.analysis(fen, controller.signal, { depth, multipv })) {
             if ("fen" in update) { if (frame !== undefined) cancelAnimationFrame(frame); frame = undefined; latest = undefined; apply(update); }
             else if (typeof requestAnimationFrame === "undefined") apply(update);
             else {
@@ -148,8 +164,17 @@ export const useStore = create<PositionState>((set, get) => {
         } finally { if (frame !== undefined) cancelAnimationFrame(frame); }
       })(); }, 250);
     },
+    wantsBest: false,
+    forward: async () => {
+      const { cursor, history, analysis, analysisEnabled, view, loading } = get();
+      if ((requestedCursor ?? cursor) < history.length) { await get().step(1); return; }
+      if (!analysisEnabled || !loading && !view?.legalMoves.length) return;
+      set({ wantsBest: true }); // the subscription below plays it, now or when the search gets there
+      if (get().wantsBest && !loading && analysis.status !== "loading") get().startAnalysis();
+    },
     setHover: hover => set({ hover }),
     enterPreview: async (line, ply = 1) => {
+      set({ wantsBest: false });
       get().closeEvidence();
       const fen = get().view?.fen; if (!fen) return;
       previewPending?.abort();
@@ -164,7 +189,7 @@ export const useStore = create<PositionState>((set, get) => {
       }
     },
     stepPreview: async delta => { const preview = get().preview; if (preview) await get().enterPreview(preview.line, preview.ply + delta); },
-    exitPreview: () => { previewPending?.abort(); previewPending = null; set({ preview: null, hover: null }); },
+    exitPreview: () => { previewPending?.abort(); previewPending = null; set({ preview: null, hover: null, wantsBest: false }); },
     view: null, initialFen: START_FEN, ...fresh(), orientation: "w", loading: false,
     error: null, importError: null, warnings: [], health: null,
     reset: () => load(async signal => {
@@ -237,4 +262,13 @@ export const useStore = create<PositionState>((set, get) => {
       catch { set({ health: null }); }
     },
   };
+});
+
+useStore.subscribe(state => {
+  const { wantsBest, loading, preview, view, analysis, cursor, history } = state;
+  if (!wantsBest || loading || preview || !view) return;
+  if (cursor < history.length) { void state.step(1); return; } // the position that just loaded already has a next move
+  if (!view.legalMoves.length || analysis.status === "error") { useStore.setState({ wantsBest: false }); return; }
+  const uci = analysis.fen === view.fen ? analysis.lines[0]?.pvUci[0] : undefined;
+  if (uci && (analysis.status === "done" || analysis.depth >= BEST_MOVE_DEPTH)) void state.playMove(uci);
 });

@@ -67,6 +67,12 @@ export function parseInfoLine(line: string): InfoRecord | null {
   return record as InfoRecord;
 }
 
+/** "17.1" for a release, "dev-20261208" for a build from source. */
 export function stockfishVersion(name: string): string | null {
-  return /^Stockfish\s+(\d+(?:\.\d+)*)(?:\s|$)/i.exec(name)?.[1] ?? null;
+  return /^Stockfish\s+(\d+(?:\.\d+)*|dev-\d{8})(?=[\s-]|$)/i.exec(name)?.[1] ?? null;
+}
+/** Stockfish 16, which the app needs, was released on 2023-06-29. */
+export function supportedStockfish(version: string | null): boolean {
+  if (!version) return false;
+  return version.startsWith("dev-") ? Number(version.slice(4)) >= 20230629 : Number(version.split(".")[0]) >= 16;
 }

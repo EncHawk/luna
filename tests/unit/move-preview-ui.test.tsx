@@ -39,7 +39,7 @@ test("Prep Studio and Analyze mount one page-level provider and feed PvLines a f
   const read = (path: string) => Bun.file(new URL(`../../${path}`, import.meta.url)).text();
   const [openings, analyze, panels] = await Promise.all([read("web/pages/OpeningsPage.tsx"), read("web/pages/AnalyzePage.tsx"), read("web/components/prep/PrepPanels.tsx")]);
   for (const source of [openings, analyze]) { expect(source.match(/<MovePreviewProvider orientation=\{orientation\}>/g)).toHaveLength(1); expect(source).toContain("</MovePreviewProvider>"); }
-  expect(openings).toContain("<PvLines lines={analysis.lines}"); expect(openings).toContain("fen={analysis.fen}"); expect(openings).toContain("onPlay={play}"); expect(openings).toContain("onHover={setHoverPv}");
+  expect(openings).toContain("<PvLines lines={engineShown.lines}"); expect(openings).toContain("fen={walk.view?.fen ?? analysis!.fen}"); expect(openings).toContain("onPlay={playShown}"); expect(openings).toContain("onHover={setHoverPv}");
   expect(openings).toContain("<PreviewMove as=\"button\" target={exploredTarget("); expect(openings).toContain("onClick={() => navigate(result.path)}");
   expect(analyze).toContain("state.analysis.fen"); expect(analyze).toContain("state.setHover"); // hover arrow kept
   expect(panels).toContain("<MoveRefDelegate"); // narration keeps using the delegate, which now sits on the shared popup

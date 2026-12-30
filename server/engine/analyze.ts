@@ -27,7 +27,11 @@ export class Analyzer {
     }
     // Include engine options and the result format in the cache namespace, not just its advertised name.
     const identity = JSON.stringify([this.pool.name, this.pool.engines[0]!.options.threads, this.pool.engines[0]!.options.hashMb, "analysis-v1", ...(opts.exact ? ["exact", depth, multipv] : []), ...(opts.nodeLimit ? ["nodes", opts.nodeLimit] : [])]);
-    const cached = opts.movetime === undefined && opts.nodeLimit === undefined ? this.cache?.get(canonical, identity, depth, multipv) : null;
+    // The live board searches with the hash left by the previous move, so its results depend on what was looked at before:
+    // they get their own namespace, and repeatable work (reviews, evidence) never reads them. The reverse is fine.
+    const live = !!opts.live && !opts.exact, liveIdentity = JSON.stringify([identity, "live"]);
+    const cached = opts.movetime === undefined && opts.nodeLimit === undefined
+      ? this.cache?.get(canonical, identity, depth, multipv) ?? (live ? this.cache?.get(canonical, liveIdentity, depth, multipv) : null) : null;
     if (cached) return cached;
     const expected = Math.min(multipv, pos.legalMoves().length);
     const latest = new Map<number, InfoRecord>();
@@ -53,8 +57,8 @@ export class Analyzer {
         ...(opts.movetime === undefined ? { depth } : { movetime: opts.movetime }), multipv,
         ...(opts.nodeLimit === undefined ? {} : { nodes: opts.nodeLimit }),
         ...(opts.searchTimeoutMs === undefined ? {} : { timeoutMs: opts.searchTimeoutMs }),
-        // Depth searches start with a clean hash, independent of the pool slot's previous task.
-        fresh: opts.movetime === undefined ? true : opts.fresh ?? true,
+        // Other depth searches start with a clean hash, independent of the pool slot's previous task.
+        fresh: live ? false : opts.movetime === undefined ? true : opts.fresh ?? true,
       }, info => {
         if (info.bound || info.multipv > expected) return;
         const previous = latest.get(info.multipv);
@@ -71,8 +75,8 @@ export class Analyzer {
       if (latest.size !== expected) throw new AppError("engine_crashed", "Engine finished without all requested PV lines");
       const lines = ordered(latest);
       return { ...base, engine: engine.name!, depth: Math.min(...lines.map(l => l.depth)), lines, score: lines[0]!.score };
-    }, opts.signal);
-    if (opts.movetime === undefined && opts.nodeLimit === undefined && result.depth >= depth) this.cache?.put(identity, result);
+    }, opts.signal, live);
+    if (opts.movetime === undefined && opts.nodeLimit === undefined && result.depth >= depth) this.cache?.put(live ? liveIdentity : identity, result);
     return result;
   }
 

@@ -7,6 +7,7 @@ import { Maia } from "../server/engine/maia";
 import { basename } from "node:path";
 import { loadConfig, type Config } from "../server/config";
 import { UciProcess } from "../server/engine/uci-process";
+import { supportedStockfish } from "../server/engine/uci-parser";
 import { openDatabase } from "../server/db";
 
 const startFen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -59,7 +60,7 @@ export async function doctor(): Promise<number> {
     const engine = new UciProcess(config.STOCKFISH_PATH, { threads: config.ENGINE_THREADS, hashMb: config.ENGINE_HASH_MB, timeoutMs: config.ENGINE_TIMEOUT_MS });
     try {
       await engine.start();
-      if (!engine.version || Number(engine.version.split(".")[0]) < 16) throw new Error(`Stockfish 16+ required; received ${engine.name}`);
+      if (!supportedStockfish(engine.version)) throw new Error(`Stockfish 16+ required; received ${engine.name}`);
       if (!engine.optionNames.has("UCI_ShowWDL")) throw new Error("UCI_ShowWDL option is not supported");
       let wdl = false;
       await engine.search(startFen, { depth: 4, multipv: 1 }, info => { if (info.wdl) wdl = true; });

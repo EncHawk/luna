@@ -177,3 +177,21 @@ test("same FEN/settings are independent of pool slot and prior work, with cold d
   expect(a).toEqual(b);
   expect(readFileSync(log, "utf8").split("ucinewgame\n").length - 1).toBe(4);
 });
+
+test("the live board keeps the hash between moves, returns to its engine, and never feeds repeatable work", async () => {
+  const { pool, analyzer, log } = await setup("evidence", 2);
+  const resets = () => readFileSync(log, "utf8").split("ucinewgame\n").length - 1;
+  const used: unknown[] = [];
+  for (const engine of pool.engines) { const search = engine.search.bind(engine); spyOn(engine, "search").mockImplementation((...args) => { used.push(engine); return search(...args); }); }
+  const e4 = Position.fromFen(START_FEN).play("e2e4").fen(), e5 = Position.fromFen(e4).play("e7e5").fen();
+  await analyzer.analyze(START_FEN, { live: true });
+  expect(resets()).toBe(0);
+  await analyzer.analyze(e4, { exact: true }); // a review or evidence search takes the other engine
+  expect(resets()).toBe(1); expect(used[1]).not.toBe(used[0]);
+  await analyzer.analyze(e4, { live: true });
+  expect(resets()).toBe(1); expect(used[2]).toBe(used[0]);
+  const count = used.length;
+  await analyzer.analyze(START_FEN, { live: true }); expect(used).toHaveLength(count); // cached for the board
+  await analyzer.analyze(START_FEN); expect(used).toHaveLength(count + 1); expect(resets()).toBe(2); // but searched cleanly elsewhere
+  await analyzer.analyze(e5); await analyzer.analyze(e5, { live: true }); expect(used).toHaveLength(count + 2); // clean results do serve the board
+});

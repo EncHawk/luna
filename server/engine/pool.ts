@@ -2,12 +2,14 @@ import { AppError } from "../../shared/errors";
 import type { EnginePriority } from "../../shared/types";
 import { UciProcess } from "./uci-process";
 
-type Job = { priority: EnginePriority; signal?: AbortSignal; cleanup: () => void; reject: (error: unknown) => void; start: (engine: UciProcess) => void };
+type Job = { priority: EnginePriority; live: boolean; signal?: AbortSignal; cleanup: () => void; reject: (error: unknown) => void; start: (engine: UciProcess) => void };
 export class EnginePool {
   private readonly leased = new Map<UciProcess, EnginePriority>();
   private readonly queue: Job[] = [];
   private timer: ReturnType<typeof setInterval> | undefined;
   private closed = false;
+  /** Holds the live board's warm hash: live searches return to it, other work uses another free engine when there is one. */
+  private liveEngine: UciProcess | undefined;
   constructor(readonly engines: readonly UciProcess[]) {
     if (!engines.length) throw new Error("Engine pool must have at least one process");
   }
@@ -25,7 +27,7 @@ export class EnginePool {
     const results = await Promise.allSettled(this.engines.map(e => e.start()));
     if (!this.size) throw (results.find(r => r.status === "rejected") as PromiseRejectedResult).reason;
   }
-  run<T>(priority: EnginePriority, task: (engine: UciProcess) => Promise<T>, signal?: AbortSignal): Promise<T> {
+  run<T>(priority: EnginePriority, task: (engine: UciProcess) => Promise<T>, signal?: AbortSignal, live = false): Promise<T> {
     if (![0, 1, 2].includes(priority)) return Promise.reject(new AppError("bad_request", "Invalid engine priority"));
     if (signal?.aborted) return Promise.reject(new AppError("aborted", "Analysis aborted"));
     if (this.closed) return Promise.reject(new AppError("engine_unavailable", "Engine pool is closed"));
@@ -35,7 +37,7 @@ export class EnginePool {
         if (index >= 0) { this.queue.splice(index, 1); job.cleanup(); reject(new AppError("aborted", "Queued analysis aborted")); this.pump(); }
       };
       const job: Job = {
-        priority, ...(signal ? { signal } : {}), reject,
+        priority, live, ...(signal ? { signal } : {}), reject,
         cleanup: () => signal?.removeEventListener("abort", abort),
         start: engine => {
           job.cleanup();
@@ -74,12 +76,18 @@ export class EnginePool {
       for (const job of this.queue.splice(0)) { job.cleanup(); job.reject(new AppError("engine_unavailable", "Stockfish unavailable; check STOCKFISH_PATH and run bun run doctor")); }
       return;
     }
-    for (const engine of this.engines) {
-      if (this.leased.has(engine) || engine.state !== "idle") continue;
+    for (;;) {
+      const idle = this.engines.filter(e => !this.leased.has(e) && e.state === "idle");
+      if (!idle.length) break;
+      // The previous live search is draining after its stop: wait those few milliseconds for the warm engine.
+      const draining = this.liveEngine?.state === "stopping";
       const reviews = [...this.leased.values()].filter(p => p === 1).length;
-      const index = this.queue.findIndex(job => job.priority !== 1 || this.engines.length === 1 || reviews < this.engines.length - 1);
-      if (index < 0) continue;
-      this.queue.splice(index, 1)[0]!.start(engine);
+      const index = this.queue.findIndex(job => !(job.live && draining) && (job.priority !== 1 || this.engines.length === 1 || reviews < this.engines.length - 1));
+      if (index < 0) break;
+      const job = this.queue.splice(index, 1)[0]!;
+      const engine = idle.find(e => (e === this.liveEngine) === job.live) ?? idle[0]!;
+      if (job.live) this.liveEngine = engine;
+      job.start(engine);
     }
     if (this.queue.length) this.timer = setInterval(() => this.pump(), 25);
   }
