@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
@@ -31,11 +32,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +52,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.luna.chess.core.GameSource
 import app.luna.chess.core.GameSummary
 import app.luna.chess.core.model.Side
 import app.luna.chess.di.FakeAppContainer
@@ -62,14 +68,23 @@ import app.luna.chess.ui.theme.LunaTheme
 fun GamesScreen(vm: GamesViewModel, nav: LunaNavigator) {
     val s by vm.state.collectAsStateWithLifecycle()
     var confirmDelete by remember { mutableStateOf<GameSummary?>(null) }
+    val local = s.tab == GamesTab.LOCAL
+    val lists = GamesTab.entries.associateWith { key(it) { rememberLazyListState() } }
     Box(Modifier.fillMaxSize()) {
-        LazyColumn(contentPadding = PaddingValues(12.dp, 12.dp, 12.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item { Muted("Imported games stay on this phone. Tap a game to review it with the engine.") }
-            s.error?.let { item { ErrorText(it) } }
-            if (s.games.isEmpty()) item { Muted("No imported games yet. Tap Import to add one.") }
-            items(s.games, key = { it.id }) { g -> GameCard(g, onDelete = { confirmDelete = g }) { vm.open(g.id, nav::review) } }
+        Column {
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+                GamesTab.entries.forEachIndexed { i, tab ->
+                    SegmentedButton(s.tab == tab, { vm.show(tab) }, SegmentedButtonDefaults.itemShape(i, GamesTab.entries.size), icon = {}) { Text(tab.label, maxLines = 1) }
+                }
+            }
+            LazyColumn(state = lists.getValue(s.tab), contentPadding = PaddingValues(12.dp, 8.dp, 12.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                item { Muted(if (local) "Games you played in Knightly. Tap a game to review it with the engine." else "Imported games stay on this phone. Tap a game to review it with the engine.") }
+                s.error?.let { item { ErrorText(it) } }
+                if (s.shown.isEmpty()) item { Muted(if (local) "No local games yet. Every game you start in Play is kept here." else "No imported games yet. Tap Import to add one.") }
+                items(s.shown, key = { it.id }) { g -> GameCard(g, onDelete = { confirmDelete = g }) { vm.open(g.id, nav::review) } }
+            }
         }
-        ExtendedFloatingActionButton(
+        if (!local) ExtendedFloatingActionButton(
             onClick = nav::importGame,
             icon = { Icon(LunaIcons.Import, null) },
             text = { Text("Import") },
@@ -89,14 +104,15 @@ fun GamesScreen(vm: GamesViewModel, nav: LunaNavigator) {
 
 @Composable
 private fun GameCard(g: GameSummary, onDelete: () -> Unit, onClick: () -> Unit) {
+    val local = g.source == GameSource.LOCAL
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("${g.white} · ${g.black}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                Text(g.result, style = MaterialTheme.typography.labelLarge)
+                Text(if (local) "${g.white} – ${g.black}" else "${g.white} · ${g.black}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text(if (local && g.result == "*") "not finished" else g.result, style = MaterialTheme.typography.labelLarge)
                 IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, contentDescription = "Delete game") }
             }
-            Muted(listOfNotNull(g.source.name.lowercase().replaceFirstChar { it.uppercase() }, g.playedAt, "${g.plyCount} plies", g.side?.let { "you: ${it.label}" }, if (g.reviewId != null) "reviewed" else null).joinToString(" · "))
+            Muted(listOfNotNull(if (local) null else g.source.name.lowercase().replaceFirstChar { it.uppercase() }, g.playedAt, "${g.plyCount} plies", g.side?.let { "you: ${it.label}" }, if (g.reviewId != null) "reviewed" else null).joinToString(" · "))
             g.warnings.forEach { Muted(it) }
         }
     }

@@ -2,6 +2,7 @@ package app.luna.chess
 
 import android.app.Application
 import app.luna.chess.coach.luna.LunaRuntime
+import app.luna.chess.core.GameSource
 import app.luna.chess.core.LunaEvent
 import app.luna.chess.core.LunaMessage
 import app.luna.chess.core.LunaRequest
@@ -112,6 +113,35 @@ class ServicesTest {
             assertTrue("nothing is searched again", again.log.none { it.startsWith("go") })
             again.kill()
         }
+    }
+
+    @Test fun aPlayedGameIsOneEntryThatGrowsUntilItIsReviewed() = test {
+        fun pgn(moves: String, result: String = "*") = "[Event \"Knightly Play\"]\n[Date \"2026.12.31\"]\n[White \"You\"]\n[Black \"Maia 1100\"]\n[Result \"$result\"]\n\n$moves $result"
+        val p = Process("evidence")
+        val pasted = p.reviews.importPgn("1. d4 d5 *", null).single()
+        val first = p.reviews.savePlayed(null, pgn("1. e4 e5"), Side.WHITE)
+        val twin = p.reviews.savePlayed(null, pgn("1. e4 e5"), Side.WHITE)
+        assertNotEquals("the same moves on the same day are still two games", first.id, twin.id)
+        assertEquals(first.id, p.reviews.savePlayed(first.id, pgn("1. e4 e5 2. Nf3 Nc6"), Side.WHITE).id)
+        assertEquals(listOf(twin.id to 2, first.id to 4, pasted.id to 2), p.reviews.games.value.map { it.id to it.plyCount })
+        assertEquals(listOf(GameSource.LOCAL, GameSource.LOCAL, GameSource.PGN), p.reviews.games.value.map { it.source })
+
+        val review = p.reviews.startReview(first.id, ReviewOptions(12, 3)); p.reviews.review(review).last()
+        p.reviews.savePlayed(first.id, pgn("1. e4 e5 2. Nf3 Nc6", "0-1"), Side.WHITE)
+        val ended = p.reviews.games.value.first { it.id == first.id }
+        assertEquals("resigning keeps the review", "0-1" to review, ended.result to ended.reviewId)
+        val on = p.reviews.savePlayed(first.id, pgn("1. e4 e5 2. Nf3 Nc6 3. Bb5"), Side.WHITE)
+        assertNotEquals("other moves than the reviewed ones are a new game", first.id, on.id)
+        assertEquals(4, p.reviews.game(first.id)!!.plies.size); assertNotNull(p.reviews.getReview(review))
+
+        p.reviews.deleteGame(on.id)
+        assertNotEquals("a deleted game that goes on is stored again", on.id, p.reviews.savePlayed(on.id, pgn("1. e4 e5 2. Nf3 Nc6 3. Bb5 a6"), Side.WHITE).id)
+        val before = p.reviews.games.value.toSet(); p.kill()
+        val again = Process("evidence")
+        val old = again.reviews.importPgn(pgn("1. c4 c5"), Side.WHITE).single()
+        assertEquals("the list from the database is the same", before, again.reviews.games.value.filter { it.id != old.id }.toSet())
+        assertEquals("a game played before 0.9.2 was stored as pasted", GameSource.LOCAL, again.reviews.games.value.first { it.id == old.id }.source)
+        again.kill()
     }
 
     @Test fun anInterruptedReviewGoesOnFromTheLastStoredMove() = test {

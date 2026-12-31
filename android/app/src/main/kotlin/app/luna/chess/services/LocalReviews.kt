@@ -74,7 +74,13 @@ class LocalReviews(
 
     init { scope.launch { refresh() } }
 
-    private suspend fun refresh() = withContext(io) { _games.value = library.list(LIBRARY_LIMIT) }
+    /** One change of [_games] at a time: a list read before a game was stored must not replace the one that has it. */
+    private val listing = Mutex()
+
+    /** Games played here have a limit of their own, or hundreds of fetched ones would push them out. */
+    private suspend fun refresh() = listing.withLock {
+        withContext(io) { _games.value = (library.list(LIBRARY_LIMIT) + library.list(LIBRARY_LIMIT, source = GameSource.LOCAL)).distinctBy { it.id } }
+    }
 
     // ---- Import ----
 
@@ -84,6 +90,16 @@ class LocalReviews(
 
     override suspend fun importPgn(pgn: String, side: Side?): List<GameSummary> =
         save(withContext(io) { Pgn.parsePgnText(pgn) }.map { Imported(it, GameSource.PGN, Pgn.dedupeKey(it), side) })
+
+    /** Called after every move, so it changes one entry of the list instead of reading hundreds of games again. */
+    override suspend fun savePlayed(id: String?, pgn: String, side: Side): GameSummary = listing.withLock {
+        val saved = withContext(io) { library.savePlayed(id, Pgn.parsePgnText(pgn).single(), side) }.summary
+        _games.update { all ->
+            val at = all.indexOfFirst { it.id == saved.id }
+            if (at < 0) listOf(saved) + all else all.toMutableList().also { it[at] = saved.copy(reviewId = all[at].reviewId) }
+        }
+        saved
+    }
 
     override suspend fun importLichess(usernameOrUrl: String, max: Int, side: Side?): List<GameSummary> = save(online.lichess(usernameOrUrl.trim(), max, side))
 

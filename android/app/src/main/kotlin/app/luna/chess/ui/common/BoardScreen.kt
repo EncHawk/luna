@@ -2,6 +2,7 @@
 
 package app.luna.chess.ui.common
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -50,17 +52,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import app.luna.chess.core.model.Advantage
 import app.luna.chess.core.model.Level
 import app.luna.chess.core.model.Line
 import app.luna.chess.core.model.Score
+import app.luna.chess.core.model.Piece
+import app.luna.chess.core.model.PieceType
 import app.luna.chess.core.model.Side
+import app.luna.chess.ui.board.drawPiece
 
 /**
  * Board-first layout shared by Analyze, Review, Learn, Train and Play. Nothing here scrolls the page:
@@ -97,8 +105,9 @@ fun BoardScreenLayout(
     }
 }
 
+/** One player above or below the board. [board] is the position shown, for the pieces that player is ahead by. */
 @Composable
-fun PlayerStrip(side: Side, name: String, detail: String = "", toMove: Boolean = false, trailing: @Composable () -> Unit = {}) {
+fun PlayerStrip(side: Side, name: String, detail: String = "", toMove: Boolean = false, board: List<Piece?> = emptyList()) {
     Row(
         Modifier.fillMaxWidth().height(28.dp).padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -109,13 +118,34 @@ fun PlayerStrip(side: Side, name: String, detail: String = "", toMove: Boolean =
                 .then(if (toMove) Modifier.background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f)) else Modifier),
         )
         Spacer(Modifier.width(8.dp))
-        Text(name, style = MaterialTheme.typography.labelLarge, fontWeight = if (toMove) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+        Text(name, style = MaterialTheme.typography.labelLarge, fontWeight = if (toMove) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 180.dp))
         Spacer(Modifier.width(8.dp))
         Text(
             detail, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
         )
-        trailing()
+        AdvantageRow(remember(board, side) { Advantage.of(board, side) })
+    }
+}
+
+private val EDGE_PIECE = 21.dp
+/** A longer row, late in a one-sided game, is pushed together, so the player's name keeps its place. */
+private val EDGE_ROW = 112.dp
+
+/** What one side has more of, as small pieces, and by how many points it is ahead: a queen for a rook is "♛ +4" here and "♜" there. */
+@Composable
+private fun AdvantageRow(edge: Advantage) {
+    if (edge.pieces.isEmpty() && edge.points == 0) return
+    val ink = MaterialTheme.colorScheme.onSurface
+    val gap = MaterialTheme.colorScheme.surface
+    val steps = edge.pieces.dropLast(1).map { if (it == PieceType.PAWN) 12f else 16f }
+    val squeeze = (EDGE_ROW.value / steps.sum().coerceAtLeast(1f)).coerceAtMost(1f)
+    val at = steps.runningFold(0f) { x, step -> x + step * squeeze }
+    Row(Modifier.padding(start = 6.dp).clearAndSetSemantics { contentDescription = edge.label }, verticalAlignment = Alignment.CenterVertically) {
+        if (edge.pieces.isNotEmpty()) Canvas(Modifier.size(at.last().dp + EDGE_PIECE, EDGE_PIECE)) {
+            edge.pieces.forEachIndexed { i, type -> drawPiece(type, Offset(at[i].dp.toPx(), 0f), EDGE_PIECE.toPx(), ink, ink, detail = gap) }
+        }
+        if (edge.points > 0) Text("+${edge.points}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.padding(start = 2.dp))
     }
 }
 

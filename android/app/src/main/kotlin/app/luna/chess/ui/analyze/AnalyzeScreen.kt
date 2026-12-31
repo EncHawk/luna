@@ -91,7 +91,7 @@ fun AnalyzeScreen(vm: AnalyzeViewModel, nav: LunaNavigator) {
         notice = if (engineStatus.state == EngineState.OFFLINE) {
             @Composable { NoticeBanner("Stockfish offline. The board and FEN import still work. ${engineStatus.error ?: ""}") }
         } else null,
-        top = { PlayerStrip(topSide, topSide.label, detail = s.opening?.let { "${it.eco} ${it.name}" } ?: "", toMove = view.turn == topSide) },
+        top = { PlayerStrip(topSide, topSide.label, detail = s.opening?.let { "${it.eco} ${it.name}" } ?: "", toMove = view.turn == topSide, board = view.board) },
         evalBar = { EvalBar(s.analysis.score, s.orientation, loading = s.analysis.searching) },
         board = {
             ChessBoard(
@@ -103,7 +103,7 @@ fun AnalyzeScreen(vm: AnalyzeViewModel, nav: LunaNavigator) {
                 onBadgeTap = vm::explainFromBadge,
             )
         },
-        bottom = { PlayerStrip(bottomSide, bottomSide.label, detail = if (view.turn == bottomSide || view.status != GameStatus.ONGOING) view.statusLabel else "", toMove = view.turn == bottomSide) },
+        bottom = { PlayerStrip(bottomSide, bottomSide.label, detail = if (view.turn == bottomSide || view.status != GameStatus.ONGOING) view.statusLabel else "", toMove = view.turn == bottomSide, board = view.board) },
         moveStrip = {
             MoveStrip(treeStrip(s.tree, s.current), onSelect = vm::goTo, empty = "Your moves will appear here.", leading = {
                 TextButton(onClick = { vm.goTo(MoveTree.ROOT) }) { Text(if (s.atRoot) "• Start" else "Start") }

@@ -74,7 +74,7 @@ fun LearnScreen(vm: LearnViewModel, nav: LunaNavigator) {
 
     BoardScreenLayout(
         notice = { TrainSwitch(DestId.LEARN, nav) },
-        top = { PlayerStrip(s.orientation.opposite, s.orientation.opposite.label, toMove = shown?.turn == s.orientation.opposite) },
+        top = { PlayerStrip(s.orientation.opposite, s.orientation.opposite.label, toMove = shown?.turn == s.orientation.opposite, board = shown?.board.orEmpty()) },
         evalBar = { EvalBar(if (s.revealed) lines.firstOrNull()?.score else null, s.orientation) },
         board = {
             ChessBoard(
@@ -93,7 +93,7 @@ fun LearnScreen(vm: LearnViewModel, nav: LunaNavigator) {
                     s.confirmed -> "Guess locked"
                     else -> "Score cap ${s.scoreCap}"
                 },
-                toMove = shown?.turn == s.orientation,
+                toMove = shown?.turn == s.orientation, board = shown?.board.orEmpty(),
             )
         },
         moveStrip = {

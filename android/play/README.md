@@ -30,7 +30,7 @@ It is signed with the upload key, `~/.android/knightly-upload.keystore`; its pas
 
 | Form | Answer |
 | --- | --- |
-| Privacy policy | `https://github.com/EncHawk/luna/blob/v0.9.1/android/PRIVACY.md` (after the tag is pushed; use the newest tag with later versions) |
+| Privacy policy | `https://github.com/EncHawk/luna/blob/v0.9.2/android/PRIVACY.md` (after the tag is pushed; use the newest tag with later versions) |
 | App access | Everything works without signing in |
 | Ads | None |
 | Target audience | 13 and older |

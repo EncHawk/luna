@@ -53,9 +53,9 @@ fun PlayScreen(vm: PlayViewModel, nav: LunaNavigator) {
     fun name(side: Side) = if (side == s.userSide) "You · ${side.label}" else s.strength.opponent
 
     BoardScreenLayout(
-        top = { PlayerStrip(s.orientation.opposite, name(s.orientation.opposite), detail = if (s.thinking && engineSide == s.orientation.opposite) "thinking…" else "", toMove = s.view.turn == s.orientation.opposite) },
+        top = { PlayerStrip(s.orientation.opposite, name(s.orientation.opposite), detail = if (s.thinking && engineSide == s.orientation.opposite) "thinking…" else "", toMove = s.view.turn == s.orientation.opposite, board = s.view.board) },
         board = { ChessBoard(s.view, s.orientation, interactive = s.canMove, onMove = vm::playMove, highlights = s.hintSquares, prefs = s.board) },
-        bottom = { PlayerStrip(s.orientation, name(s.orientation), detail = if (s.thinking && engineSide == s.orientation) "thinking…" else s.result?.let { "Result $it" } ?: "", toMove = s.view.turn == s.orientation) },
+        bottom = { PlayerStrip(s.orientation, name(s.orientation), detail = if (s.thinking && engineSide == s.orientation) "thinking…" else s.result?.let { "Result $it" } ?: "", toMove = s.view.turn == s.orientation, board = s.view.board) },
         moveStrip = {
             MoveStrip(treeStrip(s.tree, s.current), onSelect = vm::goTo, empty = if (s.setup) "Set up a game below." else "Your game’s moves appear here.", leading = {
                 TextButton(onClick = vm::toStart) { Text(if (s.current == MoveTree.ROOT) "• Start" else "Start") }
@@ -111,7 +111,7 @@ fun PlayScreen(vm: PlayViewModel, nav: LunaNavigator) {
 private fun GameSection(s: PlayState, vm: PlayViewModel, nav: LunaNavigator) {
     if (s.setup) {
         SectionTitle("New game")
-        Muted("Untimed. Play Stockfish at a level or rating, or Maia, which learned from people’s games and makes their kind of moves and mistakes.")
+        Muted("Untimed. Play Stockfish at a level or rating, or Maia, which learned from people’s games and makes their kind of moves and mistakes. Your games are kept in Games, under Local games.")
         Text("You play", style = MaterialTheme.typography.labelLarge)
         ChoiceChips(listOf(Side.WHITE, Side.BLACK), s.userSide, { it.label }, vm::setSide)
         Selector("Opponent", PlayStrength.GROUPS, s.strengthLevel, { PlayStrength.LADDER[it].label }, vm::setStrength)

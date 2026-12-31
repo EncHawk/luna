@@ -17,6 +17,12 @@ interface ReviewRepository {
     /** Imports every game in PGN text (pasted, read from a SAF file, or received through the share sheet). */
     suspend fun importPgn(pgn: String, side: Side?): List<GameSummary>
 
+    /**
+     * Keeps a game from the Play tab as [GameSource.LOCAL]. Called again with the [id] of what it returned, it brings that
+     * game up to date; when that one is gone, or was reviewed and has other moves now, the game is stored as a new one.
+     */
+    suspend fun savePlayed(id: String?, pgn: String, side: Side): GameSummary
+
     /** Online imports (desktop parity). Hidden behind [Feature.NETWORK]; phone v1 has no INTERNET permission. */
     suspend fun importLichess(usernameOrUrl: String, max: Int, side: Side?): List<GameSummary>
     suspend fun importChessCom(username: String, year: Int, month: Int, side: Side?): List<GameSummary>
@@ -50,7 +56,8 @@ data class ReviewInfo(val id: String, val status: ReviewStatus, val depth: Int, 
 
 data class ReviewOptions(val depth: Int? = null, val multiPv: Int? = null, val side: Side? = null)
 
-enum class GameSource { PGN, LICHESS, CHESSCOM, SAMPLE }
+/** [LOCAL]: played here, in the Play tab. */
+enum class GameSource { PGN, LICHESS, CHESSCOM, SAMPLE, LOCAL }
 
 data class GameSummary(
     val id: String,

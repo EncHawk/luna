@@ -74,7 +74,7 @@ class SqlShapeTest {
     @Test fun queriedColumnsExist() {
         val c = Schema.columns
         assertEquals(listOf("id", "source", "source_id", "white", "black", "result", "white_elo", "black_elo", "played_at", "side", "pgn", "imported_at", "game_json"), c["games"])
-        for ((table, sql) in listOf("reviews" to ReviewsSql.UPDATE, "reviews" to ReviewsSql.PROGRESS, "cards" to CardsSql.UPDATE_SCHEDULE)) {
+        for ((table, sql) in listOf("games" to GamesSql.UPDATE, "reviews" to ReviewsSql.UPDATE, "reviews" to ReviewsSql.PROGRESS, "cards" to CardsSql.UPDATE_SCHEDULE)) {
             val set = sql.substringAfter(" SET ").substringBefore(" WHERE ").split(",").map { it.substringBefore("=").trim() }
             assertTrue("$sql sets real columns", c.getValue(table).containsAll(set))
         }

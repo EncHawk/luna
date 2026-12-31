@@ -71,7 +71,7 @@ fun ReviewScreen(vm: ReviewViewModel, nav: LunaNavigator) {
         PlayerStrip(
             side, name ?: side.label,
             detail = listOfNotNull(elo?.toString(), acc?.let { "%.1f%% accuracy".format(it) }, if (side == s.orientation) game?.summary?.result?.let { "Result $it" } else null).joinToString(" · "),
-            toMove = s.view?.turn == side,
+            toMove = s.view?.turn == side, board = s.view?.board.orEmpty(),
         )
     }
 

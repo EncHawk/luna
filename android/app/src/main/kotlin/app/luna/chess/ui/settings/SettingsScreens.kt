@@ -386,6 +386,8 @@ fun HelpScreen() {
         Text("• Drag a piece to its square, or tap it and then tap the square. Promotions ask which piece you want.")
         Text("• Playing a different move from an earlier position starts a side line; nothing is ever deleted unless you choose Delete from here.")
         Text("• The board never flips after a move. Use Flip whenever you want the other side at the bottom.")
+        Text("• The small pieces next to a player are what that side has more of, and the number is how many points it is ahead: pawn 1, knight and bishop 3, rook 5, queen 9.")
+        Text("• Every game from Play is kept in Games, under Local games, also when you leave it unfinished.")
         SectionTitle("Openings")
         Text("• Pick an opening and play its moves on the board. Every move you add is saved, and Luna tells you if it is a book move, off your repertoire or a mistake.")
         Text("• At the end of your chapter, forward shows how Stockfish would go on; those moves are not saved unless you tap Add to chapter.")

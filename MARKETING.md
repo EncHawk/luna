@@ -1,6 +1,6 @@
 # Knightly: what the app does
 
-A reference for anyone writing about Knightly. It describes the Android app, version 0.9.1, as of 31 December 2026. Everything here is in the app today. If something isn't in this file, please ask before you write it.
+A reference for anyone writing about Knightly. It describes the Android app, version 0.9.2, as of 31 December 2026. Everything here is in the app today. If something isn't in this file, please ask before you write it.
 
 ## In one line
 
@@ -59,6 +59,7 @@ People who play online, look at a lost game, see "blunder" next to a move, and s
 - Stockfish at eight levels, at a chosen rating (1400, 1700, 2000 or 2400), or at full strength.
 - Maia at five ratings from 1100 to 1900. Maia learned from people's games, so it plays more like a person, mistakes included.
 - Hints and take-backs. Games have no clock.
+- Every game you play is kept under Games → Local games, also when you leave it unfinished.
 - Review the game afterwards. The review is done by Stockfish, whoever you played.
 
 ### Analyze
@@ -71,6 +72,10 @@ People who play online, look at a lost game, see "blunder" next to a move, and s
 - 28 openings to start from, and a search by name or ECO code.
 - Build your own chapters with moves and notes, or import a PGN.
 - "Weak spots" shows where your openings go wrong, in practice and in your own games.
+
+### On the board
+
+Next to each player you see which pieces they are ahead by, and by how many points: a small queen and "+9", for example.
 
 ### Look and feel
 

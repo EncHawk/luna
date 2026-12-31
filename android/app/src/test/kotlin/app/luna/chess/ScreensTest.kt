@@ -8,6 +8,7 @@ import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
@@ -27,6 +28,7 @@ import app.luna.chess.nav.LunaApp
 import app.luna.chess.ui.theme.LunaTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import app.luna.chess.core.model.Side
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -86,6 +88,44 @@ class ScreensTest {
         ui.onNodeWithText("Board display").performScrollTo(); shot("settings-board")
         ui.onNodeWithText("Help & gestures").performScrollTo().performClick(); until("Moving through a game"); shot("help")
     }
+
+    @Test fun piecesAheadAndLocalGames() {
+        for ((mode, name) in listOf(ThemeMode.DARK to "dark", ThemeMode.LIGHT to "light")) {
+            val fake = FakeAppContainer(FakeLuna(Dispatchers.Main, stepMillis = 0), chessBinding = ChessBinding.COACH)
+            runBlocking {
+                fake.reviews.savePlayed(null, "[White \"You\"]\n[Black \"Luna · Level 4\"]\n[Date \"2026.12.31\"]\n[Result \"1-0\"]\n\n1. e4 d5 2. exd5 Qxd5 3. Nc3 Qe5+ 4. Be2 Bg4 5. d4 Bxe2 6. Ngxe2 Qe4 7. Nxe4 1-0", Side.WHITE)
+                fake.reviews.savePlayed(null, "[White \"Maia 1500\"]\n[Black \"You\"]\n[Date \"2026.12.31\"]\n\n1. e4 e5 *", Side.BLACK)
+            }
+            shown.value = fake to mode
+            if (mode == ThemeMode.DARK) ui.setContent { shown.value?.let { (c, m) -> androidx.compose.runtime.key(c) { CompositionLocalProvider(LocalAppContainer provides c) { LunaTheme(m) { LunaApp() } } } } }
+            until("Depth 18"); tab("Games"); until("Tap a game")
+            assertTrue(ui.onAllNodesWithText("Level 4", substring = true).fetchSemanticsNodes().isEmpty())
+            ui.onNodeWithText("Local games").performClick(); until("not finished"); shot("games-local-$name")
+            ui.onNodeWithText("Level 4", substring = true).performClick(); until("Reviewed by Stockfish")
+            ui.onNodeWithContentDescription("Last move").performClick(); ui.waitForIdle()
+            ui.onNodeWithContentDescription("White: queen more, 9 points ahead").assertExists(); shot("advantage-$name")
+            shown.value = null; ui.waitForIdle()
+        }
+    }
+
+    @Test fun piecesAheadFitTheStrip() {
+        val boards = listOf("4k3/8/8/8/8/8/PPPPPPPP/RNBQKBNR", "q3k3/8/8/8/8/8/1PPP4/R3KB2", "4kn2/ppp5/8/8/8/8/P7/2B1K3")
+        ui.setContent {
+            LunaTheme(ThemeMode.LIGHT) {
+                androidx.compose.material3.Surface {
+                    androidx.compose.foundation.layout.Column {
+                        for (b in boards) for (side in Side.entries) app.luna.chess.ui.common.PlayerStrip(
+                            side, "A_rather_long_username_here", "1290 · 66.7% accuracy · Result 1-0",
+                            board = b.replace("/", "").flatMap { c -> if (c.isDigit()) List(c.digitToInt()) { null } else listOf(app.luna.chess.core.model.Piece.fromFenChar(c)) },
+                        )
+                    }
+                }
+            }
+        }
+        for (points in listOf("+39", "+2", "+2")) assertTrue(ui.onAllNodesWithContentDescription("${points.drop(1)} points ahead", substring = true).fetchSemanticsNodes().isNotEmpty())
+        shot("advantage-strips")
+    }
+    private val shown = androidx.compose.runtime.mutableStateOf<Pair<AppContainer, ThemeMode>?>(null)
 
     @Test fun fiveEngineLinesFitTheScreen() {
         val fake = FakeAppContainer(FakeLuna(Dispatchers.Main, stepMillis = 0), chessBinding = ChessBinding.COACH)

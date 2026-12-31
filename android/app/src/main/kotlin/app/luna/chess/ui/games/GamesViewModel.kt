@@ -3,6 +3,7 @@ package app.luna.chess.ui.games
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.luna.chess.core.Feature
+import app.luna.chess.core.GameSource
 import app.luna.chess.core.GameSummary
 import app.luna.chess.core.model.Side
 import app.luna.chess.di.AppContainer
@@ -15,7 +16,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.YearMonth
 
-data class GamesState(val games: List<GameSummary> = emptyList(), val opening: String? = null, val error: String? = null)
+enum class GamesTab(val label: String) { IMPORTED("Imported"), LOCAL("Local games") }
+
+data class GamesState(val games: List<GameSummary> = emptyList(), val tab: GamesTab = GamesTab.IMPORTED, val opening: String? = null, val error: String? = null) {
+    val shown: List<GameSummary> get() = games.filter { (it.source == GameSource.LOCAL) == (tab == GamesTab.LOCAL) }
+}
 
 class GamesViewModel(private val c: AppContainer) : ViewModel() {
     private val _state = MutableStateFlow(GamesState())
@@ -24,6 +29,8 @@ class GamesViewModel(private val c: AppContainer) : ViewModel() {
     init {
         viewModelScope.launch { c.reviews.games.collect { g -> _state.update { it.copy(games = g) } } }
     }
+
+    fun show(tab: GamesTab) = _state.update { it.copy(tab = tab, error = null) }
 
     fun delete(gameId: String) {
         viewModelScope.launch {
@@ -57,7 +64,7 @@ data class ImportState(
 )
 
 class ImportViewModel(private val c: AppContainer) : ViewModel() {
-    private val _state = MutableStateFlow(ImportState(games = c.reviews.games.value))
+    private val _state = MutableStateFlow(ImportState(games = c.reviews.games.value.filter { it.source != GameSource.LOCAL }))
     val state: StateFlow<ImportState> = _state.asStateFlow()
 
     /** Lichess and chess.com need the network; phone v1 offers paste, file and share sheet only (D6). */

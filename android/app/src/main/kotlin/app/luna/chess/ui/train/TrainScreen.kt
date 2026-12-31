@@ -70,7 +70,7 @@ fun TrainScreen(vm: TrainViewModel, nav: LunaNavigator) {
 
     BoardScreenLayout(
         notice = { TrainSwitch(DestId.TRAIN, nav) },
-        top = { PlayerStrip(s.orientation.opposite, s.orientation.opposite.label, toMove = turn == s.orientation.opposite) },
+        top = { PlayerStrip(s.orientation.opposite, s.orientation.opposite.label, toMove = turn == s.orientation.opposite, board = shown?.board.orEmpty()) },
         evalBar = { EvalBar(if (result != null) lines.firstOrNull()?.score else null, s.orientation) },
         board = {
             ChessBoard(
@@ -88,7 +88,7 @@ fun TrainScreen(vm: TrainViewModel, nav: LunaNavigator) {
                     view != null -> "Choose your move"
                     else -> ""
                 },
-                toMove = turn == s.orientation,
+                toMove = turn == s.orientation, board = shown?.board.orEmpty(),
             )
         },
         moveStrip = {

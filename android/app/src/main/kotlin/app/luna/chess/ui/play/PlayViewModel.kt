@@ -23,11 +23,17 @@ import app.luna.chess.ui.luna.LunaTopic
 import app.luna.chess.ui.luna.LunaTopics
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 data class PlayState(
     val setup: Boolean = true,
@@ -74,6 +80,10 @@ class PlayViewModel(private val c: AppContainer) : ViewModel() {
     val chat = LunaChat(c.luna, viewModelScope) { c.settings.settings.value.humanRating }
     private var engineJob: Job? = null
 
+    /** Where the game on the board is kept: its id once it is stored, and one save at a time, in the order of the moves. */
+    private class Kept(val date: LocalDate = LocalDate.now()) { var id: String? = null; val turn = Mutex() }
+    private var kept = Kept()
+
     init {
         viewModelScope.launch { c.settings.settings.collect { s -> _state.update { it.copy(board = s.board) } } }
     }
@@ -88,6 +98,7 @@ class PlayViewModel(private val c: AppContainer) : ViewModel() {
     fun newGame() {
         engineJob?.cancel()
         chat.position(null)
+        kept = Kept()
         val s = _state.value
         _state.update {
             PlayState(setup = false, userSide = s.userSide, strengthLevel = s.strengthLevel, humanRating = s.humanRating, tree = MoveTree.start(c.chess.startFen), view = c.chess.view(c.chess.startFen),
@@ -129,6 +140,7 @@ class PlayViewModel(private val c: AppContainer) : ViewModel() {
         val after = c.chess.play(s.view.fen, uci) ?: return
         val (tree, id) = s.tree.add(s.current, uci, after.lastMove!!.san, after.fen)
         select(tree, id)
+        keep()
         if (_state.value.result == null) engineReply()
     }
 
@@ -144,6 +156,7 @@ class PlayViewModel(private val c: AppContainer) : ViewModel() {
             val (tree, id) = _state.value.tree.add(s.current, move.uci, after.lastMove!!.san, after.fen)
             _state.update { it.copy(thinking = false) }
             select(tree, id)
+            keep()
         }
     }
 
@@ -158,9 +171,29 @@ class PlayViewModel(private val c: AppContainer) : ViewModel() {
         val (tree, parent) = s.tree.deleteFrom(target)
         _state.update { it.copy(result = null, resultReason = null) }
         select(tree, parent)
+        keep()
     }
 
-    fun resign() = _state.update { it.copy(result = if (it.userSide == Side.WHITE) "0-1" else "1-0", resultReason = "You resigned") }
+    fun resign() {
+        engineJob?.cancel()
+        _state.update { it.copy(result = if (it.userSide == Side.WHITE) "0-1" else "1-0", resultReason = "You resigned", thinking = false) }
+        keep()
+    }
+
+    /** Stores the game after every move, so one that is left or cut off is in Games too. A single move is not a game yet. */
+    private fun keep() {
+        val s = _state.value
+        if (s.tree.mainline.size < 2) return
+        val pgn = pgn()
+        val game = kept
+        viewModelScope.launch {
+            runCatching { withContext(NonCancellable) { store(game, pgn, s.userSide) } }
+                .onFailure { e -> if (e is CancellationException) throw e; _state.update { it.copy(error = "This game could not be saved in Games${e.message?.let { m -> " ($m)" } ?: ""}.") } }
+        }
+    }
+
+    private suspend fun store(game: Kept, pgn: String, side: Side): String =
+        game.turn.withLock { c.reviews.savePlayed(game.id, pgn, side).id.also { game.id = it } }
 
     fun step(delta: Int) {
         val s = _state.value
@@ -225,10 +258,11 @@ class PlayViewModel(private val c: AppContainer) : ViewModel() {
         val s = _state.value
         if (s.reviewing || s.tree.mainline.isEmpty()) return
         _state.update { it.copy(reviewing = true, error = null) }
+        val pgn = pgn()
+        val game = kept
         viewModelScope.launch {
             runCatching {
-                val game = c.reviews.importPgn(pgn(), s.userSide).first()
-                c.openReview(game.id, s.userSide)
+                c.openReview(store(game, pgn, s.userSide), s.userSide)
             }.onSuccess { id -> _state.update { it.copy(reviewing = false) }; onReady(id) }
                 .onFailure { e -> _state.update { it.copy(reviewing = false, error = e.message ?: "Could not store the game") } }
         }
@@ -239,6 +273,8 @@ class PlayViewModel(private val c: AppContainer) : ViewModel() {
         val luna = s.strength.opponent
         val white = if (s.userSide == Side.WHITE) "You" else luna
         val black = if (s.userSide == Side.BLACK) "You" else luna
-        return s.tree.toPgn(mapOf("Event" to "Knightly Play", "White" to white, "Black" to black, "Result" to (s.result ?: "*")), s.result?.replace("½-½", "1/2-1/2") ?: "*")
+        return s.tree.toPgn(mapOf("Event" to "Knightly Play", "Date" to kept.date.format(PGN_DATE), "White" to white, "Black" to black, "Result" to (s.result ?: "*")), s.result?.replace("½-½", "1/2-1/2") ?: "*")
     }
+
+    private companion object { val PGN_DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy.MM.dd", java.util.Locale.ROOT) }
 }

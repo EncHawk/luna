@@ -23,10 +23,12 @@ import java.util.UUID
 /** Storage-level game library (port of server/db/repos/games.ts). */
 interface GamesStore {
     fun get(id: String): Game?
-    /** Newest import first; each summary carries its latest review id, if any. */
-    fun list(limit: Int = 50, offset: Int = 0): List<GameSummary>
+    /** Newest first, of one [source] or of all; each summary carries its latest review id, if any. */
+    fun list(limit: Int = 50, offset: Int = 0, source: GameSource? = null): List<GameSummary>
     /** Saves a parsed game, or returns the stored one with the same source and source id. */
     fun save(parsed: ParsedGame, source: GameSource, sourceId: String, side: Side? = null): Game
+    /** A game played on this phone; see [app.luna.chess.core.ReviewRepository.savePlayed]. */
+    fun savePlayed(id: String?, parsed: ParsedGame, side: Side): Game
     /** False when there was no such game. Its reviews go with it; cards keep their position. */
     fun remove(id: String): Boolean
 }
@@ -36,9 +38,11 @@ object GamesSql {
     /** Phone: the desktop list plus each game's latest review id (one query instead of one per game). */
     const val LIST = "SELECT g.game_json AS game_json, " +
         "(SELECT r.id FROM reviews r WHERE r.game_id=g.id ORDER BY (r.status='done') DESC, CASE WHEN r.status='done' THEN r.depth END DESC, r.created_at DESC, r.id LIMIT 1) AS review_id " +
-        "FROM games g ORDER BY g.imported_at DESC, g.id LIMIT ? OFFSET ?"
+        "FROM games g WHERE (?='' OR g.source=?) ORDER BY g.imported_at DESC, g.id LIMIT ? OFFSET ?"
     const val FIND_BY_SOURCE = "SELECT id FROM games WHERE source=? AND source_id=?"
     const val INSERT = "INSERT INTO games VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)"
+    const val UPDATE = "UPDATE games SET result=?, pgn=?, game_json=? WHERE id=?"
+    const val REVIEWED = "SELECT id FROM reviews WHERE game_id=? LIMIT 1"
     const val DELETE = "DELETE FROM games WHERE id=?"
 }
 
@@ -97,9 +101,13 @@ object GameJson {
     /** The list view: desktop `list` drops plies, headers and initialFen before returning. */
     fun decodeSummary(json: String, reviewId: String? = null): GameSummary = summary(Json.parse(json).obj(), reviewId)
 
+    /** Until 0.9.1 a game from the Play tab was stored only for its review, like a pasted one. */
+    private val PLAYED = setOf("Knightly Play", "Luna Play")
+    private fun event(o: Map<String, Any?>) = (o["headers"] as? Map<*, *>)?.get("Event")
+
     private fun summary(o: Map<String, Any?>, reviewId: String?) = GameSummary(
         id = o.str("id"),
-        source = Codes.source(o.strOrNull("source") ?: "pgn"),
+        source = Codes.source(o.strOrNull("source") ?: "pgn").let { if (it == GameSource.PGN && event(o) in PLAYED) GameSource.LOCAL else it },
         white = o.strOrNull("white") ?: "?",
         black = o.strOrNull("black") ?: "?",
         result = o.strOrNull("result") ?: "*",
@@ -120,21 +128,39 @@ class SqliteGamesStore(
 ) : GamesStore {
     override fun get(id: String): Game? = db.queryRow(GamesSql.GET, arrayOf(id)) { GameJson.decode(it.string("game_json")) }
 
-    override fun list(limit: Int, offset: Int): List<GameSummary> =
-        db.queryRows(GamesSql.LIST, arrayOf(limit, offset)) {
+    override fun list(limit: Int, offset: Int, source: GameSource?): List<GameSummary> {
+        val code = source?.let(Codes::source).orEmpty()
+        return db.queryRows(GamesSql.LIST, arrayOf(code, code, limit, offset)) {
             GameJson.decodeSummary(it.string("game_json"), it.stringOrNull("review_id"))
         }
+    }
 
     override fun save(parsed: ParsedGame, source: GameSource, sourceId: String, side: Side?): Game = db.inTransaction {
         val existing = db.queryRow(GamesSql.FIND_BY_SOURCE, arrayOf(Codes.source(source), sourceId)) { it.string("id") }
         if (existing != null) return@inTransaction get(existing)!!
-        val game = GameJson.fromParsed(parsed, newId(), source, side)
+        insert(GameJson.fromParsed(parsed, newId(), source, side), parsed, sourceId)
+    }
+
+    override fun savePlayed(id: String?, parsed: ParsedGame, side: Side): Game = db.inTransaction {
+        val old = id?.let(::get)
+        val same = old != null && old.plies.map { it.uci } == parsed.plies.map { it.uci }
+        // A review belongs to the moves it was made of, so other moves are another game then.
+        if (old == null || !same && db.queryRow(GamesSql.REVIEWED, arrayOf(old.summary.id)) { it.string("id") } != null) {
+            val new = newId()
+            return@inTransaction insert(GameJson.fromParsed(parsed, new, GameSource.LOCAL, side), parsed, new)
+        }
+        val game = GameJson.fromParsed(parsed, old.summary.id, GameSource.LOCAL, side)
+        db.write(GamesSql.UPDATE, game.summary.result, parsed.pgn, GameJson.encode(game), game.summary.id)
+        game
+    }
+
+    private fun insert(game: Game, parsed: ParsedGame, sourceId: String): Game {
         val s = game.summary
         db.write(
-            GamesSql.INSERT, s.id, Codes.source(source), sourceId, s.white, s.black, s.result, s.whiteElo, s.blackElo,
-            s.playedAt, side?.let { Codes.side(it) }, parsed.pgn, clock(), GameJson.encode(game),
+            GamesSql.INSERT, s.id, Codes.source(s.source), sourceId, s.white, s.black, s.result, s.whiteElo, s.blackElo,
+            s.playedAt, s.side?.let { Codes.side(it) }, parsed.pgn, clock(), GameJson.encode(game),
         )
-        game
+        return game
     }
 
     override fun remove(id: String): Boolean = db.write(GamesSql.DELETE, id) > 0

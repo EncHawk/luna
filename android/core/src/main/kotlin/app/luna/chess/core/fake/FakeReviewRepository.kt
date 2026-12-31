@@ -49,7 +49,7 @@ class FakeReviewRepository internal constructor(
         SampleData.GAMES.forEach { add(it.pgn, it.side, GameSource.SAMPLE, it.id) }
     }
 
-    private fun add(pgn: String, side: Side?, source: GameSource, id: String? = null, warnings: List<String> = emptyList()): GameSummary {
+    private fun add(pgn: String, side: Side?, source: GameSource, id: String? = null, warnings: List<String> = emptyList(), reviewId: String? = null): GameSummary {
         val parsed = chess.parsePgn(pgn)
         if (parsed is PgnResult.Error) throw IllegalArgumentException(parsed.message)
         parsed as PgnResult.Ok
@@ -60,7 +60,7 @@ class FakeReviewRepository internal constructor(
         val summary = GameSummary(
             id = gameId, source = source, white = h["White"] ?: "White", black = h["Black"] ?: "Black",
             result = h["Result"] ?: "*", whiteElo = h["WhiteElo"]?.toIntOrNull(), blackElo = h["BlackElo"]?.toIntOrNull(),
-            playedAt = h["Date"], plyCount = plies.size, side = side, warnings = warnings,
+            playedAt = h["Date"], plyCount = plies.size, side = side, warnings = warnings, reviewId = reviewId,
         )
         synchronized(gameStore) { gameStore[gameId] = Game(summary, parsed.initialFen, plies, h) }
         _games.update { listOf(summary) + it.filterNot { g -> g.id == gameId } }
@@ -75,6 +75,13 @@ class FakeReviewRepository internal constructor(
         delay(stepMillis * 2)
         require(pgn.length <= 1_048_576) { "PGN exceeds 1 MB" }
         return splitGames(pgn).map { add(it, side, GameSource.PGN) }
+    }
+
+    override suspend fun savePlayed(id: String?, pgn: String, side: Side): GameSummary {
+        val old = id?.let(::gameNow)
+        val same = old != null && old.plies.map { it.uci } == (chess.parsePgn(pgn) as PgnResult.Ok).moves.map { it.uci }
+        val reviewId = games.value.firstOrNull { it.id == id }?.reviewId
+        return add(pgn, side, GameSource.LOCAL, id.takeIf { old != null && (same || reviewId == null) }, reviewId = reviewId.takeIf { same })
     }
 
     override suspend fun importLichess(usernameOrUrl: String, max: Int, side: Side?): List<GameSummary> {

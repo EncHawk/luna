@@ -1,6 +1,7 @@
 package app.luna.chess
 
 import androidx.lifecycle.SavedStateHandle
+import app.luna.chess.core.GameSource
 import app.luna.chess.core.AllEnabled
 import app.luna.chess.core.EngineAnalysis
 import app.luna.chess.core.Feature
@@ -21,6 +22,7 @@ import app.luna.chess.ui.analyze.AnalyzeSections
 import app.luna.chess.ui.analyze.AnalyzeSheet
 import app.luna.chess.ui.analyze.AnalyzeViewModel
 import app.luna.chess.ui.common.treeStrip
+import app.luna.chess.ui.games.GamesTab
 import app.luna.chess.ui.games.GamesViewModel
 import app.luna.chess.ui.games.ImportSource
 import app.luna.chess.ui.games.ImportViewModel
@@ -377,6 +379,34 @@ class PlayViewModelTest : VmTest() {
         assertEquals("earlier positions only, oldest first", listOf(start), history)
         assertTrue(" b " in fen)
         assertTrue("[Black \"Maia 1500\"]" in vm.pgn())
+    }
+
+    @Test fun everyGameIsKeptAsALocalGame() = test {
+        fun local() = container.reviews.games.value.filter { it.source == GameSource.LOCAL }
+        val vm = PlayViewModel(container)
+        vm.setSide(Side.WHITE); vm.newGame()
+        vm.resign(); advanceUntilIdle()
+        assertTrue("no moves, no game", local().isEmpty())
+        vm.newGame(); vm.playMove("e2e4"); advanceUntilIdle()
+        assertEquals("kept while it goes on", listOf("*" to 2), local().map { it.result to it.plyCount })
+        vm.playMove(vm.state.value.view.legalMoves.first().uci); advanceUntilIdle()
+        vm.resign(); advanceUntilIdle()
+        assertEquals("still one game", listOf("0-1" to 4), local().map { it.result to it.plyCount })
+        assertEquals("You", local().single().white); assertNotNull(local().single().playedAt)
+
+        var review: String? = null
+        vm.reviewGame { review = it }; advanceUntilIdle()
+        assertEquals("the review belongs to the kept game", review, local().single().reviewId)
+        vm.takeBack(); advanceUntilIdle()
+        assertEquals("going on after a review starts another entry", 2, local().size)
+        vm.newGame(); vm.playMove("d2d4"); vm.resign(); advanceUntilIdle()
+        assertTrue("the engine does not answer after you resign", vm.state.value.tree.mainline.size == 1 && !vm.state.value.thinking)
+
+        val games = GamesViewModel(container); advanceUntilIdle()
+        assertTrue(games.state.value.shown.isNotEmpty() && games.state.value.shown.none { it.source == GameSource.LOCAL })
+        games.show(GamesTab.LOCAL)
+        assertEquals(local(), games.state.value.shown)
+        assertTrue(ImportViewModel(container).state.value.games.none { it.source == GameSource.LOCAL })
     }
 
     @Test fun strengthLadderHintAndReviewThisGame() = test {
