@@ -8,6 +8,11 @@ The answer is one JSON object per line, sent as it happens:
   {}                                  nothing new; the connection is alive
   {"error": "..."}                    the search stopped
 
+POST /report {"reason": "offensive", "answer": "...", "question": "...", "fen": "...", "version": "0.9.1"}
+
+keeps one answer of Luna's that a player reported, as a JSON file in REPORTS, and says {"ok": true}. Nothing about the
+player is kept, and nothing is written to the log.
+
 This file knows nothing about chess: the app checks positions, reads the info lines and judges the moves, with the
 same code it uses for the Stockfish on the phone. A normal search is one thread with a clean hash, so the same request
 always gives the same answer. A live one (the board being looked at) uses several threads and reports every depth.
@@ -23,6 +28,8 @@ import json
 import os
 import re
 import time
+import uuid
+from pathlib import Path
 
 from aiohttp import web
 
@@ -35,6 +42,13 @@ HEARTBEAT = 10
 CACHED_DEPTHS = range(18, 23)
 # Named after the Stockfish build, so a new one starts empty. Unset: nothing is kept.
 CACHE_NAME = os.environ.get("CACHE_NAME")
+# Where reported answers go, and the name of the Modal Volume mounted there. The token is in every app, so there is a
+# limit to what one container accepts.
+REPORTS = os.environ.get("REPORTS")
+REPORTS_VOLUME = os.environ.get("REPORTS_VOLUME")
+REPORT_REASONS = ("offensive", "dangerous", "wrong")
+REPORT_FIELDS = {"answer": 6000, "question": 6000, "fen": 100, "version": 20}
+MAX_REPORTS = 200
 # Everything sent to Stockfish is built here from checked parts, so a request can never add a command of its own.
 FEN = re.compile(r"[pnbrqkPNBRQK1-8/]{15,80} [wb] (-|[KQkq]{1,4}) (-|[a-h][36]) \d{1,4} \d{1,4}")
 
@@ -227,6 +241,28 @@ async def search(request: web.Request) -> web.StreamResponse:
     return response
 
 
+async def report(request: web.Request) -> web.Response:
+    try:
+        body = await request.json()
+        if body["reason"] not in REPORT_REASONS or not all(isinstance(body[k], str) and len(body[k]) <= n for k, n in REPORT_FIELDS.items()) or not body["answer"].strip():
+            raise ValueError
+    except (KeyError, TypeError, ValueError):
+        return web.json_response({"error": "Bad report"}, status=400)
+    if not REPORTS:
+        return web.json_response({"error": "Reports are not kept here"}, status=501)
+    if request.app["reports"][0] >= MAX_REPORTS:
+        return web.json_response({"error": "Too many reports"}, status=413)
+    request.app["reports"][0] += 1
+    now = time.strftime("%Y-%m-%dT%H-%M-%SZ", time.gmtime())
+    kept = {"time": now, "reason": body["reason"], **{k: body[k] for k in REPORT_FIELDS}}
+    Path(REPORTS, f"{now}-{uuid.uuid4().hex[:8]}.json").write_text(json.dumps(kept, ensure_ascii=False, indent=1))
+    if REPORTS_VOLUME:
+        import modal
+
+        await modal.Volume.from_name(REPORTS_VOLUME).commit.aio()
+    return web.json_response({"ok": True})
+
+
 async def health(_: web.Request) -> web.Response:
     return web.json_response({"status": "ok"})
 
@@ -240,13 +276,14 @@ async def warm(app: web.Application):
 
         store = modal.Dict.from_name(CACHE_NAME, create_if_missing=True)
     app["saved"] = Saved(store)
+    app["reports"] = [0]
 
 
 def main():
     app = web.Application(client_max_size=1 << 20)
     app.on_startup.append(warm)
     app.on_cleanup.append(stop)
-    app.add_routes([web.post("/search", search), web.get("/health", health)])
+    app.add_routes([web.post("/search", search), web.post("/report", report), web.get("/health", health)])
     # handler_cancellation: a closed connection cancels the handler, which stops its searches.
     web.run_app(app, host="0.0.0.0", port=int(os.environ.get("PORT", "8000")), handler_cancellation=True, access_log=None)
 

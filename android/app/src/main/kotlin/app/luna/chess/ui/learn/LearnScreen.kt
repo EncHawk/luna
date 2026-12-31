@@ -82,7 +82,6 @@ fun LearnScreen(vm: LearnViewModel, nav: LunaNavigator) {
                 highlights = hintSquares + listOfNotNull(if (s.revealed && !walk.away) result?.bestMove?.from else null),
                 prefs = s.board,
                 badgeSquare = if (s.revealed && !walk.away) result?.bestMove?.from else null, onBadgeTap = vm::explain,
-                onSwipe = vm.walk::step,
             )
         },
         bottom = {

@@ -46,6 +46,10 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 
 `install -r` keeps games, cards, settings and the model. It only works while the APK is signed with the same key: builds use `~/.android/debug.keystore`, so keep that file. Deleting the app deletes its data, but not the model: once **All files access** is on (Settings → Luna model → Allow file access) it lives in `Documents/Luna`, and a new installation finds it there after the access is given again. Without that access the model stays in the app's own folder and goes with the app.
 
+## Google Play
+
+`./gradlew :app:bundleRelease -Pluna.playBundle` builds the bundle for Google Play. [play/README.md](play/README.md) has the steps, the forms' answers and what that build leaves out.
+
 ## Share the app
 
 **Settings → Share Knightly** sends the installed APK with WhatsApp, Telegram or any other app. From the computer, send `app/build/outputs/apk/release/app-release.apk` as a file. The receiver needs Android 11 or newer on a 64-bit ARM phone, opens the file and allows that app to install unknown apps. A shared copy uses the same cloud, so it spends the same credits. Shared copies carry the same signature, so a newer one installs over an older one.

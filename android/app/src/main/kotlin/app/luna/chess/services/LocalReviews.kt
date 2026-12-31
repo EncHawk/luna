@@ -16,6 +16,7 @@ import app.luna.chess.core.Game
 import app.luna.chess.core.GameSource
 import app.luna.chess.core.GameSummary
 import app.luna.chess.core.Review
+import app.luna.chess.core.ReviewInfo
 import app.luna.chess.core.ReviewOptions
 import app.luna.chess.core.ReviewPly
 import app.luna.chess.core.ReviewRepository
@@ -65,7 +66,7 @@ class LocalReviews(
     private val _games = MutableStateFlow<List<GameSummary>>(emptyList())
     override val games: StateFlow<List<GameSummary>> = _games.asStateFlow()
 
-    private class Running(val state: MutableStateFlow<Review>) { var job: Job? = null; @Volatile var paused = false }
+    private class Running(val state: MutableStateFlow<Review>, val depth: Int) { var job: Job? = null; @Volatile var paused = false }
     private val running = HashMap<String, Running>()
     private val lock = Mutex()
     /** Reviews a screen asked for since the start; one of them may still be open. */
@@ -108,21 +109,33 @@ class LocalReviews(
             val s = settings.settings.value
             val depth = options.depth ?: s.reviewDepth
             val multiPv = options.multiPv ?: s.multiPv
-            // A finished or running review at least this deep is reused; a failed or cancelled one starts over.
-            store.latestForGame(gameId)?.let(store::get)
-                ?.takeIf { it.status !in setOf(ReviewStatus.FAILED, ReviewStatus.CANCELLED) && it.depth >= depth && it.multiPv >= multiPv }
+            // A finished review at least this deep is reused, or the same one when it is not finished: a quick review must
+            // not wait for a deep one that is still going. A failed or cancelled one starts over.
+            val known = store.forGame(gameId)
+            (known.filter { it.status == ReviewStatus.DONE && it.depth >= depth && it.multiPv >= multiPv }.maxByOrNull { it.depth }
+                ?: known.firstOrNull { (it.status == ReviewStatus.QUEUED || it.status == ReviewStatus.RUNNING) && it.depth == depth && it.multiPv == multiPv })
                 ?.let { return@withContext it.id }
             store.create(gameId, game.plies.size, depth, multiPv, options.side ?: game.summary.side).also(created).also { launchReview(store.get(it)!!, game) }
         }
     }.also { refresh() }
 
+    override suspend fun reviewsOf(gameId: String): List<ReviewInfo> = lock.withLock {
+        withContext(io) { store.forGame(gameId) }.map { ReviewInfo(it.id, it.status, it.depth, it.multiPv, active = it.id in running) }
+    }
+
+    /** Returns when no shallower review of the same game is running: the phone finishes the quick one first. */
+    private suspend fun afterQuicker(gameId: String, depth: Int) {
+        while (true) (lock.withLock { running.values.firstOrNull { it.depth < depth && it.state.value.gameId == gameId } }?.job ?: return).join()
+    }
+
     /** Call with [lock] held. */
     private fun launchReview(stored: StoredReview, game: Game): Running {
         running[stored.id]?.let { return it }
-        val r = Running(MutableStateFlow(toCore(stored)))
+        val r = Running(MutableStateFlow(toCore(stored)), stored.depth)
         running[stored.id] = r
         r.job = scope.launch(io) {
             try { run(stored, game, r) } finally { withContext(NonCancellable) { lock.withLock { running.remove(stored.id) } } }
+            refresh() // the games list opens the best finished review, which may be this one now
         }
         return r
     }
@@ -142,7 +155,7 @@ class LocalReviews(
             val left = game.plies.drop(stored.plies.size)
             val moves = left.iterator()
             // The whole rest of the game in one go: the cloud searches many positions at once.
-            searches.game((if (before == null) listOf(game.initialFen) else emptyList()) + left.map { it.fenAfter }, stored.depth, stored.multiPv).collect { after ->
+            searches.game((if (before == null) listOf(game.initialFen) else emptyList()) + left.map { it.fenAfter }, stored.depth, stored.multiPv, turn = { afterQuicker(stored.gameId, stored.depth) }).collect { after ->
                 val previous = before
                 before = after
                 if (previous == null) { live.update { it.copy(startLines = after.lines.map { l -> l.core() }) }; return@collect }
@@ -170,7 +183,7 @@ class LocalReviews(
                 val stored = store.get(reviewId) ?: throw IllegalArgumentException("That review is no longer on this phone")
                 if (stored.status == ReviewStatus.QUEUED || stored.status == ReviewStatus.RUNNING) {
                     launchReview(stored, library.get(stored.gameId) ?: throw IllegalArgumentException("That game is no longer on this phone"))
-                } else Running(MutableStateFlow(toCore(stored)))
+                } else Running(MutableStateFlow(toCore(stored)), stored.depth)
             }
         }
         emitAll(live.state.transformWhile { emit(it); it.running })
@@ -194,6 +207,8 @@ class LocalReviews(
 
     /** Deletes reviews that are neither running nor opened on a screen since the start; their games stay. */
     internal suspend fun dropReviews(ids: List<String>) {
+        // One that just ended shows its result a moment before it leaves [running].
+        ids.forEach { id -> lock.withLock { running[id] }?.takeIf { !it.state.value.running }?.job?.join() }
         val dropped = lock.withLock { ids.filter { it !in running && it !in opened }.onEach { withContext(io) { store.remove(it) } } }
         if (dropped.isNotEmpty()) refresh()
     }
@@ -250,7 +265,7 @@ class LocalReviews(
 
         fun toCore(s: StoredReview): Review = Review(
             id = s.id, gameId = s.gameId, status = s.status, done = s.plies.size, total = s.total, accuracyWhite = s.accuracyWhite, accuracyBlack = s.accuracyBlack,
-            plies = s.plies.map(::toCore), startLines = s.plies.firstOrNull()?.let { AnalysisJson.decode(it.analysisJson).lines.map { l -> l.core() } }.orEmpty(), error = s.error,
+            plies = s.plies.map(::toCore), startLines = s.plies.firstOrNull()?.let { AnalysisJson.decode(it.analysisJson).lines.map { l -> l.core() } }.orEmpty(), error = s.error, depth = s.depth, multiPv = s.multiPv,
         )
     }
 }

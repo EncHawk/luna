@@ -7,7 +7,10 @@ import app.luna.chess.core.BoardPrefs
 import app.luna.chess.core.LastMoveRef
 import app.luna.chess.core.Game
 import app.luna.chess.core.Review
+import app.luna.chess.core.ReviewInfo
+import app.luna.chess.core.ReviewOptions
 import app.luna.chess.core.ReviewPly
+import app.luna.chess.core.ReviewStatus
 import app.luna.chess.core.model.Line
 import app.luna.chess.core.model.Move
 import app.luna.chess.core.model.PositionView
@@ -16,6 +19,10 @@ import app.luna.chess.core.model.Side
 import app.luna.chess.core.model.Squares
 import app.luna.chess.core.tree.MoveTree
 import app.luna.chess.di.AppContainer
+import app.luna.chess.di.covers
+import app.luna.chess.di.fullReview
+import app.luna.chess.di.onPhoneOnly
+import app.luna.chess.di.quickReview
 import app.luna.chess.ui.common.BestMoves
 import app.luna.chess.ui.luna.LunaChat
 import app.luna.chess.ui.luna.LunaPosition
@@ -57,6 +64,12 @@ data class ReviewState(
     val cardMessage: String? = null,
     val error: String? = null,
     val board: BoardPrefs = BoardPrefs(),
+    /** The deeper review of the same game, while the quick one is on screen. */
+    val full: Review? = null,
+    /** The depth and lines a full review would have now. */
+    val fullOptions: ReviewOptions = ReviewOptions(),
+    /** The cloud cannot be reached, so this phone does the reviewing. */
+    val onPhone: Boolean = false,
     /** Forward was pressed at the end of the line: Stockfish is looking for the move to play. */
     val searching: Boolean = false,
 ) {
@@ -72,14 +85,19 @@ data class ReviewState(
         selectedPly == 0 -> review?.startLines?.firstOrNull()?.score
         else -> selected?.score
     }
+    /** The review on screen is as deep as Settings ask for. */
+    val isFull: Boolean get() = review?.let { ReviewInfo(it.id, it.status, it.depth, it.multiPv).covers(fullOptions) } ?: true
+    val fullReady: Boolean get() = full?.status == ReviewStatus.DONE
+    val canRunFull: Boolean get() = !isFull && (full == null || full.status == ReviewStatus.FAILED || full.status == ReviewStatus.CANCELLED)
+    /** A full review on this phone takes long; a quick one can be read much sooner. */
+    val canReadQuick: Boolean get() = onPhone && full == null && review?.running == true && review.let { it.depth > quickReview().depth!! || it.multiPv > 1 }
     val canPrev: Boolean get() = side?.let { it.current != MoveTree.ROOT } ?: (selectedPly > 0)
     val canNext: Boolean get() = canLast || !searching && view?.legalMoves?.isNotEmpty() == true
     val canLast: Boolean get() = side?.let { it.tree.node(it.current).children.isNotEmpty() } ?: (selectedPly < total)
 }
 
-class ReviewViewModel(private val c: AppContainer, handle: SavedStateHandle) : ViewModel() {
-    private val reviewId: String = checkNotNull(handle.get<String>("reviewId")) { "reviewId argument missing" }
-    private val _state = MutableStateFlow(ReviewState(reviewId))
+class ReviewViewModel(private val c: AppContainer, private val handle: SavedStateHandle) : ViewModel() {
+    private val _state = MutableStateFlow(ReviewState(checkNotNull(handle.get<String>("reviewId")) { "reviewId argument missing" }))
     val state: StateFlow<ReviewState> = _state.asStateFlow()
     val chat = LunaChat(c.luna, viewModelScope) { c.settings.settings.value.humanRating }
 
@@ -87,23 +105,84 @@ class ReviewViewModel(private val c: AppContainer, handle: SavedStateHandle) : V
     private var bestJob: Job? = null
 
     init {
-        viewModelScope.launch { c.settings.settings.collect { s -> _state.update { it.copy(board = s.board) } } }
+        viewModelScope.launch { c.settings.settings.collect { s -> _state.update { it.copy(board = s.board, fullOptions = c.fullReview()) } } }
+        viewModelScope.launch { c.cloudOpen.collect { _state.update { it.copy(onPhone = c.onPhoneOnly) } } }
+        watch(_state.value.reviewId)
+    }
+
+    private var shownJob: Job? = null
+    private var fullJob: Job? = null
+
+    private fun collect(id: String, each: suspend (Review) -> Unit) = viewModelScope.launch {
+        try {
+            c.reviews.review(id).collect { each(it) }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (t: Throwable) {
+            _state.update { it.copy(error = t.message ?: "Review failed") }
+        }
+    }
+
+    /** Puts a review on the screen. The board stays where it is. */
+    private fun watch(id: String) {
+        shownJob?.cancel()
+        handle["reviewId"] = id
+        _state.update { it.copy(reviewId = id, cardMessage = null, previewLine = null) }
+        var looked = false
+        shownJob = collect(id) { r ->
+            if (_state.value.game == null) {
+                val game = c.reviews.game(r.gameId)
+                _state.update { it.copy(game = game, orientation = game?.summary?.side ?: Side.WHITE) }
+                select(0)
+            }
+            _state.update { it.copy(review = r) }
+            if (!looked) { looked = true; findFull(r) }
+        }
+    }
+
+    /** A deeper review of this game: finished, being made, or cut short. Without internet the last kind waits to be asked for. */
+    private suspend fun findFull(shown: Review) {
+        if (fullJob?.isActive == true) return
+        c.reviews.reviewsOf(shown.gameId)
+            .filter { it.id != shown.id && it.status != ReviewStatus.FAILED && it.status != ReviewStatus.CANCELLED }
+            .filter { it.depth >= shown.depth && it.multiPv >= shown.multiPv && (it.depth > shown.depth || it.multiPv > shown.multiPv) }
+            .sortedByDescending { it.status == ReviewStatus.DONE }
+            .firstOrNull { it.status == ReviewStatus.DONE || it.active || !c.onPhoneOnly }
+            ?.let { follow(it.id) }
+    }
+
+    private fun follow(id: String) {
+        fullJob?.cancel()
+        fullJob = collect(id) { r -> _state.update { it.copy(full = r) } }
+    }
+
+    private fun start(options: ReviewOptions, then: (String) -> Unit) {
+        val game = _state.value.game ?: return
         viewModelScope.launch {
-            try {
-                c.reviews.review(reviewId).collect { r ->
-                    if (_state.value.game == null) {
-                        val game = c.reviews.game(r.gameId)
-                        _state.update { it.copy(game = game, orientation = game?.summary?.side ?: Side.WHITE) }
-                        select(0)
-                    }
-                    _state.update { it.copy(review = r) }
-                }
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (t: Throwable) {
-                _state.update { it.copy(error = t.message ?: "Review failed") }
+            try { then(c.reviews.startReview(game.summary.id, options)) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (t: Throwable) {
+                _state.update { it.copy(error = t.message ?: "The review could not start") }
             }
         }
+    }
+
+    /** Starts the full review behind the quick one, which stays on screen. */
+    fun runFull() { if (_state.value.canRunFull) start(c.fullReview()) { follow(it) } }
+
+    fun cancelFull() { _state.value.full?.id?.let { id -> viewModelScope.launch { c.reviews.cancelReview(id) } } }
+
+    /** From the quick review to the finished full one, at the same move. */
+    fun showFull() {
+        val full = _state.value.full?.takeIf { it.status == ReviewStatus.DONE } ?: return
+        fullJob?.cancel(); fullJob = null
+        _state.update { it.copy(review = full, full = null) }
+        watch(full.id)
+    }
+
+    /** The full review goes on behind a quick one. */
+    fun readQuick() {
+        val s = _state.value
+        val full = s.review?.takeIf { s.canReadQuick } ?: return
+        start(quickReview()) { id -> follow(full.id); watch(id) }
     }
 
     private fun moveOfUci(uci: String, san: String) =
@@ -227,14 +306,14 @@ class ReviewViewModel(private val c: AppContainer, handle: SavedStateHandle) : V
     fun makeCards() {
         _state.update { it.copy(makingCards = true, cardMessage = null) }
         viewModelScope.launch {
-            val r = runCatching { c.deck.makeCardsFromReview(reviewId) }
+            val r = runCatching { c.deck.makeCardsFromReview(_state.value.reviewId) }
             _state.update {
                 it.copy(makingCards = false, cardMessage = r.fold({ m -> "${m.created} cards created · ${m.skipped} already in your deck" }, { e -> e.message ?: "Could not make cards" }))
             }
         }
     }
 
-    fun cancel() { viewModelScope.launch { c.reviews.cancelReview(reviewId) } }
+    fun cancel() { viewModelScope.launch { c.reviews.cancelReview(_state.value.reviewId) } }
 
     fun pgn(): String {
         val game = _state.value.game ?: return ""

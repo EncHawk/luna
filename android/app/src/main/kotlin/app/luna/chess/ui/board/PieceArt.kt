@@ -69,8 +69,13 @@ fun DrawScope.drawPiece(piece: Piece, topLeft: Offset, size: Float) {
     val fill = if (white) Color.White else Color(0xFF403C4D)
     val line = if (white) Color(0xFF2A2638) else Color(0xFF15131C)
     val detail = if (white) Color(0xFF2A2638) else Color(0xFFB9B4CC)
+    drawPiece(piece.type, topLeft, size, fill, line, detail)
+}
+
+/** The same drawings in any colours, for pictures rather than boards. */
+fun DrawScope.drawPiece(type: PieceType, topLeft: Offset, size: Float, fill: Color, line: Color, detail: Color = line) {
     withTransform({ translate(topLeft.x, topLeft.y); scale(size / 100f, size / 100f, Offset.Zero) }) {
-        SHAPES.getValue(piece.type).forEach { (ink, path) ->
+        SHAPES.getValue(type).forEach { (ink, path) ->
             when (ink) {
                 Ink.BODY -> { drawPath(path, fill); drawPath(path, line, style = OUTLINE) }
                 Ink.LINE -> drawPath(path, detail, style = OUTLINE)

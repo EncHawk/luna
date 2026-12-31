@@ -24,19 +24,19 @@ import app.luna.chess.engine.analysis.AnalysisResult as EngineResult
 interface Searches : SocraticEngine {
     /** An exact search for a game review: runs behind whatever the player is looking at. */
     suspend fun review(fen: String, depth: Int, multipv: Int): AnalysisResult
-    /** [review] for every position of a game, in order. */
-    fun game(fens: List<String>, depth: Int, multipv: Int): Flow<AnalysisResult> = flow { fens.forEach { emit(review(it, depth, multipv)) } }
+    /** [review] for every position of a game, in order. On the phone, which searches one at a time, [turn] returns when this game may have the next search. */
+    fun game(fens: List<String>, depth: Int, multipv: Int, turn: suspend () -> Unit = {}): Flow<AnalysisResult> = flow { fens.forEach { turn(); emit(review(it, depth, multipv)) } }
     suspend fun evidence(fen: String, depth: Int, multipv: Int): EvidencePacket
 }
 
-/** Over the Stockfish on this phone or the one in the cloud. */
-class EngineSearches(private val analyzer: suspend () -> PositionAnalyzer, private val io: CoroutineDispatcher) : Searches {
+/** Over the Stockfish on this phone or the one in the cloud, which takes a whole game [atOnce]. */
+class EngineSearches(private val analyzer: suspend () -> PositionAnalyzer, private val io: CoroutineDispatcher, private val atOnce: Boolean = false) : Searches {
     private suspend fun exact(fen: String, depth: Int, multipv: Int, priority: Int) = withContext(io) {
         CoachAdapter.result(analyzer().analyze(fen, AnalyzeOptions(depth = depth, multipv = multipv, exact = true, priority = priority)))
     }
     override suspend fun analyze(fen: String, depth: Int, multipv: Int) = exact(fen, depth, multipv, 0)
     override suspend fun review(fen: String, depth: Int, multipv: Int) = exact(fen, depth, multipv, 1)
-    override fun game(fens: List<String>, depth: Int, multipv: Int): Flow<AnalysisResult> = flow {
+    override fun game(fens: List<String>, depth: Int, multipv: Int, turn: suspend () -> Unit): Flow<AnalysisResult> = if (!atOnce) super.game(fens, depth, multipv, turn) else flow {
         emitAll(analyzer().analyzeAll(fens, AnalyzeOptions(depth = depth, multipv = multipv, exact = true, priority = 1)).map(CoachAdapter::result))
     }.flowOn(io)
     override suspend fun threatBefore(fen: String, analysis: AnalysisResult): ProbeResult = withContext(io) {

@@ -106,11 +106,24 @@ class ScreensTest {
         until("moves verified"); shot("cloud-luna")
         ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         ShadowDialog.getLatestDialog()?.dismiss()
-        ui.onNodeWithContentDescription("Show status", substring = true).performClick(); until("In the cloud"); shot("cloud-status")
+        ui.onNodeWithContentDescription("Show status", substring = true).performClick(); until("run in the cloud"); shot("cloud-status")
         ShadowDialog.getLatestDialog()?.dismiss()
         ui.onNodeWithContentDescription("Settings").performClick(); until("Luna answers from the cloud")
-        assertTrue(ui.onAllNodesWithText("Luna model").fetchSemanticsNodes().isEmpty()); shot("cloud-settings")
+        ui.onNodeWithText("For Luna offline", substring = true).performScrollTo(); shot("cloud-settings")
         assertEquals(2, ui.onAllNodesWithText("Recommended 18–22").fetchSemanticsNodes().size)
+    }
+
+    @Test fun withoutInternet() {
+        val fake = FakeAppContainer(FakeLuna(Dispatchers.Main, stepMillis = 0), chessBinding = ChessBinding.COACH)
+        val off = kotlinx.coroutines.flow.MutableStateFlow(false)
+        open(object : AppContainer by fake { override val models = FakeModelStore(stepMillis = 0, initial = ModelState.MISSING); override val cloud = true; override val online = off; override val cloudOpen = off }, ThemeMode.DARK)
+        until("Depth 18"); tab("Games"); until("Tap a game")
+        ui.onAllNodesWithText("sample", substring = true, ignoreCase = true).onLast().performClick()
+        until("Run the full review"); shot("offline-quick")
+        ui.onNodeWithText("Run the full review").performScrollTo().performClick(); until("The full review is ready."); shot("offline-full-ready")
+        ui.onNodeWithText("Show it").performScrollTo().performClick(); until("Reviewed by Stockfish"); shot("offline-full")
+        ui.onNodeWithContentDescription("Ask Luna").performClick(); until("Luna needs the internet."); shot("offline-luna")
+        ui.onNodeWithText("Get Luna's model").performClick(); until("talk to Luna without internet"); shot("offline-luna-model")
     }
 
     @Test fun gettingTheModel() {

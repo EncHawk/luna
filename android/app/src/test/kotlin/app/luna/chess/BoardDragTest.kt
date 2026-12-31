@@ -75,7 +75,6 @@ class BoardDragTest {
     /** False on the guess screens: they note the move and keep showing the same position. */
     private var advances = true
     private val moves = mutableListOf<String>()
-    private val swipes = mutableListOf<Int>()
     private var badgeTaps = 0
     private var ticks = 0
     private val scroll = ScrollState(0)
@@ -92,7 +91,7 @@ class BoardDragTest {
                             ChessBoard(
                                 view, orientation, Modifier.onGloballyPositioned { board = it.boundsInRoot().topLeft }, interactive = interactive,
                                 onMove = { moves += it; if (advances) view = chess.play(view.fen, it)!! },
-                                prefs = prefs, badgeSquare = badge, onBadgeTap = { badgeTaps++ }, onSwipe = { swipes += it },
+                                prefs = prefs, badgeSquare = badge, onBadgeTap = { badgeTaps++ },
                             )
                         }
                         Spacer(Modifier.height(2000.dp))
@@ -134,13 +133,12 @@ class BoardDragTest {
         File(dir, "$name.png").outputStream().use { picture().compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    @Test fun legalDropPlaysOnceAndNeverSwipes() {
+    @Test fun legalDropPlaysOnce() {
         show(); drag("e2", "e4")
         assertEquals(listOf("e2e4"), moves)
         assertEquals("one tick on lift, one on the move", 2, ticks)
         drag("g8", "f6")
         assertEquals(listOf("e2e4", "g8f6"), moves)
-        assertEquals(emptyList<Int>(), swipes)
     }
 
     @Test fun illegalDropKeepsThePieceSelected() {
@@ -164,7 +162,6 @@ class BoardDragTest {
         touch { down(at("a7").copy(y = at("a2").y)); slide(Offset(-40f, at("a3").y)); up() }
         touch { down(at("e2")); slide(Offset(at("e2").x, height + 80f)); up() }
         assertEquals(emptyList<String>(), moves)
-        assertEquals(emptyList<Int>(), swipes)
         tap("e3")
         assertEquals(listOf("e2e3"), moves)
     }
@@ -201,27 +198,20 @@ class BoardDragTest {
         assertEquals(listOf("e1g1", "e8c8"), moves)
     }
 
-    @Test fun swipesStartAnywhereButOnAMovablePiece() {
+    @Test fun sidewaysDragsOffAMovablePieceDoNothing() {
         show()
-        drag("f4", "c4"); assertEquals(listOf(1), swipes)
-        drag("c5", "f5"); assertEquals(listOf(1, -1), swipes)
-        drag("f7", "c7"); assertEquals("the opponent's piece", listOf(1, -1, 1), swipes)
-        drag("f1", "c1"); assertEquals("a piece with no moves", listOf(1, -1, 1, 1), swipes)
-        drag("b1", "g1"); assertEquals("a movable piece is dragged", 4, swipes.size)
-        touch { down(at("e4")); moveBy(Offset(-40f, 0f)); up() }
-        assertEquals("too short", 4, swipes.size)
-        assertEquals(emptyList<String>(), moves)
+        for ((from, to) in listOf("f4" to "c4", "c5" to "f5", "f7" to "c7", "f1" to "c1")) drag(from, to)
+        assertEquals(emptyList<String>(), moves); assertEquals(0, ticks)
+        drag("e2", "e4"); assertEquals(listOf("e2e4"), moves)
     }
 
-    @Test fun nonInteractiveBoardOnlySwipes() {
+    @Test fun nonInteractiveBoardOnlyScrollsThePage() {
         interactive = false
-        show(); tap("e2"); tap("e4")
-        drag("g2", "d2")
-        assertEquals(listOf(1), swipes)
+        show(); tap("e2"); tap("e4"); drag("g2", "d2")
+        assertEquals(0, scroll.value)
         drag("e2", "e4")
         assertTrue("a vertical move belongs to the page", scroll.value > 0)
         assertEquals(emptyList<String>(), moves)
-        assertEquals(listOf(1), swipes)
         assertEquals(0, ticks)
     }
 
@@ -249,7 +239,6 @@ class BoardDragTest {
         assertEquals(emptyList<String>(), moves)
         assertTrue(whiteOn("e2"))
         touch { down(at("f4")); slide(at("c4")); cancel() }
-        assertEquals(emptyList<Int>(), swipes)
         drag("e2", "e4")
         assertEquals(listOf("e2e4"), moves)
     }
@@ -263,7 +252,6 @@ class BoardDragTest {
         assertTrue(whiteOn("e2"))
         touch { slide(at("e4")); up() }
         assertEquals(emptyList<String>(), moves)
-        assertEquals(emptyList<Int>(), swipes)
         drag("d7", "d5")
         assertEquals(listOf("d7d5"), moves)
     }
@@ -285,7 +273,6 @@ class BoardDragTest {
             slide(at("e4")); up(0); slide(at("h5"), pointer = 1); up(1)
         }
         assertEquals(listOf("e2e4"), moves)
-        assertEquals(emptyList<Int>(), swipes)
         assertEquals(0, scroll.value)
         drag("e7", "e5")
         assertEquals(listOf("e2e4", "e7e5"), moves)
@@ -299,7 +286,6 @@ class BoardDragTest {
         touch { down(at("e5")); slide(at("e3"), steps = 30); slide(at("e8"), steps = 30); up() }
         assertTrue("an empty square still scrolls the page", scroll.value > 0)
         assertEquals(1, moves.size)
-        assertEquals(emptyList<Int>(), swipes)
     }
 
     @Test fun aGuessReturnsToItsSquare() {

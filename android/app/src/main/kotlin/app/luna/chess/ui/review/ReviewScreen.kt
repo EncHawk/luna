@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -22,6 +23,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.luna.chess.core.Review
 import app.luna.chess.core.ReviewPly
 import app.luna.chess.core.model.Classification
 import app.luna.chess.core.model.Side
@@ -86,7 +88,7 @@ fun ReviewScreen(vm: ReviewViewModel, nav: LunaNavigator) {
                 s.view, s.orientation, interactive = game != null, onMove = vm::playOnBoard, arrows = arrows, prefs = s.board,
                 badgeSquare = if (selected != null && s.previewLine == null) s.view?.lastMove?.to else null,
                 badgeLabel = selected?.classification?.glyph?.ifEmpty { null },
-                onBadgeTap = vm::explain, onSwipe = vm::step,
+                onBadgeTap = vm::explain,
             )
         },
         bottom = strip(s.orientation),
@@ -134,7 +136,7 @@ fun ReviewScreen(vm: ReviewViewModel, nav: LunaNavigator) {
         tools = {
             ToolSections(
                 sections = listOf(
-                    ToolSection(ReviewSections.SUMMARY, "Summary") { Summary(s, vm, nav) },
+                    ToolSection(ReviewSections.SUMMARY, if (s.fullReady) "Summary · full review ready" else "Summary") { Summary(s, vm, nav) },
                     ToolSection(ReviewSections.GRAPH, "Accuracy & graph") {
                         if (review == null) Muted("Loading review…") else {
                             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -192,6 +194,7 @@ private fun Summary(s: ReviewState, vm: ReviewViewModel, nav: LunaNavigator) {
         LinearProgressIndicator(progress = { if (review.total == 0) 0f else review.done.toFloat() / review.total }, modifier = Modifier.fillMaxWidth())
     }
     review?.error?.let { ErrorText(it) }
+    if (review != null) WhichReview(s, review, vm)
     val side = s.side
     if (side != null) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -216,6 +219,35 @@ private fun Summary(s: ReviewState, vm: ReviewViewModel, nav: LunaNavigator) {
     }
     if (review?.status == app.luna.chess.core.ReviewStatus.DONE) OutlinedButton(onClick = vm::makeCards, enabled = !s.makingCards) { Text(if (s.makingCards) "Making cards…" else "Make deck cards") }
     s.cardMessage?.let { Muted(it) }
+}
+
+/** Which review this is, and the way from the quick one to the full one. */
+@Composable
+private fun WhichReview(s: ReviewState, review: Review, vm: ReviewViewModel) {
+    val full = s.full
+    Muted("${if (s.isFull) "Reviewed" else "Quick review"} by Stockfish · depth ${review.depth}${if (review.multiPv > 1) " · ${review.multiPv} lines" else ""}" + if (s.onPhone && (review.running || full?.running == true)) " · no internet, so on this phone" else "")
+    when {
+        s.fullReady -> Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("The full review is ready.", modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+            Button(onClick = vm::showFull) { Text("Show it") }
+        }
+        full?.running == true -> {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(if (s.onPhone && review.running) "Full review starts after this one" else "Full review · ${full.done}/${full.total}", modifier = Modifier.weight(1f))
+                TextButton(onClick = vm::cancelFull) { Text("Stop it") }
+            }
+            LinearProgressIndicator(progress = { if (full.total == 0) 0f else full.done.toFloat() / full.total }, modifier = Modifier.fillMaxWidth())
+        }
+        s.canRunFull -> {
+            full?.error?.let { ErrorText(it) }
+            OutlinedButton(onClick = vm::runFull) { Text("Run the full review") }
+            Muted("Depth ${s.fullOptions.depth}. Keep reading this one meanwhile." + if (s.onPhone) " Without internet this phone does it, which takes much longer; it moves to the cloud when you are back online." else "")
+        }
+        s.canReadQuick -> {
+            OutlinedButton(onClick = vm::readQuick) { Text("Read a quick review first") }
+            Muted("Without internet this phone does the full review, which takes long. It goes on after the quick one.")
+        }
+    }
 }
 
 @Preview(showBackground = true, widthDp = 400, heightDp = 860)

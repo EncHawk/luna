@@ -71,7 +71,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.floor
@@ -159,13 +158,12 @@ private class BoardTouch {
     }
 }
 
-private enum class Gesture { PRESS, DRAG, SWIPE }
+private enum class Gesture { PRESS, DRAG }
 
 /**
  * The board. Drag a piece to its target, or tap it and then the target; promotions ask for the piece. The
- * orientation is only ever what the caller passes: the board never flips by itself after a move. A horizontal
- * swipe that does not start on a movable piece calls [onSwipe] once with +1 (next ply, swipe left) or -1
- * (previous ply, swipe right).
+ * orientation is only ever what the caller passes: the board never flips by itself after a move. It
+ * never steps through the game either: that is for the arrows and the move list.
  */
 @Composable
 fun ChessBoard(
@@ -182,7 +180,6 @@ fun ChessBoard(
     /** A verdict such as "??" on the badge; without one it shows sparkles: ask Luna to explain. */
     badgeLabel: String? = null,
     onBadgeTap: () -> Unit = {},
-    onSwipe: ((Int) -> Unit)? = null,
 ) {
     val touch = remember(view?.fen) { BoardTouch() }
     val colors = boardColors(prefs.theme)
@@ -203,7 +200,6 @@ fun ChessBoard(
     val currentOnMove by rememberUpdatedState(onMove)
     val currentBadge by rememberUpdatedState(badgeSquare)
     val currentOnBadge by rememberUpdatedState(onBadgeTap)
-    val currentOnSwipe by rememberUpdatedState(onSwipe)
     val slide = remember(view?.fen) {
         val drop = previous[0]?.second?.dropped
         val alreadyThere = drop != null && drop.from == lastMove?.from && drop.to == lastMove.to
@@ -280,13 +276,11 @@ fun ChessBoard(
                                 if (gesture == Gesture.DRAG && stale) break
                                 if (change.changedToUp()) { change.consume(); release = change; break }
                                 val moved = change.position - down.position
-                                if (gesture == Gesture.PRESS) {
-                                    if (piece != null && moved.getDistance() > slop) {
-                                        if (stale) break
-                                        gesture = Gesture.DRAG
-                                        on.lift(piece, grid)
-                                        tick()
-                                    } else if (piece == null && currentOnSwipe != null && abs(moved.x) > slop) gesture = Gesture.SWIPE
+                                if (gesture == Gesture.PRESS && piece != null && moved.getDistance() > slop) {
+                                    if (stale) break
+                                    gesture = Gesture.DRAG
+                                    on.lift(piece, grid)
+                                    tick()
                                 }
                                 when (gesture) {
                                     Gesture.DRAG -> {
@@ -294,7 +288,6 @@ fun ChessBoard(
                                         on.over = grid.under(change.position)
                                         event.changes.forEach { it.consume() }
                                     }
-                                    Gesture.SWIPE -> change.consume()
                                     // A scrolling parent consumes after us, so look again once it has had its turn.
                                     Gesture.PRESS -> if (awaitPointerEvent(PointerEventPass.Final).changes.any { it.id == down.id && it.isConsumed }) break
                                 }
@@ -305,7 +298,6 @@ fun ChessBoard(
                         val end = release?.position ?: return@awaitEachGesture
                         when (gesture) {
                             Gesture.DRAG -> drop(on, grid.under(end), grid)
-                            Gesture.SWIPE -> (end.x - down.position.x).let { dx -> if (abs(dx) > 48.dp.toPx()) currentOnSwipe?.invoke(if (dx < 0) 1 else -1) }
                             Gesture.PRESS -> if (grid.under(end) == start || (end - down.position).getDistance() <= slop) tap(down.position, grid)
                         }
                     }

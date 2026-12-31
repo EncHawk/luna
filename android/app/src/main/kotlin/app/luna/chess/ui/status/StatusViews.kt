@@ -84,18 +84,18 @@ fun StatusChip(engine: EngineStatus, luna: LunaStatus, model: LunaModelState?, o
 
 @Composable
 fun StatusSheet(engine: EngineStatus, luna: LunaStatus, model: LunaModelState?, onModel: () -> Unit, onHelp: () -> Unit, onDismiss: () -> Unit) {
-    LunaSheet(if (model == null) "In the cloud" else "On this phone", onDismiss) {
+    LunaSheet(if (model == null) "Stockfish and Luna" else "On this phone", onDismiss) {
         Text("${engine.name} ${engine.state.name.lowercase()} · depth ${engine.depth}")
         engine.version?.let { Muted(it) }
         engine.error?.let { Muted(it) }
         Text("Luna · ${lunaLabel(luna, model)}")
         (luna.reason ?: model?.message)?.let { Muted(it) }
         Muted(
-            if (model == null) "Game reviews, the Analyze tab and Luna run in the cloud and need the internet; positions are sent there to be analysed. Play, puzzles, training and openings use the Stockfish on this phone."
+            if (model == null) "With internet, game reviews, the Analyze tab and Luna run in the cloud; positions are sent there to be analysed. Without it, the Stockfish on this phone does quick reviews and analysis, and Luna answers only if its model is on this phone. Play, puzzles, training and openings always use the Stockfish on this phone."
             else "Stockfish and Luna run on this phone. The internet is used only to download Luna's model and to import games from Lichess or chess.com.",
         )
         Row {
-            if (model != null) TextButton(onClick = onModel) { Text("Luna model") }
+            TextButton(onClick = onModel) { Text("Luna model") }
             TextButton(onClick = onHelp) { Text("Help & gestures") }
         }
     }

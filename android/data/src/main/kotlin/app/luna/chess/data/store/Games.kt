@@ -35,7 +35,7 @@ object GamesSql {
     const val GET = "SELECT game_json FROM games WHERE id=?"
     /** Phone: the desktop list plus each game's latest review id (one query instead of one per game). */
     const val LIST = "SELECT g.game_json AS game_json, " +
-        "(SELECT r.id FROM reviews r WHERE r.game_id=g.id ORDER BY r.created_at DESC, r.id LIMIT 1) AS review_id " +
+        "(SELECT r.id FROM reviews r WHERE r.game_id=g.id ORDER BY (r.status='done') DESC, CASE WHEN r.status='done' THEN r.depth END DESC, r.created_at DESC, r.id LIMIT 1) AS review_id " +
         "FROM games g ORDER BY g.imported_at DESC, g.id LIMIT ? OFFSET ?"
     const val FIND_BY_SOURCE = "SELECT id FROM games WHERE source=? AND source_id=?"
     const val INSERT = "INSERT INTO games VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)"

@@ -68,6 +68,7 @@ import app.luna.chess.core.Settings
 import app.luna.chess.core.SoundSet
 import app.luna.chess.core.ThemeMode
 import app.luna.chess.core.model.Level
+import app.luna.chess.Store
 import app.luna.chess.di.FakeAppContainer
 import app.luna.chess.llm.LunaModelStore
 import app.luna.chess.nav.LunaNavigator
@@ -167,7 +168,7 @@ fun SettingsScreen(vm: SettingsViewModel, nav: LunaNavigator) {
         HorizontalDivider()
 
         SectionTitle(if (vm.cloud) "Engine on this phone" else "Engine")
-        if (vm.cloud) Muted("For play, puzzles, training and openings. Reviews and the Analyze tab use the Stockfish in the cloud.")
+        if (vm.cloud) Muted("For play, puzzles, training and openings. Reviews and the Analyze tab use the Stockfish in the cloud, and this one when there is no internet.")
         Muted("${engine.version ?: engine.name} · ${engine.state.name.lowercase()}")
         Text("Hash memory", style = MaterialTheme.typography.bodyMedium)
         ChoiceChips(HASH_CHOICES, s.engineHashMb.takeIf { it in HASH_CHOICES } ?: 32, { "$it MB" }, { mb -> vm.update { it.copy(engineHashMb = mb) } })
@@ -175,14 +176,11 @@ fun SettingsScreen(vm: SettingsViewModel, nav: LunaNavigator) {
         HorizontalDivider()
 
         SectionTitle("Luna")
-        if (!vm.cloud) LinkRow("Luna model", "${model.info.name} · ${modelSummary(model)}", nav::lunaModel)
-        else {
-            Muted("Luna answers from the cloud.")
-            if (model.state == ModelState.READY || model.bytes > 0) LinkRow("Luna model", "No longer needed on this phone. Delete it to free space.", nav::lunaModel)
-        }
+        if (vm.cloud) Muted("Luna answers from the cloud. Without internet it answers on this phone, if you downloaded its model.")
+        LinkRow("Luna model", "${if (vm.cloud) "For Luna offline" else model.info.name} · ${modelSummary(model)}", nav::lunaModel)
         Text("Your rating, so Luna knows who it talks to", style = MaterialTheme.typography.bodyMedium)
         ChoiceChips(Settings.HUMAN_RATINGS, s.humanRating, { it.toString() }, { r -> vm.update { it.copy(humanRating = r) } })
-        if (!vm.cloud) {
+        if (!vm.cloud || model.state == ModelState.READY) {
             Text("Free Luna's memory after", style = MaterialTheme.typography.bodyMedium)
             ChoiceChips(IDLE_CHOICES, s.narratorIdleMinutes.takeIf { it in IDLE_CHOICES } ?: 5, { "$it min" }, { m -> vm.update { it.copy(narratorIdleMinutes = m) } })
         }
@@ -217,9 +215,11 @@ fun SettingsScreen(vm: SettingsViewModel, nav: LunaNavigator) {
         }
         HorizontalDivider()
 
-        LinkRow("Help & gestures", "Swipes, taps and what every control does", nav::help)
+        LinkRow("Help & gestures", "Playing moves, and what every control does", nav::help)
         val context = LocalContext.current
-        if (canShareApp(context)) LinkRow("Share Knightly", "Send the app to a friend with WhatsApp, Telegram or any other app") { context.startActivity(shareAppIntent(context)) }
+        LinkRow("About & licences", "Version, privacy, and the free software inside", nav::about)
+        if (Store.play) LinkRow("Share Knightly", "Send a friend the link to Google Play") { context.startActivity(shareLinkIntent()) }
+        else if (canShareApp(context)) LinkRow("Share Knightly", "Send the app to a friend with WhatsApp, Telegram or any other app") { context.startActivity(shareAppIntent(context)) }
         TextButton(onClick = vm::resetDefaults) { Text("Restore defaults") }
     }
 }
@@ -298,7 +298,7 @@ fun LunaModelScreen(vm: LunaModelViewModel) {
 
     ScrollPage {
         Text(m.info.name, style = MaterialTheme.typography.titleLarge)
-        Muted("${gb(m.info.sizeBytes)} · ${m.info.quantization} · ${m.info.license}. ${if (vm.cloud) "Luna now answers from the cloud, so this file is no longer needed." else "Luna runs on this phone; your positions never leave it."}")
+        Muted("${gb(m.info.sizeBytes)} · ${m.info.quantization} · ${m.info.license}. ${if (vm.cloud) "You only need this file to talk to Luna without internet: online it answers from the cloud, which is faster. The phone needs at least 6 GB of memory." else "Luna runs on this phone; your positions never leave it."}")
         Text(modelSummary(m).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium)
         if (m.state != ModelState.READY && (m.bytes > 0 || m.busy)) {
             LinearProgressIndicator(progress = { m.fraction }, modifier = Modifier.fillMaxWidth())
@@ -307,7 +307,7 @@ fun LunaModelScreen(vm: LunaModelViewModel) {
         }
         m.message?.let { if (m.state == ModelState.FAILED) ErrorText(it) else Muted(it) }
 
-        if (!m.shared && !m.busy) {
+        if (!Store.play && !m.shared && !m.busy) {
             SectionTitle("Keep the model if you delete Knightly")
             Muted("With file access the model is kept in Documents/Luna and stays there when the app is deleted. After installing Knightly again, allow it once more and Luna finds the model without a download.")
             Muted("Android's switch covers all files. Luna uses only that folder.")
@@ -356,7 +356,7 @@ fun LunaModelScreen(vm: LunaModelViewModel) {
 
     ui.confirm?.let { what ->
         val (title, text, action) = when (what) {
-            LunaModelUi.Confirm.DELETE -> Triple("Delete Luna's model?", "This frees ${gb(m.info.sizeBytes)}. " + if (vm.cloud) "Luna keeps answering from the cloud." else "Luna cannot talk until it is downloaded again.", "Delete")
+            LunaModelUi.Confirm.DELETE -> Triple("Delete Luna's model?", "This frees ${gb(m.info.sizeBytes)}. " + if (vm.cloud) "Luna then needs the internet." else "Luna cannot talk until it is downloaded again.", "Delete")
             LunaModelUi.Confirm.DISCARD -> Triple("Delete the partial file?", "The ${gb(m.bytes)} already downloaded will have to be downloaded again.", "Delete")
             LunaModelUi.Confirm.METERED -> Triple("Use mobile data?", "${gb(m.info.sizeBytes - m.bytes)} are left to download and may count against your plan.", "Use mobile data")
         }
@@ -381,7 +381,6 @@ fun HelpScreen() {
         SectionTitle("Moving through a game")
         Text("• The arrows step exactly one ply. The barred arrows jump to the start or end of the line.")
         Text("• Forward at the end of a line plays Stockfish's best move for the side to move: on Analyze, in Review and Openings, and in Train once the answer is shown.")
-        Text("• Swipe left on the board for the next ply and right for the previous one: one ply per swipe. Start on an empty square or a piece that can't move.")
         Text("• Tap any move in the strip under the board to jump to it. Moves with a ⌥ mark have side lines; open Moves to see them all.")
         SectionTitle("Playing moves")
         Text("• Drag a piece to its square, or tap it and then tap the square. Promotions ask which piece you want.")
@@ -394,6 +393,9 @@ fun HelpScreen() {
         SectionTitle("Daily puzzles")
         Text("• Train opens on Daily puzzles. Follow a Lichess or Chess.com name, and about every hour, even when the app is closed, Luna gets its new public games, analyses them and turns the mistakes into puzzles.")
         Text("• Your move on the board is the answer. What you miss comes back soon, what you solve comes back later, and the clock button shows your weakest themes.")
+        SectionTitle("Without internet")
+        Text("• Stockfish on this phone makes a quick review. Run the full review from the review's Summary while you read; when it is done, Show it switches over at the same move.")
+        Text("• Playing, puzzles, training and openings work as usual. Luna answers offline once its model is on this phone (Settings → Luna model); otherwise it needs the internet.")
         SectionTitle("Engine and Luna")
         Text("• The switch in Engine turns analysis on or off. Tap an engine line on Analyze to play its first move; use Step through to preview it.")
         Text("• The round badge with two sparkles on the last-moved piece asks Luna about that move. The moon button opens the chat without a question.")

@@ -18,8 +18,10 @@ import app.luna.chess.core.ModelStore
 import app.luna.chess.core.Luna
 import app.luna.chess.core.OpeningPrep
 import app.luna.chess.core.PhoneV1Features
+import app.luna.chess.core.ReviewInfo
 import app.luna.chess.core.ReviewOptions
 import app.luna.chess.core.ReviewRepository
+import app.luna.chess.core.ReviewStatus
 import app.luna.chess.core.Settings
 import app.luna.chess.core.model.Side
 import app.luna.chess.core.SettingsStore
@@ -31,6 +33,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** Service locator for the domain interfaces: [app.luna.chess.services.LocalContainer] in the app, [FakeAppContainer] in previews and tests. */
+/** One answer of Luna's that the player reports, with what led to it. Nothing about the player goes with it. */
+data class LunaReport(val reason: String, val answer: String, val question: String?, val fen: String?)
+
+/** Returns when the report has arrived; throws an IOException with a message for the player otherwise. */
+fun interface LunaReports { suspend fun send(report: LunaReport) }
+
 /** What the loading screen waits for, in order. [READY] also covers a phone on which Stockfish cannot run. */
 enum class Startup { SETTINGS, ENGINE, READY }
 
@@ -42,6 +50,10 @@ interface AppContainer {
     val gameEngine: EngineAnalysis get() = engine
     /** [gameEngine], reviews and Luna run in the cloud, so the phone needs no model. */
     val cloud: Boolean get() = false
+    /** There is internet. Luna in the cloud needs it. */
+    val online: StateFlow<Boolean> get() = MutableStateFlow(true)
+    /** False while the Stockfish on this phone does the cloud's work, because the cloud cannot be reached. */
+    val cloudOpen: StateFlow<Boolean> get() = online
     val luna: Luna
     val models: ModelStore
     val reviews: ReviewRepository
@@ -50,6 +62,8 @@ interface AppContainer {
     val socratic: SocraticCoach
     val openings: OpeningPrep
     val daily: DailyPuzzles
+    /** Where a bad answer of Luna's is reported; null in a build without the cloud. */
+    val reports: LunaReports? get() = null
 
     /** Feature gating (SPEC-ANDROID 2.1): only navigation and ViewModel entry points ask it. */
     val features: FeatureGate
@@ -63,11 +77,31 @@ interface AppContainer {
 
 fun AppContainer.enabled(feature: Feature) = features.isEnabled(feature)
 
-/** Review options from Settings: quick review trades depth and lines for heat and battery. */
-fun AppContainer.reviewOptions(side: Side? = null): ReviewOptions {
-    val s = settings.settings.value
-    return if (s.quickReview) ReviewOptions(depth = Settings.REVIEW_DEPTH_RANGE.first, multiPv = 1, side = side)
-    else ReviewOptions(depth = s.reviewDepth, multiPv = s.multiPv, side = side)
+/** One line at a low depth: what the phone's own Stockfish manages quickly and without getting warm. */
+fun quickReview(side: Side? = null) = ReviewOptions(depth = Settings.REVIEW_DEPTH_RANGE.first, multiPv = 1, side = side)
+
+/** The depth and lines from Settings. */
+fun AppContainer.fullReview(side: Side? = null) = settings.settings.value.let { ReviewOptions(depth = it.reviewDepth, multiPv = it.multiPv, side = side) }
+
+fun ReviewInfo.covers(o: ReviewOptions) = depth >= (o.depth ?: 0) && multiPv >= (o.multiPv ?: 0)
+
+/** The Stockfish on this phone does the reviews and analysis now, although this build has a cloud for them. */
+val AppContainer.onPhoneOnly: Boolean get() = cloud && !cloudOpen.value
+
+/**
+ * The review to show for a game. A finished full review is best. Otherwise a finished quick one can be read at once
+ * while the full one runs behind it. With nothing finished it starts the full review, or without internet (or when
+ * Settings ask for it) the quick one; the full one is then the player's choice on the review screen.
+ */
+suspend fun AppContainer.openReview(gameId: String, side: Side? = null): String {
+    val full = fullReview(side)
+    val quick = settings.settings.value.quickReview || onPhoneOnly
+    val finished = reviews.reviewsOf(gameId).filter { it.status == ReviewStatus.DONE }
+    finished.firstOrNull { it.covers(full) }?.let { return it.id }
+    val readable = finished.firstOrNull { it.covers(quickReview()) }
+    if (readable == null) return reviews.startReview(gameId, if (quick) quickReview(side) else full)
+    if (!quick) reviews.startReview(gameId, full)
+    return readable.id
 }
 
 /** One pending shared PGN at a time; the Import dialog takes it. */
@@ -76,6 +110,12 @@ class SharedInbox {
     val pgn: StateFlow<String?> = _pgn.asStateFlow()
     fun put(text: String) { _pgn.value = text }
     fun take(): String? = _pgn.value.also { _pgn.value = null }
+
+    /** The reminder of new puzzles was tapped and they are not on the screen yet. */
+    private val _puzzles = MutableStateFlow(false)
+    val puzzles: StateFlow<Boolean> = _puzzles.asStateFlow()
+    fun askForPuzzles() { _puzzles.value = true }
+    fun puzzlesOpened() { _puzzles.value = false }
 }
 
 /** Which rules core backs a [FakeAppContainer]. */

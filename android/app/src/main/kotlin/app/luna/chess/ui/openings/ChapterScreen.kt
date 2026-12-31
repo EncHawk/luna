@@ -84,7 +84,7 @@ fun ChapterScreen(s: OpeningsState, ch: ChapterUi, vm: OpeningsViewModel, nav: L
                     ChessBoard(
                         view, ch.orientation, interactive = !walk.away, onMove = vm::play, lastMove = view.lastMove,
                         arrows = listOfNotNull(best?.let { BoardArrow(it.from, it.to, ArrowKind.BEST) }), prefs = s.board,
-                        badgeSquare = if (ch.atRoot || walk.away) null else view.lastMove?.to, onBadgeTap = vm::explainFromBadge, onSwipe = vm::step,
+                        badgeSquare = if (ch.atRoot || walk.away) null else view.lastMove?.to, onBadgeTap = vm::explainFromBadge,
                     )
                 },
                 moveStrip = { if (walk.away) EngineWalkStrip(walk, vm.walk) else ChapterStrip(ch, vm) },

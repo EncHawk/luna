@@ -61,6 +61,7 @@ import app.luna.chess.core.ModelState
 import app.luna.chess.core.model.PositionView
 import app.luna.chess.core.model.Side
 import app.luna.chess.di.LocalAppContainer
+import app.luna.chess.di.LunaReports
 import app.luna.chess.ui.board.ChessBoard
 import app.luna.chess.ui.common.ErrorText
 import app.luna.chess.ui.common.LunaIcons
@@ -72,6 +73,7 @@ fun LunaChatSheet(chat: LunaChat, orientation: Side, board: BoardPrefs, onModel:
     val s by chat.state.collectAsStateWithLifecycle()
     val container = LocalAppContainer.current
     val model by container.models.model.collectAsStateWithLifecycle()
+    val online by container.online.collectAsStateWithLifecycle()
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().heightIn(max = 620.dp).padding(horizontal = 16.dp).navigationBarsPadding().imePadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -82,17 +84,17 @@ fun LunaChatSheet(chat: LunaChat, orientation: Side, board: BoardPrefs, onModel:
             }
             s.brief?.let { Muted((if (s.beforeMove) "Before the move · " else "") + it) }
 
-            if (!container.cloud && model.state != ModelState.READY && s.messages.isEmpty()) {
+            if ((!container.cloud || !online) && model.state != ModelState.READY && s.messages.isEmpty()) {
                 Text(
                     when (model.state) {
                         ModelState.CHECKING, ModelState.VERIFYING -> "Checking Luna's model…"
                         ModelState.DOWNLOADING, ModelState.WAITING -> "Luna is downloading: ${(model.fraction * 100).toInt()}%. You can keep playing meanwhile."
-                        else -> "Luna runs on this phone and needs its model file once (${"%.1f".format(model.info.sizeBytes / 1e9)} GB)."
+                        else -> if (container.cloud) "Luna needs the internet. To talk to Luna offline too, download its model once (${"%.1f".format(model.info.sizeBytes / 1e9)} GB)." else "Luna runs on this phone and needs its model file once (${"%.1f".format(model.info.sizeBytes / 1e9)} GB)."
                     },
                 )
                 Button(onClick = onModel) { Text(if (model.busy) "Show progress" else "Get Luna's model") }
             } else {
-                Conversation(s, chat, container.chess, orientation, board, Modifier.weight(1f, fill = false))
+                Conversation(s, chat, container.reports, container.chess, orientation, board, Modifier.weight(1f, fill = false))
                 if (!s.busy) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (topic != null && !s.asked(topic)) AssistChip(onClick = { chat.ask(topic) }, label = { Text(topic.label) })
                     if (s.messages.isEmpty()) {
@@ -120,7 +122,7 @@ private fun AskField(busy: Boolean, onAsk: (String) -> Unit) {
 }
 
 @Composable
-private fun Conversation(s: ChatUi, chat: LunaChat, chess: ChessGame, orientation: Side, board: BoardPrefs, modifier: Modifier) {
+private fun Conversation(s: ChatUi, chat: LunaChat, reports: LunaReports?, chess: ChessGame, orientation: Side, board: BoardPrefs, modifier: Modifier) {
     val scroll = rememberScrollState()
     var open by remember { mutableStateOf<Pair<Int, LunaMoveLink>?>(null) }
     LaunchedEffect(s.messages.size) { open = null }
@@ -138,7 +140,10 @@ private fun Conversation(s: ChatUi, chat: LunaChat, chess: ChessGame, orientatio
                 Speaker.LUNA -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     m.tools.forEach { t -> Muted((if (t.line.isEmpty()) "Checked the position" else "Checked ${t.line}") + (t.problem?.let { " · $it" } ?: "")) }
                     if (m.text.isNotEmpty()) Text(linked(m) { link -> open = if (open?.second == link) null else i to link }, style = MaterialTheme.typography.bodyLarge)
-                    m.check?.let { c -> CheckBadge(c.ok, c.reasons) }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.weight(1f)) { m.check?.let { c -> CheckBadge(c.ok, c.reasons) } }
+                        if (reports != null && !m.streaming && m.text.isNotBlank()) ReportAnswer(reports, m.text, s.messages.take(i).lastOrNull { it.by == Speaker.PLAYER }?.text, chat.fen)
+                    }
                     open?.takeIf { it.first == i }?.let { (_, link) -> LineBoard(link, chess, orientation, board) { open = null } }
                 }
             }

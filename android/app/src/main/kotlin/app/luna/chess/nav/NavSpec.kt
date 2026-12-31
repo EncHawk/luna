@@ -3,7 +3,7 @@ package app.luna.chess.nav
 import java.net.URLEncoder
 
 /** Every destination in the app. The NavHost registers exactly these (an exhaustive `when` over [DestId]). */
-enum class DestId { ANALYZE, GAMES, IMPORT, REVIEW, OPENINGS, DAILY, TRAIN, LEARN, PLAY, SETTINGS, SETTINGS_MODELS, SETTINGS_HELP }
+enum class DestId { ANALYZE, GAMES, IMPORT, REVIEW, OPENINGS, DAILY, TRAIN, LEARN, PLAY, SETTINGS, SETTINGS_MODELS, SETTINGS_HELP, SETTINGS_ABOUT }
 
 enum class DestKind { SCREEN, DIALOG }
 
@@ -52,6 +52,7 @@ object Routes {
     const val SETTINGS = "settings"
     const val SETTINGS_MODELS = "settings/models"
     const val SETTINGS_HELP = "settings/help"
+    const val SETTINGS_ABOUT = "settings/about"
 
     /** Encodes an argument for a route; spaces become %20 because Navigation decodes with Uri.decode. */
     fun encode(value: String): String = URLEncoder.encode(value, "UTF-8").replace("+", "%20")
@@ -91,9 +92,10 @@ object NavSpec {
         Destination(DestId.TRAIN, Routes.TRAIN, "Blunder deck", Tab.TRAIN, actions = tabActions, links = listOf(DestId.DAILY, DestId.LEARN)),
         Destination(DestId.PLAY, Routes.PLAY, "Play", Tab.PLAY, actions = tabActions, links = listOf(DestId.ANALYZE)),
         Destination(DestId.SETTINGS, Routes.SETTINGS, "Settings", null, showBack = true, actions = emptyList(),
-            links = listOf(DestId.SETTINGS_MODELS, DestId.SETTINGS_HELP)),
+            links = listOf(DestId.SETTINGS_MODELS, DestId.SETTINGS_HELP, DestId.SETTINGS_ABOUT)),
         Destination(DestId.SETTINGS_MODELS, Routes.SETTINGS_MODELS, "Luna model", null, showBack = true, actions = emptyList()),
         Destination(DestId.SETTINGS_HELP, Routes.SETTINGS_HELP, "Help & gestures", null, showBack = true, actions = emptyList()),
+        Destination(DestId.SETTINGS_ABOUT, Routes.SETTINGS_ABOUT, "About & licences", null, showBack = true, actions = emptyList()),
     )
 
     fun of(id: DestId): Destination = destinations.first { it.id == id }

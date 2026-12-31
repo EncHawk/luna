@@ -118,6 +118,6 @@ fun PgnToolsSheet(fen: String, pgn: String, onDismiss: () -> Unit, onLoadPgn: ((
         }
         error?.let { ErrorText(it) }
         message?.let { Muted(it) }
-        Muted(if (LocalAppContainer.current.cloud) "Positions you analyse are sent to Luna's cloud, which computes the engine lines." else "Positions stay on this phone. Engine lines are computed locally.")
+        Muted(if (LocalAppContainer.current.cloud) "With internet, positions you analyse are sent to Luna's cloud, which computes the engine lines." else "Positions stay on this phone. Engine lines are computed locally.")
     }
 }

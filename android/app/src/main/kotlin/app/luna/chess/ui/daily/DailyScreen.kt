@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -65,6 +66,9 @@ private val Wrong = classificationColor(Classification.BLUNDER)
 fun DailyScreen(vm: DailyViewModel, nav: LunaNavigator) {
     val s by vm.state.collectAsStateWithLifecycle()
     LifecycleStartEffect(vm) { vm.visible(true); onStopOrDispose { vm.visible(false) } }
+    val context = LocalContext.current
+    // Also on leaving: the reminder may have come while the puzzles were on the screen.
+    LifecycleStartEffect(Unit) { Reminders.clear(context); onStopOrDispose { Reminders.clear(context) } }
 
     if (s.page == DailyPage.PUZZLE) PuzzlePage(s, vm, nav) else Column {
         TrainSwitch(DestId.DAILY, nav)
@@ -139,7 +143,7 @@ private fun PuzzlePage(s: DailyUi, vm: DailyViewModel, nav: LunaNavigator) {
         board = {
             ChessBoard(
                 walk.view ?: s.view, s.orientation, interactive = s.open, onMove = vm::answer, arrows = arrows,
-                highlights = if (s.open) s.hints.lastOrNull()?.highlight.orEmpty().toSet() else emptySet(), prefs = s.board, onSwipe = vm.walk::step,
+                highlights = if (s.open) s.hints.lastOrNull()?.highlight.orEmpty().toSet() else emptySet(), prefs = s.board,
             )
         },
         controls = {

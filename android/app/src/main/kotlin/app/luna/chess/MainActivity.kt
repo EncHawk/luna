@@ -1,6 +1,5 @@
 package app.luna.chess
 
-import android.app.NotificationManager
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
@@ -23,10 +22,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.luna.chess.di.AppContainer
 import app.luna.chess.di.LocalAppContainer
 import app.luna.chess.nav.LunaApp
-import app.luna.chess.services.AndroidDailyHost
+import app.luna.chess.ui.daily.BackgroundQuestion
 import app.luna.chess.ui.loading.LoadingGate
 import app.luna.chess.ui.theme.LunaTheme
 import app.luna.chess.ui.theme.isDark
+import app.luna.chess.ui.welcome.WelcomeGate
 
 class MainActivity : ComponentActivity() {
     private val container: AppContainer get() = (application as LunaApplication).container
@@ -41,23 +41,20 @@ class MainActivity : ComponentActivity() {
             CompositionLocalProvider(LocalAppContainer provides container) {
                 LunaTheme(settings.theme) {
                     var started by remember { mutableStateOf(false) }
-                    val dark = isDark(settings.theme)
-                    val background = MaterialTheme.colorScheme.background.toArgb()
-                    LaunchedEffect(started, dark) {
+                    var welcoming by remember { mutableStateOf<Boolean?>(null) } // null until it is known
+                    val dark = isDark(settings.theme) && welcoming != true // the welcome cards are always white
+                    val background = if (welcoming == true) Color.WHITE else MaterialTheme.colorScheme.background.toArgb()
+                    LaunchedEffect(started, dark, background) {
                         if (!started) return@LaunchedEffect
                         val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
                         enableEdgeToEdge(bars, bars)
                         window.setBackgroundDrawable(ColorDrawable(background)) // the start-up colour would show behind the keyboard
                     }
-                    LoadingGate(container.startup, onDone = { started = true }) { LunaApp() }
+                    LoadingGate(container.startup, onDone = { started = true }) { WelcomeGate(onShown = { welcoming = it }) { LunaApp() } }
+                    if (started && welcoming == false) BackgroundQuestion() // new players meet it on the last welcome card
                 }
             }
         }
-    }
-
-    override fun onStart() {
-        super.onStart()
-        getSystemService(NotificationManager::class.java).cancel(AndroidDailyHost.NOTE) // the new puzzles are seen now
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -70,6 +67,7 @@ class MainActivity : ComponentActivity() {
      * Text goes straight to the inbox; a shared or opened file is read up to 1 MB like the web dialog.
      */
     private fun receive(intent: Intent?) {
+        if (intent?.action == PUZZLES) container.inbox.askForPuzzles()
         val text = when (intent?.action) {
             Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT) ?: streamOf(intent)?.let(::read)
             Intent.ACTION_VIEW -> intent.data?.let(::read)
@@ -101,7 +99,9 @@ class MainActivity : ComponentActivity() {
         return out.toByteArray()
     }
 
-    private companion object {
-        const val MAX_PGN_BYTES = 1024 * 1024
+    companion object {
+        /** The reminder was tapped: open the daily puzzles. */
+        const val PUZZLES = "app.luna.chess.PUZZLES"
+        private const val MAX_PGN_BYTES = 1024 * 1024
     }
 }

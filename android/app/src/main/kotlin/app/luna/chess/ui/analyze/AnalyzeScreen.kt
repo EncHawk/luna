@@ -100,7 +100,7 @@ fun AnalyzeScreen(vm: AnalyzeViewModel, nav: LunaNavigator) {
                 lastMove = view.lastMove ?: s.view.lastMove,
                 arrows = arrows, prefs = s.board,
                 badgeSquare = if (!s.atRoot && s.preview == null) s.view.lastMove?.to else null,
-                onBadgeTap = vm::explainFromBadge, onSwipe = vm::step,
+                onBadgeTap = vm::explainFromBadge,
             )
         },
         bottom = { PlayerStrip(bottomSide, bottomSide.label, detail = if (view.turn == bottomSide || view.status != GameStatus.ONGOING) view.statusLabel else "", toMove = view.turn == bottomSide) },

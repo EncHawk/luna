@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- The puzzles' hourly job stays scheduled after a restart of the phone. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Lets the Players sheet ask to be left out of battery optimisation, which would delay that job. -->
+    <!-- Lets the first start and the Players sheet ask to be left out of battery optimisation, which would delay that job. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <application

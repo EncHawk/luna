@@ -4,12 +4,16 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
+import app.luna.chess.Store
 import java.io.File
 
 private const val APK_TYPE = "application/vnd.android.package-archive"
 
 /** False for a Play installation: its APK is split, and the base part alone does not install. */
 fun canShareApp(context: Context): Boolean = context.applicationInfo.splitSourceDirs.isNullOrEmpty()
+
+/** For a Play installation: a link to its page there. */
+fun shareLinkIntent(): Intent = Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Knightly, chess that learns from you: ${Store.LISTING}"), "Share Knightly")
 
 /** The share sheet's intent with the APK this app was installed from, named like Luna-0.3.2.apk. */
 fun shareAppIntent(context: Context): Intent {

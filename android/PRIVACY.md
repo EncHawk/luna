@@ -1,0 +1,43 @@
+# Knightly privacy policy
+
+Effective 31 December 2026, for the Knightly Android app (`app.luna.chess`).
+
+Knightly has no accounts, no ads, no analytics and no tracking. It never asks for your name, email address, location, contacts or a password.
+
+## What stays on your phone
+
+Your games, reviews, puzzles, openings, settings and the Lichess or Chess.com usernames you enter are stored on your phone. If you use Android's backup, Google keeps a copy of them in your own Google account, under Google's terms.
+
+## What leaves your phone, and why
+
+| What | Goes to | Why |
+| --- | --- | --- |
+| The username you enter | Lichess or Chess.com, whichever you chose | To get that player's public games. Knightly reads only what is public. While you follow a player, it asks again about every hour. |
+| Chess positions, with the search depth and number of lines | Knightly's server | Stockfish calculates there when you review a game or use the Analyze tab online. |
+| Your questions to Luna, the conversation so far, the position, engine facts about it, and the rating you chose in Settings | Knightly's server | Luna, an AI model, writes the answers there when you are online. |
+| An answer you report, the question before it, the position, the reason and the app's version | Knightly's server | Only when you tap Report and Send. The developer reads reports to stop bad answers. |
+| A request for Luna's model file | Hugging Face | Only if you choose to download the model for use without internet. |
+
+As with any internet connection, these services see your internet address. Knightly does not store it or connect it to what you ask.
+
+Everything is sent encrypted (HTTPS). Knightly's server runs at [Modal](https://modal.com), which processes the data for Knightly and nobody else. Your data is never sold, shared for advertising, or used to train a model.
+
+## How long it is kept
+
+- **Questions and answers:** Knightly does not store them on its server. They are used to write the answer.
+- **Positions:** Stockfish's result for a position is kept so that nobody has to wait for the same search twice. It holds the position and the engine's lines, nothing about who asked, and is deleted after 7 days without use.
+- **Reports:** kept until they have been dealt with, at most 12 months. They hold nothing that says who sent them, unless you wrote it in your question.
+
+## Your choices
+
+- Without internet, Stockfish works on your phone, and so does Luna if you downloaded its model. Then no positions or questions are sent.
+- Remove a followed player in Train → Players, and Knightly stops asking for that player's games.
+- Deleting the app, or clearing its storage in Android's settings, deletes everything it kept on the phone. A copy in your Android backup is managed in your Google account.
+
+## Children
+
+Knightly is not directed at children under 13.
+
+## Changes and contact
+
+A new version of this policy comes with the app version it belongs to, and the date above changes. Questions, or a request about a report you sent: use the developer's email address on Knightly's Google Play page, or [open an issue](https://github.com/EncHawk/luna/issues) (issues are public, so leave out anything private).

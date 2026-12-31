@@ -6,6 +6,7 @@ import app.luna.chess.core.GameSource
 import app.luna.chess.core.GameSummary
 import app.luna.chess.core.PgnResult
 import app.luna.chess.core.Review
+import app.luna.chess.core.ReviewInfo
 import app.luna.chess.core.ReviewOptions
 import app.luna.chess.core.ReviewPly
 import app.luna.chess.core.ReviewRepository
@@ -99,22 +100,26 @@ class FakeReviewRepository internal constructor(
     override suspend fun deleteGame(gameId: String) {
         val removed = synchronized(gameStore) { gameStore.remove(gameId) } ?: return
         removed.summary.reviewId?.let { jobs.remove(it)?.cancel() }
-        jobs.remove("r-$gameId")?.cancel()
-        reviews.update { it - "r-$gameId" }
+        for (id in listOf("r-$gameId", "r-$gameId-quick")) { jobs.remove(id)?.cancel(); reviews.update { it - id } }
         _games.update { list -> list.filterNot { it.id == gameId } }
     }
+
+    override suspend fun reviewsOf(gameId: String): List<ReviewInfo> =
+        reviews.value.values.filter { it.gameId == gameId }.map { ReviewInfo(it.id, it.status, it.depth, it.multiPv, active = it.running) }
 
     override suspend fun getReview(reviewId: String): Review? = reviews.value[reviewId]
 
     override suspend fun startReview(gameId: String, options: ReviewOptions): String {
         val game = gameNow(gameId) ?: throw IllegalArgumentException("Unknown game $gameId")
-        val id = "r-$gameId"
-        val existing = reviews.value[id]
-        if (existing != null && existing.status != ReviewStatus.CANCELLED && existing.status != ReviewStatus.FAILED) return id
-        reviews.update { it + (id to Review(id, gameId, ReviewStatus.QUEUED, 0, game.plies.size, null, null, emptyList())) }
-        _games.update { list -> list.map { if (it.id == gameId) it.copy(reviewId = id) else it } }
         val depth = (options.depth ?: 16).coerceIn(Settings.REVIEW_DEPTH_RANGE)
         val multiPv = (options.multiPv ?: 3).coerceIn(Settings.MULTIPV_RANGE)
+        val full = "r-$gameId"
+        // As in the app, a quick review stands beside a full one and is not needed once that is finished.
+        val id = if (depth > Settings.REVIEW_DEPTH_RANGE.first || multiPv > 1 || reviews.value[full]?.status == ReviewStatus.DONE) full else "$full-quick"
+        val existing = reviews.value[id]
+        if (existing != null && existing.status != ReviewStatus.CANCELLED && existing.status != ReviewStatus.FAILED) return id
+        reviews.update { it + (id to Review(id, gameId, ReviewStatus.QUEUED, 0, game.plies.size, null, null, emptyList(), depth = depth, multiPv = multiPv)) }
+        _games.update { list -> list.map { if (it.id == gameId) it.copy(reviewId = id) else it } }
         jobs[id] = scope.launch(dispatcher) { run(id, game, depth, multiPv) }
         return id
     }

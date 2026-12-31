@@ -53,6 +53,7 @@ import app.luna.chess.ui.play.PlayScreen
 import app.luna.chess.ui.play.PlayViewModel
 import app.luna.chess.ui.review.ReviewScreen
 import app.luna.chess.ui.review.ReviewViewModel
+import app.luna.chess.ui.settings.AboutScreen
 import app.luna.chess.ui.settings.HelpScreen
 import app.luna.chess.ui.settings.LunaModelViewModel
 import app.luna.chess.ui.settings.LunaModelScreen
@@ -104,6 +105,8 @@ fun LunaApp() {
     // PGN shared from another app: open the Import dialog, which takes it from the inbox.
     val shared by container.inbox.pgn.collectAsStateWithLifecycle()
     LaunchedEffect(shared) { if (shared != null && current.id != DestId.IMPORT) navigator.importGame() }
+    val puzzles by container.inbox.puzzles.collectAsStateWithLifecycle()
+    LaunchedEffect(puzzles) { if (puzzles) { navigator.puzzles(); container.inbox.puzzlesOpened() } }
 
     // Every time the app comes to the front: fetch the followed accounts' new games if today's have not been.
     val scope = rememberCoroutineScope()
@@ -174,5 +177,6 @@ private fun DestinationScreen(id: DestId, nav: LunaNavigator) {
         DestId.SETTINGS -> SettingsScreen(lunaViewModel { c, _ -> SettingsViewModel(c) }, nav)
         DestId.SETTINGS_MODELS -> LunaModelScreen(lunaViewModel { c, _ -> LunaModelViewModel(c) })
         DestId.SETTINGS_HELP -> HelpScreen()
+        DestId.SETTINGS_ABOUT -> AboutScreen()
     }
 }

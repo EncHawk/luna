@@ -484,12 +484,16 @@ class LocalDailyTest {
         shadowOf(notifications).setNotificationsEnabled(false); host.puzzlesReady(3); assertEquals(0, shadowOf(notifications).size())
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS); shadowOf(notifications).setNotificationsEnabled(true)
         fun process(importance: Int) = shadowOf(app.getSystemService(ActivityManager::class.java)).setProcesses(listOf(ActivityManager.RunningAppProcessInfo("luna", android.os.Process.myPid(), null).also { it.importance = importance }))
-        process(ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND); host.puzzlesReady(3); assertEquals("not while the app is open", 0, shadowOf(notifications).size())
-        process(ActivityManager.RunningAppProcessInfo.IMPORTANCE_SERVICE); host.puzzlesReady(3)
-        fun title() = shadowOf(notifications).allNotifications.single().extras.getString("android.title")
-        assertEquals("3 new puzzles", title())
-        host.puzzlesReady(1); assertEquals("not yet seen, so they add up", "4 new puzzles", title())
-        notifications.cancel(AndroidDailyHost.NOTE); host.puzzlesReady(1); assertEquals("1 new puzzle", title())
+        process(ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND); host.puzzlesReady(3)
+        fun note() = shadowOf(notifications).allNotifications.single()
+        fun title() = note().extras.getString("android.title")
+        assertEquals("3 new puzzles to solve", title()); assertEquals("no sound while the app is open", android.app.Notification.GROUP_ALERT_SUMMARY, note().groupAlertBehavior)
+        process(ActivityManager.RunningAppProcessInfo.IMPORTANCE_SERVICE)
+        host.puzzlesReady(1); assertEquals("not yet seen, so they add up", "4 new puzzles to solve", title()); assertEquals(android.app.Notification.GROUP_ALERT_ALL, note().groupAlertBehavior)
+        assertEquals(NotificationManager.IMPORTANCE_DEFAULT, notifications.getNotificationChannel(note().channelId).importance)
+        val tap = shadowOf(note().contentIntent).savedIntent
+        assertEquals(MainActivity.PUZZLES, tap.action); assertEquals(MainActivity::class.java.name, tap.component!!.className)
+        notifications.cancel(AndroidDailyHost.NOTE); host.puzzlesReady(1); assertEquals("1 new puzzle to solve", title())
     }
 }
 

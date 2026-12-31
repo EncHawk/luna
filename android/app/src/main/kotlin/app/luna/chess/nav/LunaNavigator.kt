@@ -20,12 +20,15 @@ class LunaNavigator(
         if (fen == null && reviewId == null && ply == null && cardId == null) go("learn", NavMode.TAB)
         else go(Routes.learn(fen, reviewId, ply, cardId), NavMode.TAB_WITH_ARGS)
     fun daily() = tab(Tab.TRAIN)
+    /** The daily puzzles themselves, whatever was open in the Train tab. */
+    fun puzzles() = go(Routes.DAILY, NavMode.TAB_WITH_ARGS)
     fun train() = go(Routes.TRAIN, NavMode.TAB)
     fun openings(chapterId: String? = null) = if (chapterId == null) tab(Tab.OPENINGS) else go(Routes.openings(chapterId), NavMode.TAB_WITH_ARGS)
     fun play() = tab(Tab.PLAY)
     fun settings() = go(Routes.SETTINGS, NavMode.PUSH)
     fun lunaModel() = go(Routes.SETTINGS_MODELS, NavMode.PUSH)
     fun help() = go(Routes.SETTINGS_HELP, NavMode.PUSH)
+    fun about() = go(Routes.SETTINGS_ABOUT, NavMode.PUSH)
     fun up() = back()
 
     /** The navigation a top-bar action performs (STATUS only opens its sheet; its link is [lunaModel]). */
@@ -49,5 +52,6 @@ class LunaNavigator(
         DestId.SETTINGS -> settings()
         DestId.SETTINGS_MODELS -> lunaModel()
         DestId.SETTINGS_HELP -> help()
+        DestId.SETTINGS_ABOUT -> about()
     }
 }

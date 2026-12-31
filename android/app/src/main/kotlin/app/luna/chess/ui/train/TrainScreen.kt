@@ -77,7 +77,6 @@ fun TrainScreen(vm: TrainViewModel, nav: LunaNavigator) {
                 shown, s.orientation, interactive = !s.loading && !s.grading && result == null, onMove = vm::choose, arrows = arrows,
                 highlights = if (result != null && !walk.away) setOf(result.bestMove.from) else emptySet(), prefs = s.board,
                 badgeSquare = if (result != null && !walk.away) result.bestMove.from else null, onBadgeTap = vm::explain,
-                onSwipe = vm.walk::step,
             )
         },
         bottom = {

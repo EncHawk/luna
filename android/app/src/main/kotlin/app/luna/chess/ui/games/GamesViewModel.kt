@@ -7,7 +7,7 @@ import app.luna.chess.core.GameSummary
 import app.luna.chess.core.model.Side
 import app.luna.chess.di.AppContainer
 import app.luna.chess.di.enabled
-import app.luna.chess.di.reviewOptions
+import app.luna.chess.di.openReview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,7 +34,7 @@ class GamesViewModel(private val c: AppContainer) : ViewModel() {
     /** Starts (or reuses) the game's review, then hands the review id to [onReady] for navigation. */
     fun open(gameId: String, onReady: (String) -> Unit) {
         viewModelScope.launch {
-            runCatching { c.reviews.startReview(gameId, c.reviewOptions()) }
+            runCatching { c.openReview(gameId) }
                 .onSuccess(onReady)
                 .onFailure { e -> _state.update { it.copy(error = e.message) } }
         }
@@ -111,7 +111,7 @@ class ImportViewModel(private val c: AppContainer) : ViewModel() {
         val id = _state.value.picked ?: return
         _state.update { it.copy(busy = true) }
         viewModelScope.launch {
-            runCatching { c.reviews.startReview(id, c.reviewOptions()) }
+            runCatching { c.openReview(id) }
                 .onSuccess { _state.update { s -> s.copy(busy = false) }; onReady(it) }
                 .onFailure { e -> _state.update { it.copy(busy = false, error = e.message) } }
         }

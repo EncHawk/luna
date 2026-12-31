@@ -40,7 +40,13 @@ interface ReviewRepository {
     suspend fun getReview(reviewId: String): Review?
 
     suspend fun cancelReview(reviewId: String)
+
+    /** Every review of a game, newest first. */
+    suspend fun reviewsOf(gameId: String): List<ReviewInfo>
 }
+
+/** [active]: it is being worked on now. */
+data class ReviewInfo(val id: String, val status: ReviewStatus, val depth: Int, val multiPv: Int, val active: Boolean = false)
 
 data class ReviewOptions(val depth: Int? = null, val multiPv: Int? = null, val side: Side? = null)
 
@@ -100,6 +106,9 @@ data class Review(
     /** Lines for the starting position (ply 0). */
     val startLines: List<Line> = emptyList(),
     val error: String? = null,
+    /** How deep Stockfish looks, and how many moves it compares. */
+    val depth: Int = 0,
+    val multiPv: Int = 0,
 ) {
     val running: Boolean get() = status == ReviewStatus.QUEUED || status == ReviewStatus.RUNNING
     val counts: Map<Classification, Int>

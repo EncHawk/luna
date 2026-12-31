@@ -16,7 +16,7 @@ import app.luna.chess.core.model.Squares
 import app.luna.chess.core.tree.MoveTree
 import app.luna.chess.di.AppContainer
 import app.luna.chess.di.enabled
-import app.luna.chess.di.reviewOptions
+import app.luna.chess.di.openReview
 import app.luna.chess.ui.luna.LunaChat
 import app.luna.chess.ui.luna.LunaPosition
 import app.luna.chess.ui.luna.LunaTopic
@@ -228,7 +228,7 @@ class PlayViewModel(private val c: AppContainer) : ViewModel() {
         viewModelScope.launch {
             runCatching {
                 val game = c.reviews.importPgn(pgn(), s.userSide).first()
-                c.reviews.startReview(game.id, c.reviewOptions(s.userSide))
+                c.openReview(game.id, s.userSide)
             }.onSuccess { id -> _state.update { it.copy(reviewing = false) }; onReady(id) }
                 .onFailure { e -> _state.update { it.copy(reviewing = false, error = e.message ?: "Could not store the game") } }
         }

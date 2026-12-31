@@ -8,6 +8,7 @@ plugins {
 
 // Stockfish's network (138 MB) ships inside the APK, so installing one file is enough. A Play bundle has a size limit
 // for that: build it with -Pluna.playBundle to use the install-time asset pack instead (spec 2.7).
+// It is also the build for Google Play: signed with the upload key and without the permissions Play restricts (play/README.md).
 val playBundle = providers.gradleProperty("luna.playBundle").isPresent
 
 // Luna's cloud (cloud/README.md): where testers' reviews, analysis and questions go. The token stays out of git.
@@ -28,19 +29,30 @@ android {
         applicationId = "app.luna.chess"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 11
-        versionName = "0.5.0"
+        versionCode = 19
+        versionName = "0.9.1"
         ndk { abiFilters += "arm64-v8a" }
         buildConfigField("String", "CLOUD_ENGINE_URL", "\"${cloud("engineUrl")}\"")
         buildConfigField("String", "CLOUD_LUNA_URL", "\"${cloud("lunaUrl")}\"")
         buildConfigField("String", "CLOUD_TOKEN", "\"${cloud("token")}\"")
+        buildConfigField("boolean", "PLAY", "$playBundle")
     }
+
+    signingConfigs {
+        if (playBundle) create("upload") {
+            storeFile = localProps.getProperty("luna.upload.keystore")?.let(::file)
+            storePassword = localProps.getProperty("luna.upload.password")
+            keyAlias = "knightly-upload"
+            keyPassword = localProps.getProperty("luna.upload.password")
+        }
+    }
+    if (playBundle) sourceSets["release"].manifest.srcFile("src/play/AndroidManifest.xml")
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Sideloaded, not published: the machine's debug key, so an update keeps everything the app stored.
-            signingConfig = signingConfigs["debug"]
+            // Sideloaded: the machine's debug key, so an update keeps everything the app stored. Play refuses that key.
+            signingConfig = signingConfigs[if (playBundle) "upload" else "debug"]
         }
     }
     compileOptions {
@@ -56,7 +68,7 @@ android {
     testOptions {
         unitTests.isReturnDefaultValues = true
         unitTests.isIncludeAndroidResources = true // Robolectric
-        unitTests.all { it.maxHeapSize = "1500m"; it.maxParallelForks = 2; it.systemProperty("luna.cloud", "off"); findProperty("luna.testCloud")?.let { on -> it.systemProperty("luna.testCloud", on); it.testLogging.showStandardStreams = true; it.outputs.upToDateWhen { false } }; it.systemProperty("luna.screenshots", layout.buildDirectory.dir("screenshots").get().asFile.path) }
+        unitTests.all { it.maxHeapSize = "1500m"; it.maxParallelForks = 2; it.systemProperty("luna.cloud", "off"); findProperty("luna.testCloud")?.let { on -> it.systemProperty("luna.testCloud", on); it.testLogging.showStandardStreams = true; it.outputs.upToDateWhen { false } }; findProperty("luna.recordTour")?.let { _ -> it.systemProperty("luna.tour", file("src/main/assets/tour").path); it.systemProperty("luna.stockfish", rootProject.file("../data/bin/stockfish").canonicalPath); it.outputs.upToDateWhen { false } }; findProperty("luna.storePictures")?.let { _ -> it.systemProperty("luna.tour", layout.buildDirectory.dir("store-pictures").get().asFile.path); it.systemProperty("luna.tourLive", "on"); it.systemProperty("luna.stockfish", rootProject.file("../data/bin/stockfish").canonicalPath); it.outputs.upToDateWhen { false } }; it.systemProperty("luna.screenshots", layout.buildDirectory.dir("screenshots").get().asFile.path) }
     }
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -80,6 +92,8 @@ if (!playBundle) tasks.configureEach {
 
 // The app testers get must not quietly run everything on their phones because a line is missing here.
 tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    val unsigned = playBundle && listOf("keystore", "password").any { localProps.getProperty("luna.upload.$it").isNullOrEmpty() }
+    doFirst { if (unsigned) throw GradleException("local.properties has no luna.upload settings, so the Play bundle cannot be signed (play/README.md).") }
     val missing = !onPhone && listOf("engineUrl", "lunaUrl", "token").any { cloud(it).isEmpty() }
     doFirst { if (missing) throw GradleException("local.properties has no luna.cloud settings (cloud/README.md). To build an app that runs everything on the phone, pass -Pluna.onPhone.") }
 }

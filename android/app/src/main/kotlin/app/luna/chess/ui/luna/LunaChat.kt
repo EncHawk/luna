@@ -85,6 +85,9 @@ class LunaChat(private val luna: Luna, private val scope: CoroutineScope, privat
     private var about: LunaPosition? = null
     private var job: Job? = null
 
+    /** The position the answers on the screen are about. */
+    val fen: String? get() = (about ?: board)?.fen
+
     fun position(fen: String?, lastMove: LastMoveRef? = null) {
         val next = fen?.let { LunaPosition(it, lastMove) }
         if (next == board) return

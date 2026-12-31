@@ -54,7 +54,7 @@ fun PlayScreen(vm: PlayViewModel, nav: LunaNavigator) {
 
     BoardScreenLayout(
         top = { PlayerStrip(s.orientation.opposite, name(s.orientation.opposite), detail = if (s.thinking && engineSide == s.orientation.opposite) "thinking…" else "", toMove = s.view.turn == s.orientation.opposite) },
-        board = { ChessBoard(s.view, s.orientation, interactive = s.canMove, onMove = vm::playMove, highlights = s.hintSquares, prefs = s.board, onSwipe = vm::step) },
+        board = { ChessBoard(s.view, s.orientation, interactive = s.canMove, onMove = vm::playMove, highlights = s.hintSquares, prefs = s.board) },
         bottom = { PlayerStrip(s.orientation, name(s.orientation), detail = if (s.thinking && engineSide == s.orientation) "thinking…" else s.result?.let { "Result $it" } ?: "", toMove = s.view.turn == s.orientation) },
         moveStrip = {
             MoveStrip(treeStrip(s.tree, s.current), onSelect = vm::goTo, empty = if (s.setup) "Set up a game below." else "Your game’s moves appear here.", leading = {

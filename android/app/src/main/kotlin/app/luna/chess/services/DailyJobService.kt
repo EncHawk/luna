@@ -11,9 +11,11 @@ import android.app.job.JobScheduler
 import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.os.PowerManager
 import app.luna.chess.LunaApplication
+import app.luna.chess.MainActivity
 import app.luna.chess.R
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -50,17 +52,20 @@ class AndroidDailyHost(private val context: Context) : DailyHost {
         )
     }
 
-    /** Only when allowed already and nobody is looking at the app; the lock screen learns no names. */
+    /** The reminder to solve them. Without a sound while the app is open; the lock screen learns no names. */
     override fun puzzlesReady(count: Int) {
         val notifications = context.getSystemService(NotificationManager::class.java)
-        if (!notifications.areNotificationsEnabled() || inFront()) return
-        // Runs through the day add up until the app is opened, which takes the note away.
+        if (!notifications.areNotificationsEnabled()) return
+        // Runs through the day add up until the puzzles are opened, which takes the note away.
         val all = count + (notifications.activeNotifications.firstOrNull { it.id == NOTE }?.notification?.extras?.getInt(COUNT) ?: 0)
-        notifications.createNotificationChannel(NotificationChannel(CHANNEL, "New puzzles", NotificationManager.IMPORTANCE_LOW))
-        val open = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE) }
-        notifications.notify(NOTE, Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.luna_mark)
-            .setContentTitle(if (all == 1) "1 new puzzle" else "$all new puzzles").setContentText("From your latest games")
-            .addExtras(Bundle().apply { putInt(COUNT, all) }).setContentIntent(open).setAutoCancel(true).build())
+        notifications.createNotificationChannel(NotificationChannel(CHANNEL, "New puzzles", NotificationManager.IMPORTANCE_DEFAULT))
+        notifications.deleteNotificationChannel(SILENT_CHANNEL)
+        val puzzles = Intent(context, MainActivity::class.java).setAction(MainActivity.PUZZLES).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val note = Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.luna_mark).setCategory(Notification.CATEGORY_REMINDER)
+            .setContentTitle(if (all == 1) "1 new puzzle to solve" else "$all new puzzles to solve").setContentText("From your latest games. Can you find the better move now?")
+            .addExtras(Bundle().apply { putInt(COUNT, all) }).setContentIntent(PendingIntent.getActivity(context, 0, puzzles, PendingIntent.FLAG_IMMUTABLE)).setAutoCancel(true)
+        if (inFront()) note.setGroup(QUIET).setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY) // there is no summary, so nothing sounds
+        notifications.notify(NOTE, note.build())
     }
 
     private fun inFront(): Boolean = ActivityManager.RunningAppProcessInfo().also(ActivityManager::getMyMemoryState).importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
@@ -70,7 +75,10 @@ class AndroidDailyHost(private val context: Context) : DailyHost {
     companion object {
         const val JOB = 42
         const val NOTE = 43
-        private const val CHANNEL = "luna-daily"
+        private const val CHANNEL = "new-puzzles"
+        /** Until 0.7.1. Android does not let an app make an existing channel louder. */
+        private const val SILENT_CHANNEL = "luna-daily"
+        private const val QUIET = "app-open"
         private const val COUNT = "luna.count"
         /** A run falls in the last [FLEX] of each period, so two are 45 to 75 minutes apart. */
         private const val EVERY = 60 * 60 * 1000L

@@ -20,7 +20,7 @@ import java.net.SocketTimeoutException
 import java.net.URL
 import java.net.UnknownHostException
 
-/** Luna's servers on Modal (cloud/luna_cloud.py). A build that has them sends every review, analysis and question there. */
+/** Luna's servers on Modal (cloud/luna_cloud.py). A build that has them sends reviews, analysis and questions there; see [CloudGate] for what happens offline. */
 data class CloudConfig(val engineUrl: String, val lunaUrl: String, val token: String) {
     companion object {
         /** From android/local.properties at build time; null for a build that runs everything on the phone. Tests always do. */
@@ -87,13 +87,13 @@ class CloudServer(private val baseUrl: String, private val token: String, privat
         return when (val code = c.responseCode) {
             200 -> true
             429, 502, 503, 504 -> false
-            401, 403 -> throw CloudRefusal("Luna's cloud no longer accepts this version of the app. Ask for a new one.")
+            401, 403 -> throw CloudRefusal("Luna's cloud no longer accepts this version of the app. Please update Knightly.")
             else -> throw CloudRefusal("Luna's cloud answered with an error ($code)")
         }
     }
 
     private fun explain(e: IOException) = when (e) {
-        is UnknownHostException -> "No internet connection. Reviews, analysis and Luna need it."
+        is UnknownHostException -> "No internet connection. Luna needs it."
         is SocketTimeoutException -> "Luna's cloud did not answer in time. Try again."
         else -> "The connection to Luna's cloud was lost. Try again."
     }

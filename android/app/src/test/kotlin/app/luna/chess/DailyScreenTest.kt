@@ -139,7 +139,9 @@ class DailyScreenTest {
         ui.onNodeWithText("Hint").performClick(); until("Another hint"); shot("daily-hint")
         play(ranked().first()); until("is right"); shot("daily-right-dark")
         ui.onNodeWithText("Next").assertIsDisplayed()
-        board().performTouchInput { swipeLeft() }; until("Back to position"); shot("daily-walk")
+        board().performTouchInput { swipeLeft() }; ui.waitForIdle()
+        assertEquals("the board itself never steps", 0, ui.onAllNodesWithText("Back to position", substring = true).fetchSemanticsNodes().size)
+        ui.onNodeWithContentDescription("Next move").performClick(); until("Back to position"); shot("daily-walk")
         ui.onNodeWithContentDescription("Ask Luna").performClick(); until("moves verified"); shot("daily-luna"); closeSheet()
         ui.onNodeWithText("Next").performClick(); until("Find the best move"); ui.onNodeWithText("3 of 12", substring = true).assertIsDisplayed()
     }

@@ -2,12 +2,6 @@
 
 package app.luna.chess.ui.daily
 
-import android.annotation.SuppressLint
-import android.content.ActivityNotFoundException
-import android.content.Intent
-import android.net.Uri
-import android.os.PowerManager
-import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -42,14 +36,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.luna.chess.core.DailyPhase
 import app.luna.chess.core.FollowedPlayer
 import app.luna.chess.core.GameSite
@@ -116,28 +108,6 @@ internal fun PlayersSheet(s: DailyUi, vm: DailyViewModel) {
             dismissButton = { TextButton(onClick = { removing = null }) { Text("Cancel") } },
         )
     }
-}
-
-/** Shown until Android lets Luna work in the background without delays. */
-@SuppressLint("BatteryLife") // Checking for games all day is what the player asked for, and the APK is not on Google Play.
-@Composable
-private fun BackgroundNote() {
-    val context = LocalContext.current
-    fun free() = context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
-    var allowed by remember { mutableStateOf(free()) }
-    LifecycleResumeEffect(Unit) { allowed = free(); onPauseOrDispose { } } // back from Android's question
-    if (allowed) { Muted("Luna looks for new games about every hour, even when the app is closed."); return }
-    Muted("Luna looks for new games about every hour. To save battery, Android may delay that while the app is closed.")
-    OutlinedButton(
-        onClick = {
-            val ask = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.fromParts("package", context.packageName, null))
-            // Some phones have only the list of all apps.
-            try { context.startActivity(ask) } catch (_: ActivityNotFoundException) {
-                runCatching { context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
-            }
-        },
-        modifier = Modifier.fillMaxWidth(),
-    ) { Text("Allow all day in the background") }
 }
 
 @Composable

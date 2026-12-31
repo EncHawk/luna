@@ -63,6 +63,8 @@ interface ReviewsStore {
     /** Stores one ply and moves progress to it, in one transaction. */
     fun addPly(id: String, ply: StoredReviewPly, accuracyWhite: Double?, accuracyBlack: Double?)
     fun latestForGame(gameId: String): String?
+    /** Every review of a game, newest first, without the plies. */
+    fun forGame(gameId: String): List<StoredReview>
     /** Deletes a review with its plies; the game stays. */
     fun remove(id: String)
     /**
@@ -80,6 +82,7 @@ object ReviewsSql {
     const val INSERT_PLY = "INSERT INTO review_plies VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
     const val PROGRESS = "UPDATE reviews SET progress_done=?, accuracy_white=?, accuracy_black=? WHERE id=?"
     const val LATEST_FOR_GAME = "SELECT id FROM reviews WHERE game_id=? ORDER BY created_at DESC, id LIMIT 1"
+    const val FOR_GAME = "SELECT * FROM reviews WHERE game_id=? ORDER BY created_at DESC, id"
     const val DELETE = "DELETE FROM reviews WHERE id=?"
     const val INTERRUPTED = "SELECT id FROM reviews WHERE status IN ('queued','running') ORDER BY created_at, id"
 
@@ -138,6 +141,8 @@ class SqliteReviewsStore(
     }
 
     override fun latestForGame(gameId: String): String? = db.queryRow(ReviewsSql.LATEST_FOR_GAME, arrayOf(gameId)) { it.string("id") }
+
+    override fun forGame(gameId: String): List<StoredReview> = db.queryRows(ReviewsSql.FOR_GAME, arrayOf(gameId)) { ReviewsSql.review(it, emptyList()) }
 
     override fun remove(id: String) { db.write(ReviewsSql.DELETE, id) }
 

@@ -51,6 +51,8 @@ stockfish_image = (
 )
 
 CORES = 8
+# Answers of Luna's that players reported (engine_server.py): `modal volume ls luna-reports`.
+REPORTS = "luna-reports"
 
 
 @app.server(
@@ -65,6 +67,7 @@ CORES = 8
     max_containers=3,
     scaledown_window=120,
     exit_grace_period=900,  # a review in progress may finish
+    volumes={"/reports": modal.Volume.from_name(REPORTS, create_if_missing=True)},
 )
 class Engine:
     @modal.enter()
@@ -72,6 +75,7 @@ class Engine:
         self.server = subprocess.Popen(["python", "/app/engine_server.py"], env={
             **os.environ,  # Modal's own variables, which the saved searches need
             "PORT": "8000", "STOCKFISH": "/stockfish/stockfish", "WORKERS": str(CORES),
+            "REPORTS": "/reports", "REPORTS_VOLUME": REPORTS,
         })
 
     @modal.exit()

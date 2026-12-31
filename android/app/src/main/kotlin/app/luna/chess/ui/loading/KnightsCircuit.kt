@@ -174,7 +174,7 @@ internal fun DrawScope.moonOpens(open: Float, screen: DrawScope.() -> Unit) {
 
 private fun lerp(a: Offset, b: Offset, x: Float) = Offset(lerp(a.x, b.x, x), lerp(a.y, b.y, x))
 
-private fun sparkle(at: Offset, r: Float) = Path().apply {
+internal fun sparkle(at: Offset, r: Float) = Path().apply {
     val q = r * 0.16f
     moveTo(at.x, at.y - r)
     quadraticTo(at.x + q, at.y - q, at.x + r, at.y)
