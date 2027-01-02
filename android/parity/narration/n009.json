@@ -1,0 +1,850 @@
+{
+  "id": "n009",
+  "request": {"fen":"4k3/8/8/2P5/P2P4/P7/8/4K3 w - - 0 25","level":"advanced","type":"why_mistake","move":"d4d5"},
+  "inputs": {
+    "analysis": {
+      "fen": "4k3/8/8/2P5/P2P4/P7/8/4K3 w - - 0 25",
+      "depth": 18,
+      "multipv": 3,
+      "engine": "Fake Stockfish 17.1",
+      "terminal": null,
+      "winner": null,
+      "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+      "lines": [
+        {
+          "rank": 1,
+          "move": {"uci":"a4a5","san":"a5","from":"a4","to":"a5","flags":[]},
+          "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+          "depth": 18,
+          "pvUci": ["a4a5","e8d7","a3a4"],
+          "pvSan": ["a5","Kd7","a4"]
+        },
+        {
+          "rank": 2,
+          "move": {"uci":"c5c6","san":"c6","from":"c5","to":"c6","flags":[]},
+          "score": {"cp":20,"mate":null,"winPct":65,"wdl":[400,500,100]},
+          "depth": 18,
+          "pvUci": ["c5c6","e8d8","a4a5"],
+          "pvSan": ["c6","Kd8","a5"]
+        },
+        {
+          "rank": 3,
+          "move": {"uci":"d4d5","san":"d5","from":"d4","to":"d5","flags":[]},
+          "score": {"cp":10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+          "depth": 18,
+          "pvUci": ["d4d5","e8d7","a4a5"],
+          "pvSan": ["d5","Kd7","a5"]
+        }
+      ],
+      "evidence": null
+    },
+    "afterAnalysis": {
+      "fen": "4k3/8/8/2PP4/P7/P7/8/4K3 b - - 0 25",
+      "depth": 18,
+      "multipv": 3,
+      "engine": "Fake Stockfish 17.1",
+      "terminal": null,
+      "winner": null,
+      "score": {"cp":-30,"mate":null,"winPct":35,"wdl":[100,500,400]},
+      "lines": [
+        {
+          "rank": 1,
+          "move": {"uci":"e8d7","san":"Kd7","from":"e8","to":"d7","flags":[]},
+          "score": {"cp":-30,"mate":null,"winPct":35,"wdl":[100,500,400]},
+          "depth": 18,
+          "pvUci": ["e8d7","a4a5","d7c7"],
+          "pvSan": ["Kd7","a5","Kc7"]
+        },
+        {
+          "rank": 2,
+          "move": {"uci":"e8d8","san":"Kd8","from":"e8","to":"d8","flags":[]},
+          "score": {"cp":-20,"mate":null,"winPct":35,"wdl":[100,500,400]},
+          "depth": 18,
+          "pvUci": ["e8d8","a4a5","d8c7"],
+          "pvSan": ["Kd8","a5","Kc7"]
+        },
+        {
+          "rank": 3,
+          "move": {"uci":"e8e7","san":"Ke7","from":"e8","to":"e7","flags":[]},
+          "score": {"cp":-10,"mate":null,"winPct":35,"wdl":[100,500,400]},
+          "depth": 18,
+          "pvUci": ["e8e7","a4a5","e7d7"],
+          "pvSan": ["Ke7","a5","Kd7"]
+        }
+      ],
+      "evidence": null
+    },
+    "threats": {
+      "threatBefore": {
+        "kind": "before",
+        "fen": "4k3/8/8/2P5/P2P4/P7/8/4K3 b - - 0 25",
+        "threatMove": {"uci":"e8d7","san":"Kd7","from":"e8","to":"d7","flags":[]},
+        "pvUci": ["e8d7","a4a5","d7c6"],
+        "pvSan": ["Kd7","a5","Kc6"],
+        "swingPct": 30,
+        "real": true
+      },
+      "threatAfter": {
+        "kind": "after",
+        "fen": "4k3/8/8/2PP4/P7/P7/8/4K3 w - - 0 25",
+        "threatMove": {"uci":"a4a5","san":"a5","from":"a4","to":"a5","flags":[]},
+        "pvUci": ["a4a5","e8d7","a3a4"],
+        "pvSan": ["a5","Kd7","a4"],
+        "swingPct": 30,
+        "real": true
+      }
+    },
+    "analyses": [
+      {
+        "fen": "4k3/8/8/2P5/P2P4/P7/8/4K3 w - - 0 25",
+        "options": {"exact":true},
+        "result": {
+          "fen": "4k3/8/8/2P5/P2P4/P7/8/4K3 w - - 0 25",
+          "depth": 18,
+          "multipv": 3,
+          "engine": "Fake Stockfish 17.1",
+          "terminal": null,
+          "winner": null,
+          "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"a4a5","san":"a5","from":"a4","to":"a5","flags":[]},
+              "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 18,
+              "pvUci": ["a4a5","e8d7","a3a4"],
+              "pvSan": ["a5","Kd7","a4"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"c5c6","san":"c6","from":"c5","to":"c6","flags":[]},
+              "score": {"cp":20,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 18,
+              "pvUci": ["c5c6","e8d8","a4a5"],
+              "pvSan": ["c6","Kd8","a5"]
+            },
+            {
+              "rank": 3,
+              "move": {"uci":"d4d5","san":"d5","from":"d4","to":"d5","flags":[]},
+              "score": {"cp":10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 18,
+              "pvUci": ["d4d5","e8d7","a4a5"],
+              "pvSan": ["d5","Kd7","a5"]
+            }
+          ],
+          "evidence": null
+        }
+      },
+      {
+        "fen": "4k3/8/8/2PP4/P7/P7/8/4K3 b - - 0 25",
+        "options": {"exact":true},
+        "result": {
+          "fen": "4k3/8/8/2PP4/P7/P7/8/4K3 b - - 0 25",
+          "depth": 18,
+          "multipv": 3,
+          "engine": "Fake Stockfish 17.1",
+          "terminal": null,
+          "winner": null,
+          "score": {"cp":-30,"mate":null,"winPct":35,"wdl":[100,500,400]},
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"e8d7","san":"Kd7","from":"e8","to":"d7","flags":[]},
+              "score": {"cp":-30,"mate":null,"winPct":35,"wdl":[100,500,400]},
+              "depth": 18,
+              "pvUci": ["e8d7","a4a5","d7c7"],
+              "pvSan": ["Kd7","a5","Kc7"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"e8d8","san":"Kd8","from":"e8","to":"d8","flags":[]},
+              "score": {"cp":-20,"mate":null,"winPct":35,"wdl":[100,500,400]},
+              "depth": 18,
+              "pvUci": ["e8d8","a4a5","d8c7"],
+              "pvSan": ["Kd8","a5","Kc7"]
+            },
+            {
+              "rank": 3,
+              "move": {"uci":"e8e7","san":"Ke7","from":"e8","to":"e7","flags":[]},
+              "score": {"cp":-10,"mate":null,"winPct":35,"wdl":[100,500,400]},
+              "depth": 18,
+              "pvUci": ["e8e7","a4a5","e7d7"],
+              "pvSan": ["Ke7","a5","Kd7"]
+            }
+          ],
+          "evidence": null
+        }
+      },
+      {
+        "fen": "4k3/8/8/2P5/P2P4/P7/8/4K3 b - - 0 25",
+        "options": {"depth":14,"multipv":1,"priority":2,"exact":true},
+        "result": {
+          "fen": "4k3/8/8/2P5/P2P4/P7/8/4K3 b - - 0 25",
+          "depth": 14,
+          "multipv": 1,
+          "engine": "Fake Stockfish 17.1",
+          "terminal": null,
+          "winner": null,
+          "score": {"cp":-30,"mate":null,"winPct":35,"wdl":[100,500,400]},
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"e8d7","san":"Kd7","from":"e8","to":"d7","flags":[]},
+              "score": {"cp":-30,"mate":null,"winPct":35,"wdl":[100,500,400]},
+              "depth": 14,
+              "pvUci": ["e8d7","a4a5","d7c6"],
+              "pvSan": ["Kd7","a5","Kc6"]
+            }
+          ],
+          "evidence": null
+        }
+      },
+      {
+        "fen": "4k3/8/8/2PP4/P7/P7/8/4K3 w - - 0 25",
+        "options": {"depth":14,"multipv":1,"priority":2,"exact":true},
+        "result": {
+          "fen": "4k3/8/8/2PP4/P7/P7/8/4K3 w - - 0 25",
+          "depth": 14,
+          "multipv": 1,
+          "engine": "Fake Stockfish 17.1",
+          "terminal": null,
+          "winner": null,
+          "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"a4a5","san":"a5","from":"a4","to":"a5","flags":[]},
+              "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+              "depth": 14,
+              "pvUci": ["a4a5","e8d7","a3a4"],
+              "pvSan": ["a5","Kd7","a4"]
+            }
+          ],
+          "evidence": null
+        }
+      }
+    ]
+  },
+  "expected": {
+    "computeFacts": [
+      {
+        "type": "king_safety",
+        "side": "w",
+        "squares": ["e1"],
+        "pieces": ["Ke1"],
+        "salience": 20,
+        "data": {
+          "king": "e1",
+          "shield": [],
+          "openFiles": [{"file":"e","kind":"open"},{"file":"f","kind":"open"}],
+          "attackers": [],
+          "castled": false
+        },
+        "text": "White king on e1 has 0 shield pawns and 0 enemy attackers in its zone.",
+        "id": ""
+      },
+      {
+        "type": "king_safety",
+        "side": "b",
+        "squares": ["e8","c5"],
+        "pieces": ["Ke8"],
+        "salience": 30,
+        "data": {
+          "king": "e8",
+          "shield": [],
+          "openFiles": [{"file":"d","kind":"half_open"},{"file":"e","kind":"open"},{"file":"f","kind":"open"}],
+          "attackers": ["c5"],
+          "castled": false
+        },
+        "text": "Black king on e8 has 0 shield pawns and 1 enemy attackers in its zone.",
+        "id": ""
+      },
+      {
+        "type": "pawn_structure",
+        "side": "w",
+        "squares": ["a3","a4","d4","c5"],
+        "pieces": ["Pa3","Pa4","Pd4","Pc5"],
+        "salience": 20,
+        "data": {"type":"islands","squares":["a3","a4","d4","c5"],"count":2},
+        "text": "White islands: 2.",
+        "id": ""
+      },
+      {
+        "type": "pawn_structure",
+        "side": "w",
+        "squares": ["a3","a4"],
+        "pieces": ["Pa3","Pa4"],
+        "salience": 20,
+        "data": {"type":"doubled","squares":["a3","a4"]},
+        "text": "White doubled: a3, a4.",
+        "id": ""
+      },
+      {
+        "type": "pawn_structure",
+        "side": "w",
+        "squares": ["a3"],
+        "pieces": ["Pa3"],
+        "salience": 20,
+        "data": {"type":"isolated","squares":["a3"]},
+        "text": "White isolated: a3.",
+        "id": ""
+      },
+      {
+        "type": "pawn_structure",
+        "side": "w",
+        "squares": ["a3"],
+        "pieces": ["Pa3"],
+        "salience": 45,
+        "data": {"type":"passed","squares":["a3"]},
+        "text": "White passed: a3.",
+        "id": ""
+      },
+      {
+        "type": "passed_race",
+        "side": "w",
+        "squares": ["a3","a8"],
+        "pieces": ["Pa3"],
+        "salience": 50,
+        "data": {"pawn":"a3","distance":5,"kingDistances":{"w":7,"b":4}},
+        "text": "White pawn on a3 is 5 ranks from promotion.",
+        "id": ""
+      },
+      {
+        "type": "pawn_structure",
+        "side": "w",
+        "squares": ["a4"],
+        "pieces": ["Pa4"],
+        "salience": 20,
+        "data": {"type":"isolated","squares":["a4"]},
+        "text": "White isolated: a4.",
+        "id": ""
+      },
+      {
+        "type": "pawn_structure",
+        "side": "w",
+        "squares": ["a4"],
+        "pieces": ["Pa4"],
+        "salience": 45,
+        "data": {"type":"passed","squares":["a4"]},
+        "text": "White passed: a4.",
+        "id": ""
+      },
+      {
+        "type": "passed_race",
+        "side": "w",
+        "squares": ["a4","a8"],
+        "pieces": ["Pa4"],
+        "salience": 50,
+        "data": {"pawn":"a4","distance":4,"kingDistances":{"w":7,"b":4}},
+        "text": "White pawn on a4 is 4 ranks from promotion.",
+        "id": ""
+      },
+      {
+        "type": "pawn_structure",
+        "side": "w",
+        "squares": ["d4"],
+        "pieces": ["Pd4"],
+        "salience": 45,
+        "data": {"type":"passed","squares":["d4"]},
+        "text": "White passed: d4.",
+        "id": ""
+      },
+      {
+        "type": "passed_race",
+        "side": "w",
+        "squares": ["d4","d8"],
+        "pieces": ["Pd4"],
+        "salience": 50,
+        "data": {"pawn":"d4","distance":4,"kingDistances":{"w":7,"b":1}},
+        "text": "White pawn on d4 is 4 ranks from promotion.",
+        "id": ""
+      },
+      {
+        "type": "pawn_structure",
+        "side": "w",
+        "squares": ["c5"],
+        "pieces": ["Pc5"],
+        "salience": 45,
+        "data": {"type":"passed","squares":["c5"]},
+        "text": "White passed: c5.",
+        "id": ""
+      },
+      {
+        "type": "pawn_structure",
+        "side": "w",
+        "squares": ["c5"],
+        "pieces": ["Pc5"],
+        "salience": 45,
+        "data": {"type":"protected_passed","squares":["c5"]},
+        "text": "White protected passed: c5.",
+        "id": ""
+      },
+      {
+        "type": "passed_race",
+        "side": "w",
+        "squares": ["c5","c8"],
+        "pieces": ["Pc5"],
+        "salience": 50,
+        "data": {"pawn":"c5","distance":3,"kingDistances":{"w":7,"b":2}},
+        "text": "White pawn on c5 is 3 ranks from promotion.",
+        "id": ""
+      },
+      {
+        "type": "material",
+        "side": "w",
+        "squares": [],
+        "pieces": [],
+        "salience": 30,
+        "data": {"balance":4,"imbalance":["4 extra pawn(s)"]},
+        "text": "White material balance is 4 pawns (4 extra pawn(s)).",
+        "id": ""
+      },
+      {
+        "type": "material",
+        "side": "b",
+        "squares": [],
+        "pieces": [],
+        "salience": 30,
+        "data": {"balance":-4,"imbalance":[]},
+        "text": "Black material balance is -4 pawns.",
+        "id": ""
+      }
+    ],
+    "packet": {
+      "position": {
+        "fen": "4k3/8/8/2P5/P2P4/P7/8/4K3 w - - 0 25",
+        "turn": "w",
+        "moveNumber": 25,
+        "phase": "endgame",
+        "pieces": {"w":["Ke1","Pa3","Pa4","Pd4","Pc5"],"b":["Ke8"]}
+      },
+      "eval": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+      "lines": [
+        {
+          "rank": 1,
+          "move": {"uci":"a4a5","san":"a5","from":"a4","to":"a5","flags":[]},
+          "score": {"cp":30,"mate":null,"winPct":65,"wdl":[400,500,100]},
+          "pvSan": ["a5","Kd7","a4"],
+          "pvUci": ["a4a5","e8d7","a3a4"],
+          "materialAlongPv": [4,4,4]
+        },
+        {
+          "rank": 2,
+          "move": {"uci":"c5c6","san":"c6","from":"c5","to":"c6","flags":[]},
+          "score": {"cp":20,"mate":null,"winPct":65,"wdl":[400,500,100]},
+          "pvSan": ["c6","Kd8","a5"],
+          "pvUci": ["c5c6","e8d8","a4a5"],
+          "materialAlongPv": [4,4,4]
+        },
+        {
+          "rank": 3,
+          "move": {"uci":"d4d5","san":"d5","from":"d4","to":"d5","flags":[]},
+          "score": {"cp":10,"mate":null,"winPct":65,"wdl":[400,500,100]},
+          "pvSan": ["d5","Kd7","a5"],
+          "pvUci": ["d4d5","e8d7","a4a5"],
+          "materialAlongPv": [4,4,4]
+        }
+      ],
+      "playedMove": {
+        "move": {"uci":"d4d5","san":"d5","from":"d4","to":"d5","flags":[]},
+        "rank": 3,
+        "winBefore": 65,
+        "winAfter": 35,
+        "loss": 30,
+        "classification": "blunder",
+        "refutationPv": ["Kd7","a5","Kc7"],
+        "facts": {
+          "flags": [],
+          "seeAtDestination": 0,
+          "leavesHanging": [],
+          "defends": [],
+          "discoversAttack": [],
+          "parriesThreat": false,
+          "createsThreat": {
+            "kind": "after",
+            "fen": "4k3/8/8/2PP4/P7/P7/8/4K3 w - - 0 25",
+            "threatMove": {"uci":"a4a5","san":"a5","from":"a4","to":"a5","flags":[]},
+            "pvUci": ["a4a5","e8d7","a3a4"],
+            "pvSan": ["a5","Kd7","a4"],
+            "swingPct": 30,
+            "real": true
+          },
+          "refutation": {
+            "move": {"uci":"e8d7","san":"Kd7","from":"e8","to":"d7","flags":[]},
+            "pvSan": ["Kd7","a5","Kc7"],
+            "pvUci": ["e8d7","a4a5","d7c7"]
+          },
+          "materialAlongPv": [4,4,4]
+        }
+      },
+      "facts": {
+        "w": [
+          {
+            "id": "f1",
+            "side": "w",
+            "squares": ["a3","a8"],
+            "pieces": ["Pa3"],
+            "salience": 50,
+            "text": "White pawn on a3 is 5 ranks from promotion.",
+            "type": "passed_race",
+            "data": {"pawn":"a3","distance":5,"kingDistances":{"w":7,"b":4}}
+          },
+          {
+            "id": "f2",
+            "side": "w",
+            "squares": ["a4","a8"],
+            "pieces": ["Pa4"],
+            "salience": 50,
+            "text": "White pawn on a4 is 4 ranks from promotion.",
+            "type": "passed_race",
+            "data": {"pawn":"a4","distance":4,"kingDistances":{"w":7,"b":4}}
+          },
+          {
+            "id": "f3",
+            "side": "w",
+            "squares": ["c5","c8"],
+            "pieces": ["Pc5"],
+            "salience": 50,
+            "text": "White pawn on c5 is 3 ranks from promotion.",
+            "type": "passed_race",
+            "data": {"pawn":"c5","distance":3,"kingDistances":{"w":7,"b":2}}
+          },
+          {
+            "id": "f4",
+            "side": "w",
+            "squares": ["d4","d8"],
+            "pieces": ["Pd4"],
+            "salience": 50,
+            "text": "White pawn on d4 is 4 ranks from promotion.",
+            "type": "passed_race",
+            "data": {"pawn":"d4","distance":4,"kingDistances":{"w":7,"b":1}}
+          },
+          {
+            "id": "f5",
+            "side": "w",
+            "squares": ["a3"],
+            "pieces": ["Pa3"],
+            "salience": 45,
+            "text": "White passed: a3.",
+            "type": "pawn_structure",
+            "data": {"type":"passed","squares":["a3"]}
+          },
+          {
+            "id": "f6",
+            "side": "w",
+            "squares": ["a4"],
+            "pieces": ["Pa4"],
+            "salience": 45,
+            "text": "White passed: a4.",
+            "type": "pawn_structure",
+            "data": {"type":"passed","squares":["a4"]}
+          },
+          {
+            "id": "f7",
+            "side": "w",
+            "squares": ["c5"],
+            "pieces": ["Pc5"],
+            "salience": 45,
+            "text": "White passed: c5.",
+            "type": "pawn_structure",
+            "data": {"type":"passed","squares":["c5"]}
+          },
+          {
+            "id": "f8",
+            "side": "w",
+            "squares": ["d4"],
+            "pieces": ["Pd4"],
+            "salience": 45,
+            "text": "White passed: d4.",
+            "type": "pawn_structure",
+            "data": {"type":"passed","squares":["d4"]}
+          },
+          {
+            "id": "f9",
+            "side": "w",
+            "squares": ["c5"],
+            "pieces": ["Pc5"],
+            "salience": 45,
+            "text": "White protected passed: c5.",
+            "type": "pawn_structure",
+            "data": {"type":"protected_passed","squares":["c5"]}
+          },
+          {
+            "id": "f10",
+            "side": "w",
+            "squares": [],
+            "pieces": [],
+            "salience": 30,
+            "text": "White material balance is 4 pawns (4 extra pawn(s)).",
+            "type": "material",
+            "data": {"balance":4,"imbalance":["4 extra pawn(s)"]}
+          },
+          {
+            "id": "f11",
+            "side": "w",
+            "squares": ["e1"],
+            "pieces": ["Ke1"],
+            "salience": 20,
+            "text": "White king on e1 has 0 shield pawns and 0 enemy attackers in its zone.",
+            "type": "king_safety",
+            "data": {
+              "king": "e1",
+              "shield": [],
+              "openFiles": [{"file":"e","kind":"open"},{"file":"f","kind":"open"}],
+              "attackers": [],
+              "castled": false
+            }
+          },
+          {
+            "id": "f12",
+            "side": "w",
+            "squares": ["a3","a4"],
+            "pieces": ["Pa3","Pa4"],
+            "salience": 20,
+            "text": "White doubled: a3, a4.",
+            "type": "pawn_structure",
+            "data": {"type":"doubled","squares":["a3","a4"]}
+          }
+        ],
+        "b": [
+          {
+            "id": "f13",
+            "side": "b",
+            "squares": ["e8","c5"],
+            "pieces": ["Ke8"],
+            "salience": 30,
+            "text": "Black king on e8 has 0 shield pawns and 1 enemy attackers in its zone.",
+            "type": "king_safety",
+            "data": {
+              "king": "e8",
+              "shield": [],
+              "openFiles": [{"file":"d","kind":"half_open"},{"file":"e","kind":"open"},{"file":"f","kind":"open"}],
+              "attackers": ["c5"],
+              "castled": false
+            }
+          },
+          {
+            "id": "f14",
+            "side": "b",
+            "squares": [],
+            "pieces": [],
+            "salience": 30,
+            "text": "Black material balance is -4 pawns.",
+            "type": "material",
+            "data": {"balance":-4,"imbalance":[]}
+          }
+        ]
+      },
+      "threats": {
+        "threatBefore": {
+          "kind": "before",
+          "fen": "4k3/8/8/2P5/P2P4/P7/8/4K3 b - - 0 25",
+          "threatMove": {"uci":"e8d7","san":"Kd7","from":"e8","to":"d7","flags":[]},
+          "pvUci": ["e8d7","a4a5","d7c6"],
+          "pvSan": ["Kd7","a5","Kc6"],
+          "swingPct": 30,
+          "real": true
+        },
+        "threatAfter": {
+          "kind": "after",
+          "fen": "4k3/8/8/2PP4/P7/P7/8/4K3 w - - 0 25",
+          "threatMove": {"uci":"a4a5","san":"a5","from":"a4","to":"a5","flags":[]},
+          "pvUci": ["a4a5","e8d7","a3a4"],
+          "pvSan": ["a5","Kd7","a4"],
+          "swingPct": 30,
+          "real": true
+        }
+      },
+      "meta": {
+        "evidenceVersion": "evidence.v1",
+        "engine": "Fake Stockfish 17.1",
+        "depth": 18,
+        "multipv": 3,
+        "generatedAt": null
+      }
+    },
+    "selectedClaims": [
+      {
+        "type": "played_move",
+        "params": {"move":"d4d5"},
+        "id": "c1",
+        "at": "root",
+        "status": "dropped",
+        "text": "",
+        "squares": [],
+        "arrows": []
+      },
+      {
+        "type": "refutes",
+        "params": {"played":"d4d5","reply":"e8d7"},
+        "id": "c2",
+        "at": "root",
+        "status": "dropped",
+        "text": "",
+        "squares": [],
+        "arrows": []
+      },
+      {
+        "type": "eval_swing",
+        "params": {"before":65,"after":35},
+        "id": "c3",
+        "at": "root",
+        "status": "dropped",
+        "text": "",
+        "squares": [],
+        "arrows": []
+      },
+      {
+        "type": "best_move",
+        "params": {"move":"a4a5"},
+        "id": "c4",
+        "at": "root",
+        "status": "dropped",
+        "text": "",
+        "squares": [],
+        "arrows": []
+      },
+      {
+        "type": "position_fact",
+        "params": {
+          "fact": {
+            "id": "f1",
+            "side": "w",
+            "squares": ["a3","a8"],
+            "pieces": ["Pa3"],
+            "salience": 50,
+            "text": "White pawn on a3 is 5 ranks from promotion.",
+            "type": "passed_race",
+            "data": {"pawn":"a3","distance":5,"kingDistances":{"w":7,"b":4}}
+          }
+        },
+        "id": "c5",
+        "at": "root",
+        "factId": "f1",
+        "status": "dropped",
+        "text": "",
+        "squares": [],
+        "arrows": []
+      },
+      {
+        "type": "position_fact",
+        "params": {
+          "fact": {
+            "id": "f2",
+            "side": "w",
+            "squares": ["a4","a8"],
+            "pieces": ["Pa4"],
+            "salience": 50,
+            "text": "White pawn on a4 is 4 ranks from promotion.",
+            "type": "passed_race",
+            "data": {"pawn":"a4","distance":4,"kingDistances":{"w":7,"b":4}}
+          }
+        },
+        "id": "c6",
+        "at": "root",
+        "factId": "f2",
+        "status": "dropped",
+        "text": "",
+        "squares": [],
+        "arrows": []
+      }
+    ],
+    "verifiedClaims": [
+      {
+        "type": "played_move",
+        "params": {"move":"d4d5"},
+        "id": "c1",
+        "at": "root",
+        "status": "verified",
+        "text": "Your move d5 is classified as blunder.",
+        "squares": ["d4","d5"],
+        "arrows": [{"from":"d4","to":"d5"}]
+      },
+      {
+        "type": "refutes",
+        "params": {"played":"d4d5","reply":"e8d7"},
+        "id": "c2",
+        "at": "root",
+        "status": "verified",
+        "text": "d5 allows Kd7.",
+        "squares": ["e8","d7"],
+        "arrows": []
+      },
+      {
+        "type": "eval_swing",
+        "params": {"before":65,"after":35},
+        "id": "c3",
+        "at": "root",
+        "status": "verified",
+        "text": "Your expected score changes from 65.0% to 35.0%.",
+        "squares": [],
+        "arrows": []
+      },
+      {
+        "type": "best_move",
+        "params": {"move":"a4a5"},
+        "id": "c4",
+        "at": "root",
+        "status": "verified",
+        "text": "a5 is the engine's first choice.",
+        "squares": ["a4","a5"],
+        "arrows": [{"from":"a4","to":"a5"}]
+      },
+      {
+        "type": "position_fact",
+        "params": {
+          "fact": {
+            "id": "f1",
+            "side": "w",
+            "squares": ["a3","a8"],
+            "pieces": ["Pa3"],
+            "salience": 50,
+            "text": "White pawn on a3 is 5 ranks from promotion.",
+            "type": "passed_race",
+            "data": {"pawn":"a3","distance":5,"kingDistances":{"w":7,"b":4}}
+          }
+        },
+        "id": "c5",
+        "at": "root",
+        "factId": "f1",
+        "status": "verified",
+        "text": "White pawn on a3 is 5 ranks from promotion.",
+        "squares": ["a3","a8"],
+        "arrows": []
+      },
+      {
+        "type": "position_fact",
+        "params": {
+          "fact": {
+            "id": "f2",
+            "side": "w",
+            "squares": ["a4","a8"],
+            "pieces": ["Pa4"],
+            "salience": 50,
+            "text": "White pawn on a4 is 4 ranks from promotion.",
+            "type": "passed_race",
+            "data": {"pawn":"a4","distance":4,"kingDistances":{"w":7,"b":4}}
+          }
+        },
+        "id": "c6",
+        "at": "root",
+        "factId": "f2",
+        "status": "verified",
+        "text": "White pawn on a4 is 4 ranks from promotion.",
+        "squares": ["a4","a8"],
+        "arrows": []
+      }
+    ],
+    "brief": "Task: why_mistake. Level: advanced. \nVerified claims:\nc1: Your move d5 is classified as blunder.\nc2: d5 allows Kd7.\nc3: Your expected score changes from 65.0% to 35.0%.\nc4: a5 is the engine's first choice.\nc5: White pawn on a3 is 5 ranks from promotion.\nc6: White pawn on a4 is 4 ranks from promotion.\nSAN lines:\nL1: a5 Kd7 a4\nL2: c6 Kd8 a5\nL3: d5 Kd7 a5\nFact sentences:\nWhite pawn on a3 is 5 ranks from promotion.\nWhite pawn on a4 is 4 ranks from promotion.\nLimit: 220 words. Structure, plans and supplied evaluation numbers are allowed.",
+    "templateText": "Your move d5 is classified as blunder. White pawn on a3 is 5 ranks from promotion. d5 allows Kd7. Your expected score changes from 65.0% to 35.0%. White pawn on a4 is 4 ranks from promotion. Line 1: a5 Kd7 a4. Line 2: c6 Kd8 a5. Line 3: d5 Kd7 a5. Takeaway: compare the verified ideas before you choose your move.",
+    "templatePostCheck": {"ok":true,"flagged":[]},
+    "hybridText": "Your move d5 is classified as blunder. d5 allows Kd7. Your expected score changes from 65.0% to 35.0%. a5 is the engine's first choice. White pawn on a3 is 5 ranks from promotion. White pawn on a4 is 4 ranks from promotion.",
+    "hybridPostCheck": {"ok":true,"flagged":[]},
+    "templateNarration": {
+      "mode": "template",
+      "text": "Your move d5 is classified as blunder. White pawn on a3 is 5 ranks from promotion. d5 allows Kd7. Your expected score changes from 65.0% to 35.0%. White pawn on a4 is 4 ranks from promotion. Line 1: a5 Kd7 a4. Line 2: c6 Kd8 a5. Line 3: d5 Kd7 a5. Takeaway: compare the verified ideas before you choose your move.",
+      "postcheck": {"ok":true,"flagged":[]},
+      "tokenEvents": 3
+    }
+  }
+}

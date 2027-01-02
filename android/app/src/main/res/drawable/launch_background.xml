@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 has no system splash screen; this is what shows until the app draws its loading screen. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/luna_night" />
+    <item android:drawable="@drawable/luna_logo" android:width="149dp" android:height="149dp" android:gravity="center" />
+</layer-list>

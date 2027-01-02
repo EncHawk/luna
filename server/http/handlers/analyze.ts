@@ -24,7 +24,7 @@ export function analysisStream(req: Request, analyzer: Analyzer) {
   const { fen, ...opts } = parsed.data;
   const canonical = Position.fromStrictFen(fen).fen();
   return sse(req, async (signal, send) => {
-    for await (const update of analyzer.analyzeStream(canonical, { ...opts, signal })) {
+    for await (const update of analyzer.analyzeStream(canonical, { ...opts, live: true, signal })) {
       send("fen" in update ? "done" : "progress", update);
     }
   });

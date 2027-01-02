@@ -1,0 +1,679 @@
+{
+  "note": "review is tests/fixtures/deck.ts reviewFixture (ids normalized). Each identity case replaces the review with one ply at fenBefore, played = best = first legal move.",
+  "review": {
+    "id": "<uuid-1>",
+    "gameId": "<uuid-2>",
+    "status": "done",
+    "depth": 16,
+    "multipv": 3,
+    "progress": {"done":4,"total":4},
+    "accuracy": {"white":50,"black":50},
+    "counts": {"best":0,"good":0,"inaccuracy":0,"mistake":0,"blunder":4,"only_move":0},
+    "error": null,
+    "plies": [
+      {
+        "ply": 1,
+        "uci": "e2e4",
+        "san": "e4",
+        "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+        "color": "w",
+        "move": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+        "bestMove": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+        "winBefore": 75,
+        "winAfter": 60,
+        "loss": 15,
+        "classification": "blunder",
+        "accuracy": 50,
+        "flags": [],
+        "tags": ["positional"],
+        "analysis": {
+          "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "depth": 16,
+          "multipv": 3,
+          "engine": "fixture",
+          "terminal": null,
+          "winner": null,
+          "score": {"cp":0,"mate":null,"winPct":75},
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+              "depth": 16,
+              "score": {"cp":0,"mate":null,"winPct":75},
+              "pvUci": ["a2a3"],
+              "pvSan": ["a3"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+              "depth": 16,
+              "score": {"cp":0,"mate":null,"winPct":73},
+              "pvUci": ["a2a4"],
+              "pvSan": ["a4"]
+            },
+            {
+              "rank": 3,
+              "move": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]},
+              "depth": 16,
+              "score": {"cp":0,"mate":null,"winPct":65},
+              "pvUci": ["e2e4"],
+              "pvSan": ["e4"]
+            }
+          ],
+          "evidence": null
+        },
+        "afterAnalysis": {
+          "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+          "depth": 16,
+          "multipv": 3,
+          "engine": "fixture",
+          "terminal": null,
+          "winner": null,
+          "score": {"cp":0,"mate":null,"winPct":75},
+          "lines": [],
+          "evidence": null
+        }
+      },
+      {
+        "ply": 2,
+        "uci": "e7e5",
+        "san": "e5",
+        "fenBefore": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+        "fenAfter": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+        "color": "b",
+        "move": {"uci":"e7e5","san":"e5","from":"e7","to":"e5","flags":[]},
+        "bestMove": {"uci":"a7a5","san":"a5","from":"a7","to":"a5","flags":[]},
+        "winBefore": 75,
+        "winAfter": 60,
+        "loss": 15,
+        "classification": "blunder",
+        "accuracy": 50,
+        "flags": [],
+        "tags": ["positional"],
+        "analysis": {
+          "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+          "depth": 16,
+          "multipv": 3,
+          "engine": "fixture",
+          "terminal": null,
+          "winner": null,
+          "score": {"cp":0,"mate":null,"winPct":25},
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"a7a5","san":"a5","from":"a7","to":"a5","flags":[]},
+              "depth": 16,
+              "score": {"cp":0,"mate":null,"winPct":25},
+              "pvUci": ["a7a5"],
+              "pvSan": ["a5"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"a7a6","san":"a6","from":"a7","to":"a6","flags":[]},
+              "depth": 16,
+              "score": {"cp":0,"mate":null,"winPct":27},
+              "pvUci": ["a7a6"],
+              "pvSan": ["a6"]
+            },
+            {
+              "rank": 3,
+              "move": {"uci":"e7e5","san":"e5","from":"e7","to":"e5","flags":[]},
+              "depth": 16,
+              "score": {"cp":0,"mate":null,"winPct":35},
+              "pvUci": ["e7e5"],
+              "pvSan": ["e5"]
+            }
+          ],
+          "evidence": null
+        },
+        "afterAnalysis": {
+          "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+          "depth": 16,
+          "multipv": 3,
+          "engine": "fixture",
+          "terminal": null,
+          "winner": null,
+          "score": {"cp":0,"mate":null,"winPct":25},
+          "lines": [],
+          "evidence": null
+        }
+      },
+      {
+        "ply": 3,
+        "uci": "g1f3",
+        "san": "Nf3",
+        "fenBefore": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+        "fenAfter": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+        "color": "w",
+        "move": {"uci":"g1f3","san":"Nf3","from":"g1","to":"f3","flags":[]},
+        "bestMove": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+        "winBefore": 75,
+        "winAfter": 60,
+        "loss": 15,
+        "classification": "blunder",
+        "accuracy": 50,
+        "flags": [],
+        "tags": ["positional"],
+        "analysis": {
+          "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+          "depth": 16,
+          "multipv": 3,
+          "engine": "fixture",
+          "terminal": null,
+          "winner": null,
+          "score": {"cp":0,"mate":null,"winPct":75},
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+              "depth": 16,
+              "score": {"cp":0,"mate":null,"winPct":75},
+              "pvUci": ["a2a3"],
+              "pvSan": ["a3"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]},
+              "depth": 16,
+              "score": {"cp":0,"mate":null,"winPct":73},
+              "pvUci": ["a2a4"],
+              "pvSan": ["a4"]
+            },
+            {
+              "rank": 3,
+              "move": {"uci":"g1f3","san":"Nf3","from":"g1","to":"f3","flags":[]},
+              "depth": 16,
+              "score": {"cp":0,"mate":null,"winPct":65},
+              "pvUci": ["g1f3"],
+              "pvSan": ["Nf3"]
+            }
+          ],
+          "evidence": null
+        },
+        "afterAnalysis": {
+          "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+          "depth": 16,
+          "multipv": 3,
+          "engine": "fixture",
+          "terminal": null,
+          "winner": null,
+          "score": {"cp":0,"mate":null,"winPct":75},
+          "lines": [],
+          "evidence": null
+        }
+      },
+      {
+        "ply": 4,
+        "uci": "b8c6",
+        "san": "Nc6",
+        "fenBefore": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+        "fenAfter": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+        "color": "b",
+        "move": {"uci":"b8c6","san":"Nc6","from":"b8","to":"c6","flags":[]},
+        "bestMove": {"uci":"a7a5","san":"a5","from":"a7","to":"a5","flags":[]},
+        "winBefore": 75,
+        "winAfter": 60,
+        "loss": 15,
+        "classification": "blunder",
+        "accuracy": 50,
+        "flags": [],
+        "tags": ["positional"],
+        "analysis": {
+          "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+          "depth": 16,
+          "multipv": 3,
+          "engine": "fixture",
+          "terminal": null,
+          "winner": null,
+          "score": {"cp":0,"mate":null,"winPct":25},
+          "lines": [
+            {
+              "rank": 1,
+              "move": {"uci":"a7a5","san":"a5","from":"a7","to":"a5","flags":[]},
+              "depth": 16,
+              "score": {"cp":0,"mate":null,"winPct":25},
+              "pvUci": ["a7a5"],
+              "pvSan": ["a5"]
+            },
+            {
+              "rank": 2,
+              "move": {"uci":"a7a6","san":"a6","from":"a7","to":"a6","flags":[]},
+              "depth": 16,
+              "score": {"cp":0,"mate":null,"winPct":27},
+              "pvUci": ["a7a6"],
+              "pvSan": ["a6"]
+            },
+            {
+              "rank": 3,
+              "move": {"uci":"b8c6","san":"Nc6","from":"b8","to":"c6","flags":[]},
+              "depth": 16,
+              "score": {"cp":0,"mate":null,"winPct":35},
+              "pvUci": ["b8c6"],
+              "pvSan": ["Nc6"]
+            }
+          ],
+          "evidence": null
+        },
+        "afterAnalysis": {
+          "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+          "depth": 16,
+          "multipv": 3,
+          "engine": "fixture",
+          "terminal": null,
+          "winner": null,
+          "score": {"cp":0,"mate":null,"winPct":25},
+          "lines": [],
+          "evidence": null
+        }
+      }
+    ]
+  },
+  "cardsFromReview": {
+    "all": [
+      {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "bestUci": "a2a3",
+        "accepted": ["a2a3","a2a4"],
+        "playedUci": "e2e4",
+        "tags": ["positional"],
+        "phase": "opening",
+        "gameId": "<uuid-2>",
+        "ply": 1
+      },
+      {
+        "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+        "bestUci": "a7a5",
+        "accepted": ["a7a5","a7a6"],
+        "playedUci": "e7e5",
+        "tags": ["positional"],
+        "phase": "opening",
+        "gameId": "<uuid-2>",
+        "ply": 2
+      },
+      {
+        "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1",
+        "bestUci": "a2a3",
+        "accepted": ["a2a3","a2a4"],
+        "playedUci": "g1f3",
+        "tags": ["positional"],
+        "phase": "opening",
+        "gameId": "<uuid-2>",
+        "ply": 3
+      },
+      {
+        "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 0 1",
+        "bestUci": "a7a5",
+        "accepted": ["a7a5","a7a6"],
+        "playedUci": "b8c6",
+        "tags": ["positional"],
+        "phase": "opening",
+        "gameId": "<uuid-2>",
+        "ply": 4
+      }
+    ],
+    "sideB": [
+      {
+        "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+        "bestUci": "a7a5",
+        "accepted": ["a7a5","a7a6"],
+        "playedUci": "e7e5",
+        "tags": ["positional"],
+        "phase": "opening",
+        "gameId": "<uuid-2>",
+        "ply": 2
+      },
+      {
+        "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 0 1",
+        "bestUci": "a7a5",
+        "accepted": ["a7a5","a7a6"],
+        "playedUci": "b8c6",
+        "tags": ["positional"],
+        "phase": "opening",
+        "gameId": "<uuid-2>",
+        "ply": 4
+      }
+    ],
+    "overrideW": [
+      {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "bestUci": "a2a3",
+        "accepted": ["a2a3","a2a4"],
+        "playedUci": "e2e4",
+        "tags": ["positional"],
+        "phase": "opening",
+        "gameId": "<uuid-2>",
+        "ply": 1
+      },
+      {
+        "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1",
+        "bestUci": "a2a3",
+        "accepted": ["a2a3","a2a4"],
+        "playedUci": "g1f3",
+        "tags": ["positional"],
+        "phase": "opening",
+        "gameId": "<uuid-2>",
+        "ply": 3
+      }
+    ],
+    "unfinished": {
+      "error": {
+        "name": "AppError",
+        "code": "bad_request",
+        "message": "Finish the review before making cards",
+        "details": {}
+      }
+    }
+  },
+  "gradeCard": [
+    {
+      "card": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "input": {"move":"a2a3","ms":100,"hintsUsed":0},
+      "previous": {"dueAt":1796904000000,"intervalDays":0,"ease":2.5,"reps":0,"lapses":0,"lastQuality":null},
+      "now": 1796904000000,
+      "result": {
+        "correct": true,
+        "answer": {
+          "bestMove": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+          "accepted": [
+            {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]}
+          ],
+          "playedMove": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]}
+        },
+        "schedule": {"dueAt":1796990400000,"intervalDays":1,"ease":2.6,"reps":1,"lapses":0,"lastQuality":5}
+      }
+    },
+    {
+      "card": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "input": {"move":"a2a4","ms":4999,"hintsUsed":1},
+      "previous": {"dueAt":1796904000000,"intervalDays":0,"ease":2.5,"reps":0,"lapses":0,"lastQuality":null},
+      "now": 1796904000000,
+      "result": {
+        "correct": true,
+        "answer": {
+          "bestMove": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+          "accepted": [
+            {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]}
+          ],
+          "playedMove": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]}
+        },
+        "schedule": {
+          "dueAt": 1796990400000,
+          "intervalDays": 1,
+          "ease": 2.3600000000000003,
+          "reps": 1,
+          "lapses": 0,
+          "lastQuality": 3
+        }
+      }
+    },
+    {
+      "card": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "input": {"move":"e2e4","ms":6000,"hintsUsed":0},
+      "previous": {"dueAt":1796904000000,"intervalDays":0,"ease":2.5,"reps":0,"lapses":0,"lastQuality":null},
+      "now": 1796904000000,
+      "result": {
+        "correct": false,
+        "answer": {
+          "bestMove": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+          "accepted": [
+            {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]}
+          ],
+          "playedMove": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]}
+        },
+        "schedule": {"dueAt":1796990400000,"intervalDays":1,"ease":1.96,"reps":0,"lapses":1,"lastQuality":1}
+      }
+    },
+    {
+      "card": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "input": {"move":"a1a8","ms":1,"hintsUsed":0},
+      "previous": {"dueAt":1796904000000,"intervalDays":0,"ease":2.5,"reps":0,"lapses":0,"lastQuality":null},
+      "now": 1796904000000,
+      "error": {"name":"AppError","code":"illegal_move","message":"Choose a legal move for this card","details":{}}
+    },
+    {
+      "card": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+      "input": {"move":"a7a5","ms":100,"hintsUsed":0},
+      "previous": {"dueAt":1796904000000,"intervalDays":0,"ease":2.5,"reps":0,"lapses":0,"lastQuality":null},
+      "now": 1796904000000,
+      "result": {
+        "correct": true,
+        "answer": {
+          "bestMove": {"uci":"a7a5","san":"a5","from":"a7","to":"a5","flags":[]},
+          "accepted": [
+            {"uci":"a7a5","san":"a5","from":"a7","to":"a5","flags":[]},
+            {"uci":"a7a6","san":"a6","from":"a7","to":"a6","flags":[]}
+          ],
+          "playedMove": {"uci":"e7e5","san":"e5","from":"e7","to":"e5","flags":[]}
+        },
+        "schedule": {"dueAt":1796990400000,"intervalDays":1,"ease":2.6,"reps":1,"lapses":0,"lastQuality":5}
+      }
+    },
+    {
+      "card": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+      "input": {"move":"a7a6","ms":4999,"hintsUsed":1},
+      "previous": {"dueAt":1796904000000,"intervalDays":0,"ease":2.5,"reps":0,"lapses":0,"lastQuality":null},
+      "now": 1796904000000,
+      "result": {
+        "correct": true,
+        "answer": {
+          "bestMove": {"uci":"a7a5","san":"a5","from":"a7","to":"a5","flags":[]},
+          "accepted": [
+            {"uci":"a7a5","san":"a5","from":"a7","to":"a5","flags":[]},
+            {"uci":"a7a6","san":"a6","from":"a7","to":"a6","flags":[]}
+          ],
+          "playedMove": {"uci":"e7e5","san":"e5","from":"e7","to":"e5","flags":[]}
+        },
+        "schedule": {
+          "dueAt": 1796990400000,
+          "intervalDays": 1,
+          "ease": 2.3600000000000003,
+          "reps": 1,
+          "lapses": 0,
+          "lastQuality": 3
+        }
+      }
+    },
+    {
+      "card": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+      "input": {"move":"e7e5","ms":6000,"hintsUsed":0},
+      "previous": {"dueAt":1796904000000,"intervalDays":0,"ease":2.5,"reps":0,"lapses":0,"lastQuality":null},
+      "now": 1796904000000,
+      "result": {
+        "correct": false,
+        "answer": {
+          "bestMove": {"uci":"a7a5","san":"a5","from":"a7","to":"a5","flags":[]},
+          "accepted": [
+            {"uci":"a7a5","san":"a5","from":"a7","to":"a5","flags":[]},
+            {"uci":"a7a6","san":"a6","from":"a7","to":"a6","flags":[]}
+          ],
+          "playedMove": {"uci":"e7e5","san":"e5","from":"e7","to":"e5","flags":[]}
+        },
+        "schedule": {"dueAt":1796990400000,"intervalDays":1,"ease":1.96,"reps":0,"lapses":1,"lastQuality":1}
+      }
+    },
+    {
+      "card": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+      "input": {"move":"a1a8","ms":1,"hintsUsed":0},
+      "previous": {"dueAt":1796904000000,"intervalDays":0,"ease":2.5,"reps":0,"lapses":0,"lastQuality":null},
+      "now": 1796904000000,
+      "error": {"name":"AppError","code":"illegal_move","message":"Choose a legal move for this card","details":{}}
+    },
+    {
+      "card": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1",
+      "input": {"move":"a2a3","ms":100,"hintsUsed":0},
+      "previous": {"dueAt":1796904000000,"intervalDays":0,"ease":2.5,"reps":0,"lapses":0,"lastQuality":null},
+      "now": 1796904000000,
+      "result": {
+        "correct": true,
+        "answer": {
+          "bestMove": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+          "accepted": [
+            {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]}
+          ],
+          "playedMove": {"uci":"g1f3","san":"Nf3","from":"g1","to":"f3","flags":[]}
+        },
+        "schedule": {"dueAt":1796990400000,"intervalDays":1,"ease":2.6,"reps":1,"lapses":0,"lastQuality":5}
+      }
+    },
+    {
+      "card": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1",
+      "input": {"move":"a2a4","ms":4999,"hintsUsed":1},
+      "previous": {"dueAt":1796904000000,"intervalDays":0,"ease":2.5,"reps":0,"lapses":0,"lastQuality":null},
+      "now": 1796904000000,
+      "result": {
+        "correct": true,
+        "answer": {
+          "bestMove": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+          "accepted": [
+            {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]}
+          ],
+          "playedMove": {"uci":"g1f3","san":"Nf3","from":"g1","to":"f3","flags":[]}
+        },
+        "schedule": {
+          "dueAt": 1796990400000,
+          "intervalDays": 1,
+          "ease": 2.3600000000000003,
+          "reps": 1,
+          "lapses": 0,
+          "lastQuality": 3
+        }
+      }
+    },
+    {
+      "card": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1",
+      "input": {"move":"g1f3","ms":6000,"hintsUsed":0},
+      "previous": {"dueAt":1796904000000,"intervalDays":0,"ease":2.5,"reps":0,"lapses":0,"lastQuality":null},
+      "now": 1796904000000,
+      "result": {
+        "correct": false,
+        "answer": {
+          "bestMove": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+          "accepted": [
+            {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]}
+          ],
+          "playedMove": {"uci":"g1f3","san":"Nf3","from":"g1","to":"f3","flags":[]}
+        },
+        "schedule": {"dueAt":1796990400000,"intervalDays":1,"ease":1.96,"reps":0,"lapses":1,"lastQuality":1}
+      }
+    },
+    {
+      "card": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1",
+      "input": {"move":"a1a8","ms":1,"hintsUsed":0},
+      "previous": {"dueAt":1796904000000,"intervalDays":0,"ease":2.5,"reps":0,"lapses":0,"lastQuality":null},
+      "now": 1796904000000,
+      "error": {"name":"AppError","code":"illegal_move","message":"Choose a legal move for this card","details":{}}
+    },
+    {
+      "card": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 0 1",
+      "input": {"move":"a7a5","ms":100,"hintsUsed":0},
+      "previous": {"dueAt":1796904000000,"intervalDays":0,"ease":2.5,"reps":0,"lapses":0,"lastQuality":null},
+      "now": 1796904000000,
+      "result": {
+        "correct": true,
+        "answer": {
+          "bestMove": {"uci":"a7a5","san":"a5","from":"a7","to":"a5","flags":[]},
+          "accepted": [
+            {"uci":"a7a5","san":"a5","from":"a7","to":"a5","flags":[]},
+            {"uci":"a7a6","san":"a6","from":"a7","to":"a6","flags":[]}
+          ],
+          "playedMove": {"uci":"b8c6","san":"Nc6","from":"b8","to":"c6","flags":[]}
+        },
+        "schedule": {"dueAt":1796990400000,"intervalDays":1,"ease":2.6,"reps":1,"lapses":0,"lastQuality":5}
+      }
+    },
+    {
+      "card": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 0 1",
+      "input": {"move":"a7a6","ms":4999,"hintsUsed":1},
+      "previous": {"dueAt":1796904000000,"intervalDays":0,"ease":2.5,"reps":0,"lapses":0,"lastQuality":null},
+      "now": 1796904000000,
+      "result": {
+        "correct": true,
+        "answer": {
+          "bestMove": {"uci":"a7a5","san":"a5","from":"a7","to":"a5","flags":[]},
+          "accepted": [
+            {"uci":"a7a5","san":"a5","from":"a7","to":"a5","flags":[]},
+            {"uci":"a7a6","san":"a6","from":"a7","to":"a6","flags":[]}
+          ],
+          "playedMove": {"uci":"b8c6","san":"Nc6","from":"b8","to":"c6","flags":[]}
+        },
+        "schedule": {
+          "dueAt": 1796990400000,
+          "intervalDays": 1,
+          "ease": 2.3600000000000003,
+          "reps": 1,
+          "lapses": 0,
+          "lastQuality": 3
+        }
+      }
+    },
+    {
+      "card": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 0 1",
+      "input": {"move":"b8c6","ms":6000,"hintsUsed":0},
+      "previous": {"dueAt":1796904000000,"intervalDays":0,"ease":2.5,"reps":0,"lapses":0,"lastQuality":null},
+      "now": 1796904000000,
+      "result": {
+        "correct": false,
+        "answer": {
+          "bestMove": {"uci":"a7a5","san":"a5","from":"a7","to":"a5","flags":[]},
+          "accepted": [
+            {"uci":"a7a5","san":"a5","from":"a7","to":"a5","flags":[]},
+            {"uci":"a7a6","san":"a6","from":"a7","to":"a6","flags":[]}
+          ],
+          "playedMove": {"uci":"b8c6","san":"Nc6","from":"b8","to":"c6","flags":[]}
+        },
+        "schedule": {"dueAt":1796990400000,"intervalDays":1,"ease":1.96,"reps":0,"lapses":1,"lastQuality":1}
+      }
+    },
+    {
+      "card": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 0 1",
+      "input": {"move":"a1a8","ms":1,"hintsUsed":0},
+      "previous": {"dueAt":1796904000000,"intervalDays":0,"ease":2.5,"reps":0,"lapses":0,"lastQuality":null},
+      "now": 1796904000000,
+      "error": {"name":"AppError","code":"illegal_move","message":"Choose a legal move for this card","details":{}}
+    }
+  ],
+  "identity": [
+    {
+      "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "cardFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "move": "a2a3"
+    },
+    {
+      "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 17 31",
+      "cardFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "move": "a2a3"
+    },
+    {
+      "fenBefore": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+      "cardFen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+      "move": "a7a5"
+    },
+    {
+      "fenBefore": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 8 20",
+      "cardFen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+      "move": "a7a5"
+    },
+    {
+      "fenBefore": "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1",
+      "cardFen": "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1",
+      "move": "e1d1"
+    },
+    {
+      "fenBefore": "4k3/8/8/3pP3/8/8/8/4K3 w - - 0 1",
+      "cardFen": "4k3/8/8/3pP3/8/8/8/4K3 w - - 0 1",
+      "move": "e1d1"
+    },
+    {
+      "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w - - 0 1",
+      "cardFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w - - 0 1",
+      "move": "a2a3"
+    }
+  ]
+}

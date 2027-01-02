@@ -1,0 +1,132 @@
+{
+  "contractVersion": "prep.v1",
+  "study": {
+    "id": "fixture-study",
+    "title": "Portable study",
+    "createdAt": 1000,
+    "updatedAt": 1000
+  },
+  "chapter": {
+    "studyId": "fixture-study",
+    "title": "Portable chapter",
+    "repertoire": "w",
+    "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "headers": {
+      "Event": "Portable chapter",
+      "Site": "?",
+      "Date": "????.??.??",
+      "Round": "?",
+      "White": "?",
+      "Black": "?",
+      "Result": "*"
+    },
+    "rootComment": "Root",
+    "rootShapes": [
+      {
+        "from": "e4",
+        "to": "e4",
+        "brush": "red"
+      }
+    ],
+    "children": [
+      {
+        "id": "e2e4",
+        "uci": "e2e4",
+        "san": "e4",
+        "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+        "shapes": [
+          {
+            "from": "e2",
+            "to": "e4",
+            "brush": "green"
+          }
+        ],
+        "children": [
+          {
+            "id": "e2e4.e7e5",
+            "uci": "e7e5",
+            "san": "e5",
+            "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+            "children": [
+              {
+                "id": "e2e4.e7e5.g1f3",
+                "uci": "g1f3",
+                "san": "Nf3",
+                "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "e2e4.c7c5",
+            "uci": "c7c5",
+            "san": "c5",
+            "fen": "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+            "nags": [
+              5
+            ],
+            "children": []
+          }
+        ]
+      }
+    ],
+    "id": "fixture-chapter",
+    "revision": 0
+  },
+  "options": {
+    "depth": 18,
+    "multipv": 3,
+    "movetime": 500,
+    "nodes": 0,
+    "maxPositions": 8,
+    "maxPlies": 4,
+    "branching": 2,
+    "totalMs": 8000,
+    "prefetch": 0
+  },
+  "exploration": {
+    "id": "fixture-exploration",
+    "chapterId": "fixture-chapter",
+    "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "options": {
+      "depth": 18,
+      "multipv": 3,
+      "movetime": 500,
+      "nodes": 0,
+      "maxPositions": 8,
+      "maxPlies": 4,
+      "branching": 2,
+      "totalMs": 8000,
+      "prefetch": 0
+    },
+    "frontier": [
+      {
+        "path": [],
+        "ply": 0
+      }
+    ],
+    "visited": [],
+    "results": [],
+    "status": "paused",
+    "elapsedMs": 0
+  },
+  "observation": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "chapterId": "fixture-chapter",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "move": "g1f3",
+    "san": "Nf3",
+    "source": "practice",
+    "side": "w",
+    "sourceId": "00000000-0000-4000-8000-000000000001",
+    "classification": null,
+    "loss": null,
+    "flags": [
+      "leftTheory",
+      "repertoireDeviation"
+    ],
+    "book": false,
+    "repertoire": false,
+    "createdAt": 1000
+  }
+}

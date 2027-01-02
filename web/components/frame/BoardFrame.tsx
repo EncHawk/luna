@@ -95,7 +95,7 @@ export function formatMoves(initialFen: string, sans: string[]) {
   return cellsFrom(initialFen, sans).map((cell, index) => cell.color === "w" ? `${cell.fullmove}. ${cell.san}` : index === 0 ? `${cell.fullmove}... ${cell.san}` : cell.san).join(" ");
 }
 
-export function ControlBar({ nav, onFlip, menu }: { nav?: { first(): void; prev(): void; next(): void; last(): void; canPrev: boolean; canNext: boolean }; onFlip(): void; menu: ReactNode }) {
+export function ControlBar({ nav, onFlip, menu }: { nav?: { first(): void; prev(): void; next(): void; last(): void; canPrev: boolean; canNext: boolean; /** Defaults to canNext. */ canLast?: boolean }; onFlip(): void; menu: ReactNode }) {
   const details = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const close = (event: MouseEvent) => { if (details.current?.open && !details.current.contains(event.target as Node)) details.current.open = false; };
@@ -105,7 +105,7 @@ export function ControlBar({ nav, onFlip, menu }: { nav?: { first(): void; prev(
     {nav && <><button onClick={nav.first} disabled={!nav.canPrev} aria-label="First move" aria-keyshortcuts="ArrowUp"><Icon name="first" /></button>
       <button onClick={nav.prev} disabled={!nav.canPrev} aria-label="Previous move" aria-keyshortcuts="ArrowLeft"><Icon name="prev" /></button>
       <button onClick={nav.next} disabled={!nav.canNext} aria-label="Next move" aria-keyshortcuts="ArrowRight"><Icon name="next" /></button>
-      <button onClick={nav.last} disabled={!nav.canNext} aria-label="Last move" aria-keyshortcuts="ArrowDown"><Icon name="last" /></button></>}
+      <button onClick={nav.last} disabled={!(nav.canLast ?? nav.canNext)} aria-label="Last move" aria-keyshortcuts="ArrowDown"><Icon name="last" /></button></>}
     <button data-flip-board aria-keyshortcuts="F" onClick={onFlip}><Icon name="flip" />Flip</button>
     <details ref={details} className="frame-menu"><summary aria-label="More actions"><Icon name="more" /></summary>
       <div className="frame-menu-list" onClick={event => { if ((event.target as HTMLElement).closest("button, a")) details.current!.open = false; }}>{menu}</div></details>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+        <exclude domain="external" path="." />
+        <exclude domain="file" path="engine" />
+        <exclude domain="file" path="models" />
+        <exclude domain="sharedpref" path="luna-model.xml" />
+</full-backup-content>

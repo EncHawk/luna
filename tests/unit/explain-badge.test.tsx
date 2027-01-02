@@ -97,10 +97,10 @@ test("pages wire the badge: last move on Analyze/Review, best-move origin on Soc
   for (const page of [analyze, review, socratic, train]) expect(page).toContain(overlay);
   expect(analyze).toContain("lastMoveBadge(last, !!preview || state.loading)");
   expect(review).toContain("lastMoveBadge(selected ? last : null, review?.id !== id || explore.loading || !!line)");
-  expect(socratic).toContain("revealBadge(revealed ? state.result!.bestMove : null, revealed)");
+  expect(socratic).toContain("revealBadge(revealed ? state.result!.bestMove : null, revealed && !walk.away)");
   expect(socratic).toContain("highlights={badge ? [badge.square] : hintSquares}");
   // Every page's explain tab is Luna.
   for (const page of [analyze, review, socratic, train]) { expect(page).toContain('id: "explain", label: "Insights"'); expect(page).toContain("<LunaPanel"); }
-  expect(train).toContain("revealBadge(state.result?.answer.bestMove, !!state.result && !!state.current)");
+  expect(train).toContain("revealBadge(state.result?.answer.bestMove, !!state.result && !!state.current && !walk.away)");
   expect(train).toContain("highlights={badge ? [badge.square] : []}");
 });

@@ -1,0 +1,259 @@
+{
+  "note": "cardsRepository over the verbatim desktop migrations (in-memory). Due cards never carry answers. Day boundaries are local midnight; the export runs with TZ=UTC.",
+  "steps": [
+    {
+      "op": "add",
+      "args": {"cards":["rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"],"now":1796903999000},
+      "result": {"created":1,"skipped":0}
+    },
+    {
+      "op": "add",
+      "args": {"cards":["rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"],"now":1796903999001},
+      "result": {"created":1,"skipped":0}
+    },
+    {
+      "op": "add",
+      "args": {"cards":["rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1"],"now":1796903999002},
+      "result": {"created":1,"skipped":0}
+    },
+    {
+      "op": "add",
+      "args": {"cards":["rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 0 1"],"now":1796903999003},
+      "result": {"created":1,"skipped":0}
+    },
+    {
+      "op": "add (same positions, other clocks)",
+      "args": {
+        "cards": [
+          "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+          "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1",
+          "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 0 1"
+        ],
+        "now": 1796904000000
+      },
+      "result": {"created":0,"skipped":4}
+    },
+    {
+      "op": "due",
+      "args": {"limit":20,"now":1796904000000},
+      "result": [
+        {
+          "id": "<uuid-1>",
+          "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "tags": ["positional"],
+          "phase": "opening",
+          "gameId": "<uuid-2>",
+          "ply": 1,
+          "dueAt": 1796903999000,
+          "state": "new"
+        },
+        {
+          "id": "<uuid-3>",
+          "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+          "tags": ["positional"],
+          "phase": "opening",
+          "gameId": "<uuid-2>",
+          "ply": 2,
+          "dueAt": 1796903999001,
+          "state": "new"
+        },
+        {
+          "id": "<uuid-4>",
+          "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1",
+          "tags": ["positional"],
+          "phase": "opening",
+          "gameId": "<uuid-2>",
+          "ply": 3,
+          "dueAt": 1796903999002,
+          "state": "new"
+        },
+        {
+          "id": "<uuid-5>",
+          "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 0 1",
+          "tags": ["positional"],
+          "phase": "opening",
+          "gameId": "<uuid-2>",
+          "ply": 4,
+          "dueAt": 1796903999003,
+          "state": "new"
+        }
+      ]
+    },
+    {
+      "op": "grade accepted alternative with hint",
+      "args": {
+        "card": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "move": "a2a4",
+        "ms": 4999,
+        "hintsUsed": 1,
+        "now": 1796904000000
+      },
+      "result": {
+        "correct": true,
+        "answer": {
+          "bestMove": {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+          "accepted": [
+            {"uci":"a2a3","san":"a3","from":"a2","to":"a3","flags":[]},
+            {"uci":"a2a4","san":"a4","from":"a2","to":"a4","flags":[]}
+          ],
+          "playedMove": {"uci":"e2e4","san":"e4","from":"e2","to":"e4","flags":[]}
+        },
+        "schedule": {
+          "dueAt": 1796990400000,
+          "intervalDays": 1,
+          "ease": 2.3600000000000003,
+          "reps": 1,
+          "lapses": 0,
+          "lastQuality": 3
+        }
+      }
+    },
+    {
+      "op": "grade again (not due)",
+      "args": {"card":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"},
+      "error": {"name":"AppError","code":"bad_request","message":"This card is not due","details":{}}
+    },
+    {
+      "op": "grade illegal",
+      "args": {"card":"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1","move":"a1a8"},
+      "error": {"name":"AppError","code":"illegal_move","message":"Choose a legal move for this card","details":{}}
+    },
+    {
+      "op": "grade wrong move",
+      "args": {
+        "card": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+        "move": "e7e5",
+        "ms": 7000,
+        "hintsUsed": 0,
+        "now": 1796904000000
+      },
+      "result": {
+        "correct": false,
+        "answer": {
+          "bestMove": {"uci":"a7a5","san":"a5","from":"a7","to":"a5","flags":[]},
+          "accepted": [
+            {"uci":"a7a5","san":"a5","from":"a7","to":"a5","flags":[]},
+            {"uci":"a7a6","san":"a6","from":"a7","to":"a6","flags":[]}
+          ],
+          "playedMove": {"uci":"e7e5","san":"e5","from":"e7","to":"e5","flags":[]}
+        },
+        "schedule": {"dueAt":1796990400000,"intervalDays":1,"ease":1.96,"reps":0,"lapses":1,"lastQuality":1}
+      }
+    },
+    {
+      "op": "due after grading",
+      "args": {"limit":20,"now":1796904000000},
+      "result": [
+        {
+          "id": "<uuid-4>",
+          "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1",
+          "tags": ["positional"],
+          "phase": "opening",
+          "gameId": "<uuid-2>",
+          "ply": 3,
+          "dueAt": 1796903999002,
+          "state": "new"
+        },
+        {
+          "id": "<uuid-5>",
+          "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 0 1",
+          "tags": ["positional"],
+          "phase": "opening",
+          "gameId": "<uuid-2>",
+          "ply": 4,
+          "dueAt": 1796903999003,
+          "state": "new"
+        }
+      ]
+    },
+    {
+      "op": "stats",
+      "args": {"now":1796904000000},
+      "result": {
+        "total": 4,
+        "due": 2,
+        "newRemaining": 18,
+        "byTag": {
+          "ignored_threat": 0,
+          "hung_piece": 0,
+          "missed_tactic": 0,
+          "missed_mate": 0,
+          "allowed_tactic": 0,
+          "king_exposed": 0,
+          "endgame_technique": 0,
+          "positional": 4
+        },
+        "byPhase": {"opening":4,"middlegame":0,"endgame":0},
+        "recurringPattern": "positional"
+      }
+    },
+    {
+      "op": "due next day",
+      "args": {"limit":20,"now":1796990400000},
+      "result": [
+        {
+          "id": "<uuid-4>",
+          "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1",
+          "tags": ["positional"],
+          "phase": "opening",
+          "gameId": "<uuid-2>",
+          "ply": 3,
+          "dueAt": 1796903999002,
+          "state": "new"
+        },
+        {
+          "id": "<uuid-5>",
+          "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 0 1",
+          "tags": ["positional"],
+          "phase": "opening",
+          "gameId": "<uuid-2>",
+          "ply": 4,
+          "dueAt": 1796903999003,
+          "state": "new"
+        },
+        {
+          "id": "<uuid-1>",
+          "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "tags": ["positional"],
+          "phase": "opening",
+          "gameId": "<uuid-2>",
+          "ply": 1,
+          "dueAt": 1796990400000,
+          "state": "learning"
+        },
+        {
+          "id": "<uuid-3>",
+          "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+          "tags": ["positional"],
+          "phase": "opening",
+          "gameId": "<uuid-2>",
+          "ply": 2,
+          "dueAt": 1796990400000,
+          "state": "learning"
+        }
+      ]
+    },
+    {
+      "op": "stats next day",
+      "args": {"now":1796990400000},
+      "result": {
+        "total": 4,
+        "due": 4,
+        "newRemaining": 20,
+        "byTag": {
+          "ignored_threat": 0,
+          "hung_piece": 0,
+          "missed_tactic": 0,
+          "missed_mate": 0,
+          "allowed_tactic": 0,
+          "king_exposed": 0,
+          "endgame_technique": 0,
+          "positional": 4
+        },
+        "byPhase": {"opening":4,"middlegame":0,"endgame":0},
+        "recurringPattern": "positional"
+      }
+    }
+  ]
+}

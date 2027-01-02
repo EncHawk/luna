@@ -1,0 +1,55 @@
+{
+  "note": "tests/fixtures/gguf.ts tinyGguf headers (metadata only, no tensors) and the desktop readGguf result.",
+  "cases": [
+    {
+      "architecture": "llama",
+      "name": "Tiny fixture",
+      "padding": 0,
+      "base64": "R0dVRgMAAAAAAAAAAAAAAAYAAAAAAAAADAAAAAAAAABnZW5lcmFsLm5hbWUIAAAADAAAAAAAAABUaW55IGZpeHR1cmUUAAAAAAAAAGdlbmVyYWwuYXJjaGl0ZWN0dXJlCAAAAAUAAAAAAAAAbGxhbWERAAAAAAAAAGdlbmVyYWwuZmlsZV90eXBlBAAAAA8AAAAUAAAAAAAAAGxsYW1hLmNvbnRleHRfbGVuZ3RoBAAAAACAAAAPAAAAAAAAAGdlbmVyYWwubGljZW5zZQgAAAAKAAAAAAAAAGFwYWNoZS0yLjAVAAAAAAAAAHRva2VuaXplci5nZ21sLnRva2VucwkAAAAIAAAAAgAAAAAAAAADAAAAAAAAAG9uZQMAAAAAAAAAdHdv",
+      "metadata": {
+        "name": "Tiny fixture",
+        "architecture": "llama",
+        "quantization": "Q4_K_M",
+        "contextLength": 32768,
+        "license": "apache-2.0",
+        "source": "Local file"
+      },
+      "architectureFloor": null
+    },
+    {
+      "architecture": "lfm2",
+      "name": "LFM tiny",
+      "padding": 16,
+      "base64": "R0dVRgMAAAAAAAAAAAAAAAYAAAAAAAAADAAAAAAAAABnZW5lcmFsLm5hbWUIAAAACAAAAAAAAABMRk0gdGlueRQAAAAAAAAAZ2VuZXJhbC5hcmNoaXRlY3R1cmUIAAAABAAAAAAAAABsZm0yEQAAAAAAAABnZW5lcmFsLmZpbGVfdHlwZQQAAAAPAAAAEwAAAAAAAABsZm0yLmNvbnRleHRfbGVuZ3RoBAAAAACAAAAPAAAAAAAAAGdlbmVyYWwubGljZW5zZQgAAAAKAAAAAAAAAGFwYWNoZS0yLjAVAAAAAAAAAHRva2VuaXplci5nZ21sLnRva2VucwkAAAAIAAAAAgAAAAAAAAADAAAAAAAAAG9uZQMAAAAAAAAAdHdvAAAAAAAAAAAAAAAAAAAAAA==",
+      "metadata": {
+        "name": "LFM tiny",
+        "architecture": "lfm2",
+        "quantization": "Q4_K_M",
+        "contextLength": 32768,
+        "license": "apache-2.0",
+        "source": "Local file"
+      },
+      "architectureFloor": null
+    },
+    {
+      "architecture": "gemma4",
+      "name": "Gemma tiny",
+      "padding": 0,
+      "base64": "R0dVRgMAAAAAAAAAAAAAAAYAAAAAAAAADAAAAAAAAABnZW5lcmFsLm5hbWUIAAAACgAAAAAAAABHZW1tYSB0aW55FAAAAAAAAABnZW5lcmFsLmFyY2hpdGVjdHVyZQgAAAAGAAAAAAAAAGdlbW1hNBEAAAAAAAAAZ2VuZXJhbC5maWxlX3R5cGUEAAAADwAAABUAAAAAAAAAZ2VtbWE0LmNvbnRleHRfbGVuZ3RoBAAAAACAAAAPAAAAAAAAAGdlbmVyYWwubGljZW5zZQgAAAAKAAAAAAAAAGFwYWNoZS0yLjAVAAAAAAAAAHRva2VuaXplci5nZ21sLnRva2VucwkAAAAIAAAAAgAAAAAAAAADAAAAAAAAAG9uZQMAAAAAAAAAdHdv",
+      "metadata": {
+        "name": "Gemma tiny",
+        "architecture": "gemma4",
+        "quantization": "Q4_K_M",
+        "contextLength": 32768,
+        "license": "apache-2.0",
+        "source": "Local file"
+      },
+      "architectureFloor": "b10287"
+    },
+    {
+      "name": "not a GGUF",
+      "base64": "Tk9UQUdHVUY=",
+      "error": {"name":"Error","message":"Expected a GGUF v2/v3 file"}
+    }
+  ]
+}

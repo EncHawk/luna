@@ -16,3 +16,4 @@ dataset/
 training/.staging/
 training/runs/
 training/*.log
+cloud/__pycache__/

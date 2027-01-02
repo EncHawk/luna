@@ -48,7 +48,7 @@ export function AnalyzePage() {
   const go = (cursor: number) => void useStore.getState().goTo(cursor);
   useShortcuts({
     previous: () => { const s = useStore.getState(); if (s.preview) void s.stepPreview(-1); else void s.step(-1); },
-    next: () => { const s = useStore.getState(); if (s.preview) void s.stepPreview(1); else void s.step(1); },
+    next: () => { const s = useStore.getState(); if (s.preview) void s.stepPreview(1); else void s.forward(); },
     start: () => { const s = useStore.getState(); if (s.preview) void s.enterPreview(s.preview.line, 0); else go(0); },
     end: () => { const s = useStore.getState(); if (s.preview) void s.enterPreview(s.preview.line, s.preview.line.pvUci.length); else go(s.history.length); },
     engine: () => useStore.getState().setAnalysisEnabled(!useStore.getState().analysisEnabled),
@@ -105,7 +105,7 @@ export function AnalyzePage() {
       interactive={!state.loading && !preview} onMove={uci => { setMoveError(""); void state.playMove(uci); }} /> : <div className="board-loading">Loading board…</div>}
     tools={<>
       <EngineHeader label="Evaluation for White" score={state.analysis.score} depth={state.analysisEnabled ? state.analysis.depth : null}
-        status={!state.analysisEnabled ? "Engine off" : state.analysis.status === "loading" ? "searching" : state.analysis.nps ? `${Math.round(state.analysis.nps / 1000)}k nodes/s` : undefined}
+        status={!state.analysisEnabled ? "Engine off" : state.wantsBest ? "playing best move…" : state.analysis.status === "loading" ? "searching" : state.analysis.nps ? `${Math.round(state.analysis.nps / 1000)}k nodes/s` : undefined}
         toggle={{ enabled: state.analysisEnabled, onChange: () => state.setAnalysisEnabled(!state.analysisEnabled) }} />
       <PvLines max={engine.multipv} lines={state.analysis.lines} loading={state.analysis.status === "loading"} disabled={state.loading || !!preview} onHover={state.setHover}
         onPlay={uci => { state.setHover(null); void state.playMove(uci); }} {...(state.analysis.fen ? { fen: state.analysis.fen } : {})} />
@@ -121,7 +121,7 @@ export function AnalyzePage() {
       {state.error && <div className="error tools-note" role="alert">{state.error} <button onClick={() => go(state.cursor)}>Retry position</button></div>}
       <p className="sr-only" aria-live="polite">{last ? `${last.san} played. ${status}` : status}</p>
     </>}
-    controls={<ControlBar onFlip={flip} nav={{ first: () => go(0), prev: () => void state.step(-1), next: () => void state.step(1), last: () => go(state.history.length), canPrev: !state.loading && state.cursor > 0, canNext: !state.loading && state.cursor < state.history.length }}
+    controls={<ControlBar onFlip={flip} nav={{ first: () => go(0), prev: () => void state.step(-1), next: () => void state.forward(), last: () => go(state.history.length), canPrev: !state.loading && state.cursor > 0, canNext: !state.loading && (state.cursor < state.history.length || state.analysisEnabled && !!view?.legalMoves.length), canLast: !state.loading && state.cursor < state.history.length }}
       menu={<>
         <button onClick={engineToggle}>{!state.analysisEnabled ? "Enable analysis" : state.analysis.status === "loading" ? "Stop analysis" : "Analyze again"}</button>
         <button aria-pressed={threats} onClick={() => setThreats(value => !value)}>{threats ? "Hide" : "Show"} threat arrow</button>

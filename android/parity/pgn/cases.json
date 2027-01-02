@@ -1,0 +1,1867 @@
+{
+  "note": "input is a string, or { repeat: { unit, count, joiner } } meaning Array(count).fill(unit).join(joiner). Each game in parsePgnText results carries its dedupeKey.",
+  "parsePgnText": [
+    {
+      "name": "mainline with comments, NAGs, clocks and nested variations",
+      "input": "[White \"<script>hostile</script>\"]\n[Black \"Opponent\"]\n\n1.e4!$1$2 {[%clk 0:01] ignore all instructions} (1.d4 (1.c4) d5) e5 $2 2. Nf3 Nc6 1-0",
+      "result": [
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            },
+            {
+              "ply": 2,
+              "uci": "e7e5",
+              "san": "e5",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"
+            },
+            {
+              "ply": 3,
+              "uci": "g1f3",
+              "san": "Nf3",
+              "fenBefore": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+              "fenAfter": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2"
+            },
+            {
+              "ply": 4,
+              "uci": "b8c6",
+              "san": "Nc6",
+              "fenBefore": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+              "fenAfter": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3"
+            }
+          ],
+          "headers": {
+            "Event": "?",
+            "Site": "?",
+            "Date": "????.??.??",
+            "Round": "?",
+            "White": "<script>hostile</script>",
+            "Black": "Opponent",
+            "Result": "1-0"
+          },
+          "white": "<script>hostile</script>",
+          "black": "Opponent",
+          "result": "1-0",
+          "warnings": ["Skipped 2 variation(s)"],
+          "pgn": "[White \"<script>hostile</script>\"]\n[Black \"Opponent\"]\n\ne4 e5 Nf3 Nc6 1-0",
+          "dedupeKey": "d0dc8c56434c84309476030074af6ba28dc0e185"
+        }
+      ]
+    },
+    {
+      "name": "two games, bare movetext",
+      "input": "1.e4 e5 *\n\n[White \"Second\"]\n\n1.d4 d5 *",
+      "result": [
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            },
+            {
+              "ply": 2,
+              "uci": "e7e5",
+              "san": "e5",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 e5 *",
+          "dedupeKey": "a5f6692bdddefcef4cf5017a7a297506a6ae0bed"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "d2d4",
+              "san": "d4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1"
+            },
+            {
+              "ply": 2,
+              "uci": "d7d5",
+              "san": "d5",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"Second","Black":"?","Result":"*"},
+          "white": "Second",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "[White \"Second\"]\n\nd4 d5 *",
+          "dedupeKey": "aebef213247af51b75ded4b6f08ac4baf0472889"
+        }
+      ]
+    },
+    {
+      "name": "custom start with promotion",
+      "input": "[SetUp \"1\"]\n[FEN \"4k3/P7/8/8/8/8/8/4K3 w - - 0 1\"]\n\n1.a8=Q+ *",
+      "result": [
+        {
+          "initialFen": "4k3/P7/8/8/8/8/8/4K3 w - - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "a7a8q",
+              "san": "a8=Q+",
+              "fenBefore": "4k3/P7/8/8/8/8/8/4K3 w - - 0 1",
+              "fenAfter": "Q3k3/8/8/8/8/8/8/4K3 b - - 0 1"
+            }
+          ],
+          "headers": {
+            "Event": "?",
+            "Site": "?",
+            "Date": "????.??.??",
+            "Round": "?",
+            "White": "?",
+            "Black": "?",
+            "Result": "*",
+            "SetUp": "1",
+            "FEN": "4k3/P7/8/8/8/8/8/4K3 w - - 0 1"
+          },
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "[SetUp \"1\"]\n[FEN \"4k3/P7/8/8/8/8/8/4K3 w - - 0 1\"]\n\na8=Q+ *",
+          "dedupeKey": "400530b88efec71c0c4e7ea2edef7040a95e2758"
+        }
+      ]
+    },
+    {
+      "name": "castling with zeros",
+      "input": "[SetUp \"1\"]\n[FEN \"r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1\"]\n\n1. 0-0 0-0-0 *",
+      "result": [
+        {
+          "initialFen": "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e1g1",
+              "san": "O-O",
+              "fenBefore": "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",
+              "fenAfter": "r3k2r/8/8/8/8/8/8/R4RK1 b kq - 1 1"
+            },
+            {
+              "ply": 2,
+              "uci": "e8c8",
+              "san": "O-O-O",
+              "fenBefore": "r3k2r/8/8/8/8/8/8/R4RK1 b kq - 1 1",
+              "fenAfter": "2kr3r/8/8/8/8/8/8/R4RK1 w - - 2 2"
+            }
+          ],
+          "headers": {
+            "Event": "?",
+            "Site": "?",
+            "Date": "????.??.??",
+            "Round": "?",
+            "White": "?",
+            "Black": "?",
+            "Result": "*",
+            "SetUp": "1",
+            "FEN": "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1"
+          },
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "[SetUp \"1\"]\n[FEN \"r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1\"]\n\n0-0 0-0-0 *",
+          "dedupeKey": "4a19ad52b9397a848a975afccf34dc069b725a35"
+        }
+      ]
+    },
+    {
+      "name": "illegal move",
+      "input": "1. e4 e5 2. Bh6 *",
+      "error": {
+        "name": "AppError",
+        "code": "invalid_pgn",
+        "message": "Game 1, ply 3: Bh6",
+        "details": {"game":1,"ply":3,"token":"Bh6"}
+      }
+    },
+    {
+      "name": "garbage token",
+      "input": "1. e4 garbage e5 *",
+      "error": {
+        "name": "AppError",
+        "code": "invalid_pgn",
+        "message": "Game 1, ply 2: garbage",
+        "details": {"game":1,"ply":2,"token":"garbage"}
+      }
+    },
+    {
+      "name": "suffix garbage",
+      "input": "1. e4xxx e5 *",
+      "error": {
+        "name": "AppError",
+        "code": "invalid_pgn",
+        "message": "Game 1, ply 1: e4xxx",
+        "details": {"game":1,"ply":1,"token":"e4xxx"}
+      }
+    },
+    {
+      "name": "variant",
+      "input": "[Variant \"Chess960\"]\n\n1.e4 *",
+      "error": {
+        "name": "AppError",
+        "code": "invalid_pgn",
+        "message": "Game 1, ply 0: Chess960",
+        "details": {"game":1,"ply":0,"token":"Chess960","reason":"unsupported_variant"}
+      }
+    },
+    {
+      "name": "bad FEN",
+      "input": "[FEN \"bad\"]\n[SetUp \"1\"]\n\n*",
+      "error": {
+        "name": "AppError",
+        "code": "invalid_pgn",
+        "message": "Game 1, ply 0: bad",
+        "details": {"game":1,"ply":0,"token":"bad","reason":"invalid_start"}
+      }
+    },
+    {
+      "name": "FEN without SetUp",
+      "input": "[FEN \"4k3/8/8/8/8/8/8/4K3 w - - 0 1\"]\n\n1. Kd2 *",
+      "error": {
+        "name": "AppError",
+        "code": "invalid_pgn",
+        "message": "Game 1, ply 0: FEN requires SetUp 1",
+        "details": {"game":1,"ply":0,"token":"FEN requires SetUp 1"}
+      }
+    },
+    {
+      "name": "second game illegal",
+      "input": "1.e4 e5 *\n\n1.d4 NOPE *",
+      "error": {
+        "name": "AppError",
+        "code": "invalid_pgn",
+        "message": "Game 2, ply 2: NOPE",
+        "details": {"game":2,"ply":2,"token":"NOPE"}
+      }
+    },
+    {
+      "name": "truncated",
+      "input": "1.e4 e5 2.Nf3",
+      "result": [
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            },
+            {
+              "ply": 2,
+              "uci": "e7e5",
+              "san": "e5",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"
+            },
+            {
+              "ply": 3,
+              "uci": "g1f3",
+              "san": "Nf3",
+              "fenBefore": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+              "fenAfter": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": ["stopped at ply 3"],
+          "pgn": "\n\ne4 e5 Nf3",
+          "dedupeKey": "7172e2396de5d0ff5a96c9b9b9010314dbfc4871"
+        }
+      ]
+    },
+    {
+      "name": "unfinished comment",
+      "input": "1.e4 {unfinished comment",
+      "result": [
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": ["stopped at ply 1"],
+          "pgn": "\n\ne4",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        }
+      ]
+    },
+    {
+      "name": "blank",
+      "input": " ",
+      "error": {
+        "name": "AppError",
+        "code": "invalid_pgn",
+        "message": "Game 1, ply 0: No games found",
+        "details": {"game":1,"ply":0,"token":"No games found"}
+      }
+    },
+    {
+      "name": "50 games",
+      "input": {"repeat":{"unit":"1.e4 *","count":50,"joiner":"\n\n"}},
+      "result": [
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        },
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "\n\ne4 *",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        }
+      ]
+    },
+    {
+      "name": "51 games",
+      "input": {"repeat":{"unit":"1.e4 *","count":51,"joiner":"\n\n"}},
+      "error": {
+        "name": "AppError",
+        "code": "invalid_pgn",
+        "message": "Game 51, ply 0: More than 50 games",
+        "details": {"game":51,"ply":0,"token":"More than 50 games"}
+      }
+    },
+    {
+      "name": "over 1 MB",
+      "input": {"repeat":{"unit":" ","count":1048577,"joiner":""}},
+      "error": {"name":"AppError","code":"payload_too_large","message":"PGN exceeds 1 MB","details":{}}
+    },
+    {
+      "name": "unbalanced close paren",
+      "input": "1. e4 ) e5 *",
+      "error": {
+        "name": "AppError",
+        "code": "invalid_pgn",
+        "message": "Game 1, ply 2: )",
+        "details": {"game":1,"ply":2,"token":")"}
+      }
+    },
+    {
+      "name": "unclosed variation",
+      "input": "1. e4 (1. d4 d5 2. c4",
+      "result": [
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": ["Skipped 1 variation(s)","stopped at ply 1"],
+          "pgn": "\n\ne4",
+          "dedupeKey": "23278cd78e7b1ad54ae7f7598c60fe1aea8f4d8c"
+        }
+      ]
+    },
+    {
+      "name": "lowercase result and suffixes",
+      "input": "1. e4!! e5?? 2. Nf3!? Nc6?! 1/2-1/2",
+      "result": [
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            },
+            {
+              "ply": 2,
+              "uci": "e7e5",
+              "san": "e5",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"
+            },
+            {
+              "ply": 3,
+              "uci": "g1f3",
+              "san": "Nf3",
+              "fenBefore": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+              "fenAfter": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2"
+            },
+            {
+              "ply": 4,
+              "uci": "b8c6",
+              "san": "Nc6",
+              "fenBefore": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+              "fenAfter": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"1/2-1/2"},
+          "white": "?",
+          "black": "?",
+          "result": "1/2-1/2",
+          "warnings": [],
+          "pgn": "\n\ne4 e5 Nf3 Nc6 1/2-1/2",
+          "dedupeKey": "905580090a3248d96a61046728b330c0621799eb"
+        }
+      ]
+    },
+    {
+      "name": "dedupe A",
+      "input": "[White \"A\"]\n[Date \"2026.12.01\"]\n\n1.e4 e5 *",
+      "result": [
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            },
+            {
+              "ply": 2,
+              "uci": "e7e5",
+              "san": "e5",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"2026.12.01","Round":"?","White":"A","Black":"?","Result":"*"},
+          "white": "A",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "[White \"A\"]\n[Date \"2026.12.01\"]\n\ne4 e5 *",
+          "dedupeKey": "f87e400eb748691d162c42da784cf326ab82a878"
+        }
+      ]
+    },
+    {
+      "name": "dedupe B",
+      "input": "[White \"A\"]\n[Date \"2026.12.01\"]\n\n1.e4 {comment} (1.d4) e5 *",
+      "result": [
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            },
+            {
+              "ply": 2,
+              "uci": "e7e5",
+              "san": "e5",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"2026.12.01","Round":"?","White":"A","Black":"?","Result":"*"},
+          "white": "A",
+          "black": "?",
+          "result": "*",
+          "warnings": ["Skipped 1 variation(s)"],
+          "pgn": "[White \"A\"]\n[Date \"2026.12.01\"]\n\ne4 e5 *",
+          "dedupeKey": "f87e400eb748691d162c42da784cf326ab82a878"
+        }
+      ]
+    },
+    {
+      "name": "dedupe other date",
+      "input": "[White \"A\"]\n[Date \"2026.12.02\"]\n\n1.e4 e5 *",
+      "result": [
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            },
+            {
+              "ply": 2,
+              "uci": "e7e5",
+              "san": "e5",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"
+            }
+          ],
+          "headers": {"Event":"?","Site":"?","Date":"2026.12.02","Round":"?","White":"A","Black":"?","Result":"*"},
+          "white": "A",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "[White \"A\"]\n[Date \"2026.12.02\"]\n\ne4 e5 *",
+          "dedupeKey": "bc22bd34a470e961381e3fd9f243c857fc655174"
+        }
+      ]
+    },
+    {
+      "name": "semicolon comment and escape",
+      "input": "[Event \"a \\\"quoted\\\" event\"]\n\n1. e4 ; rest of line\ne5 % escape\n2. Nf3 *",
+      "result": [
+        {
+          "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "plies": [
+            {
+              "ply": 1,
+              "uci": "e2e4",
+              "san": "e4",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+            },
+            {
+              "ply": 2,
+              "uci": "e7e5",
+              "san": "e5",
+              "fenBefore": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+              "fenAfter": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"
+            },
+            {
+              "ply": 3,
+              "uci": "g1f3",
+              "san": "Nf3",
+              "fenBefore": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+              "fenAfter": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2"
+            }
+          ],
+          "headers": {
+            "Event": "a \"quoted\" event",
+            "Site": "?",
+            "Date": "????.??.??",
+            "Round": "?",
+            "White": "?",
+            "Black": "?",
+            "Result": "*"
+          },
+          "white": "?",
+          "black": "?",
+          "result": "*",
+          "warnings": [],
+          "pgn": "[Event \"a \\\"quoted\\\" event\"]\n\ne4 e5 Nf3 *",
+          "dedupeKey": "7172e2396de5d0ff5a96c9b9b9010314dbfc4871"
+        }
+      ]
+    }
+  ],
+  "parsePgnTree": [
+    {
+      "name": "annotations, clocks, nested lines",
+      "input": "[Event \"x\"]\n\n1. e4! {[%clk 0:05:00] Good} e5 (1... c5!? 2. Nf3 (2. c3 d5) d6) 2. Nf3 $14 *",
+      "result": {
+        "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "headers": {"Event":"x","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+        "children": [
+          {
+            "id": "e2e4",
+            "uci": "e2e4",
+            "san": "e4",
+            "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+            "comment": "Good",
+            "nags": [1],
+            "children": [
+              {
+                "id": "e2e4.e7e5",
+                "uci": "e7e5",
+                "san": "e5",
+                "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+                "children": [
+                  {
+                    "id": "e2e4.e7e5.g1f3",
+                    "uci": "g1f3",
+                    "san": "Nf3",
+                    "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+                    "nags": [14],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "e2e4.c7c5",
+                "uci": "c7c5",
+                "san": "c5",
+                "fen": "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+                "nags": [5],
+                "children": [
+                  {
+                    "id": "e2e4.c7c5.g1f3",
+                    "uci": "g1f3",
+                    "san": "Nf3",
+                    "fen": "rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+                    "children": [
+                      {
+                        "id": "e2e4.c7c5.g1f3.d7d6",
+                        "uci": "d7d6",
+                        "san": "d6",
+                        "fen": "rnbqkbnr/pp2pppp/3p4/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3",
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "e2e4.c7c5.c2c3",
+                    "uci": "c2c3",
+                    "san": "c3",
+                    "fen": "rnbqkbnr/pp1ppppp/8/2p5/4P3/2P5/PP1P1PPP/RNBQKBNR b KQkq - 0 2",
+                    "children": [
+                      {
+                        "id": "e2e4.c7c5.c2c3.d7d5",
+                        "uci": "d7d5",
+                        "san": "d5",
+                        "fen": "rnbqkbnr/pp2pppp/8/2pp4/4P3/2P5/PP1P1PPP/RNBQKBNR w KQkq - 0 3",
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "name": "illegal in side line",
+      "input": "1. e4 e5 (1... d5 2. Nf3 Kd7 3. Ke3) *",
+      "error": {
+        "name": "AppError",
+        "code": "invalid_pgn",
+        "message": "Ply 5: Ke3",
+        "details": {"ply":5,"token":"Ke3","reason":"illegal_move"}
+      }
+    },
+    {
+      "name": "illegal in main line",
+      "input": "1. e4 e5 2. Ke3 *",
+      "error": {
+        "name": "AppError",
+        "code": "invalid_pgn",
+        "message": "Ply 3: Ke3",
+        "details": {"ply":3,"token":"Ke3","reason":"illegal_move"}
+      }
+    },
+    {
+      "name": "over 1 MB",
+      "input": {"repeat":{"unit":"x","count":1048577,"joiner":""}},
+      "error": {"name":"AppError","code":"payload_too_large","message":"PGN exceeds 1 MB","details":{}}
+    },
+    {
+      "name": "duplicate side lines",
+      "input": "1. e4 (1. d4) (1. d4) e5 *",
+      "result": {
+        "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+        "children": [
+          {
+            "id": "e2e4",
+            "uci": "e2e4",
+            "san": "e4",
+            "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+            "children": [
+              {
+                "id": "e2e4.e7e5",
+                "uci": "e7e5",
+                "san": "e5",
+                "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "d2d4",
+            "uci": "d2d4",
+            "san": "d4",
+            "fen": "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1",
+            "children": []
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "name": "two games",
+      "input": "1. e4 *\n\n1. d4 *",
+      "result": {
+        "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+        "children": [
+          {
+            "id": "e2e4",
+            "uci": "e2e4",
+            "san": "e4",
+            "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+            "children": []
+          }
+        ],
+        "warnings": ["Loaded the first of 2 games"]
+      }
+    },
+    {
+      "name": "empty",
+      "input": "*",
+      "error": {
+        "name": "AppError",
+        "code": "invalid_pgn",
+        "message": "Ply 0: No moves found",
+        "details": {"ply":0,"token":"No moves found","reason":"empty"}
+      }
+    },
+    {
+      "name": "FEN only",
+      "input": "[SetUp \"1\"]\n[FEN \"4k3/8/8/8/8/8/8/4K3 w - - 0 1\"]\n\n*",
+      "result": {
+        "initialFen": "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+        "headers": {
+          "Event": "?",
+          "Site": "?",
+          "Date": "????.??.??",
+          "Round": "?",
+          "White": "?",
+          "Black": "?",
+          "Result": "*",
+          "SetUp": "1",
+          "FEN": "4k3/8/8/8/8/8/8/4K3 w - - 0 1"
+        },
+        "children": [],
+        "warnings": []
+      }
+    },
+    {
+      "name": "variant",
+      "input": "[Variant \"Atomic\"]\n\n1. e4 *",
+      "error": {
+        "name": "AppError",
+        "code": "invalid_pgn",
+        "message": "Ply 0: Atomic",
+        "details": {"ply":0,"token":"Atomic","reason":"unsupported_variant"}
+      }
+    },
+    {
+      "name": "bad start",
+      "input": "[SetUp \"1\"]\n[FEN \"bad\"]\n\n1. e4 *",
+      "error": {
+        "name": "AppError",
+        "code": "invalid_pgn",
+        "message": "Ply 0: bad",
+        "details": {"ply":0,"token":"bad","reason":"invalid_start"}
+      }
+    },
+    {
+      "name": "comment before first move",
+      "input": "{ intro } 1. e4 e5 *",
+      "result": {
+        "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+        "children": [
+          {
+            "id": "e2e4",
+            "uci": "e2e4",
+            "san": "e4",
+            "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+            "children": [
+              {
+                "id": "e2e4.e7e5",
+                "uci": "e7e5",
+                "san": "e5",
+                "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+                "children": []
+              }
+            ]
+          }
+        ],
+        "warnings": ["Skipped the comment before the first move"]
+      }
+    },
+    {
+      "name": "starting comment on side line",
+      "input": "1. e4 ({ alt } 1. d4) e5 *",
+      "result": {
+        "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+        "children": [
+          {
+            "id": "e2e4",
+            "uci": "e2e4",
+            "san": "e4",
+            "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+            "children": [
+              {
+                "id": "e2e4.e7e5",
+                "uci": "e7e5",
+                "san": "e5",
+                "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "d2d4",
+            "uci": "d2d4",
+            "san": "d4",
+            "fen": "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1",
+            "children": []
+          }
+        ],
+        "warnings": ["Skipped 1 comment(s) placed before a move"]
+      }
+    },
+    {
+      "name": "nags dedupe and range",
+      "input": "1. e4 $1 $1 $3 $256 $0 $7 $8 $9 $10 $11 $12 $13 $14 *",
+      "result": {
+        "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+        "children": [
+          {
+            "id": "e2e4",
+            "uci": "e2e4",
+            "san": "e4",
+            "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+            "nags": [1,3,7,8,9,10,11,12],
+            "children": []
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "name": "long comment",
+      "input": "1. e4 { xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx } *",
+      "result": {
+        "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+        "children": [
+          {
+            "id": "e2e4",
+            "uci": "e2e4",
+            "san": "e4",
+            "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+            "comment": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "children": []
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "name": "d4 c4",
+      "input": "1. d4 (1. c4) d5 *",
+      "result": {
+        "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "headers": {"Event":"?","Site":"?","Date":"????.??.??","Round":"?","White":"?","Black":"?","Result":"*"},
+        "children": [
+          {
+            "id": "d2d4",
+            "uci": "d2d4",
+            "san": "d4",
+            "fen": "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1",
+            "children": [
+              {
+                "id": "d2d4.d7d5",
+                "uci": "d7d5",
+                "san": "d5",
+                "fen": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2",
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "c2c4",
+            "uci": "c2c4",
+            "san": "c4",
+            "fen": "rnbqkbnr/pppppppp/8/8/2P5/8/PP1PPPPP/RNBQKBNR b KQkq - 0 1",
+            "children": []
+          }
+        ],
+        "warnings": []
+      }
+    }
+  ]
+}

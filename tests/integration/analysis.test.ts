@@ -11,6 +11,7 @@ import { cacheRepository } from "../../server/db/repos/cache";
 import { startServer } from "../../server";
 import { loadConfig } from "../../server/config";
 import { useStore } from "../../web/state/store";
+import { forgetAnalyses } from "../../web/state/analysisMemory";
 import { START_FEN } from "../../shared/constants";
 import { Position } from "../../server/chess/position";
 import { analysisResultSchema } from "../../shared/schemas";
@@ -142,6 +143,7 @@ test("making a move through the client store aborts its HTTP search and pool is 
   const mock = spyOn(globalThis, "fetch").mockImplementation(clientFetch);
   cleanup.push(() => mock.mockRestore());
   cleanup.push(() => useStore.getState().stopAnalysis());
+  forgetAnalyses(); // another test file may have analysed this position, and then nothing is searched
   await useStore.getState().reset(); useStore.getState().startAnalysis();
   await until(() => engine.busy === 1 && readFileSync(log, "utf8").includes("go depth"));
   const start = performance.now();
@@ -176,4 +178,22 @@ test("same FEN/settings are independent of pool slot and prior work, with cold d
   expect(await analyzer.analyze(START_FEN, { depth: 8, fresh: false })).toEqual(a);
   expect(a).toEqual(b);
   expect(readFileSync(log, "utf8").split("ucinewgame\n").length - 1).toBe(4);
+});
+
+test("the live board keeps the hash between moves, returns to its engine, and never feeds repeatable work", async () => {
+  const { pool, analyzer, log } = await setup("evidence", 2);
+  const resets = () => readFileSync(log, "utf8").split("ucinewgame\n").length - 1;
+  const used: unknown[] = [];
+  for (const engine of pool.engines) { const search = engine.search.bind(engine); spyOn(engine, "search").mockImplementation((...args) => { used.push(engine); return search(...args); }); }
+  const e4 = Position.fromFen(START_FEN).play("e2e4").fen(), e5 = Position.fromFen(e4).play("e7e5").fen();
+  await analyzer.analyze(START_FEN, { live: true });
+  expect(resets()).toBe(0);
+  await analyzer.analyze(e4, { exact: true }); // a review or evidence search takes the other engine
+  expect(resets()).toBe(1); expect(used[1]).not.toBe(used[0]);
+  await analyzer.analyze(e4, { live: true });
+  expect(resets()).toBe(1); expect(used[2]).toBe(used[0]);
+  const count = used.length;
+  await analyzer.analyze(START_FEN, { live: true }); expect(used).toHaveLength(count); // cached for the board
+  await analyzer.analyze(START_FEN); expect(used).toHaveLength(count + 1); expect(resets()).toBe(2); // but searched cleanly elsewhere
+  await analyzer.analyze(e5); await analyzer.analyze(e5, { live: true }); expect(used).toHaveLength(count + 2); // clean results do serve the board
 });

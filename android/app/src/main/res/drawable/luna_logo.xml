@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Luna's mark, drawn for this app: the board's knight against the moon, with her sparkle for an eye. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="56dp" android:height="56dp" android:viewportWidth="57" android:viewportHeight="57">
+    <group android:translateX="0.5" android:translateY="0.5">
+    <path android:pathData="M0 28a28 28 0 1 0 56 0a28 28 0 1 0 -56 0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="56" android:endY="56"
+                android:startColor="#FFFFFFFF" android:endColor="#FFCFC2FF" />
+        </aapt:attr>
+    </path>
+    <group android:translateX="3.5" android:translateY="2.5" android:scaleX="0.6" android:scaleY="0.6">
+        <path android:fillColor="#FF1E0A5E" android:pathData="M31.49 88.73C35.36 74.95 45.58 67.9 48 55C42 60 34 60 29 65C25 69 19 67 17 62L15 57C14 54 15 51 17 48L31 28L34 15C35 11 39 10 42 13L50 21C69.69 23.27 82.49 35.86 86.68 53.56A47.17 47.17 0 0 1 31.49 88.73Z" />
+        <path android:fillColor="#FFF58CE8" android:pathData="M44 28.4Q45.4 35.6 52.6 37Q45.4 38.4 44 45.6Q42.6 38.4 35.4 37Q42.6 35.6 44 28.4Z" />
+    </group>
+    </group>
+</vector>

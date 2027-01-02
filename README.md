@@ -97,6 +97,8 @@ The **Luna model**, explaining a position it had never seen before.
 
 You need **[Bun](https://bun.sh) 1.3.3 or newer**. For analysis, install **Stockfish** too (on macOS, `brew install stockfish`).
 
+On Apple silicon, a build from source reached the same depth about 3× faster than Homebrew's in our test. With a [Stockfish checkout](https://github.com/official-stockfish/Stockfish) at the commit in `android/engine/stockfish.properties`, run `sh scripts/build-stockfish.sh <checkout>` and set `STOCKFISH_PATH=./data/bin/stockfish` in `.env`.
+
 ```sh
 git clone https://github.com/EncHawk/luna.git
 cd luna
@@ -120,7 +122,7 @@ Want human-move predictions as well? Add [lc0](https://github.com/LeelaChessZero
 
 | Key | Action |
 |---|---|
-| ← / → | Step through moves or engine lines |
+| ← / → | Step through moves or engine lines; at the end of a line, → plays Stockfish's best move for the side to move (Analyze, Review, Openings, and practice positions once the answer is shown) |
 | Space | Play the engine's best move |
 | X | Explain the current position or move |
 | T | Show the opponent's threat |

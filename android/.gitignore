@@ -1,0 +1,12 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+captures/
+
+# The repository root ignores the desktop runtime data/ folder anywhere; :data is source.
+!data/
+# The Firebase project the statistics go to (app/build.gradle.kts).
+google-services.json

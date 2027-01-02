@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The logo in one colour, with the knight cut out of the moon: notifications and Android's themed icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="56" android:viewportHeight="56">
+    <group android:translateX="3.5" android:translateY="2.5" android:scaleX="0.6" android:scaleY="0.6">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M31.63 88.25C35.6 74.79 45.61 67.75 48 55C42 60 34 60 29 65C25 69 19 67 17 62L15 57C14 54 15 51 17 48L31 28L34 15C35 11 39 10 42 13L50 21C69.29 23.23 81.97 35.36 86.42 52.49A46.67 46.67 0 1 0 31.63 88.25Z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M44 28.4Q45.4 35.6 52.6 37Q45.4 38.4 44 45.6Q42.6 38.4 35.4 37Q42.6 35.6 44 28.4Z" />
+    </group>
+</vector>
