@@ -37,7 +37,7 @@ Move the pieces for both sides and watch the best lines. Build your own opening 
 WITHOUT INTERNET
 Playing, puzzles, openings and quick reviews work offline. You can also download Luna's model (5.3 GB, for phones with at least 6 GB of memory).
 
-No account. No ads. No tracking. Knightly is free software under the GPL, version 3.
+No account. No ads. Knightly is free software under the GPL, version 3.
 
 Knightly is not connected with Lichess or Chess.com. It reads only public games.
 ```

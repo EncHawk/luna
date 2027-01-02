@@ -7,6 +7,8 @@ export JAVA_HOME=/opt/homebrew/opt/openjdk@17
 ./gradlew :app:bundleRelease -Pluna.playBundle     # app/build/outputs/bundle/release/app-release.aab
 ```
 
+The statistics need `app/google-services.json` from the Firebase console (Project settings → Your apps). It is not in git; without it the build only warns, and the app counts nothing.
+
 Raise `versionCode` in `app/build.gradle.kts` for every upload, and push the tag `v<versionName>` first: the app's links to its source and privacy policy point at that tag.
 
 What this build does differently (`Store.kt`, `app/src/play/AndroidManifest.xml`):
@@ -30,9 +32,10 @@ It is signed with the upload key, `~/.android/knightly-upload.keystore`; its pas
 
 | Form | Answer |
 | --- | --- |
-| Privacy policy | `https://github.com/EncHawk/luna/blob/v0.9.2/android/PRIVACY.md` (after the tag is pushed; use the newest tag with later versions) |
+| Privacy policy | `https://github.com/EncHawk/luna/blob/v0.9.4/android/PRIVACY.md` (after the tag is pushed; use the newest tag with later versions) |
 | App access | Everything works without signing in |
 | Ads | None |
+| Advertising ID | Not used: the manifest removes the permission that Firebase adds |
 | Target audience | 13 and older |
 | Content rating | No violence, sex, gambling, drugs or bad language. Users cannot talk to each other. It has an AI chat about chess, with a way to report answers. |
 | Government, financial, health | No |
@@ -47,6 +50,11 @@ Collects data: **yes**. Shares data: **no**. Encrypted in transit: **yes**. Acco
 | Messages: other in-app messages | Questions to Luna; answers the player reports | Collected, optional, app functionality. Not only processed for a moment, because reports are kept. |
 | App activity: other user-generated content | Chess positions, kept with the engine's result until 7 days without use | Collected, required, app functionality |
 | Personal info: user IDs | The Lichess or Chess.com username, sent to that site | Collected, optional, app functionality |
+| App activity: app interactions | Firebase Analytics: opens, sessions, time in the app | Collected, required, analytics |
+| Location: approximate location | Firebase Analytics works it out from a shortened internet address | Collected, required, analytics |
+| Device or other IDs | Firebase's random number for the installation | Collected, required, analytics |
+
+The last three follow [Google's list for Analytics](https://support.google.com/analytics/answer/11582702). They hold as long as Google signals, Google Ads links and data sharing stay off in Analytics.
 
 These follow [PRIVACY.md](../PRIVACY.md). Change both together.
 

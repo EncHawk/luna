@@ -1,7 +1,9 @@
+import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
 import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.google.services)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
@@ -29,8 +31,8 @@ android {
         applicationId = "app.luna.chess"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 20
-        versionName = "0.9.2"
+        versionCode = 22
+        versionName = "0.9.4"
         ndk { abiFilters += "arm64-v8a" }
         buildConfigField("String", "CLOUD_ENGINE_URL", "\"${cloud("engineUrl")}\"")
         buildConfigField("String", "CLOUD_LUNA_URL", "\"${cloud("lunaUrl")}\"")
@@ -86,6 +88,10 @@ kotlin {
     jvmToolchain(17)
 }
 
+// google-services.json belongs to the developer's Firebase project and stays out of git. Without it the app builds and
+// counts nothing.
+googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
+
 if (!playBundle) tasks.configureEach {
     if (name.startsWith("merge") && name.endsWith("Assets") || name.contains("lint", ignoreCase = true)) dependsOn(":enginenet:cloneEngineNet")
 }
@@ -119,6 +125,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.kotlinx.coroutines.android)
+    // Counts by itself, without a call from the app. Only at run time, because this Kotlin cannot compile against it: its
+    // own events need Kotlin 2.3 or newer first.
+    runtimeOnly(platform(libs.firebase.bom))
+    runtimeOnly(libs.firebase.analytics)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     debugImplementation(libs.androidx.compose.ui.test.manifest)
