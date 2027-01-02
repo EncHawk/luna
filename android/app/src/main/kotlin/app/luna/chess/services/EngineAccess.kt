@@ -26,6 +26,8 @@ interface Searches : SocraticEngine {
     suspend fun review(fen: String, depth: Int, multipv: Int): AnalysisResult
     /** [review] for every position of a game, in order. On the phone, which searches one at a time, [turn] returns when this game may have the next search. */
     fun game(fens: List<String>, depth: Int, multipv: Int, turn: suspend () -> Unit = {}): Flow<AnalysisResult> = flow { fens.forEach { turn(); emit(review(it, depth, multipv)) } }
+    /** [game] on this phone, also when there is a cloud. */
+    fun gameOnPhone(fens: List<String>, depth: Int, multipv: Int, turn: suspend () -> Unit = {}): Flow<AnalysisResult> = game(fens, depth, multipv, turn)
     suspend fun evidence(fen: String, depth: Int, multipv: Int): EvidencePacket
 }
 

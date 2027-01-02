@@ -92,6 +92,14 @@ class GatedSearches(private val cloud: Searches, private val phone: Searches, pr
         }
     }
 
+    /** A phone whose Stockfish fails leaves the rest to [game]. */
+    override fun gameOnPhone(fens: List<String>, depth: Int, multipv: Int, turn: suspend () -> Unit): Flow<AnalysisResult> = flow {
+        var done = 0
+        var failed = false
+        phone.game(fens, depth, multipv, turn).catch { failed = true }.collect { emit(it); done++ }
+        if (failed) emitAll(game(fens.drop(done), depth, multipv, turn))
+    }
+
     /** A connection that dies quietly is only noticed after most of a minute; Android knows at once. */
     private fun whileOnline(results: Flow<AnalysisResult>): Flow<AnalysisResult> = channelFlow {
         val watch = launch { gate.online.first { !it }; close(IOException("No internet connection")) }

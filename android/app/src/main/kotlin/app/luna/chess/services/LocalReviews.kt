@@ -67,7 +67,7 @@ class LocalReviews(
     private val _games = MutableStateFlow<List<GameSummary>>(emptyList())
     override val games: StateFlow<List<GameSummary>> = _games.asStateFlow()
 
-    private class Running(val state: MutableStateFlow<Review>, val depth: Int) { var job: Job? = null; @Volatile var paused = false }
+    private class Running(val state: MutableStateFlow<Review>, val depth: Int, val onPhone: Boolean = false) { var job: Job? = null; @Volatile var paused = false }
     private val running = HashMap<String, Running>()
     private val lock = Mutex()
     /** Reviews a screen asked for since the start; one of them may still be open. */
@@ -133,7 +133,7 @@ class LocalReviews(
             (known.filter { it.status == ReviewStatus.DONE && it.depth >= depth && it.multiPv >= multiPv }.maxByOrNull { it.depth }
                 ?: known.firstOrNull { (it.status == ReviewStatus.QUEUED || it.status == ReviewStatus.RUNNING) && it.depth == depth && it.multiPv == multiPv })
                 ?.let { return@withContext it.id }
-            store.create(gameId, game.plies.size, depth, multiPv, options.side ?: game.summary.side).also(created).also { launchReview(store.get(it)!!, game) }
+            store.create(gameId, game.plies.size, depth, multiPv, options.side ?: game.summary.side).also(created).also { launchReview(store.get(it)!!, game, options.onPhone) }
         }
     }.also { refresh() }
 
@@ -147,9 +147,9 @@ class LocalReviews(
     }
 
     /** Call with [lock] held. */
-    private fun launchReview(stored: StoredReview, game: Game): Running {
+    private fun launchReview(stored: StoredReview, game: Game, onPhone: Boolean = false): Running {
         running[stored.id]?.let { return it }
-        val r = Running(MutableStateFlow(toCore(stored)), stored.depth)
+        val r = Running(MutableStateFlow(toCore(stored)), stored.depth, onPhone)
         running[stored.id] = r
         r.job = scope.launch(io) {
             try { run(stored, game, r) } catch (e: CancellationException) {
@@ -176,7 +176,10 @@ class LocalReviews(
             val left = game.plies.drop(stored.plies.size)
             val moves = left.iterator()
             // The whole rest of the game in one go: the cloud searches many positions at once.
-            searches.game((if (before == null) listOf(game.initialFen) else emptyList()) + left.map { it.fenAfter }, stored.depth, stored.multiPv, turn = { afterQuicker(stored.gameId, stored.depth) }).collect { after ->
+            val fens = (if (before == null) listOf(game.initialFen) else emptyList()) + left.map { it.fenAfter }
+            val turn = suspend { afterQuicker(stored.gameId, stored.depth) }
+            val results = if (running.onPhone) searches.gameOnPhone(fens, stored.depth, stored.multiPv, turn) else searches.game(fens, stored.depth, stored.multiPv, turn)
+            results.collect { after ->
                 val previous = before
                 before = after
                 if (previous == null) { live.update { it.copy(startLines = after.lines.map { l -> l.core() }) }; return@collect }

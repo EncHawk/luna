@@ -44,6 +44,7 @@ People who play online, look at a lost game, see "blunder" next to a move, and s
 ### Game review
 
 - Stockfish goes through the game move by move: accuracy for both sides, a graph, and the critical moments with the better move shown on the board.
+- While the full review runs, one tap gives you a quick, rougher one to read. The full one goes on and tells you when it is ready.
 - Bring in games by username, Lichess game link, pasted PGN or PGN file, or by sharing one from another app.
 - From a mistake you can ask Luna about it, or try to find the better move yourself.
 - One tap turns the mistakes of a reviewed game into puzzles.

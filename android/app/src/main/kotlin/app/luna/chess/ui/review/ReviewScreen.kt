@@ -258,8 +258,8 @@ private fun WhichReview(s: ReviewState, review: Review, vm: ReviewViewModel) {
             Muted("Depth ${s.fullOptions.depth}. Keep reading this one meanwhile." + if (s.onPhone) " Without internet this phone does it, which takes much longer; it moves to the cloud when you are back online." else "")
         }
         s.canReadQuick -> {
-            OutlinedButton(onClick = vm::readQuick) { Text("Read a quick review first") }
-            Muted("Without internet this phone does the full review, which takes long. It goes on after the quick one.")
+            Button(onClick = vm::readQuick) { Text("Quick review now") }
+            Muted(if (s.onPhone) "Without internet this phone does the full review, which takes long. It goes on after the quick one." else "Rougher, but sooner. The full one goes on meanwhile.")
         }
     }
 }

@@ -117,8 +117,8 @@ data class ReviewState(
     val isFull: Boolean get() = review?.let { ReviewInfo(it.id, it.status, it.depth, it.multiPv).covers(fullOptions) } ?: true
     val fullReady: Boolean get() = full?.status == ReviewStatus.DONE
     val canRunFull: Boolean get() = !isFull && (full == null || full.status == ReviewStatus.FAILED || full.status == ReviewStatus.CANCELLED)
-    /** A full review on this phone takes long; a quick one can be read much sooner. */
-    val canReadQuick: Boolean get() = onPhone && full == null && review?.running == true && review.let { it.depth > quickReview().depth!! || it.multiPv > 1 }
+    /** While the full review is being made, a quick one can be read sooner. */
+    val canReadQuick: Boolean get() = full == null && review?.running == true && review.let { it.depth > quickReview().depth!! || it.multiPv > 1 }
     val canPrev: Boolean get() = side?.let { it.current != MoveTree.ROOT } ?: (selectedPly > 0)
     val canNext: Boolean get() = canLast || !searching && view?.legalMoves?.isNotEmpty() == true
     val canLast: Boolean get() = side?.let { it.tree.node(it.current).children.isNotEmpty() } ?: (selectedPly < total)
@@ -218,11 +218,11 @@ class ReviewViewModel(private val c: AppContainer, private val handle: SavedStat
         watch(full.id)
     }
 
-    /** The full review goes on behind a quick one. */
+    /** The full review goes on behind a quick one, which this phone makes: the cloud may still be waking up, or be busy with the full one. */
     fun readQuick() {
         val s = _state.value
         val full = s.review?.takeIf { s.canReadQuick } ?: return
-        start(quickReview()) { id -> follow(full.id); watch(id) }
+        start(quickReview().copy(onPhone = true)) { id -> follow(full.id); watch(id) }
     }
 
     private fun moveOfUci(uci: String, san: String) =

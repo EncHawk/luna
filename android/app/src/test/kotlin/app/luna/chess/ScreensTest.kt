@@ -273,6 +273,22 @@ class ScreensTest {
         assertEquals(2, ui.onAllNodesWithText("Recommended 18–22").fetchSemanticsNodes().size)
     }
 
+    @Test fun aQuickReviewWhileTheFullOneIsMade() {
+        val fake = FakeAppContainer(FakeLuna(Dispatchers.Main, stepMillis = 5_000), chessBinding = ChessBinding.COACH)
+        // So slow that the reviews stand still unless this moves the clock.
+        fun later(text: String, millis: Long = 20) = ui.waitUntil(10_000) { shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(millis)); ui.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+        open(object : AppContainer by fake { override val cloud = true }, ThemeMode.DARK)
+        later("Depth 18", 5_000); tab("Games"); later("Tap a game")
+        ui.onAllNodesWithText("sample", substring = true, ignoreCase = true).onLast().performClick()
+        later("Quick review now"); shot("quick-offer")
+        ui.onNodeWithText("Quick review now").assertIsDisplayed()
+        ui.onNodeWithText("Quick review now").performClick()
+        later("Quick review by Stockfish"); later("Full review ·"); shot("quick-reading")
+        assertEquals(0, ui.onAllNodesWithText("Quick review now").fetchSemanticsNodes().size)
+        later("The full review is ready.", 1_000); shot("quick-full-ready")
+        ui.onNodeWithText("Show it").performScrollTo().performClick(); later("Reviewed by Stockfish")
+    }
+
     @Test fun withoutInternet() {
         val fake = FakeAppContainer(FakeLuna(Dispatchers.Main, stepMillis = 0), chessBinding = ChessBinding.COACH)
         val off = kotlinx.coroutines.flow.MutableStateFlow(false)

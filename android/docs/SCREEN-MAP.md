@@ -74,7 +74,7 @@ Every surface of the web app (`web/` at luna-12, hash routes in `App.tsx`) and w
 
 | Web element | Android |
 | --- | --- |
-| Progress bar, "Cancel review", "Retry review" | **Summary** section: progress bar, Cancel. ⋮ → "Cancel review". Retry on error |
+| Progress bar, "Cancel review", "Retry review" | **Summary** section: progress bar, Cancel. ⋮ → "Cancel review". Retry on error. While a full review runs, "Quick review now" puts a quick one on the screen, made by the phone's own Stockfish so that it does not wait for the cloud; the full one goes on, and "Show it" opens it at the same move |
 | Accuracy and counts per class | **Summary** (result line, accuracy for White and Black, inaccuracy, mistake and blunder counts) and the **Accuracy** section |
 | `EvalGraph` (tap to jump) | **Accuracy** section → `EvalGraph` (Canvas). Tapping or dragging jumps to the nearest ply, and a cursor marks the current ply |
 | Critical moments | **Critical moments** section. Tapping one jumps to it, and the board shows the right move as an arrow and a shadow piece |

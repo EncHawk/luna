@@ -124,6 +124,27 @@ class OfflineReviewTest {
         reviews.games.first { it.single().reviewId == full } // the games list opens the better one, although the quick one was started later
     }
 
+    @Test fun aQuickReviewDoesNotWaitForTheCloud() = test {
+        val game = reviews.importPgn(PGN, null).single()
+        val started = CompletableDeferred<Unit>(); val awake = CompletableDeferred<Unit>()
+        cloud.gate = { started.complete(Unit); awake.await() } // still waking up
+        val full = reviews.startReview(game.id, ReviewOptions(16, 3)); started.await()
+        val quick = reviews.startReview(game.id, quickReview().copy(onPhone = true))
+        val read = reviews.review(quick).last()
+        assertEquals(ReviewStatus.DONE, read.status); assertEquals(6, read.plies.size); assertEquals(fens.size, phone.searched.count { it.startsWith("10/1 ") })
+        assertTrue("the full one is still being made", reviews.getReview(full)!!.let { it.running && it.done == 0 })
+        awake.complete(Unit)
+        assertEquals(ReviewStatus.DONE, reviews.review(full).last().status); assertEquals("and by the cloud alone", fens.size, cloud.searched.count { it.startsWith("16/3 ") }); assertEquals(fens.size, phone.searched.size)
+    }
+
+    @Test fun aPhoneThatCannotSearchLeavesTheQuickReviewToTheCloud() = test {
+        phone.gate = { if (it == 3) throw IllegalStateException("Stockfish stopped") }
+        val game = reviews.importPgn(PGN, null).single()
+        val read = reviews.review(reviews.startReview(game.id, quickReview().copy(onPhone = true))).last()
+        assertEquals(ReviewStatus.DONE, read.status); assertEquals(6, read.plies.size)
+        assertEquals(3, phone.searched.size); assertEquals("only what was missing", fens.size - 3, cloud.searched.size)
+    }
+
     @Test fun aFullReviewStartedOfflineMovesToTheCloud() = test {
         online.value = false
         phone.gate = { if (it == 3) online.value = true }
@@ -255,14 +276,24 @@ class OfflineReviewViewModelTest : VmTest() {
         advanceUntilIdle(); assertEquals(ReviewStatus.DONE, vm.state.value.review!!.status); assertTrue(vm.state.value.fullReady)
     }
 
-    @Test fun aLostConnectionOffersAQuickReview() = test {
-        open.value = true
-        val full = app.openReview("sample-learner"); val vm = screen(full); vm.state.first { it.review?.running == true && it.game != null }
-        assertFalse("the cloud is quick enough", vm.state.value.canReadQuick)
-        open.value = false; vm.state.first { it.canReadQuick }
-        vm.readQuick(); vm.state.first { it.reviewId != full }
-        advanceUntilIdle()
-        assertEquals(1, vm.state.value.review!!.multiPv); assertEquals(full, vm.state.value.full!!.id); assertTrue(vm.state.value.fullReady)
+    @Test fun aQuickReviewCanBeReadWhileTheFullOneIsMade() = test {
+        for (online in listOf(true, false)) {
+            open.value = true
+            val game = if (online) "sample-learner" else "sample-opera"
+            val full = app.openReview(game); val vm = screen(full); vm.state.first { it.review?.running == true && it.game != null }
+            open.value = online; vm.state.first { it.canReadQuick && it.onPhone == !online }
+            vm.select(2); vm.readQuick(); vm.state.first { it.reviewId != full && it.full?.running == true }
+            assertFalse("once is enough", vm.state.value.canReadQuick); assertFalse("it runs already", vm.state.value.canRunFull)
+            advanceUntilIdle()
+            assertEquals(1, vm.state.value.review!!.multiPv); assertEquals(full, vm.state.value.full!!.id); assertTrue(vm.state.value.fullReady)
+            vm.showFull(); advanceUntilIdle(); assertEquals(full, vm.state.value.reviewId); assertEquals("the board stays", 2, vm.state.value.selectedPly)
+            assertFalse("nothing to wait for", vm.state.value.canReadQuick)
+        }
+    }
+
+    @Test fun aQuickReviewIsNotOfferedInsideAQuickOne() = test {
+        val vm = screen(app.openReview("sample-learner")); vm.state.first { it.review?.running == true && it.game != null }
+        assertFalse(vm.state.value.canReadQuick)
     }
 
     @Test fun aCriticalMomentGlowsWhileTheReviewRunsUntilItIsLookedAt() = test {

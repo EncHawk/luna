@@ -62,7 +62,8 @@ data class ReviewInfo(val id: String, val status: ReviewStatus, val depth: Int, 
     val unfinished: Boolean get() = status == ReviewStatus.QUEUED || status == ReviewStatus.RUNNING
 }
 
-data class ReviewOptions(val depth: Int? = null, val multiPv: Int? = null, val side: Side? = null)
+/** [onPhone]: by the phone's own Stockfish, also when there is a cloud, so that it begins at once. */
+data class ReviewOptions(val depth: Int? = null, val multiPv: Int? = null, val side: Side? = null, val onPhone: Boolean = false)
 
 /** [LOCAL]: played here, in the Play tab. */
 enum class GameSource { PGN, LICHESS, CHESSCOM, SAMPLE, LOCAL }
