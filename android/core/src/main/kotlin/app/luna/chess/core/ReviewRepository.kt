@@ -47,12 +47,20 @@ interface ReviewRepository {
 
     suspend fun cancelReview(reviewId: String)
 
+    /**
+     * Grades [uci], played from [fen], as the review grades the game's own moves: at its depth and by the same rules. For
+     * side lines; nothing is stored, and the review stays as it is.
+     */
+    suspend fun gradeMove(reviewId: String, fen: String, uci: String): ReviewPly
+
     /** Every review of a game, newest first. */
     suspend fun reviewsOf(gameId: String): List<ReviewInfo>
 }
 
-/** [active]: it is being worked on now. */
-data class ReviewInfo(val id: String, val status: ReviewStatus, val depth: Int, val multiPv: Int, val active: Boolean = false)
+/** [active]: it is being worked on now. [done]: the moves it has so far. */
+data class ReviewInfo(val id: String, val status: ReviewStatus, val depth: Int, val multiPv: Int, val active: Boolean = false, val done: Int = 0) {
+    val unfinished: Boolean get() = status == ReviewStatus.QUEUED || status == ReviewStatus.RUNNING
+}
 
 data class ReviewOptions(val depth: Int? = null, val multiPv: Int? = null, val side: Side? = null)
 
@@ -71,8 +79,13 @@ data class GameSummary(
     val plyCount: Int,
     val side: Side? = null,
     val warnings: List<String> = emptyList(),
+    /** Its best review: a finished one if there is any. [reviewStatus] tells whether that one is finished. */
     val reviewId: String? = null,
-)
+    val reviewStatus: ReviewStatus? = null,
+) {
+    /** A game from the Play tab that has ended. */
+    val playedOut: Boolean get() = source == GameSource.LOCAL && result != "*"
+}
 
 data class GamePly(val ply: Int, val uci: String, val san: String, val fenBefore: String, val fenAfter: String)
 
@@ -99,7 +112,9 @@ data class ReviewPly(
     /** Engine lines for the position after this ply. */
     val lines: List<Line>,
     val score: Score,
-)
+) {
+    val isCritical: Boolean get() = classification.isError || missedMate
+}
 
 data class Review(
     val id: String,
@@ -123,7 +138,7 @@ data class Review(
 
     /** Largest-loss errors (at most 12), in game order, as the web review shows them. */
     val criticalMoments: List<ReviewPly>
-        get() = plies.filter { it.classification.isError || it.missedMate }
+        get() = plies.filter { it.isCritical }
             .sortedWith(compareByDescending<ReviewPly> { it.loss }.thenBy { it.ply })
             .take(12)
             .sortedBy { it.ply }

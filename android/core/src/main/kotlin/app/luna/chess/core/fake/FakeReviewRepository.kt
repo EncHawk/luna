@@ -49,7 +49,7 @@ class FakeReviewRepository internal constructor(
         SampleData.GAMES.forEach { add(it.pgn, it.side, GameSource.SAMPLE, it.id) }
     }
 
-    private fun add(pgn: String, side: Side?, source: GameSource, id: String? = null, warnings: List<String> = emptyList(), reviewId: String? = null): GameSummary {
+    private fun add(pgn: String, side: Side?, source: GameSource, id: String? = null, warnings: List<String> = emptyList(), reviewId: String? = null, reviewStatus: ReviewStatus? = null): GameSummary {
         val parsed = chess.parsePgn(pgn)
         if (parsed is PgnResult.Error) throw IllegalArgumentException(parsed.message)
         parsed as PgnResult.Ok
@@ -60,7 +60,7 @@ class FakeReviewRepository internal constructor(
         val summary = GameSummary(
             id = gameId, source = source, white = h["White"] ?: "White", black = h["Black"] ?: "Black",
             result = h["Result"] ?: "*", whiteElo = h["WhiteElo"]?.toIntOrNull(), blackElo = h["BlackElo"]?.toIntOrNull(),
-            playedAt = h["Date"], plyCount = plies.size, side = side, warnings = warnings, reviewId = reviewId,
+            playedAt = h["Date"], plyCount = plies.size, side = side, warnings = warnings, reviewId = reviewId, reviewStatus = reviewStatus,
         )
         synchronized(gameStore) { gameStore[gameId] = Game(summary, parsed.initialFen, plies, h) }
         _games.update { listOf(summary) + it.filterNot { g -> g.id == gameId } }
@@ -80,8 +80,9 @@ class FakeReviewRepository internal constructor(
     override suspend fun savePlayed(id: String?, pgn: String, side: Side): GameSummary {
         val old = id?.let(::gameNow)
         val same = old != null && old.plies.map { it.uci } == (chess.parsePgn(pgn) as PgnResult.Ok).moves.map { it.uci }
-        val reviewId = games.value.firstOrNull { it.id == id }?.reviewId
-        return add(pgn, side, GameSource.LOCAL, id.takeIf { old != null && (same || reviewId == null) }, reviewId = reviewId.takeIf { same })
+        val listed = games.value.firstOrNull { it.id == id }
+        val reviewId = listed?.reviewId
+        return add(pgn, side, GameSource.LOCAL, id.takeIf { old != null && (same || reviewId == null) }, reviewId = reviewId.takeIf { same }, reviewStatus = listed?.reviewStatus.takeIf { same })
     }
 
     override suspend fun importLichess(usernameOrUrl: String, max: Int, side: Side?): List<GameSummary> {
@@ -112,7 +113,7 @@ class FakeReviewRepository internal constructor(
     }
 
     override suspend fun reviewsOf(gameId: String): List<ReviewInfo> =
-        reviews.value.values.filter { it.gameId == gameId }.map { ReviewInfo(it.id, it.status, it.depth, it.multiPv, active = it.running) }
+        reviews.value.values.filter { it.gameId == gameId }.map { ReviewInfo(it.id, it.status, it.depth, it.multiPv, active = it.running, done = it.done) }
 
     override suspend fun getReview(reviewId: String): Review? = reviews.value[reviewId]
 
@@ -126,7 +127,7 @@ class FakeReviewRepository internal constructor(
         val existing = reviews.value[id]
         if (existing != null && existing.status != ReviewStatus.CANCELLED && existing.status != ReviewStatus.FAILED) return id
         reviews.update { it + (id to Review(id, gameId, ReviewStatus.QUEUED, 0, game.plies.size, null, null, emptyList(), depth = depth, multiPv = multiPv)) }
-        _games.update { list -> list.map { if (it.id == gameId) it.copy(reviewId = id) else it } }
+        _games.update { list -> list.map { if (it.id == gameId) it.copy(reviewId = id, reviewStatus = ReviewStatus.QUEUED) else it } }
         jobs[id] = scope.launch(dispatcher) { run(id, game, depth, multiPv) }
         return id
     }
@@ -147,7 +148,10 @@ class FakeReviewRepository internal constructor(
             return (103.0 * exp(-0.045 * avg) - 3.0).coerceIn(0.0, 100.0)
         }
         reviews.update { it + (id to it.getValue(id).copy(status = ReviewStatus.DONE, accuracyWhite = accuracy(Side.WHITE), accuracyBlack = accuracy(Side.BLACK))) }
+        listStatus(id, ReviewStatus.DONE)
     }
+
+    private fun listStatus(id: String, status: ReviewStatus) = _games.update { list -> list.map { if (it.reviewId == id) it.copy(reviewStatus = status) else it } }
 
     private fun reviewPly(gp: GamePly, depth: Int, multiPv: Int): ReviewPly {
         val before = chess.view(gp.fenBefore)
@@ -183,8 +187,16 @@ class FakeReviewRepository internal constructor(
     override fun review(reviewId: String): Flow<Review> =
         reviews.map { it[reviewId] }.filterNotNull().transformWhile { emit(it); it.running }
 
+    override suspend fun gradeMove(reviewId: String, fen: String, uci: String): ReviewPly {
+        val r = reviews.value[reviewId] ?: throw IllegalArgumentException("Unknown review $reviewId")
+        delay(stepMillis * 2)
+        val after = requireNotNull(chess.play(fen, uci)) { "That move is not legal" }
+        return reviewPly(GamePly(0, uci, after.lastMove!!.san, fen, after.fen), r.depth, r.multiPv)
+    }
+
     override suspend fun cancelReview(reviewId: String) {
         jobs.remove(reviewId)?.cancel()
         reviews.update { m -> m[reviewId]?.let { m + (reviewId to it.copy(status = ReviewStatus.CANCELLED)) } ?: m }
+        listStatus(reviewId, ReviewStatus.CANCELLED)
     }
 }

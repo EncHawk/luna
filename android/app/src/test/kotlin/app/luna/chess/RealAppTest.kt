@@ -123,6 +123,6 @@ class RealAppTest {
     }
 
     @Test fun everyTabOpensOnAnEmptyDatabase() {
-        for (tab in listOf("Games", "Openings", "Train", "Deck", "Guess", "Play", "Analyze")) { ui.onAllNodesWithText(tab).onLast().performClick(); ui.waitForIdle() }
+        for (tab in listOf("Games", "Openings", "Train", "Deck", "Play", "Analyze")) { ui.onAllNodesWithText(tab).onLast().performClick(); ui.waitForIdle() }
     }
 }

@@ -216,7 +216,7 @@ class TourRecorder {
             tapSquare(1, "g7", Side.BLACK); tapSquare(1, "g6", Side.BLACK); until("Ask Luna why"); look(2, text("Ask Luna why"))
         }
         clip("play") {
-            tab("Play").performClick(); until("New game")
+            tab("Play").performClick(); until("Start game")
             text("Opponent").performScrollTo(); tap(0, text("Opponent")); until("Maia 1100"); text("Maia 1500").performScrollTo(); tapInMenu(0, text("Maia 1500"))
             text("Start game").performScrollTo(); tap(1, text("Start game")); until("Your move")
             tapSquare(1, "e2", Side.WHITE); tapSquare(1, "e4", Side.WHITE); gone("thinking"); until("Your move"); look(2, text("Hint"))

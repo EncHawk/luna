@@ -7,11 +7,13 @@ import app.luna.chess.core.LunaRequest
 import app.luna.chess.llm.LlamaClient
 import app.luna.chess.services.EngineSearches
 import app.luna.chess.services.LocalLunaCoach
+import app.luna.chess.services.LocalPlayHelp
 import app.luna.chess.services.cloud.CloudEngineAnalysis
 import app.luna.chess.services.cloud.CloudLuna
 import app.luna.chess.services.cloud.CloudServer
 import app.luna.chess.services.cloud.CloudStockfish
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -83,7 +85,23 @@ class RealCloudTest {
         Unit
     }
 
+    @Test fun hintsAndLunasReasonsInAGame() = runBlocking {
+        val runtime = CloudLuna(CloudServer(config.second, config.third, io), LlamaClient(config.second, config.third, 15_000), "Luna")
+        val help = LocalPlayHelp(EngineSearches({ stockfish }, io), runtime, MutableStateFlow(true), io)
+        val times = ArrayList<Double>(); var silent = 0
+        runtime.ensureReady(); say("Luna is awake")
+        for (pgn in listOf(OPERA, PLAIN)) Pgn.parsePgnText(pgn + "\n").single().let { g -> listOf(g.initialFen) + g.plies.map { it.fenAfter } }.dropLast(1).forEachIndexed { i, fen ->
+            val move = help.bestMove(fen)
+            val t = System.nanoTime(); val why = if (i % 3 == 0) help.why(fen) else "-"
+            if (i % 3 == 0) { times += (System.nanoTime() - t) / 1e9; if (why == null) silent++ }
+            println("${fen.substringBefore(" -")}\n   1 ${help.hint(fen, 1).text}\n   2 ${help.hint(fen, 2).text}\n   = ${move.reason}\n   L $why")
+        }
+        say("Luna: median %.1fs, slowest %.1fs, nothing to say $silent of ${times.size}".format(times.sorted()[times.size / 2], times.max()))
+        assertTrue(silent < times.size / 2)
+    }
+
     private companion object {
+        const val PLAIN = "1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 Nbd7 7. Rc1 c6 8. Bd3 dxc4 9. Bxc4 Nd5 10. Bxe7 Qxe7 11. O-O Nxc3 12. Rxc3 e5 13. dxe5 Nxe5 14. Nxe5 Qxe5 15. f4 Qe4 16. Bb3 Bf5 17. Qh5 g6 18. Qh6 Rad8 19. Bc2 Qd5 20. Bxf5 Qxf5 21. e4 Qc5+ 22. Kh1 Rd4 23. Rh3 Qh5 24. Rxh5 gxh5 25. Qxh5 *"
         const val MIDDLEGAME = "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 6 5"
         const val OPERA = "1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0"
     }

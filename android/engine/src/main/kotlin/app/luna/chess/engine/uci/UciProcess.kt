@@ -339,8 +339,8 @@ class UciProcess(private val connect: () -> UciTransport, val options: UciOption
     }
 
     private fun fail(error: LunaError, recover: Boolean = true) {
-        state = UciState.DEAD
-        // Publish the recovery before failing callers, so one that retries at once waits for it.
+        // Publish the recovery before the state and before failing callers, so nobody takes this for a dead engine
+        // and one that retries at once waits for it.
         if (recover && started && !closed && recovery == null) {
             recovery = scope.async {
                 try {
@@ -350,6 +350,7 @@ class UciProcess(private val connect: () -> UciTransport, val options: UciOption
                 }
             }
         }
+        state = UciState.DEAD
         val t = transport
         transport = null
         t?.kill()

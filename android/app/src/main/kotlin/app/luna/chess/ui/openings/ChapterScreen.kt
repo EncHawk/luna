@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.luna.chess.core.EngineState
+import app.luna.chess.core.model.Classification
 import app.luna.chess.core.model.PositionView
 import app.luna.chess.core.tree.MoveTree
 import app.luna.chess.di.LocalAppContainer
@@ -59,6 +60,7 @@ import app.luna.chess.ui.luna.LunaChatSheet
 import app.luna.chess.ui.luna.LunaSheet
 import app.luna.chess.ui.luna.PgnToolsSheet
 import app.luna.chess.ui.theme.ArrowColors
+import app.luna.chess.ui.theme.classificationColor
 
 /** One chapter on the board. */
 @Composable
@@ -190,7 +192,7 @@ private fun WhatHappened(ch: ChapterUi, walk: EngineWalkState, vm: OpeningsViewM
             verdict != null -> {
                 val t = describe(verdict, ch.node.san)
                 val color = when (t.tone) {
-                    Tone.GOOD -> ArrowColors.Best
+                    Tone.GOOD -> classificationColor(Classification.BEST)
                     Tone.WARN -> ArrowColors.Human
                     Tone.BAD -> ArrowColors.Threat
                     Tone.QUIET -> MaterialTheme.colorScheme.outline

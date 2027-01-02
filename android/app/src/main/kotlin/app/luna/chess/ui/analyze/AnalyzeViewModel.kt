@@ -22,6 +22,7 @@ import app.luna.chess.core.model.Squares
 import app.luna.chess.core.tree.MoveTree
 import app.luna.chess.core.tree.PgnImport
 import app.luna.chess.core.tree.PgnImporter
+import app.luna.chess.core.tree.find
 import app.luna.chess.di.AppContainer
 import app.luna.chess.ui.common.BestMoves
 import app.luna.chess.di.enabled
@@ -101,15 +102,21 @@ data class AnalyzeState(
 class AnalyzeViewModel(private val c: AppContainer, handle: SavedStateHandle) : ViewModel() {
     /** Human-move probabilities need lc0/Maia, which phone v1 does not ship (SPEC-ANDROID D8). */
     val humanMoves: Boolean = c.enabled(Feature.HUMAN_MOVES)
-    private val initialFen: String = handle.get<String>("fen")?.let { (c.chess.parseFen(it) as? FenResult.Ok)?.fen } ?: c.chess.startFen
     private val settings get() = c.settings.settings.value
+
+    /** The game the position came from, at that position; or just the position. */
+    private val opened: Pair<MoveTree, Int> = handle.get<String>("pgn")
+        ?.let { (c.chess.importPgnTree(it) as? PgnImport.Ok)?.tree }
+        ?.let { tree -> tree.find(handle.get<String>("at").orEmpty())?.let { tree to it } }
+        ?: (MoveTree.start(handle.get<String>("fen")?.let { (c.chess.parseFen(it) as? FenResult.Ok)?.fen } ?: c.chess.startFen) to MoveTree.ROOT)
+    private val initialFen: String = opened.first.fenAt(opened.second)
 
     private val _state = MutableStateFlow(
         AnalyzeState(
-            tree = MoveTree.start(initialFen),
-            current = MoveTree.ROOT,
-            view = c.chess.view(initialFen),
-            orientation = when (settings.orientation) {
+            tree = opened.first,
+            current = opened.second,
+            view = c.chess.view(initialFen).copy(lastMove = moveOf(opened.first, opened.second)),
+            orientation = handle.get<String>("bottom")?.let { b -> Side.entries.firstOrNull { it.name == b } } ?: when (settings.orientation) {
                 OrientationPref.WHITE -> Side.WHITE
                 OrientationPref.BLACK -> Side.BLACK
                 OrientationPref.AUTO -> c.chess.view(initialFen).turn
@@ -137,15 +144,15 @@ class AnalyzeViewModel(private val c: AppContainer, handle: SavedStateHandle) : 
         viewModelScope.launch {
             c.settings.settings.map { it.depth to it.multiPv }.distinctUntilChanged().collect { restartAnalysis() }
         }
-        chat.position(initialFen)
+        chat.position(initialFen, lastMoveRef(opened.first, opened.second))
         refreshDerived()
     }
 
     // ---- Position and tree -------------------------------------------------------------
 
-    private fun moveOf(id: Int): Move? {
+    private fun moveOf(tree: MoveTree, id: Int): Move? {
         if (id == MoveTree.ROOT) return null
-        val n = _state.value.tree.node(id)
+        val n = tree.node(id)
         return Move(n.uci, n.san, Squares.parse(n.uci.substring(0, 2))!!, Squares.parse(n.uci.substring(2, 4))!!)
     }
 
@@ -157,7 +164,7 @@ class AnalyzeViewModel(private val c: AppContainer, handle: SavedStateHandle) : 
                 evidence = EvidenceUi(), threat = it.threat.copy(probe = null, error = null), human = HumanUi(),
             )
         }
-        _state.update { it.copy(view = it.view.copy(lastMove = moveOf(id))) }
+        _state.update { it.copy(view = it.view.copy(lastMove = moveOf(tree, id))) }
         chat.position(tree.fenAt(id), lastMoveRef(tree, id))
         refreshDerived()
     }

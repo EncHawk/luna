@@ -81,8 +81,10 @@ fun boardColors(theme: BoardTheme): BoardColors {
 }
 
 object ArrowColors {
-    val Best = Color(0xCC3BA55C)
-    val Alt = Color(0xCC4A7FD4)
+    /** Whatever Stockfish suggests is light blue everywhere: its best move, its other lines and their rows. */
+    val Engine = Color(0xFF5CC3FF)
+    val Best = Engine.copy(alpha = 0.9f)
+    val Alt = Best
     val Threat = Color(0xCCD64545)
     val Claim = Color(0xCC8E5BD8)
     val Human = Color(0xCCE38B2C)

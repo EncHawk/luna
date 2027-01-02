@@ -1,6 +1,6 @@
 # Knightly: what the app does
 
-A reference for anyone writing about Knightly. It describes the Android app, version 0.9.2, as of 31 December 2026. Everything here is in the app today. If something isn't in this file, please ask before you write it.
+A reference for anyone writing about Knightly. It describes the Android app, version 0.9.4, as of 2 January 2027. Everything here is in the app today. If something isn't in this file, please ask before you write it.
 
 ## In one line
 
@@ -58,9 +58,10 @@ People who play online, look at a lost game, see "blunder" next to a move, and s
 
 - Stockfish at eight levels, at a chosen rating (1400, 1700, 2000 or 2400), or at full strength.
 - Maia at five ratings from 1100 to 1900. Maia learned from people's games, so it plays more like a person, mistakes included.
-- Hints and take-backs. Games have no clock.
+- In each game, six hints that say what to look for, and three times the best move with a short reason. Take-backs too. Games have no clock.
+- Play White, Black or a colour drawn at random.
 - Every game you play is kept under Games → Local games, also when you leave it unfinished.
-- Review the game afterwards. The review is done by Stockfish, whoever you played.
+- Review the game afterwards. The review is done by Stockfish, whoever you played, and you can start a new game from it.
 
 ### Analyze
 
@@ -94,7 +95,8 @@ So "works offline" needs its second half: Luna doesn't, unless you download it.
 
 ## Privacy, in plain words
 
-- No account, ads, analytics or tracking.
+- No account, no ads.
+- Google Analytics for Firebase counts how the app is used: opens, time, kind of phone, rough region. Never usernames, games or questions.
 - Games, puzzles and settings are stored on the phone.
 - Online, the positions you analyze and your questions to Luna go to Knightly's server to be answered. Questions and answers aren't stored there, unless you report an answer.
 - Usernames go only to Lichess or Chess.com, to fetch public games.
@@ -129,6 +131,7 @@ That is an example of the tone. Don't publish it, or anything like it, as a real
 | "Fully offline" | See the table above |
 | "Instant" analysis, or any speed | It depends on the game, the settings and the connection |
 | "Official", "partner of", or the logos of Lichess, Chess.com, Stockfish or Maia | Knightly isn't connected with any of them. Naming them to explain what the app does is fine |
+| "No tracking" or "no analytics" | From 0.9.3 the app has usage statistics |
 | "Unlimited" or "free forever" | It is free now. That is all we can say |
 | Anything about coming features | This file lists what exists |
 

@@ -6,6 +6,7 @@ import app.luna.chess.core.Game
 import app.luna.chess.core.GamePly
 import app.luna.chess.core.GameSource
 import app.luna.chess.core.GameSummary
+import app.luna.chess.core.ReviewStatus
 import app.luna.chess.core.model.Side
 import app.luna.chess.data.db.inTransaction
 import app.luna.chess.data.db.queryRow
@@ -23,7 +24,7 @@ import java.util.UUID
 /** Storage-level game library (port of server/db/repos/games.ts). */
 interface GamesStore {
     fun get(id: String): Game?
-    /** Newest first, of one [source] or of all; each summary carries its latest review id, if any. */
+    /** Newest first, of one [source] or of all; each summary carries its best review, if any: a finished one before the others. */
     fun list(limit: Int = 50, offset: Int = 0, source: GameSource? = null): List<GameSummary>
     /** Saves a parsed game, or returns the stored one with the same source and source id. */
     fun save(parsed: ParsedGame, source: GameSource, sourceId: String, side: Side? = null): Game
@@ -35,10 +36,10 @@ interface GamesStore {
 
 object GamesSql {
     const val GET = "SELECT game_json FROM games WHERE id=?"
-    /** Phone: the desktop list plus each game's latest review id (one query instead of one per game). */
-    const val LIST = "SELECT g.game_json AS game_json, " +
-        "(SELECT r.id FROM reviews r WHERE r.game_id=g.id ORDER BY (r.status='done') DESC, CASE WHEN r.status='done' THEN r.depth END DESC, r.created_at DESC, r.id LIMIT 1) AS review_id " +
-        "FROM games g WHERE (?='' OR g.source=?) ORDER BY g.imported_at DESC, g.id LIMIT ? OFFSET ?"
+    /** Phone: the desktop list plus each game's best review (one query instead of one per game). */
+    const val LIST = "SELECT g.game_json AS game_json, b.id AS review_id, b.status AS review_status FROM games g " +
+        "LEFT JOIN reviews b ON b.id=(SELECT r.id FROM reviews r WHERE r.game_id=g.id ORDER BY (r.status='done') DESC, CASE WHEN r.status='done' THEN r.depth END DESC, r.created_at DESC, r.id LIMIT 1) " +
+        "WHERE (?='' OR g.source=?) ORDER BY g.imported_at DESC, g.id LIMIT ? OFFSET ?"
     const val FIND_BY_SOURCE = "SELECT id FROM games WHERE source=? AND source_id=?"
     const val INSERT = "INSERT INTO games VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)"
     const val UPDATE = "UPDATE games SET result=?, pgn=?, game_json=? WHERE id=?"
@@ -99,7 +100,8 @@ object GameJson {
     }
 
     /** The list view: desktop `list` drops plies, headers and initialFen before returning. */
-    fun decodeSummary(json: String, reviewId: String? = null): GameSummary = summary(Json.parse(json).obj(), reviewId)
+    fun decodeSummary(json: String, reviewId: String? = null, reviewStatus: ReviewStatus? = null): GameSummary =
+        summary(Json.parse(json).obj(), reviewId).copy(reviewStatus = reviewStatus)
 
     /** Until 0.9.1 a game from the Play tab was stored only for its review, like a pasted one. */
     private val PLAYED = setOf("Knightly Play", "Luna Play")
@@ -131,7 +133,7 @@ class SqliteGamesStore(
     override fun list(limit: Int, offset: Int, source: GameSource?): List<GameSummary> {
         val code = source?.let(Codes::source).orEmpty()
         return db.queryRows(GamesSql.LIST, arrayOf(code, code, limit, offset)) {
-            GameJson.decodeSummary(it.string("game_json"), it.stringOrNull("review_id"))
+            GameJson.decodeSummary(it.string("game_json"), it.stringOrNull("review_id"), it.stringOrNull("review_status")?.let<String, ReviewStatus> { s -> Codes.status(s) })
         }
     }
 

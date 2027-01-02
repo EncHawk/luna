@@ -78,8 +78,12 @@ fun navigatorFor(nav: NavHostController) = LunaNavigator(
     go = { route, mode ->
         when (mode) {
             NavMode.PUSH -> nav.navigate(route) { launchSingleTop = true }
-            NavMode.TAB, NavMode.TAB_WITH_ARGS -> nav.navigate(route) {
-                popUpTo(nav.graph.findStartDestination().id) { saveState = mode == NavMode.TAB }
+            NavMode.TAB, NavMode.TAB_WITH_ARGS -> if (mode == NavMode.TAB_WITH_ARGS || !nav.backTo(route)) nav.navigate(route) {
+                popUpTo(nav.graph.findStartDestination().id) {
+                    saveState = mode == NavMode.TAB
+                    // The start screen stays at the bottom of the stack and would be reused, with what it was opened with before.
+                    inclusive = mode == NavMode.TAB_WITH_ARGS && NavSpec.resolve(route)?.id == NavSpec.START
+                }
                 launchSingleTop = true
                 restoreState = mode == NavMode.TAB
             }
@@ -87,6 +91,15 @@ fun navigatorFor(nav: NavHostController) = LunaNavigator(
     },
     back = { nav.popBackStack() },
 )
+
+/**
+ * Goes back to a tab's own screen when it is under the one on top, as Play is under the review of the game just played.
+ * Restoring the tab would bring that review back with it. Not for the start screen, which is under every tab.
+ */
+private fun NavHostController.backTo(route: String): Boolean {
+    val tab = NavSpec.resolve(route)?.takeIf { it.id != NavSpec.START } ?: return false
+    return popBackStack(tab.route, inclusive = false)
+}
 
 /** App shell: slim top bar (title, status chip, settings gear) + bottom tabs + NavHost. */
 @Composable

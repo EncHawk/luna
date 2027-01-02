@@ -12,7 +12,7 @@ Every surface of the web app (`web/` at luna-12, hash routes in `App.tsx`) and w
 | --- | --- | --- |
 | `AppHeader` (logo, page links, Import game button) | Top app bar on every screen: title, status chip, a context action (**Import** on Games), and the **settings gear** at the top right | `nav/LunaApp.kt` |
 | `AppHeader` page links | Bottom navigation bar with 5 tabs: **Analyze · Games · Learn · Train · Play** | `nav/LunaApp.kt`, `Tab` in `NavSpec.kt` |
-| `#/analyze` (the default route) | **Analyze** tab, start destination, route `analyze?fen={fen}` | `ui/analyze/AnalyzeScreen.kt` |
+| `#/analyze` (the default route) | **Analyze** tab, start destination, route `analyze?fen={fen}&pgn={pgn}&at={at}&bottom={bottom}`. Opened from a game it gets the whole game as PGN (`GameAt`) and stands at that move, with the same side at the bottom; if the PGN cannot be read, it starts from `fen` | `ui/analyze/AnalyzeScreen.kt` |
 | `#/review/:id` | **Review** pushed from Games, route `review/{reviewId}`. The Games tab stays selected | `ui/review/ReviewScreen.kt` |
 | `#/socratic?…` (query `fen`, `review`, `ply`, `card`) | **Learn** tab, route `learn?fen=&reviewId=&ply=&cardId=`. Starts a round on its own when it gets arguments | `ui/learn/LearnScreen.kt` |
 | `#/train` | **Train** tab | `ui/train/TrainScreen.kt` |
@@ -80,9 +80,10 @@ Every surface of the web app (`web/` at luna-12, hash routes in `App.tsx`) and w
 | Critical moments | **Critical moments** section. Tapping one jumps to it |
 | Move result (classification and best move) | Summary row for the selected ply: classification glyph and colour, played move vs best move |
 | Engine lines at the ply | **Engine lines** section. Tapping a line shows its arrow |
-| Exploring off the game and "Back to game" | Playing a different move on the board opens a **side line**. A "Back to game" banner returns to the game |
+| Exploring off the game and "Back to game" | Playing a different move on the board opens a **side line**. Its moves are graded like the game's, and the review itself stays as it is. A "Back to game" banner returns to the game |
 | Make cards | Summary → "Make deck cards", or ⋮ → "Make cards" |
-| Train / Socratic links | ⋮ → "Open blunder deck" (Train), "Train this game", "Guess from this mistake" (Learn with `reviewId` and `ply`), "Analyze from here" (Analyze with `fen`) |
+| Train / Socratic links | ⋮ → "Open blunder deck" (Train), "Train this game", "Guess from this mistake" (Learn with `reviewId` and `ply`), "Analyze from here" (Analyze with the whole game, and the side line if the board is in one, at that move) |
+| (new on Android) New game | Summary → "Start new game", for a game from the Play tab that has ended: opens Play at the choice of colour and opponent, with the last ones chosen |
 | FEN and PGN fields | **PGN tools sheet** (⋮ → "FEN & PGN") |
 | Explain this move | Summary → "Explain" opens the **Explanation sheet** (`REVIEW_MOVE`) |
 
@@ -144,11 +145,13 @@ Every surface of the web app (`web/` at luna-12, hash routes in `App.tsx`) and w
 
 | Spec item | Android |
 | --- | --- |
-| Colour and strength | Setup section: You play White or Black, and an **Opponent** drop-down (Stockfish Level 1–8 = Skill Level 0/4/8/12/14/16/18/19, Elo 1400/1700/2000/2400, Full strength, Maia 1100/1300/1500/1700/1900), stored as `Settings.playLevel` |
+| Colour and strength | Setup, without a chip of its own: You play White, Black or Random (drawn at each start), and an **Opponent** drop-down (Stockfish Level 1–8 = Skill Level 0/4/8/12/14/16/18/19, Elo 1400/1700/2000/2400, Full strength, Maia 1100/1300/1500/1700/1900), stored as `Settings.playLevel` and `Settings.playSide` |
 | Engine replies | `EngineAnalysis.bestMove(fen, PlayStrength, history)`: Stockfish with `go movetime` 300–1000 ms, or one evaluation of a Maia network |
 | Takeback | Game section and ⋮ → "Take back" (your move and the engine's reply) |
-| Hint | Game section and ⋮ → "Hint": Socratic hint level 1, with its squares highlighted. Making a move clears it |
+| Hint | Game section and ⋮ → "Hint · 6": six for each game (`PlayHelp`). The first names what the best move is for and highlights where to look; a second on the same move leaves two squares to choose from. The phone's own Stockfish looks at depth 14 |
+| (new on Android) Move | Game section and ⋮ → "Move · 3": three for each game. Shows the best move as an arrow, with one short sentence from Luna in the cloud, or one written by code (`MoveIdeas`) when she is offline or takes longer than 2.5 s. Asking again about the same position is free |
 | "Review this game" | After the game (and in ⋮): stores the PGN with `ReviewRepository.importPgn`, starts a review with the settings' options, and opens **Review** |
+| (new on Android) Kept games | From your first move on, the game is stored as PGN after every move, take back and resignation (Games → Local games). ⋮ → "Analyze this position" takes that PGN along |
 | Board | Your colour at the bottom for the whole game. It never flips after a move |
 
 ## 9. Known gaps and follow-ups

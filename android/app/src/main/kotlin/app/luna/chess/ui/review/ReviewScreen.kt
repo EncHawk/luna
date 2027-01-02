@@ -63,6 +63,7 @@ fun ReviewScreen(vm: ReviewViewModel, nav: LunaNavigator) {
     val review = s.review
     val sideLine = s.side
     val selected = s.selected
+    val verdict = s.verdict
 
     fun strip(side: Side) = @Composable {
         val name = if (side == Side.WHITE) game?.summary?.white else game?.summary?.black
@@ -82,19 +83,22 @@ fun ReviewScreen(vm: ReviewViewModel, nav: LunaNavigator) {
     BoardScreenLayout(
         notice = s.error?.let { e -> @Composable { ErrorText("$e") } },
         top = strip(s.orientation.opposite),
-        evalBar = { EvalBar(s.score, s.orientation) },
+        evalBar = { EvalBar(s.score, s.orientation, loading = s.score == null) },
         board = {
             ChessBoard(
                 s.view, s.orientation, interactive = game != null, onMove = vm::playOnBoard, arrows = arrows, prefs = s.board,
-                badgeSquare = if (selected != null && s.previewLine == null) s.view?.lastMove?.to else null,
-                badgeLabel = selected?.classification?.glyph?.ifEmpty { null },
+                badgeSquare = if (verdict != null && s.previewLine == null) s.view?.lastMove?.to else null,
+                badgeLabel = verdict?.classification?.glyph?.ifEmpty { null },
                 onBadgeTap = vm::explain,
             )
         },
         bottom = strip(s.orientation),
         moveStrip = {
             if (sideLine != null) {
-                MoveStrip(treeStrip(sideLine.tree, sideLine.current), onSelect = vm::goToSideNode, leading = {
+                MoveStrip(treeStrip(sideLine.tree, sideLine.current).map { m ->
+                    val grade = sideLine.graded(m.key)?.classification
+                    m.copy(glyph = grade?.glyph ?: "", tone = grade?.takeIf { it.isError }?.let(::classificationColor))
+                }, onSelect = vm::goToSideNode, leading = {
                     TextButton(onClick = vm::backToGame) { Text("⟲ Back to game") }
                 })
             } else {
@@ -127,7 +131,7 @@ fun ReviewScreen(vm: ReviewViewModel, nav: LunaNavigator) {
                     if (selected != null && (selected.classification == Classification.MISTAKE || selected.classification == Classification.BLUNDER)) {
                         add(MenuAction("Guess from this mistake") { nav.learn(reviewId = s.reviewId, ply = selected.ply) })
                     }
-                    s.view?.let { v -> add(MenuAction("Analyze from here") { nav.analyze(v.fen) }) }
+                    s.view?.let { v -> add(MenuAction("Analyze from here") { nav.analyze(v.fen, vm.gameAt()) }) }
                     add(MenuAction("FEN & PGN…") { vm.openSheet(ReviewSheet.PGN) })
                     if (review?.running == true) add(MenuAction("Cancel review") { vm.cancel() })
                 },
@@ -150,9 +154,9 @@ fun ReviewScreen(vm: ReviewViewModel, nav: LunaNavigator) {
                             Muted("Tap the graph to jump the board to that move.")
                         }
                     },
-                    ToolSection(ReviewSections.MOMENTS, "Critical moments") {
+                    ToolSection(ReviewSections.MOMENTS, "Critical moments", glow = if (s.newMoments) classificationColor(Classification.MISTAKE) else null) {
                         val moments = review?.criticalMoments.orEmpty()
-                        if (moments.isEmpty()) Muted(if (review?.running == true) "Critical moments appear as the review finishes." else "No inaccuracies, mistakes or blunders in this game.")
+                        if (moments.isEmpty()) Muted(if (review?.running == true) "Critical moments appear here as soon as the review finds them." else "No inaccuracies, mistakes or blunders in this game.")
                         moments.forEach { p ->
                             TextButton(onClick = { vm.select(p.ply) }) {
                                 Text("${moveLabel(p)} · ${p.classification.label} −${"%.1f".format(p.loss)}", color = classificationColor(p.classification),
@@ -163,12 +167,13 @@ fun ReviewScreen(vm: ReviewViewModel, nav: LunaNavigator) {
                     ToolSection(ReviewSections.LINES, "Engine lines") {
                         EngineHeader(s.score, if (s.lines.isEmpty()) null else s.lines.first().depth, when {
                             s.searching -> "playing best move…"
+                            s.grading -> "checking your move…"
+                            sideLine?.inSideLine == true -> "side line"
                             review?.running == true -> "reviewing ${review.done}/${review.total}"
                             review != null -> "game review"
                             else -> "loading"
                         })
-                        PvLines(s.lines, loading = review?.running == true && s.lines.isEmpty(), onTap = vm::togglePreview, selectedRank = s.previewLine?.rank)
-                        if (sideLine?.inSideLine == true) Muted("Side line moves are not graded.")
+                        PvLines(s.lines, loading = (review?.running == true || s.grading) && s.lines.isEmpty(), onTap = vm::togglePreview, selectedRank = s.previewLine?.rank)
                     },
                 ),
                 openId = s.openSection, onToggle = vm::toggleSection,
@@ -203,21 +208,28 @@ private fun Summary(s: ReviewState, vm: ReviewViewModel, nav: LunaNavigator) {
         }
     }
     val sel = s.selected
+    val verdict = s.verdict
+    val san = if (side?.inSideLine == true) side.tree.node(side.current).san else s.game?.plies?.getOrNull(s.selectedPly - 1)?.san
     Text(
         when {
-            side?.inSideLine == true -> "Side line moves are not graded. Forward plays Stockfish's best move; Back to game returns to the reviewed move."
-            sel != null -> "${s.game?.plies?.getOrNull(sel.ply - 1)?.san} · ${sel.classification.label} · ${"%.1f".format(sel.loss)} lost · Best ${sel.bestMove.san}${if (sel.missedMate) " · Missed mate" else ""}"
+            verdict != null -> "$san · ${verdict.classification.label} · ${"%.1f".format(verdict.loss)} lost · Best ${verdict.bestMove.san}${if (verdict.missedMate) " · Missed mate" else ""}"
+            s.gradeError != null -> "Stockfish could not check $san: ${s.gradeError}"
+            s.grading -> "$san · checking with Stockfish…"
             s.selectedPly > 0 -> "Awaiting review of this move."
             else -> "Starting position · select a move to see its result."
         },
         style = MaterialTheme.typography.bodyMedium,
-        color = sel?.classification?.takeIf { it.isError }?.let(::classificationColor) ?: MaterialTheme.colorScheme.onSurface,
+        color = verdict?.classification?.takeIf { it.isError }?.let(::classificationColor) ?: MaterialTheme.colorScheme.onSurface,
     )
+    if (s.gradeError != null) OutlinedButton(onClick = vm::gradeAgain) { Text("Try again") }
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (sel != null) AssistChip(onClick = { vm.explain() }, label = { Text("Explain this move") })
+        if (verdict != null) AssistChip(onClick = { vm.explain() }, label = { Text("Explain this move") })
         if (sel != null && sel.classification.isError) AssistChip(onClick = { nav.learn(reviewId = s.reviewId, ply = sel.ply) }, label = { Text("Guess from this mistake") })
     }
-    if (review?.status == app.luna.chess.core.ReviewStatus.DONE) OutlinedButton(onClick = vm::makeCards, enabled = !s.makingCards) { Text(if (s.makingCards) "Making cards…" else "Make deck cards") }
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (s.game?.summary?.playedOut == true) Button(onClick = nav::newGame) { Text("Start new game") }
+        if (review?.status == app.luna.chess.core.ReviewStatus.DONE) OutlinedButton(onClick = vm::makeCards, enabled = !s.makingCards) { Text(if (s.makingCards) "Making cards…" else "Make deck cards") }
+    }
     s.cardMessage?.let { Muted(it) }
 }
 

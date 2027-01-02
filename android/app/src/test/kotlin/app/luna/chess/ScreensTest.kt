@@ -14,7 +14,10 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performScrollTo
 import app.luna.chess.core.ModelState
 import app.luna.chess.core.ThemeMode
@@ -27,6 +30,7 @@ import app.luna.chess.di.LocalAppContainer
 import app.luna.chess.nav.LunaApp
 import app.luna.chess.ui.theme.LunaTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import app.luna.chess.core.model.Side
 import org.junit.Assert.assertEquals
@@ -80,8 +84,9 @@ class ScreensTest {
         tab("Openings"); shot("openings-tab")
         tab("Train"); shot("daily-tab")
         tab("Deck"); until("Grade answer"); shot("train-dark")
-        tab("Guess"); until("Start round"); shot("learn-dark")
-        tab("Play"); until("Start game"); shot("play-dark")
+        assertTrue("Train is Daily and Deck", ui.onAllNodesWithText("Guess").fetchSemanticsNodes().isEmpty())
+        ui.onNodeWithContentDescription("More actions").performClick(); ui.onNodeWithText("Practise this card with hints").performClick(); until("Hint 1"); shot("learn-dark")
+        tab("Play"); until("Start game"); ui.onNodeWithText("New game").assertDoesNotExist(); ui.onNodeWithText("Random").performClick(); shot("play-dark")
         ui.onNodeWithText("Opponent").performScrollTo().performClick(); until("Level 8"); shot("play-opponents")
         ui.onNodeWithText("Maia 1100").performScrollTo().performClick(); until("rated about 1100"); shot("play-maia")
         ui.onNodeWithContentDescription("Settings").performClick(); until("Analysis depth"); shot("settings-dark")
@@ -105,6 +110,121 @@ class ScreensTest {
             ui.onNodeWithContentDescription("Last move").performClick(); ui.waitForIdle()
             ui.onNodeWithContentDescription("White: queen more, 9 points ahead").assertExists(); shot("advantage-$name")
             shown.value = null; ui.waitForIdle()
+        }
+    }
+
+    @Test fun hintsAndMovesInAGame() {
+        ui.setContent { screen.value() }
+        for ((mode, name) in listOf(ThemeMode.DARK to "dark", ThemeMode.LIGHT to "light")) {
+            val fake = FakeAppContainer(FakeLuna(Dispatchers.Main, stepMillis = 0), chessBinding = ChessBinding.COACH)
+            val vm = app.luna.chess.ui.play.PlayViewModel(fake)
+            screen.value = { androidx.compose.runtime.key(mode) { CompositionLocalProvider(LocalAppContainer provides fake) { LunaTheme(mode) { androidx.compose.material3.Surface { app.luna.chess.ui.play.PlayScreen(vm, app.luna.chess.nav.LunaNavigator({ _, _ -> }, {})) } } } } }
+            until("Start game"); ui.onNodeWithText("Start game").performScrollTo().performClick()
+            until("Hint · 6"); ui.onNodeWithText("Hint · 6").performClick(); until("Hint · 5"); shot("play-hint-$name")
+            ui.onNodeWithText("Hint · 5").performClick(); until("Hint · 4"); shot("play-hint-2-$name")
+            ui.onNodeWithText("Move · 3").performClick(); until("Luna: "); ui.onNodeWithText("Move · 2").assertExists(); shot("play-move-$name")
+        }
+    }
+
+    @Test fun aNewCriticalMomentGlows() {
+        val sample = FakeAppContainer(FakeLuna(Dispatchers.Default, stepMillis = 0), chessBinding = ChessBinding.COACH)
+        val whole = runBlocking { sample.reviews.startReview("sample-learner").let { id -> sample.reviews.review(id).first { !it.running } } }
+        val error = whole.plies.indexOfFirst { it.isCritical }
+        fun upTo(n: Int) = whole.copy(status = app.luna.chess.core.ReviewStatus.RUNNING, done = n, plies = whole.plies.take(n))
+        ui.setContent { screen.value() }
+        for ((mode, name) in listOf(ThemeMode.DARK to "dark", ThemeMode.LIGHT to "light")) {
+            val live = kotlinx.coroutines.flow.MutableStateFlow(upTo(error))
+            val fake = object : AppContainer by sample { override val reviews = object : app.luna.chess.core.ReviewRepository by sample.reviews { override fun review(reviewId: String) = live } }
+            val vm = app.luna.chess.ui.review.ReviewViewModel(fake, androidx.lifecycle.SavedStateHandle(mapOf("reviewId" to whole.id)))
+            screen.value = { androidx.compose.runtime.key(mode) { CompositionLocalProvider(LocalAppContainer provides fake) { LunaTheme(mode) { androidx.compose.material3.Surface { app.luna.chess.ui.review.ReviewScreen(vm, app.luna.chess.nav.LunaNavigator({ _, _ -> }, {})) } } } } }
+            until("running · $error/"); ui.onNode(androidx.compose.ui.test.hasStateDescription("New")).assertDoesNotExist()
+            live.value = upTo(error + 1); ui.waitUntil(10_000) { vm.state.value.newMoments }; ui.waitForIdle()
+            val chip = ui.onNode(androidx.compose.ui.test.hasStateDescription("New")); chip.assertExists()
+            ui.mainClock.autoAdvance = false; ui.mainClock.advanceTimeBy(850); shot("moment-glow-$name"); ui.mainClock.autoAdvance = true
+            chip.performClick(); ui.waitForIdle()
+            ui.onNode(androidx.compose.ui.test.hasStateDescription("New")).assertDoesNotExist(); shot("moment-open-$name")
+        }
+    }
+    private val screen = androidx.compose.runtime.mutableStateOf<@androidx.compose.runtime.Composable () -> Unit>({})
+
+    @Test fun aSideLineIsGraded() {
+        val fake = FakeAppContainer(FakeLuna(Dispatchers.Main, stepMillis = 0), chessBinding = ChessBinding.COACH)
+        val id = runBlocking { fake.reviews.startReview("sample-learner") }
+        val vm = app.luna.chess.ui.review.ReviewViewModel(fake, androidx.lifecycle.SavedStateHandle(mapOf("reviewId" to id)))
+        ui.setContent { CompositionLocalProvider(LocalAppContainer provides fake) { LunaTheme(ThemeMode.DARK) { androidx.compose.material3.Surface { app.luna.chess.ui.review.ReviewScreen(vm, app.luna.chess.nav.LunaNavigator({ _, _ -> }, {})) } } } }
+        until("Reviewed by Stockfish")
+        ui.runOnUiThread { vm.select(5); vm.playOnBoard("a7a6") }; ui.waitUntil(10_000) { vm.state.value.verdict != null }
+        until("a6 · "); until("Best "); shot("review-side-line")
+        ui.onNodeWithText("Engine lines").performScrollTo().performClick(); until("side line"); shot("review-side-line-lines")
+    }
+
+    @Test fun analyzeFromHereOpensThatPositionWithItsGame() {
+        val fake = FakeAppContainer(FakeLuna(Dispatchers.Main, stepMillis = 0), chessBinding = ChessBinding.COACH)
+        runBlocking { fake.reviews.savePlayed(null, "[White \"You\"]\n[Black \"Level 4\"]\n[Result \"1-0\"]\n\n1. e4 d5 2. exd5 Qxd5 3. Nc3 Qe5+ 4. Be2 1-0", Side.WHITE) }
+        fun strip(vararg sans: String) = sans.forEach { ui.onAllNodesWithText(it, substring = true).onFirst().assertExists() }
+        fun gone(san: String) = assertTrue(san, ui.onAllNodesWithText(san, substring = true).fetchSemanticsNodes().isEmpty())
+        fun next() { ui.onNodeWithContentDescription("Next move").performClick(); ui.waitForIdle() }
+        fun analyzeFromHere() { ui.onNodeWithContentDescription("More actions").performClick(); ui.onNodeWithText("Analyze from here").performScrollTo().performClick(); until("Depth 18") }
+        fun openGame() { tab("Games"); until("Tap a game"); ui.onNodeWithText("Local games").performClick(); ui.onNodeWithText("Level 4", substring = true).performClick(); until("Reviewed by Stockfish") }
+        open(fake, ThemeMode.DARK); until("Depth 18"); gone("exd5")
+
+        openGame(); repeat(3) { next() }; analyzeFromHere()
+        strip("exd5", "Be2"); shot("analyze-from-review")
+        ui.onNodeWithContentDescription("White: pawn more, 1 point ahead").assertExists()
+        // The analysis is still there after a look at another tab.
+        next(); ui.onNodeWithContentDescription("White: pawn more, 1 point ahead").assertDoesNotExist()
+        tab("Play"); until("Start game"); tab("Analyze"); until("Depth 18"); strip("Be2")
+        ui.onNodeWithContentDescription("White: pawn more, 1 point ahead").assertDoesNotExist()
+        // The same position again starts from that position again.
+        openGame(); repeat(3) { next() }; analyzeFromHere()
+        ui.onNodeWithContentDescription("White: pawn more, 1 point ahead").assertExists()
+    }
+
+    private fun tapSquare(name: String) {
+        ui.onNode(androidx.compose.ui.test.hasContentDescription("Chess board", substring = true)).performTouchInput {
+            val size = width / 8f
+            click(androidx.compose.ui.geometry.Offset((name[0] - 'a' + 0.5f) * size, ('8' - name[1] + 0.5f) * size))
+        }
+        ui.waitForIdle()
+    }
+
+    /** From Play's first page to the review of a game of one move, as White. */
+    private fun playAndReview() {
+        ui.onNodeWithText("White").performScrollTo().performClick()
+        ui.onNodeWithText("Start game").performScrollTo().performClick(); until("Your move")
+        tapSquare("e2"); tapSquare("e4"); until("Your move")
+        ui.onNodeWithText("Resign").performClick(); until("Game over")
+        ui.onNodeWithText("Review this game").performScrollTo().performClick(); until("Reviewed by Stockfish")
+    }
+
+    @Test fun thePlayTabLeavesTheReviewOfAGame() {
+        open(FakeAppContainer(FakeLuna(Dispatchers.Main, stepMillis = 0), chessBinding = ChessBinding.COACH), ThemeMode.DARK)
+        tab("Play"); until("Start game"); playAndReview()
+        tab("Play"); until("Game over")
+        assertTrue(ui.onAllNodesWithText("Reviewed by Stockfish", substring = true).fetchSemanticsNodes().isEmpty())
+        // Switching tabs still keeps the game on the board.
+        tab("Games"); until("Tap a game"); tab("Play"); until("Game over")
+    }
+
+    @Test fun theReviewOfAPlayedGameStartsANewOne() {
+        val fake = FakeAppContainer(FakeLuna(Dispatchers.Main, stepMillis = 0), chessBinding = ChessBinding.COACH)
+        val unfinished = "[White \"You\"]\n[Black \"Level 7\"]\n\n1. d4 d5 *"
+        runBlocking { fake.reviews.savePlayed(null, unfinished, Side.WHITE) }
+        val mode = androidx.compose.runtime.mutableStateOf(ThemeMode.DARK)
+        ui.setContent { CompositionLocalProvider(LocalAppContainer provides fake) { LunaTheme(mode.value) { LunaApp() } } }
+        tab("Play"); until("Start game"); playAndReview()
+        // In sight without scrolling.
+        ui.onNodeWithText("Start new game").assertIsDisplayed(); shot("review-new-game-dark")
+        mode.value = ThemeMode.LIGHT; shot("review-new-game-light")
+        ui.onNodeWithText("Start new game").performClick(); until("Start game")
+        ui.onNodeWithText("Start game").performScrollTo().performClick(); until("Your move"); until("Hint · 6")
+        // Going back does not return to the old review.
+        ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }; until("Depth 18")
+        // A game that was left and a game from elsewhere have no such button.
+        val imported = fake.reviews.games.value.first { it.source != app.luna.chess.core.GameSource.LOCAL }.white
+        for ((filter, name) in listOf("Local games" to "Level 7", "Imported" to imported)) {
+            tab("Games"); until("Tap a game"); ui.onAllNodesWithText(filter).onFirst().performClick(); ui.onAllNodesWithText(name, substring = true).onFirst().performScrollTo().performClick(); until("Reviewed by Stockfish")
+            ui.onNodeWithText("Start new game").assertDoesNotExist()
         }
     }
 

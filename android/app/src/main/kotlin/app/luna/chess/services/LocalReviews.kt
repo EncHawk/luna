@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -96,7 +97,7 @@ class LocalReviews(
         val saved = withContext(io) { library.savePlayed(id, Pgn.parsePgnText(pgn).single(), side) }.summary
         _games.update { all ->
             val at = all.indexOfFirst { it.id == saved.id }
-            if (at < 0) listOf(saved) + all else all.toMutableList().also { it[at] = saved.copy(reviewId = all[at].reviewId) }
+            if (at < 0) listOf(saved) + all else all.toMutableList().also { it[at] = saved.copy(reviewId = all[at].reviewId, reviewStatus = all[at].reviewStatus) }
         }
         saved
     }
@@ -136,7 +137,7 @@ class LocalReviews(
     }.also { refresh() }
 
     override suspend fun reviewsOf(gameId: String): List<ReviewInfo> = lock.withLock {
-        withContext(io) { store.forGame(gameId) }.map { ReviewInfo(it.id, it.status, it.depth, it.multiPv, active = it.id in running) }
+        withContext(io) { store.forGame(gameId) }.map { ReviewInfo(it.id, it.status, it.depth, it.multiPv, active = it.id in running, done = it.done) }
     }
 
     /** Returns when no shallower review of the same game is running: the phone finishes the quick one first. */
@@ -150,7 +151,10 @@ class LocalReviews(
         val r = Running(MutableStateFlow(toCore(stored)), stored.depth)
         running[stored.id] = r
         r.job = scope.launch(io) {
-            try { run(stored, game, r) } finally { withContext(NonCancellable) { lock.withLock { running.remove(stored.id) } } }
+            try { run(stored, game, r) } catch (e: CancellationException) {
+                withContext(NonCancellable) { runCatching { refresh() } } // the list must not go on saying that it runs
+                throw e
+            } finally { withContext(NonCancellable) { lock.withLock { running.remove(stored.id) } } }
             refresh() // the games list opens the best finished review, which may be this one now
         }
         return r
@@ -207,6 +211,31 @@ class LocalReviews(
 
     override suspend fun getReview(reviewId: String): Review? =
         lock.withLock { running[reviewId] }?.state?.value ?: withContext(io) { store.get(reviewId)?.let(::toCore) }
+
+    private data class Searched(val fen: String, val depth: Int, val multiPv: Int)
+    /** Positions of side lines: the one after a move is the one before the next. */
+    private val searched = object : LinkedHashMap<Searched, AnalysisResult>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Searched, AnalysisResult>?) = size > 200
+    }
+
+    override suspend fun gradeMove(reviewId: String, fen: String, uci: String): ReviewPly = withContext(io) {
+        val stored = store.get(reviewId) ?: throw IllegalArgumentException("That review is no longer on this phone")
+        val position = Position.fromStrictFen(fen)
+        val move = requireNotNull(position.legalMoves().firstOrNull { it.uci == uci }) { "That move is not legal" }
+        val next = position.play(uci).fen()
+        fun key(f: String) = Searched(f, stored.depth, stored.multiPv)
+        fun known(f: String) = synchronized(searched) { searched[key(f)] }
+            ?: stored.plies.firstOrNull { it.fenBefore == f }?.let { AnalysisJson.decode(it.analysisJson) }
+            ?: stored.plies.lastOrNull()?.takeIf { it.fenAfter == f }?.let { AnalysisJson.decode(Json.parse(it.plyJson).asObject()["afterAnalysis"]) }
+        val found = listOf(fen, next).associateWith(::known).toMutableMap()
+        val missing = found.filterValues { it == null }.keys.toList()
+        // Together, since the cloud searches both at once.
+        if (missing.isNotEmpty()) missing.zip(searches.game(missing, stored.depth, stored.multiPv).toList()).forEach { (f, r) ->
+            found[f] = r
+            synchronized(searched) { searched[key(f)] = r }
+        }
+        toCore(reviewPly(app.luna.chess.core.GamePly(0, uci, move.san, fen, next), found.getValue(fen)!!, found.getValue(next)!!))
+    }
 
     override suspend fun cancelReview(reviewId: String) {
         val job = lock.withLock { running[reviewId] }?.job ?: return

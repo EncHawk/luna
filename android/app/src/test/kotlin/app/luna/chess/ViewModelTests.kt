@@ -1,5 +1,10 @@
 package app.luna.chess
 
+import kotlinx.coroutines.CompletableDeferred
+import app.luna.chess.core.PlayHelp
+import app.luna.chess.core.PlayHint
+import app.luna.chess.core.PlayMove
+import app.luna.chess.ui.play.Ask
 import androidx.lifecycle.SavedStateHandle
 import app.luna.chess.core.GameSource
 import app.luna.chess.core.AllEnabled
@@ -15,6 +20,7 @@ import app.luna.chess.core.fake.FakeLunaCoach
 import app.luna.chess.core.fake.FakeModelStore
 import app.luna.chess.core.model.Classification
 import app.luna.chess.core.model.Side
+import app.luna.chess.core.tree.GameAt
 import app.luna.chess.core.tree.MoveTree
 import app.luna.chess.di.AppContainer
 import app.luna.chess.di.FakeAppContainer
@@ -45,6 +51,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -86,6 +93,44 @@ class AnalyzeViewModelTest : VmTest() {
         assertEquals(Settings().depth, a.depth)
         assertEquals(Settings().multiPv, a.lines.size)
         assertFalse(a.searching)
+    }
+
+    private fun opened(fen: String, game: GameAt) = AnalyzeViewModel(container, SavedStateHandle(mapOf("fen" to fen, "pgn" to game.pgn, "at" to game.at, "bottom" to game.bottom.name)))
+    private fun AnalyzeViewModel.sans() = state.value.let { s -> s.tree.path(s.current).map { s.tree.node(it).san } }
+
+    @Test fun aLocalGameComesWithItsMoves() = test {
+        val play = PlayViewModel(container)
+        play.setSide(Side.BLACK); play.newGame(); advanceUntilIdle()
+        play.playMove(play.state.value.view.legalMoves.first().uci); advanceUntilIdle()
+        play.step(-1)
+        val s = play.state.value
+        assertEquals(Side.WHITE, s.view.turn)
+        val vm = opened(s.view.fen, play.gameAt()); advanceUntilIdle()
+        assertEquals(s.view.fen, vm.state.value.view.fen); assertEquals(s.view.lastMove?.uci, vm.state.value.view.lastMove?.uci)
+        assertEquals("the board does not turn around", Side.BLACK, vm.state.value.orientation)
+        assertEquals(2, vm.sans().size); assertTrue("the move after it is there too", vm.state.value.canLast)
+        vm.toStart(); assertEquals(container.chess.startFen, vm.state.value.view.fen)
+    }
+
+    @Test fun aReviewComesWithItsGameAndSideLine() = test {
+        val review = ReviewViewModel(container, SavedStateHandle(mapOf("reviewId" to container.reviews.startReview("sample-learner")))); advanceUntilIdle()
+        review.select(5)
+        val reply = review.state.value.view!!.legalMoves.first { it.uci != review.state.value.game!!.plies[5].uci }
+        val main = opened(review.state.value.view!!.fen, review.gameAt()!!); advanceUntilIdle()
+        assertEquals(review.state.value.game!!.plies.take(5).map { it.san }, main.sans())
+        assertEquals(review.state.value.total, main.state.value.tree.mainline.size)
+        review.playOnBoard(reply.uci); advanceUntilIdle()
+        val side = opened(review.state.value.view!!.fen, review.gameAt()!!); advanceUntilIdle()
+        assertEquals(review.state.value.view!!.fen, side.state.value.view.fen)
+        assertEquals(6, side.sans().size); assertEquals(reply.san, side.sans().last())
+        assertFalse(side.state.value.tree.isMainline(side.state.value.current)); assertEquals(review.state.value.total, side.state.value.tree.mainline.size)
+    }
+
+    @Test fun aGameThatCannotBeReadLeavesThePosition() = test {
+        val fen = "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1"
+        for (game in listOf(GameAt("1. e4 Ke4", "e2e4", Side.WHITE), GameAt("1. e4 e5 *", "e2e4 c7c5", Side.WHITE))) {
+            val vm = opened(fen, game); assertEquals(fen, vm.state.value.view.fen); assertTrue(vm.state.value.atRoot)
+        }
     }
 
     @Test fun movesStepOnePlyAndTheBoardNeverFlips() = test {
@@ -261,6 +306,41 @@ class ReviewViewModelTest : VmTest() {
         assertTrue(vm.pgn().contains("Qxf7#"))
     }
 
+    @Test fun sideLineMovesAreGradedLikeTheGames() = test {
+        val id = container.reviews.startReview("sample-learner"); advanceUntilIdle()
+        var fail = false; var asked = 0
+        val app = object : app.luna.chess.di.AppContainer by container {
+            override val reviews = object : app.luna.chess.core.ReviewRepository by container.reviews {
+                override suspend fun gradeMove(reviewId: String, fen: String, uci: String): app.luna.chess.core.ReviewPly { asked++; if (fail) error("lost"); return container.reviews.gradeMove(reviewId, fen, uci) }
+            }
+        }
+        val vm = ReviewViewModel(app, SavedStateHandle(mapOf("reviewId" to id))); advanceUntilIdle()
+        val before = vm.state.value.review
+        vm.select(4); vm.playOnBoard("e1f1")
+        assertTrue(vm.state.value.grading); assertNull(vm.state.value.verdict)
+        vm.playOnBoard("d7d5"); advanceUntilIdle()
+        val side = vm.state.value.side!!
+        assertEquals("both moves, each once", 2 to 2, side.grades.size to asked)
+        val d5 = vm.state.value.verdict!!
+        assertEquals("d5", d5.san); assertEquals(Side.BLACK, d5.side); assertEquals(d5.score, vm.state.value.score); assertEquals(d5.lines, vm.state.value.lines)
+        assertTrue(vm.topic()!!.question.contains("d5")); assertNull("not a move of the game", vm.state.value.selected)
+        vm.step(-1); assertEquals("Kf1", vm.state.value.verdict!!.san); advanceUntilIdle(); assertEquals(2, asked)
+        // The game's own move, graded from a side line, comes out as in the review.
+        vm.select(5); vm.playOnBoard("g7g6"); advanceUntilIdle(); val g6 = vm.state.value.verdict!!
+        vm.step(-1); vm.playOnBoard("g8f6"); advanceUntilIdle()
+        assertEquals(before!!.plies[5].let { it.classification to it.loss }, vm.state.value.verdict!!.let { it.classification to it.loss })
+        assertTrue(vm.state.value.verdict!!.loss > g6.loss)
+        assertEquals("the review is untouched", before, vm.state.value.review)
+
+        fail = true; vm.playOnBoard("h5f7"); advanceUntilIdle()
+        assertEquals("lost", vm.state.value.gradeError); assertFalse(vm.state.value.grading)
+        fail = false; vm.gradeAgain(); assertTrue(vm.state.value.grading); advanceUntilIdle()
+        assertEquals("mate has a grade too", "Qxf7#", vm.state.value.verdict!!.san); assertNull(vm.state.value.gradeError)
+        // Leaving the side line stops what is still being graded.
+        vm.select(2); vm.playOnBoard("a2a3"); vm.backToGame(); val was = asked; advanceUntilIdle()
+        assertTrue(asked <= was + 1); assertNull(vm.state.value.side)
+    }
+
     @Test fun forwardAfterAnUnfinishedGamePlaysTheStoredBestMoveAtOnce() = test {
         val summary = container.reviews.importPgn("1. e4 e5 2. Nf3 *", null).single()
         val id = container.reviews.startReview(summary.id); advanceUntilIdle()
@@ -341,6 +421,20 @@ class TrainViewModelTest : VmTest() {
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PlayViewModelTest : VmTest() {
+    @Test fun aRandomColourIsDrawnForEveryGame() = test {
+        val draws = ArrayDeque(listOf(Side.BLACK, Side.WHITE))
+        val vm = PlayViewModel(container) { draws.removeFirst() }
+        vm.setSide(null); assertTrue(vm.state.value.randomSide)
+        vm.newGame(); advanceUntilIdle()
+        assertEquals(Side.BLACK to Side.BLACK, vm.state.value.let { it.userSide to it.orientation })
+        assertEquals("the engine has White and moved", 1, vm.state.value.tree.mainline.size)
+        vm.backToSetup(); assertTrue("stays chosen", vm.state.value.randomSide)
+        vm.newGame(); advanceUntilIdle()
+        assertEquals(Side.WHITE to Side.WHITE, vm.state.value.let { it.userSide to it.orientation }); assertTrue(vm.state.value.canMove)
+        vm.backToSetup(); vm.setSide(Side.BLACK); assertFalse(vm.state.value.randomSide)
+        vm.newGame(); advanceUntilIdle(); assertEquals(Side.BLACK, vm.state.value.userSide); assertTrue(draws.isEmpty())
+    }
+
     @Test fun engineRepliesAndBoardStaysOnYourSide() = test {
         val vm = PlayViewModel(container)
         vm.setSide(Side.WHITE); vm.newGame()
@@ -387,6 +481,9 @@ class PlayViewModelTest : VmTest() {
         vm.setSide(Side.WHITE); vm.newGame()
         vm.resign(); advanceUntilIdle()
         assertTrue("no moves, no game", local().isEmpty())
+        vm.setSide(Side.BLACK); vm.newGame(); advanceUntilIdle()
+        assertTrue("only the engine has moved", vm.state.value.tree.mainline.size == 1 && local().isEmpty())
+        vm.setSide(Side.WHITE)
         vm.newGame(); vm.playMove("e2e4"); advanceUntilIdle()
         assertEquals("kept while it goes on", listOf("*" to 2), local().map { it.result to it.plyCount })
         vm.playMove(vm.state.value.view.legalMoves.first().uci); advanceUntilIdle()
@@ -401,6 +498,7 @@ class PlayViewModelTest : VmTest() {
         assertEquals("going on after a review starts another entry", 2, local().size)
         vm.newGame(); vm.playMove("d2d4"); vm.resign(); advanceUntilIdle()
         assertTrue("the engine does not answer after you resign", vm.state.value.tree.mainline.size == 1 && !vm.state.value.thinking)
+        assertEquals("kept from the first move", "0-1" to 1, local().first().let { it.result to it.plyCount }); assertEquals(3, local().size)
 
         val games = GamesViewModel(container); advanceUntilIdle()
         assertTrue(games.state.value.shown.isNotEmpty() && games.state.value.shown.none { it.source == GameSource.LOCAL })
@@ -409,17 +507,81 @@ class PlayViewModelTest : VmTest() {
         assertTrue(ImportViewModel(container).state.value.games.none { it.source == GameSource.LOCAL })
     }
 
+    /** Answers when [gate] opens, so a test sees the time in between. */
+    private class SlowHelp(val real: PlayHelp) : PlayHelp {
+        var gate = CompletableDeferred(Unit); var luna = CompletableDeferred<String?>(null)
+        val asked = ArrayList<Int>()
+        override suspend fun hint(fen: String, level: Int): PlayHint { asked += level; gate.await(); return real.hint(fen, level) }
+        override suspend fun bestMove(fen: String): PlayMove { gate.await(); return real.bestMove(fen) }
+        override suspend fun why(fen: String) = luna.await()
+    }
+
+    private fun playing(slow: SlowHelp) = PlayViewModel(object : AppContainer by container { override val help = slow }).also { it.setSide(Side.WHITE); it.newGame() }
+
+    @Test fun sixHintsAGameTwoForAMove() = test {
+        val slow = SlowHelp(container.help); val vm = playing(slow)
+        slow.gate = CompletableDeferred()
+        vm.hint(); vm.hint(); advanceUntilIdle()
+        assertEquals(Ask.HINT, vm.state.value.asking); assertEquals("one at a time", listOf(1), slow.asked)
+        slow.gate.completeExceptionally(IllegalStateException("Stockfish took too long to start. Try again.")); advanceUntilIdle()
+        assertNull(vm.state.value.asking); assertEquals("Stockfish took too long to start. Try again.", vm.state.value.error)
+        assertEquals("a hint that never came is not counted", 6, vm.state.value.hintsLeft)
+
+        slow.gate = CompletableDeferred(Unit)
+        vm.hint(); advanceUntilIdle()
+        assertNull("the old error goes", vm.state.value.error); assertEquals(5, vm.state.value.hintsLeft)
+        vm.hint(); advanceUntilIdle(); assertEquals(listOf(1, 1, 2), slow.asked); assertEquals(4, vm.state.value.hintsLeft)
+        assertFalse("nothing more to say about this move", vm.state.value.canHint)
+        val told = vm.state.value.help
+
+        vm.playMove("e2e4"); advanceUntilIdle()
+        assertTrue("a move clears the hints", vm.state.value.help.hints.isEmpty())
+        vm.takeBack(); advanceUntilIdle()
+        assertEquals("they are still there after a take back", told, vm.state.value.help); assertEquals(4, vm.state.value.hintsLeft)
+
+        vm.playMove("e2e4"); advanceUntilIdle()
+        slow.gate = CompletableDeferred(); vm.hint(); advanceUntilIdle()
+        vm.playMove(vm.state.value.view.legalMoves.first().uci); advanceUntilIdle()
+        assertNull("a move ends the wait", vm.state.value.asking); assertNull(vm.state.value.error); assertEquals(4, vm.state.value.hintsLeft)
+        slow.gate.complete(Unit)
+        repeat(2) { vm.hint(); advanceUntilIdle(); vm.hint(); advanceUntilIdle(); vm.playMove(vm.state.value.view.legalMoves.first().uci); advanceUntilIdle() }
+        assertEquals(0, vm.state.value.hintsLeft); assertFalse(vm.state.value.canHint)
+        vm.newGame(); advanceUntilIdle()
+        assertEquals(6 to 3, vm.state.value.hintsLeft to vm.state.value.movesLeft)
+        assertTrue("a new game starts without old hints", vm.state.value.help.hints.isEmpty() && vm.state.value.canHint)
+    }
+
+    @Test fun threeMovesAGameAndLunaSaysWhy() = test {
+        val slow = SlowHelp(container.help); val vm = playing(slow)
+        slow.luna = CompletableDeferred()
+        vm.showMove(); advanceTimeBy(1_000)
+        val move = vm.state.value.help.move!!
+        assertTrue("the move does not wait for Luna", vm.state.value.help.explaining); assertEquals(2, vm.state.value.movesLeft)
+        assertFalse(vm.state.value.canHint); assertFalse(vm.state.value.canShowMove)
+        advanceTimeBy(3_000)
+        assertFalse("our own reason is shown when she is slow", vm.state.value.help.explaining); assertNull(vm.state.value.help.why); assertTrue(move.move.san in move.reason)
+        slow.luna.complete("It takes the centre."); advanceUntilIdle()
+        assertEquals("hers comes later", "It takes the centre.", vm.state.value.help.why)
+
+        vm.playMove(move.move.uci); advanceUntilIdle(); vm.takeBack(); advanceUntilIdle()
+        assertEquals("seen once, free from then on", move, vm.state.value.help.move); assertEquals(2, vm.state.value.movesLeft)
+        repeat(2) { vm.playMove(vm.state.value.view.legalMoves.first().uci); advanceUntilIdle(); vm.showMove(); advanceUntilIdle() }
+        assertEquals(0, vm.state.value.movesLeft)
+        vm.playMove(vm.state.value.view.legalMoves.first().uci); advanceUntilIdle(); assertFalse(vm.state.value.canShowMove)
+    }
+
     @Test fun strengthLadderHintAndReviewThisGame() = test {
         val vm = PlayViewModel(container)
         assertFalse("no Maia in phone v1", vm.humanMoves)
         vm.setStrength(99); advanceUntilIdle()
         assertEquals(PlayStrength.LADDER.lastIndex, vm.state.value.strengthLevel)
         assertEquals("the level is remembered", PlayStrength.LADDER.lastIndex, container.settings.settings.value.playLevel)
+        vm.setSide(null); advanceUntilIdle()
+        assertTrue("so is the colour", PlayViewModel(container).state.value.randomSide)
         vm.setSide(Side.WHITE); vm.newGame()
         vm.hint(); advanceUntilIdle()
-        assertNotNull(vm.state.value.hint)
+        assertEquals(1, vm.state.value.help.hints.size)
         vm.playMove("e2e4"); advanceUntilIdle()
-        assertNull("a move clears the hint", vm.state.value.hint)
         vm.resign()
         var reviewId: String? = null
         vm.reviewGame { reviewId = it }; advanceUntilIdle()

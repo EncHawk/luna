@@ -1,7 +1,6 @@
 package app.luna.chess.ui.board
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import android.animation.ValueAnimator
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -10,8 +9,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -29,11 +34,46 @@ import app.luna.chess.ui.theme.LunaTheme
 import app.luna.chess.ui.theme.classificationColor
 import kotlin.math.roundToInt
 
-/** Vertical bar of White's expected score. White fills from the bottom; flips with the board. */
+/** The eval bar crosses its whole height in this time, and every shorter way at the same speed. */
+internal const val EVAL_SWEEP_MILLIS = 2_000
+/** A late frame moves the bar no further than this much time would, so it never leaps. */
+private const val LONGEST_FRAME_NANOS = 34_000_000L
+
+/** [from] moved towards [to] at the bar's one speed for [nanos]. */
+internal fun evalStep(from: Float, to: Float, nanos: Long): Float {
+    val step = nanos.coerceIn(0, LONGEST_FRAME_NANOS) / (EVAL_SWEEP_MILLIS * 1_000_000f)
+    return if (to > from) minOf(to, from + step) else maxOf(to, from - step)
+}
+
+/**
+ * Follows [target] at constant speed. Stockfish changes its mind many times a second, and an animation started anew each
+ * time would stutter and change pace; here a new target only changes where the bar is heading.
+ */
+@Composable
+private fun steady(target: Float): State<Float> {
+    val shown = remember { mutableFloatStateOf(target) }
+    val goal by rememberUpdatedState(target)
+    LaunchedEffect(Unit) {
+        snapshotFlow { goal }.collect {
+            if (!ValueAnimator.areAnimatorsEnabled()) { shown.floatValue = goal; return@collect }
+            if (shown.floatValue == goal) return@collect
+            var last = withFrameNanos { it }
+            while (shown.floatValue != goal) withFrameNanos { now -> shown.floatValue = evalStep(shown.floatValue, goal, now - last); last = now }
+        }
+    }
+    return shown
+}
+
+/**
+ * Vertical bar of White's expected score. White fills from the bottom; flips with the board. While [loading] has no score
+ * yet, the bar stays where it was instead of dipping to the middle between two moves.
+ */
 @Composable
 fun EvalBar(score: Score?, orientation: Side, modifier: Modifier = Modifier, loading: Boolean = false) {
-    val target = (score?.winPct ?: 50.0).toFloat() / 100f
-    val pct by animateFloatAsState(target, tween(200), label = "eval")
+    val held = remember { floatArrayOf(0.5f) }
+    val target = if (score != null) (score.winPct / 100).toFloat() else if (loading) held[0] else 0.5f
+    held[0] = target
+    val pct by steady(target)
     val track = if (loading && score == null) Color(0xFF4A4B58) else Color(0xFF2B2B33)
     Canvas(
         modifier

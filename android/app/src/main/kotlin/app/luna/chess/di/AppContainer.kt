@@ -25,6 +25,7 @@ import app.luna.chess.core.ReviewStatus
 import app.luna.chess.core.Settings
 import app.luna.chess.core.model.Side
 import app.luna.chess.core.SettingsStore
+import app.luna.chess.core.PlayHelp
 import app.luna.chess.core.SocraticCoach
 import app.luna.chess.core.fake.FakeLuna
 import app.luna.chess.integration.CoachChessGame
@@ -60,6 +61,8 @@ interface AppContainer {
     val deck: DeckRepository
     val settings: SettingsStore
     val socratic: SocraticCoach
+    /** Hints and moves during a game in Play. */
+    val help: PlayHelp
     val openings: OpeningPrep
     val daily: DailyPuzzles
     /** Where a bad answer of Luna's is reported; null in a build without the cloud. */
@@ -90,17 +93,21 @@ val AppContainer.onPhoneOnly: Boolean get() = cloud && !cloudOpen.value
 
 /**
  * The review to show for a game. A finished full review is best. Otherwise a finished quick one can be read at once
- * while the full one runs behind it. With nothing finished it starts the full review, or without internet (or when
+ * while the full one runs behind it, and so can the moves of one that is still being made (the daily sync reviews new
+ * games by itself): it goes on from there instead of from the first move. With nothing to read it starts the full review, or without internet (or when
  * Settings ask for it) the quick one; the full one is then the player's choice on the review screen.
  */
 suspend fun AppContainer.openReview(gameId: String, side: Side? = null): String {
     val full = fullReview(side)
     val quick = settings.settings.value.quickReview || onPhoneOnly
-    val finished = reviews.reviewsOf(gameId).filter { it.status == ReviewStatus.DONE }
+    val known = reviews.reviewsOf(gameId)
+    val finished = known.filter { it.status == ReviewStatus.DONE }
     finished.firstOrNull { it.covers(full) }?.let { return it.id }
     val readable = finished.firstOrNull { it.covers(quickReview()) }
+        // A half-made full review is no quick read on this phone.
+        ?: known.filter { it.unfinished && it.done > 0 && it.covers(quickReview()) && !(quick && it.covers(full)) }.maxByOrNull { it.done }
     if (readable == null) return reviews.startReview(gameId, if (quick) quickReview(side) else full)
-    if (!quick) reviews.startReview(gameId, full)
+    if (!quick && !readable.covers(full)) reviews.startReview(gameId, full)
     return readable.id
 }
 
@@ -150,6 +157,7 @@ class FakeAppContainer(
     override val deck: DeckRepository get() = fakes.deck
     override val settings: SettingsStore get() = fakes.settings
     override val socratic: SocraticCoach get() = fakes.socratic
+    override val help: PlayHelp get() = fakes.help
     override val openings: OpeningPrep get() = fakes.openings
     override val daily: DailyPuzzles get() = fakes.daily
 }

@@ -17,7 +17,9 @@ import app.luna.chess.core.model.PositionView
 import app.luna.chess.core.model.Score
 import app.luna.chess.core.model.Side
 import app.luna.chess.core.model.Squares
+import app.luna.chess.core.tree.GameAt
 import app.luna.chess.core.tree.MoveTree
+import app.luna.chess.core.tree.gameAt
 import app.luna.chess.di.AppContainer
 import app.luna.chess.di.covers
 import app.luna.chess.di.fullReview
@@ -35,9 +37,24 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** What came of grading a side line's move. */
+sealed interface SideGrade {
+    data class Done(val ply: ReviewPly) : SideGrade
+    data class Failed(val message: String) : SideGrade
+}
+
 /** A side line explored from a game ply. It is private to the screen; the stored review never changes. */
-data class SideLine(val rootPly: Int, val tree: MoveTree, val current: Int, /** What the engine already said about [current]. */ val lines: List<Line> = emptyList()) {
+data class SideLine(
+    val rootPly: Int, val tree: MoveTree, val current: Int,
+    /** What the engine already said about [current]. */
+    val lines: List<Line> = emptyList(),
+    /** By the move's id in [tree]; a move that is missing here is being graded. */
+    val grades: Map<Int, SideGrade> = emptyMap(),
+) {
     val inSideLine: Boolean get() = current != MoveTree.ROOT
+    fun graded(id: Int): ReviewPly? = (grades[id] as? SideGrade.Done)?.ply
+    /** The move on the board first, then the newest. */
+    val nextToGrade: Int? get() = current.takeIf { inSideLine && it !in grades } ?: tree.nodes.keys.filter { it != MoveTree.ROOT && it !in grades }.maxOrNull()
 }
 
 enum class ReviewSheet { LUNA, PGN }
@@ -72,16 +89,24 @@ data class ReviewState(
     val onPhone: Boolean = false,
     /** Forward was pressed at the end of the line: Stockfish is looking for the move to play. */
     val searching: Boolean = false,
+    /** The running review found a critical moment that the player has not looked at. */
+    val newMoments: Boolean = false,
 ) {
     val total: Int get() = game?.plies?.size ?: 0
     val selected: ReviewPly? get() = if (side?.inSideLine == true) null else review?.plies?.firstOrNull { it.ply == selectedPly }
+    /** The side line's move on the board, once it is graded. */
+    val sideGraded: ReviewPly? get() = side?.takeIf { it.inSideLine }?.let { it.graded(it.current) }
+    /** The verdict to show for the move on the board, in the game or beside it. */
+    val verdict: ReviewPly? get() = selected ?: sideGraded
+    val gradeError: String? get() = side?.takeIf { it.inSideLine }?.let { (it.grades[it.current] as? SideGrade.Failed)?.message }
+    val grading: Boolean get() = side != null && side.inSideLine && side.current !in side.grades
     val lines: List<Line> get() = when {
-        side?.inSideLine == true -> side.lines
+        side?.inSideLine == true -> sideGraded?.lines ?: side.lines
         selectedPly == 0 -> review?.startLines.orEmpty()
         else -> selected?.lines.orEmpty()
     }
     val score: Score? get() = when {
-        side?.inSideLine == true -> side.lines.firstOrNull()?.score
+        side?.inSideLine == true -> sideGraded?.score ?: side.lines.firstOrNull()?.score
         selectedPly == 0 -> review?.startLines?.firstOrNull()?.score
         else -> selected?.score
     }
@@ -103,6 +128,7 @@ class ReviewViewModel(private val c: AppContainer, private val handle: SavedStat
 
     private val best = BestMoves(c, c.gameEngine)
     private var bestJob: Job? = null
+    private var gradeJob: Job? = null
 
     init {
         viewModelScope.launch { c.settings.settings.collect { s -> _state.update { it.copy(board = s.board, fullOptions = c.fullReview()) } } }
@@ -127,15 +153,24 @@ class ReviewViewModel(private val c: AppContainer, private val handle: SavedStat
     private fun watch(id: String) {
         shownJob?.cancel()
         handle["reviewId"] = id
-        _state.update { it.copy(reviewId = id, cardMessage = null, previewLine = null) }
+        gradeJob?.cancel()
+        // Grades belong to a review's depth, so another review gives its own.
+        _state.update { it.copy(reviewId = id, cardMessage = null, previewLine = null, newMoments = false, side = it.side?.copy(grades = emptyMap())) }
+        gradeSide()
         var looked = false
+        var ran = false // a review that was finished already has no news
+        var moments = 0
         shownJob = collect(id) { r ->
             if (_state.value.game == null) {
                 val game = c.reviews.game(r.gameId)
                 _state.update { it.copy(game = game, orientation = game?.summary?.side ?: Side.WHITE) }
                 select(0)
             }
-            _state.update { it.copy(review = r) }
+            ran = ran || r.running
+            val found = r.plies.count { it.isCritical }
+            val news = ran && found > moments
+            moments = found
+            _state.update { it.copy(review = r, newMoments = it.openSection != ReviewSections.MOMENTS && (it.newMoments || news)) }
             if (!looked) { looked = true; findFull(r) }
         }
     }
@@ -190,7 +225,7 @@ class ReviewViewModel(private val c: AppContainer, private val handle: SavedStat
 
     /** Jumps to a game ply (from the graph, moments, strip or arrows). Leaves any side line. */
     fun select(ply: Int) {
-        bestJob?.cancel()
+        bestJob?.cancel(); gradeJob?.cancel()
         val game = _state.value.game ?: return
         val p = ply.coerceIn(0, game.plies.size)
         val fen = if (p == 0) game.initialFen else game.plies[p - 1].fenAfter
@@ -245,6 +280,34 @@ class ReviewViewModel(private val c: AppContainer, private val handle: SavedStat
         val last = if (side.current == MoveTree.ROOT) null else moveOfUci(n.uci, n.san)
         _state.update { it.copy(side = side, view = c.chess.view(n.fen).copy(lastMove = last), previewLine = null, searching = false) }
         chat.position(n.fen, lastMoveRef(side, side.current))
+        gradeSide()
+    }
+
+    /** Grades the side line's moves one after the other, so that each finds the position before it searched already. */
+    private fun gradeSide() {
+        if (gradeJob?.isActive == true || _state.value.side?.nextToGrade == null) return
+        gradeJob = viewModelScope.launch {
+            while (true) {
+                val side = _state.value.side ?: break
+                val id = side.nextToGrade ?: break
+                val move = side.tree.node(id)
+                val grade = try {
+                    SideGrade.Done(c.reviews.gradeMove(_state.value.reviewId, side.tree.fenAt(move.parent!!), move.uci))
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (t: Throwable) {
+                    SideGrade.Failed(t.message ?: "Engine error")
+                }
+                // Forward plays from here without searching again.
+                if (grade is SideGrade.Done) best.remember(move.fen, grade.ply.lines)
+                _state.update { s -> s.copy(side = s.side?.let { it.copy(grades = it.grades + (id to grade)) }) }
+            }
+        }
+    }
+
+    fun gradeAgain() {
+        _state.update { s -> s.copy(side = s.side?.let { it.copy(grades = it.grades.filterValues { g -> g is SideGrade.Done }) }) }
+        gradeSide()
     }
 
     /** A move on the board: following the game just advances; anything else starts or extends a side line. */
@@ -273,7 +336,9 @@ class ReviewViewModel(private val c: AppContainer, private val handle: SavedStat
 
     fun flip() = _state.update { it.copy(orientation = it.orientation.opposite) }
 
-    fun toggleSection(id: String) = _state.update { it.copy(openSection = if (it.openSection == id) null else id) }
+    fun toggleSection(id: String) = _state.update {
+        it.copy(openSection = if (it.openSection == id) null else id, newMoments = it.newMoments && id != ReviewSections.MOMENTS)
+    }
     fun openSheet(sheet: ReviewSheet) = _state.update { it.copy(sheet = sheet) }
     fun closeSheet() = _state.update { it.copy(sheet = null) }
 
@@ -292,7 +357,7 @@ class ReviewViewModel(private val c: AppContainer, private val handle: SavedStat
             val parent = side.tree.parentOf(side.current) ?: return null
             val n = side.tree.node(side.current)
             val before = lastMoveRef(side, parent) ?: lastMoveRef(game, side.rootPly)
-            return LunaTopics.move(n.san, n.side, at = LunaPosition(side.tree.fenAt(parent), before))
+            return LunaTopics.move(n.san, n.side, side.graded(side.current)?.classification, LunaPosition(side.tree.fenAt(parent), before))
         }
         if (s.selectedPly == 0) return null
         val ply = game.plies[s.selectedPly - 1]
@@ -315,9 +380,21 @@ class ReviewViewModel(private val c: AppContainer, private val handle: SavedStat
 
     fun cancel() { viewModelScope.launch { c.reviews.cancelReview(_state.value.reviewId) } }
 
-    fun pgn(): String {
-        val game = _state.value.game ?: return ""
-        val tree = game.plies.fold(MoveTree.start(game.initialFen) to MoveTree.ROOT) { (t, cur), p -> t.add(cur, p.uci, p.san, p.fenAfter) }.first
-        return tree.toPgn(game.headers.filterKeys { it != "FEN" && it != "SetUp" }, game.summary.result)
+    private fun tree(game: Game): MoveTree =
+        game.plies.fold(MoveTree.start(game.initialFen) to MoveTree.ROOT) { (t, cur), p -> t.add(cur, p.uci, p.san, p.fenAfter) }.first
+
+    private fun pgn(game: Game, tree: MoveTree) = tree.toPgn(game.headers.filterKeys { it != "FEN" && it != "SetUp" }, game.summary.result)
+
+    fun pgn(): String = _state.value.game?.let { pgn(it, tree(it)) } ?: ""
+
+    /** The whole game at the move on the board, with the side line when that is where the board is. */
+    fun gameAt(): GameAt? {
+        val s = _state.value
+        val game = s.game ?: return null
+        val main = tree(game)
+        val from = main.mainline.getOrNull(s.selectedPly - 1) ?: MoveTree.ROOT
+        val side = s.side ?: return main.gameAt(from, pgn(game, main), s.orientation)
+        val (tree, at) = side.tree.path(side.current).map(side.tree::node).fold(main to from) { (t, cur), n -> t.add(cur, n.uci, n.san, n.fen) }
+        return tree.gameAt(at, pgn(game, tree), s.orientation)
     }
 }

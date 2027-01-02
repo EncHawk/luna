@@ -1,8 +1,16 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 
 package app.luna.chess.ui.common
 
+import android.animation.ValueAnimator
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +32,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,6 +44,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -46,17 +57,24 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -69,6 +87,7 @@ import app.luna.chess.core.model.Piece
 import app.luna.chess.core.model.PieceType
 import app.luna.chess.core.model.Side
 import app.luna.chess.ui.board.drawPiece
+import app.luna.chess.ui.theme.ArrowColors
 
 /**
  * Board-first layout shared by Analyze, Review, Learn, Train and Play. Nothing here scrolls the page:
@@ -241,7 +260,8 @@ fun ControlBar(
     }
 }
 
-data class ToolSection(val id: String, val label: String, val content: @Composable ColumnScope.() -> Unit)
+/** [glow]: there is something new in it, so its chip glows in this colour until it is opened. */
+data class ToolSection(val id: String, val label: String, val glow: Color? = null, val content: @Composable ColumnScope.() -> Unit)
 
 /** Collapsible tools area: a chip row where at most one section is open; tapping the open chip closes it. */
 @Composable
@@ -250,7 +270,15 @@ fun ColumnScope.ToolSections(sections: List<ToolSection>, openId: String?, onTog
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        sections.forEach { s -> FilterChip(selected = s.id == openId, onClick = { onToggle(s.id) }, label = { Text(s.label) }) }
+        sections.forEach { s ->
+            val selected = s.id == openId
+            val glow = s.glow.takeIf { !selected }
+            FilterChip(
+                selected = selected, onClick = { onToggle(s.id) }, label = { Text(s.label) },
+                modifier = if (glow != null) Modifier.glowing(glow) else Modifier,
+                border = if (glow != null) BorderStroke(1.5.dp, glow) else FilterChipDefaults.filterChipBorder(enabled = true, selected = selected),
+            )
+        }
     }
     header?.invoke()
     val open = sections.firstOrNull { it.id == openId }
@@ -260,6 +288,29 @@ fun ColumnScope.ToolSections(sections: List<ToolSection>, openId: String?, onTog
     ) {
         if (open == null) Text("Choose a section above.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         else open.content(this)
+    }
+}
+
+/** A slow pulse around a chip; a steady light when animations are off. It scrolls into view when it starts. */
+@Composable
+private fun Modifier.glowing(color: Color): Modifier {
+    val moving = remember { ValueAnimator.areAnimatorsEnabled() }
+    val pulse = if (moving) rememberInfiniteTransition(label = "glow").animateFloat(0.25f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "glow") else remember { mutableFloatStateOf(0.8f) }
+    val view = remember { BringIntoViewRequester() }
+    LaunchedEffect(Unit) { view.bringIntoView() }
+    return bringIntoViewRequester(view).semantics { stateDescription = "New" }.drawBehind {
+        // The chip is drawn in the middle of a taller touch target.
+        val top = (size.height - FilterChipDefaults.Height.toPx()) / 2
+        val corner = 12.dp.toPx()
+        drawRoundRect(color.copy(alpha = 0.22f * pulse.value), Offset(0f, top), Size(size.width, size.height - 2 * top), CornerRadius(corner))
+        val ring = 1.5.dp.toPx()
+        for (i in 0 until 4) {
+            val out = ring * (i + 0.5f)
+            drawRoundRect(
+                color.copy(alpha = 0.55f * pulse.value * (1 - i / 4f)), Offset(-out, top - out),
+                Size(size.width + 2 * out, size.height - 2 * top + 2 * out), CornerRadius(corner + out), Stroke(ring),
+            )
+        }
     }
 }
 
@@ -286,7 +337,7 @@ fun PvLines(lines: List<Line>, loading: Boolean, onTap: (Line) -> Unit, modifier
             Surface(
                 onClick = { onTap(line) },
                 shape = RoundedCornerShape(6.dp),
-                color = if (line.rank == selectedRank) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+                color = ArrowColors.Engine.copy(alpha = if (line.rank == selectedRank) 0.5f else 0.2f).compositeOver(MaterialTheme.colorScheme.surfaceContainer),
             ) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Surface(shape = RoundedCornerShape(4.dp), color = if ((line.score.winPct) >= 50) Color(0xFFF2F0EA) else Color(0xFF2B2B33)) {

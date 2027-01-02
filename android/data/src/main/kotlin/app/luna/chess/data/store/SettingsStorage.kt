@@ -12,6 +12,7 @@ import app.luna.chess.core.SettingsStore
 import app.luna.chess.core.SoundSet
 import app.luna.chess.core.ThemeMode
 import app.luna.chess.core.model.Level
+import app.luna.chess.core.model.Side
 import app.luna.chess.data.db.inTransaction
 import app.luna.chess.data.db.queryRows
 import app.luna.chess.data.db.write
@@ -70,9 +71,10 @@ object SettingsCodec {
     const val NARRATOR_IDLE_MINUTES = "narratorIdleMinutes"
     const val QUICK_REVIEW = "quickReview"
     const val PLAY_LEVEL = "playLevel"
+    const val PLAY_SIDE = "playSide"
 
     val DESKTOP_KEYS = listOf(DEFAULT_LEVEL, DEPTH, MULTIPV, REVIEW_DEPTH, NARRATOR_MODE, NARRATOR_MODEL_FILE, HUMAN_RATING, SHOW_THREATS, ORIENTATION, THEME, BOARD)
-    val PHONE_KEYS = listOf(ENGINE_THREADS, ENGINE_HASH_MB, NARRATOR_IDLE_MINUTES, QUICK_REVIEW, PLAY_LEVEL)
+    val PHONE_KEYS = listOf(ENGINE_THREADS, ENGINE_HASH_MB, NARRATOR_IDLE_MINUTES, QUICK_REVIEW, PLAY_LEVEL, PLAY_SIDE)
 
     /** `auto` is what the desktop schema maps to White, so a desktop reading this row still gets a valid value. */
     fun orientation(o: OrientationPref) = when (o) { OrientationPref.AUTO -> "auto"; OrientationPref.WHITE -> "w"; OrientationPref.BLACK -> "b" }
@@ -80,6 +82,8 @@ object SettingsCodec {
 
     fun boardTheme(t: BoardTheme) = t.name.lowercase()
     fun boardTheme(code: String?) = BoardTheme.entries.firstOrNull { it.name.lowercase() == code }
+
+    private const val RANDOM = "random"
 
     private inline fun <reified E : Enum<E>> enumOf(code: Any?): E? = enumValues<E>().firstOrNull { it.name.lowercase() == code }
 
@@ -105,6 +109,7 @@ object SettingsCodec {
         v[NARRATOR_IDLE_MINUTES] = s.narratorIdleMinutes
         v[QUICK_REVIEW] = s.quickReview
         v[PLAY_LEVEL] = s.playLevel
+        v[PLAY_SIDE] = s.playSide?.name?.lowercase() ?: RANDOM
         return v.mapValuesTo(LinkedHashMap()) { Json.write(it.value) }
     }
 
@@ -140,6 +145,7 @@ object SettingsCodec {
             narratorIdleMinutes = int(NARRATOR_IDLE_MINUTES, d.narratorIdleMinutes),
             quickReview = bool(QUICK_REVIEW, d.quickReview),
             playLevel = int(PLAY_LEVEL, d.playLevel),
+            playSide = if (v[PLAY_SIDE] == RANDOM) null else enumOf<Side>(v[PLAY_SIDE]) ?: d.playSide,
         ).clamped()
     }
 

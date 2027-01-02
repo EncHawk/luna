@@ -1,5 +1,7 @@
 package app.luna.chess.nav
 
+import app.luna.chess.core.tree.GameAt
+
 /** How a route is opened: as a tab (saved/restored state), as a tab with fresh arguments, or pushed. */
 enum class NavMode { TAB, TAB_WITH_ARGS, PUSH }
 
@@ -12,7 +14,7 @@ class LunaNavigator(
     private val back: () -> Unit,
 ) {
     fun tab(tab: Tab) = go(NavSpec.of(tab.dest).baseRoute, NavMode.TAB)
-    fun analyze(fen: String? = null) = if (fen == null) tab(Tab.ANALYZE) else go(Routes.analyze(fen), NavMode.TAB_WITH_ARGS)
+    fun analyze(fen: String? = null, game: GameAt? = null) = if (fen == null) tab(Tab.ANALYZE) else go(Routes.analyze(fen, game), NavMode.TAB_WITH_ARGS)
     fun games() = tab(Tab.GAMES)
     fun importGame() = go(Routes.IMPORT, NavMode.PUSH)
     fun review(reviewId: String) = go(Routes.review(reviewId), NavMode.PUSH)
@@ -25,6 +27,8 @@ class LunaNavigator(
     fun train() = go(Routes.TRAIN, NavMode.TAB)
     fun openings(chapterId: String? = null) = if (chapterId == null) tab(Tab.OPENINGS) else go(Routes.openings(chapterId), NavMode.TAB_WITH_ARGS)
     fun play() = tab(Tab.PLAY)
+    /** Play at the choice of colour and opponent, whatever was on its board. */
+    fun newGame() = go(Routes.PLAY, NavMode.TAB_WITH_ARGS)
     fun settings() = go(Routes.SETTINGS, NavMode.PUSH)
     fun lunaModel() = go(Routes.SETTINGS_MODELS, NavMode.PUSH)
     fun help() = go(Routes.SETTINGS_HELP, NavMode.PUSH)

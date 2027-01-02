@@ -17,9 +17,9 @@ import androidx.compose.ui.unit.dp
 import app.luna.chess.nav.DestId
 import app.luna.chess.nav.LunaNavigator
 
-private val PARTS = listOf(DestId.DAILY to "Daily", DestId.TRAIN to "Deck", DestId.LEARN to "Guess")
+private val PARTS = listOf(DestId.DAILY to "Daily", DestId.TRAIN to "Deck")
 
-/** The three parts of the Train tab. 44 dp high, no more: every line above the board pushes the tools off small phones. */
+/** The two parts of the Train tab; in a guess round neither is selected, and both lead out of it. 44 dp high, no more: every line above the board pushes the tools off small phones. */
 @Composable
 fun TrainSwitch(current: DestId, nav: LunaNavigator) {
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 44.dp) {

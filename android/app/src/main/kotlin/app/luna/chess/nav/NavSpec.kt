@@ -1,5 +1,6 @@
 package app.luna.chess.nav
 
+import app.luna.chess.core.tree.GameAt
 import java.net.URLEncoder
 
 /** Every destination in the app. The NavHost registers exactly these (an exhaustive `when` over [DestId]). */
@@ -12,7 +13,7 @@ enum class Tab(val dest: DestId, val label: String) {
     ANALYZE(DestId.ANALYZE, "Analyze"),
     GAMES(DestId.GAMES, "Games"),
     OPENINGS(DestId.OPENINGS, "Openings"),
-    /** Daily puzzles, the blunder deck and guess-the-move, switched at the top of each. */
+    /** Daily puzzles and the blunder deck, switched at the top of each. Guess-the-move rounds open here from a game, a position or a card. */
     TRAIN(DestId.DAILY, "Train"),
     PLAY(DestId.PLAY, "Play"),
 }
@@ -40,7 +41,7 @@ data class Destination(
 }
 
 object Routes {
-    const val ANALYZE = "analyze?fen={fen}"
+    const val ANALYZE = "analyze?fen={fen}&pgn={pgn}&at={at}&bottom={bottom}"
     const val GAMES = "games"
     const val IMPORT = "games/import"
     const val REVIEW = "review/{reviewId}"
@@ -57,7 +58,9 @@ object Routes {
     /** Encodes an argument for a route; spaces become %20 because Navigation decodes with Uri.decode. */
     fun encode(value: String): String = URLEncoder.encode(value, "UTF-8").replace("+", "%20")
 
-    fun analyze(fen: String? = null): String = if (fen == null) "analyze" else "analyze?fen=${encode(fen)}"
+    /** [game] brings the moves around [fen]; without it, or when it cannot be read, Analyze starts from [fen] alone. */
+    fun analyze(fen: String? = null, game: GameAt? = null): String =
+        if (fen == null) "analyze" else "analyze?fen=${encode(fen)}" + game?.let { "&pgn=${encode(it.pgn)}&at=${encode(it.at)}&bottom=${it.bottom.name}" }.orEmpty()
     fun openings(chapterId: String? = null): String = if (chapterId == null) "openings" else "openings?chapterId=${encode(chapterId)}"
     fun review(reviewId: String): String = "review/${encode(reviewId)}"
     fun learn(fen: String? = null, reviewId: String? = null, ply: Int? = null, cardId: String? = null): String {
@@ -77,18 +80,18 @@ object NavSpec {
     private val tabActions = listOf(TopAction.STATUS, TopAction.SETTINGS)
 
     val destinations: List<Destination> = listOf(
-        Destination(DestId.ANALYZE, Routes.ANALYZE, "Analyze", Tab.ANALYZE, actions = tabActions, args = listOf("fen"),
+        Destination(DestId.ANALYZE, Routes.ANALYZE, "Analyze", Tab.ANALYZE, actions = tabActions, args = listOf("fen", "pgn", "at", "bottom"),
             links = listOf(DestId.LEARN, DestId.IMPORT)),
         Destination(DestId.GAMES, Routes.GAMES, "Games", Tab.GAMES, actions = listOf(TopAction.STATUS, TopAction.IMPORT, TopAction.SETTINGS),
             links = listOf(DestId.REVIEW, DestId.IMPORT)),
         Destination(DestId.IMPORT, Routes.IMPORT, "Import a game", Tab.GAMES, kind = DestKind.DIALOG, actions = emptyList(),
             links = listOf(DestId.REVIEW)),
         Destination(DestId.REVIEW, Routes.REVIEW, "Game review", Tab.GAMES, showBack = true, actions = tabActions, args = listOf("reviewId"),
-            links = listOf(DestId.LEARN, DestId.TRAIN, DestId.ANALYZE)),
+            links = listOf(DestId.LEARN, DestId.TRAIN, DestId.ANALYZE, DestId.PLAY)),
         Destination(DestId.LEARN, Routes.LEARN, "Guess the move", Tab.TRAIN, actions = tabActions, args = listOf("fen", "reviewId", "ply", "cardId"),
             links = listOf(DestId.DAILY, DestId.TRAIN)),
         Destination(DestId.OPENINGS, Routes.OPENINGS, "Openings", Tab.OPENINGS, actions = tabActions, args = listOf("chapterId"), links = listOf(DestId.ANALYZE)),
-        Destination(DestId.DAILY, Routes.DAILY, "Daily puzzles", Tab.TRAIN, actions = tabActions, links = listOf(DestId.TRAIN, DestId.LEARN, DestId.REVIEW)),
+        Destination(DestId.DAILY, Routes.DAILY, "Daily puzzles", Tab.TRAIN, actions = tabActions, links = listOf(DestId.TRAIN, DestId.REVIEW)),
         Destination(DestId.TRAIN, Routes.TRAIN, "Blunder deck", Tab.TRAIN, actions = tabActions, links = listOf(DestId.DAILY, DestId.LEARN)),
         Destination(DestId.PLAY, Routes.PLAY, "Play", Tab.PLAY, actions = tabActions, links = listOf(DestId.ANALYZE)),
         Destination(DestId.SETTINGS, Routes.SETTINGS, "Settings", null, showBack = true, actions = emptyList(),

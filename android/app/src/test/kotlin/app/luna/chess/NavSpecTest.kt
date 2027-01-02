@@ -92,7 +92,8 @@ class NavSpecTest {
         navigator.learn()
         navigator.learn(reviewId = "r-1", ply = 6)
         navigator.analyze("8/8/8/4k3/8/8/8/4K3 w - - 0 1")
-        assertEquals(listOf(NavMode.TAB, NavMode.TAB_WITH_ARGS, NavMode.TAB_WITH_ARGS), recorded.map { it.second })
+        navigator.newGame()
+        assertEquals(listOf(NavMode.TAB, NavMode.TAB_WITH_ARGS, NavMode.TAB_WITH_ARGS, NavMode.TAB_WITH_ARGS), recorded.map { it.second })
         assertEquals("learn", recorded[0].first)
         assertEquals(DestId.LEARN, NavSpec.resolve(recorded[1].first)?.id)
     }
@@ -104,6 +105,9 @@ class NavSpecTest {
         val value = route.substringAfter("fen=").substringBefore("&")
         assertEquals(fen, URLDecoder.decode(value, "UTF-8"))
         assertEquals("review/r-sample%2Fx", Routes.review("r-sample/x"))
+        val game = Routes.analyze(fen, app.luna.chess.core.tree.GameAt("[White \"A & B\"]\n\n1. e4 {100%?} *", "e2e4", app.luna.chess.core.model.Side.BLACK))
+        assertEquals(DestId.ANALYZE, NavSpec.resolve(game)?.id)
+        assertEquals("[White \"A & B\"]\n\n1. e4 {100%?} *", URLDecoder.decode(game.substringAfter("pgn=").substringBefore("&"), "UTF-8"))
     }
 
     @Test fun backPopsTheStack() {

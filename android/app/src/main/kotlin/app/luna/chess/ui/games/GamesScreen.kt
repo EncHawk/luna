@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.luna.chess.core.GameSource
 import app.luna.chess.core.GameSummary
+import app.luna.chess.core.ReviewStatus
 import app.luna.chess.core.model.Side
 import app.luna.chess.di.FakeAppContainer
 import app.luna.chess.nav.LunaNavigator
@@ -102,6 +103,13 @@ fun GamesScreen(vm: GamesViewModel, nav: LunaNavigator) {
     }
 }
 
+/** "Reviewed" is a promise that the review can be read at once. */
+internal fun reviewLabel(status: ReviewStatus?): String? = when (status) {
+    ReviewStatus.DONE -> "reviewed"
+    ReviewStatus.QUEUED, ReviewStatus.RUNNING -> "review not finished"
+    ReviewStatus.FAILED, ReviewStatus.CANCELLED, null -> null
+}
+
 @Composable
 private fun GameCard(g: GameSummary, onDelete: () -> Unit, onClick: () -> Unit) {
     val local = g.source == GameSource.LOCAL
@@ -112,7 +120,7 @@ private fun GameCard(g: GameSummary, onDelete: () -> Unit, onClick: () -> Unit) 
                 Text(if (local && g.result == "*") "not finished" else g.result, style = MaterialTheme.typography.labelLarge)
                 IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, contentDescription = "Delete game") }
             }
-            Muted(listOfNotNull(if (local) null else g.source.name.lowercase().replaceFirstChar { it.uppercase() }, g.playedAt, "${g.plyCount} plies", g.side?.let { "you: ${it.label}" }, if (g.reviewId != null) "reviewed" else null).joinToString(" · "))
+            Muted(listOfNotNull(if (local) null else g.source.name.lowercase().replaceFirstChar { it.uppercase() }, g.playedAt, "${g.plyCount} plies", g.side?.let { "you: ${it.label}" }, reviewLabel(g.reviewStatus)).joinToString(" · "))
             g.warnings.forEach { Muted(it) }
         }
     }

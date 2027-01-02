@@ -60,6 +60,9 @@ object StockfishExecutable {
      */
     fun start(context: Context): ProcessTransport = ProcessTransport.start(processBuilder(context))
 
+    /** A busy phone can take many seconds to start a process and read 138 MB. A crash is noticed at once anyway. */
+    private const val START_MILLIS = 30_000L
+
     /**
      * The phone pool: one Stockfish process (spec 2.3), Hash 32 MB, the installed net set by path before
      * `isready`. Threads per job are decided by the caller (spec 2.2 item 7); the process default is [threads].
@@ -69,7 +72,7 @@ object StockfishExecutable {
             listOf(
                 UciProcess(
                     connect = { start(context) },
-                    options = UciOptions(threads = threads, hashMb = hashMb, setup = listOf(UciCommands.evalFile(netFile))),
+                    options = UciOptions(threads = threads, hashMb = hashMb, handshakeTimeoutMs = START_MILLIS, setup = listOf(UciCommands.evalFile(netFile))),
                 ),
             ),
         )

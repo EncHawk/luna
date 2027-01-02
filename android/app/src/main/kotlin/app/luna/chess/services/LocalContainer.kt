@@ -84,6 +84,8 @@ class LocalContainer(app: Application, scope: CoroutineScope, override val model
 
     private val cloudLuna = cloud?.let { CloudLuna(CloudServer(it.lunaUrl, it.token, io), LlamaClient(it.lunaUrl, it.token, connectMillis = 15_000), models.model.value.info.name) }
 
+    override val help = LocalPlayHelp(searches, cloudLuna, online, io)
+
     private val runtime = LlamaLuna(
         scope = scope, modelName = models.model.value.info.name,
         refusal = { LunaGate.refusal(probe.gateInputs(models.isVerified())) },

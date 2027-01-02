@@ -1,6 +1,7 @@
 package app.luna.chess.core
 
 import app.luna.chess.core.model.Level
+import app.luna.chess.core.model.Side
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -66,6 +67,8 @@ data class Settings(
     val quickReview: Boolean = false,
     /** Index into [PlayStrength.LADDER] for the Play tab. */
     val playLevel: Int = PlayStrength.DEFAULT_LEVEL,
+    /** The colour for the next game in the Play tab; null draws one. */
+    val playSide: Side? = Side.WHITE,
 ) {
     /** The same value with every number moved into its allowed range. */
     fun clamped(): Settings = copy(

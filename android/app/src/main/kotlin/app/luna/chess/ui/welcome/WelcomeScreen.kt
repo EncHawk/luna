@@ -110,7 +110,7 @@ import kotlin.math.sin
 internal enum class WelcomeCard(val title: String, val says: String, val text: String = "", val clip: String? = null, val steps: List<String> = emptyList()) {
     HELLO("Chess that learns from you", "Hi, I'm Knightly! I move in funny ways, but I know my chess.", "Here is how it works, in a minute. Watch the cursor on each card, and tap a step to see it again."),
     PLAY("Play Stockfish or Maia", "Maia plays like people do, mistakes and all. Pick your fight!", clip = "play", steps = listOf(
-        "Choose Stockfish 1 to 8, or Maia.", "Tap a piece, then its square.", "Stuck? Tap Hint or Take back.")),
+        "Choose Stockfish 1 to 8, or Maia.", "Tap a piece, then its square.", "Stuck? Tap Hint, or Move to see the best one.")),
     REVIEW("Look back at your games", "Knight to f6?? Ouch. That could have been any of us. See what Stockfish says.", clip = "review", steps = listOf(
         "Open Games and tap one of yours.", "Critical moments lists your slips.", "The summary tells you what was better.")),
     LUNA("Ask Luna why", "Luna is the coach here. You get an answer in words, not just numbers.", clip = "luna", steps = listOf(

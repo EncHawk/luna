@@ -26,7 +26,7 @@ class SettingsCodecTest {
         narratorMode = NarratorMode.HYBRID, narratorModelFile = "lfm2.5-350m-q4_k_m.gguf", orientation = OrientationPref.BLACK,
         theme = ThemeMode.DARK, humanRating = 1900,
         board = BoardPrefs(BoardTheme.WOOD, PieceSize.LARGE, Coordinates.OUTSIDE, bestMoveArrow = false, animation = false, sounds = false, soundSet = app.luna.chess.core.SoundSet.GLASS),
-        engineThreads = 3, engineHashMb = 64, narratorIdleMinutes = 12, quickReview = true, playLevel = 6,
+        engineThreads = 3, engineHashMb = 64, narratorIdleMinutes = 12, quickReview = true, playLevel = 6, playSide = null,
     )
 
     @Test fun rowsUseTheDesktopKeysAndValues() {

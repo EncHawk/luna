@@ -36,6 +36,7 @@ class FakeLuna(
     val reviews = FakeReviewRepository(chess, brain, scope, dispatcher, stepMillis)
     val deck = FakeDeckRepository(chess, brain, reviews, stepMillis)
     val socratic = FakeSocraticCoach(chess, brain, reviews, deck, stepMillis)
+    val help = FakePlayHelp(chess, brain, stepMillis)
     val openings = FakeOpeningPrep()
     val daily = FakeDailyPuzzles(reviews, deck, scope, stepMillis)
 }

@@ -2,6 +2,7 @@ package app.luna.chess.engine
 
 import app.luna.chess.core.EngineState
 import app.luna.chess.core.PlayStrength
+import app.luna.chess.engine.uci.FAST
 import app.luna.chess.engine.uci.Fakes
 import app.luna.chess.engine.uci.START
 import app.luna.chess.engine.uci.codeOf
@@ -67,6 +68,31 @@ class StockfishServiceTest {
         assertEquals("engine_unavailable", codeOf { s.analyze(START, 18, 3).toList() })
         assertEquals(EngineState.OFFLINE, s.status.value.state)
         assertTrue(s.status.value.error!!.contains("exec failed"))
+    }
+
+    @Test
+    fun `a start that was too slow is tried again by the next call`() = runBlocking<Unit> {
+        val boots = AtomicInteger()
+        val s = service { Fakes(if (boots.incrementAndGet() == 1) "handshakehang" else "analysis", options = FAST.copy(handshakeTimeoutMs = 40)).pool() }
+        until { s.availability.value is EngineAvailability.Unavailable }
+        assertEquals(StockfishService.TOO_SLOW_MESSAGE, s.status.value.error)
+        assertEquals("nothing retries on its own", 1, boots.get())
+        val both = List(2) { async { s.analyze(START, 8, 3).toList().last().final } }
+        assertTrue(both.all { it.await() })
+        assertEquals("callers share one new start", 2, boots.get())
+        assertEquals(EngineAvailability.Ready, s.availability.value)
+        until { s.status.value.state == EngineState.READY }
+    }
+
+    @Test
+    fun `an engine that could not be restarted after a crash is started anew`() = runBlocking<Unit> {
+        val boots = AtomicInteger()
+        val s = service { Fakes(if (boots.incrementAndGet() == 1) "restart-fail" else "analysis", options = FAST.copy(handshakeTimeoutMs = 40)).pool() }
+        assertEquals("engine_crashed", codeOf { s.bestMove(START, PlayStrength("Club", elo = 1500)) })
+        assertEquals("engine_unavailable", codeOf { s.bestMove(START, PlayStrength("Club", elo = 1500)) })
+        assertEquals("a restart in progress is waited for", 1, boots.get())
+        assertEquals("e2e4", s.bestMove(START, PlayStrength("Club", elo = 1500))?.uci)
+        assertEquals(2, boots.get())
     }
 
     @Test
