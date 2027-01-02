@@ -77,8 +77,7 @@ data class ReviewState(
     val openSection: String? = ReviewSections.SUMMARY,
     val sheet: ReviewSheet? = null,
     val previewLine: Line? = null,
-    val makingCards: Boolean = false,
-    val cardMessage: String? = null,
+    val puzzles: PuzzleMaking = PuzzleMaking.Idle,
     val error: String? = null,
     val board: BoardPrefs = BoardPrefs(),
     /** The deeper review of the same game, while the quick one is on screen. */
@@ -155,7 +154,7 @@ class ReviewViewModel(private val c: AppContainer, private val handle: SavedStat
         handle["reviewId"] = id
         gradeJob?.cancel()
         // Grades belong to a review's depth, so another review gives its own.
-        _state.update { it.copy(reviewId = id, cardMessage = null, previewLine = null, newMoments = false, side = it.side?.copy(grades = emptyMap())) }
+        _state.update { it.copy(reviewId = id, puzzles = it.puzzles.takeIf { p -> p == PuzzleMaking.Working } ?: PuzzleMaking.Idle, previewLine = null, newMoments = false, side = it.side?.copy(grades = emptyMap())) }
         gradeSide()
         var looked = false
         var ran = false // a review that was finished already has no news
@@ -368,13 +367,13 @@ class ReviewViewModel(private val c: AppContainer, private val handle: SavedStat
     /** Opens the chat and asks about the selected move. */
     fun explain() { openSheet(ReviewSheet.LUNA); topic()?.let(chat::ask) }
 
-    fun makeCards() {
-        _state.update { it.copy(makingCards = true, cardMessage = null) }
+    /** Opens the summary too: that is where the banner says how it went, also when the menu was used. */
+    fun makePuzzles() {
+        if (_state.value.puzzles == PuzzleMaking.Working) return
+        _state.update { it.copy(puzzles = PuzzleMaking.Working, openSection = ReviewSections.SUMMARY) }
         viewModelScope.launch {
-            val r = runCatching { c.deck.makeCardsFromReview(_state.value.reviewId) }
-            _state.update {
-                it.copy(makingCards = false, cardMessage = r.fold({ m -> "${m.created} cards created · ${m.skipped} already in your deck" }, { e -> e.message ?: "Could not make cards" }))
-            }
+            val made = try { c.deck.makeCardsFromReview(_state.value.reviewId).let { PuzzleMaking.Made(it.created, it.skipped) } } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (t: Throwable) { PuzzleMaking.Failed(t.message) }
+            _state.update { it.copy(puzzles = made) }
         }
     }
 

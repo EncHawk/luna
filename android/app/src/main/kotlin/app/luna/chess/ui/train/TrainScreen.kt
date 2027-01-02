@@ -2,15 +2,12 @@
 
 package app.luna.chess.ui.train
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -18,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -29,6 +27,8 @@ import app.luna.chess.ui.board.BoardArrow
 import app.luna.chess.ui.board.ChessBoard
 import app.luna.chess.ui.board.EvalBar
 import app.luna.chess.ui.common.BoardScreenLayout
+import app.luna.chess.ui.common.Button
+import app.luna.chess.ui.common.ButtonRow
 import app.luna.chess.ui.common.ControlBar
 import app.luna.chess.ui.common.EngineHeader
 import app.luna.chess.ui.common.EngineWalkState
@@ -41,6 +41,7 @@ import app.luna.chess.ui.common.PlayerStrip
 import app.luna.chess.ui.common.PvLines
 import app.luna.chess.ui.common.SectionTitle
 import app.luna.chess.ui.common.StripMove
+import app.luna.chess.ui.common.TextButton
 import app.luna.chess.ui.common.ToolSection
 import app.luna.chess.ui.common.ToolSections
 import app.luna.chess.ui.common.TrainSwitch
@@ -133,7 +134,7 @@ private fun CardSection(s: TrainState, walk: EngineWalkState, vm: TrainViewModel
     val result = s.result
     when {
         s.loading -> Muted("Loading cards…")
-        card == null -> Muted("No cards due. Make cards from a completed game review, or return when your next review is due.")
+        card == null -> Muted("No cards due. Create puzzles from a reviewed game, or return when your next review is due.")
         result == null -> {
             Text("${s.view?.turn?.label ?: "White"} to move. Choose on the board, then grade your answer.")
             Muted(card.source)
@@ -150,7 +151,7 @@ private fun CardSection(s: TrainState, walk: EngineWalkState, vm: TrainViewModel
             EngineHeader(lines.firstOrNull()?.score, lines.firstOrNull()?.depth, if (walk.searching) "playing best move…" else if (s.linesLoading) "evaluating…" else "after grading")
             PvLines(lines, loading = if (walk.away) walk.searching else s.linesLoading, onTap = vm::togglePreview, selectedRank = s.previewLine?.takeIf { it in lines }?.rank)
             walk.error?.let { ErrorText(it) }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ButtonRow {
                 Button(onClick = vm::next) { Text("Next card") }
                 TextButton(onClick = vm::explain) { Text("Ask Luna why") }
             }
@@ -164,7 +165,7 @@ private fun DueSection(s: TrainState, vm: TrainViewModel) {
     if (s.due.isEmpty()) Muted("Nothing due right now.")
     s.due.forEach { c ->
         TextButton(onClick = { vm.selectCard(c.id) }) {
-            Text("${if (c.id == s.current?.id) "▶ " else ""}${c.source} · ${c.tags.joinToString { it.label }} · ${c.state.name.lowercase()}")
+            Text("${if (c.id == s.current?.id) "▶ " else ""}${c.source} · ${c.tags.joinToString { it.label }} · ${c.state.name.lowercase()}", maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

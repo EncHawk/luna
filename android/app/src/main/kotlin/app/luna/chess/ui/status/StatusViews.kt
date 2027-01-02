@@ -12,7 +12,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,8 +27,10 @@ import app.luna.chess.core.LunaModelState
 import app.luna.chess.core.LunaState
 import app.luna.chess.core.LunaStatus
 import app.luna.chess.core.ModelState
+import app.luna.chess.ui.common.ButtonRow
 import app.luna.chess.ui.luna.LunaSheet
 import app.luna.chess.ui.common.Muted
+import app.luna.chess.ui.common.TextButton
 import app.luna.chess.ui.theme.LunaTheme
 
 private fun dotColor(e: EngineStatus) = when (e.state) {
@@ -76,7 +77,7 @@ fun StatusChip(engine: EngineStatus, luna: LunaStatus, model: LunaModelState?, o
                     EngineState.READY -> "SF ready"
                     EngineState.OFFLINE -> "SF offline"
                 } + lunaNote,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall, maxLines = 1,
             )
         }
     }
@@ -94,7 +95,7 @@ fun StatusSheet(engine: EngineStatus, luna: LunaStatus, model: LunaModelState?, 
             if (model == null) "With internet, game reviews, the Analyze tab and Luna run in the cloud; positions are sent there to be analysed. Without it, the Stockfish on this phone does quick reviews and analysis, and Luna answers only if its model is on this phone. Play, puzzles, training and openings always use the Stockfish on this phone."
             else "Stockfish and Luna run on this phone. The internet is used only to download Luna's model and to import games from Lichess or chess.com.",
         )
-        Row {
+        ButtonRow {
             TextButton(onClick = onModel) { Text("Luna model") }
             TextButton(onClick = onHelp) { Text("Help & gestures") }
         }

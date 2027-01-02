@@ -193,17 +193,17 @@ class ScreensTest {
         ui.onNodeWithText("White").performScrollTo().performClick()
         ui.onNodeWithText("Start game").performScrollTo().performClick(); until("Your move")
         tapSquare("e2"); tapSquare("e4"); until("Your move")
-        ui.onNodeWithText("Resign").performClick(); until("Game over")
-        ui.onNodeWithText("Review this game").performScrollTo().performClick(); until("Reviewed by Stockfish")
+        ui.onNodeWithText("Resign").performClick(); until("You lost")
+        ui.onNodeWithText("Review").performClick(); until("Reviewed by Stockfish")
     }
 
     @Test fun thePlayTabLeavesTheReviewOfAGame() {
         open(FakeAppContainer(FakeLuna(Dispatchers.Main, stepMillis = 0), chessBinding = ChessBinding.COACH), ThemeMode.DARK)
         tab("Play"); until("Start game"); playAndReview()
-        tab("Play"); until("Game over")
+        tab("Play"); until("You lost")
         assertTrue(ui.onAllNodesWithText("Reviewed by Stockfish", substring = true).fetchSemanticsNodes().isEmpty())
         // Switching tabs still keeps the game on the board.
-        tab("Games"); until("Tap a game"); tab("Play"); until("Game over")
+        tab("Games"); until("Tap a game"); tab("Play"); until("You lost")
     }
 
     @Test fun theReviewOfAPlayedGameStartsANewOne() {

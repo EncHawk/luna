@@ -10,6 +10,7 @@ import app.luna.chess.core.PlayHelp
 import app.luna.chess.core.PlayHint
 import app.luna.chess.core.PlayMove
 import app.luna.chess.core.PlayStrength
+import app.luna.chess.core.Review
 import app.luna.chess.core.model.GameStatus
 import app.luna.chess.core.model.Move
 import app.luna.chess.core.model.PositionView
@@ -34,6 +35,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -72,8 +74,20 @@ data class PlayState(
     /** What is being looked for right now. */
     val asking: Ask? = null,
     val reviewing: Boolean = false,
+    /** The result screen is in front of the board. */
+    val resultOpen: Boolean = false,
+    /** Stockfish's review of the game on the board; it starts by itself when the game ends. */
+    val review: Review? = null,
     val error: String? = null,
 ) {
+    /** How the game ended for the player; null while it goes on. */
+    val outcome: Outcome? get() = when (result) {
+        null -> null
+        DRAW -> Outcome.DRAWN
+        else -> if ((result == "1-0") == (userSide == Side.WHITE)) Outcome.WON else Outcome.LOST
+    }
+    /** Only a game with a move of the player's is kept and reviewed. */
+    val youMoved: Boolean get() = tree.mainline.any { tree.node(it).side == userSide }
     val strength: PlayStrength get() = PlayStrength.LADDER[strengthLevel.coerceIn(PlayStrength.LADDER.indices)]
     val latest: Int get() = tree.continuation(MoveTree.ROOT).lastOrNull() ?: MoveTree.ROOT
     val atLatest: Boolean get() = current == latest
@@ -86,6 +100,10 @@ data class PlayState(
 }
 
 enum class Ask { HINT, MOVE }
+
+enum class Outcome { WON, LOST, DRAWN }
+
+private const val DRAW = "½-½"
 
 /** [why] is Luna's sentence about [move]; [explaining] while it is worth waiting for. */
 data class GivenHelp(val hints: List<PlayHint> = emptyList(), val move: PlayMove? = null, val why: String? = null, val explaining: Boolean = false)
@@ -103,6 +121,9 @@ class PlayViewModel(private val c: AppContainer, private val drawSide: () -> Sid
     val chat = LunaChat(c.luna, viewModelScope) { c.settings.settings.value.humanRating }
     private var engineJob: Job? = null
     private var helpJob: Job? = null
+    private var resultJob: Job? = null
+    /** Follows the review of the last game for the result screen. The review itself goes on without it. */
+    private var reviewJob: Job? = null
     /** By position, so that taking a move back or looking at earlier moves does not cost the same hint twice. */
     private val given = HashMap<String, GivenHelp>()
 
@@ -128,6 +149,7 @@ class PlayViewModel(private val c: AppContainer, private val drawSide: () -> Sid
     fun newGame() {
         engineJob?.cancel()
         helpJob?.cancel()
+        leaveResult()
         given.clear()
         chat.position(null)
         kept = Kept()
@@ -140,7 +162,7 @@ class PlayViewModel(private val c: AppContainer, private val drawSide: () -> Sid
         if (side == Side.BLACK) engineReply()
     }
 
-    fun backToSetup() { engineJob?.cancel(); helpJob?.cancel(); _state.update { it.copy(setup = true, thinking = false, asking = null) } }
+    fun backToSetup() { engineJob?.cancel(); helpJob?.cancel(); leaveResult(); _state.update { it.copy(setup = true, thinking = false, asking = null) } }
 
     private fun moveOf(tree: MoveTree, id: Int): Move? {
         if (id == MoveTree.ROOT) return null
@@ -151,21 +173,29 @@ class PlayViewModel(private val c: AppContainer, private val drawSide: () -> Sid
     private fun select(tree: MoveTree, id: Int) {
         helpJob?.cancel()
         val view = c.chess.view(tree.fenAt(id)).copy(lastMove = moveOf(tree, id))
-        val over = view.status != GameStatus.ONGOING
+        val repeated = view.status == GameStatus.ONGOING && seen(tree, id) >= 3
+        val over = repeated || view.status != GameStatus.ONGOING
         _state.update {
             it.copy(
                 tree = tree, current = id, view = view, human = null, help = given[view.fen] ?: GivenHelp(), asking = null,
-                result = if (over && id == tree.continuation(MoveTree.ROOT).lastOrNull()) resultFor(view) else it.result,
-                resultReason = if (over) view.statusLabel else it.resultReason,
+                result = if (over && id == tree.continuation(MoveTree.ROOT).lastOrNull()) (if (repeated) DRAW else resultFor(view)) else it.result,
+                resultReason = if (repeated) "Threefold repetition" else if (over) view.statusLabel else it.resultReason,
             )
         }
         if (_state.value.openSection == "human") refreshHuman()
     }
 
+    /** How often the position at [id] has been on the board in this game: the same pieces, side to move, castling and en passant. */
+    private fun seen(tree: MoveTree, id: Int): Int {
+        fun key(node: Int) = tree.fenAt(node).split(' ').take(4)
+        val now = key(id)
+        return (listOf(MoveTree.ROOT) + tree.path(id)).count { key(it) == now }
+    }
+
     private fun resultFor(v: PositionView): String = when (v.status) {
         GameStatus.CHECKMATE -> if (v.turn == Side.WHITE) "0-1" else "1-0"
         GameStatus.ONGOING -> "*"
-        else -> "½-½"
+        else -> DRAW
     }
 
     fun playMove(uci: String) {
@@ -203,6 +233,7 @@ class PlayViewModel(private val c: AppContainer, private val drawSide: () -> Sid
         if (n.side != s.userSide) target = n.parent ?: return
         if (target == MoveTree.ROOT) return
         val (tree, parent) = s.tree.deleteFrom(target)
+        leaveResult()
         _state.update { it.copy(result = null, resultReason = null) }
         select(tree, parent)
         keep()
@@ -212,18 +243,52 @@ class PlayViewModel(private val c: AppContainer, private val drawSide: () -> Sid
         engineJob?.cancel()
         helpJob?.cancel()
         _state.update { it.copy(result = if (it.userSide == Side.WHITE) "0-1" else "1-0", resultReason = "You resigned", thinking = false, asking = null) }
-        keep()
+        keep(resigned = true)
     }
 
-    /** Stores the game after every move, from your first one on, so one that is left or cut off is in Games too. */
-    private fun keep() {
+    /**
+     * Stores the game after every move, from your first one on, so one that is left or cut off is in Games too. When it
+     * has ended, its result comes up and Stockfish starts to review it, whatever the player does next.
+     */
+    private fun keep(resigned: Boolean = false) {
         val s = _state.value
-        if (s.tree.mainline.none { s.tree.node(it).side == s.userSide }) return
+        val over = s.result != null
+        if (over) showResult(wait = !resigned)
+        if (!s.youMoved) return
         val pgn = pgn()
         val game = kept
+        fun failed(what: String, e: Exception) { if (game === kept) _state.update { it.copy(error = "$what${e.message?.let { m -> " ($m)" } ?: ""}.") } }
         viewModelScope.launch {
-            runCatching { withContext(NonCancellable) { store(game, pgn, s.userSide) } }
-                .onFailure { e -> if (e is CancellationException) throw e; _state.update { it.copy(error = "This game could not be saved in Games${e.message?.let { m -> " ($m)" } ?: ""}.") } }
+            val review = withContext(NonCancellable) {
+                val id = try { store(game, pgn, s.userSide) } catch (e: Exception) { failed("This game could not be saved in Games", e); return@withContext null }
+                if (!over) null else try { c.openReview(id, s.userSide) } catch (e: Exception) { failed("Stockfish could not start the review", e); null }
+            }
+            if (review != null && game === kept && _state.value.result != null) follow(review)
+        }
+    }
+
+    /** [wait]: the move that ended the game is seen on the board first. */
+    private fun showResult(wait: Boolean) {
+        resultJob?.cancel()
+        if (wait) resultJob = viewModelScope.launch { delay(LAST_MOVE_MILLIS); openResult() } else openResult()
+    }
+
+    fun openResult() = _state.update { if (it.result == null || it.setup) it else it.copy(resultOpen = true) }
+
+    /** To the last position, where the moves can be looked at. */
+    fun closeResult() = _state.update { it.copy(resultOpen = false) }
+
+    private fun leaveResult() {
+        resultJob?.cancel(); reviewJob?.cancel()
+        _state.update { it.copy(resultOpen = false, review = null) }
+    }
+
+    private fun follow(reviewId: String) {
+        reviewJob?.cancel()
+        reviewJob = viewModelScope.launch {
+            try { c.reviews.review(reviewId).collect { r -> _state.update { it.copy(review = r) } } } catch (e: CancellationException) { throw e } catch (e: Exception) {
+                _state.update { it.copy(error = e.message ?: "The review stopped") }
+            }
         }
     }
 
@@ -318,25 +383,25 @@ class PlayViewModel(private val c: AppContainer, private val drawSide: () -> Sid
         _state.update { it.copy(help = help) }
     }
 
-    /** Stores the game and starts a review of it; [onReady] gets the review id for navigation. */
+    /** The review that began when the game ended, or a new one if that failed; [onReady] gets its id for navigation. */
     fun reviewGame(onReady: (String) -> Unit) {
         val s = _state.value
-        if (s.reviewing || s.tree.mainline.isEmpty()) return
+        if (s.reviewing || s.result == null || !s.youMoved) return
         _state.update { it.copy(reviewing = true, error = null) }
         val pgn = pgn()
         val game = kept
         viewModelScope.launch {
             runCatching {
                 c.openReview(store(game, pgn, s.userSide), s.userSide)
-            }.onSuccess { id -> _state.update { it.copy(reviewing = false) }; onReady(id) }
-                .onFailure { e -> _state.update { it.copy(reviewing = false, error = e.message ?: "Could not store the game") } }
+            }.onSuccess { id -> _state.update { it.copy(reviewing = false) }; follow(id); onReady(id) }
+                .onFailure { e -> if (e is CancellationException) throw e; _state.update { it.copy(reviewing = false, error = e.message ?: "Could not store the game") } }
         }
     }
 
     fun pgn(): String {
         val s = _state.value
         val luna = s.strength.opponent
-        val result = s.result?.replace("½-½", "1/2-1/2") ?: "*"
+        val result = s.result?.replace(DRAW, "1/2-1/2") ?: "*"
         val white = if (s.userSide == Side.WHITE) "You" else luna
         val black = if (s.userSide == Side.BLACK) "You" else luna
         return s.tree.toPgn(mapOf("Event" to "Knightly Play", "Date" to kept.date.format(PGN_DATE), "White" to white, "Black" to black, "Result" to result), result)
@@ -347,6 +412,7 @@ class PlayViewModel(private val c: AppContainer, private val drawSide: () -> Sid
 
     private companion object {
         const val LUNA_MILLIS = 2_500L
+        const val LAST_MOVE_MILLIS = 1_200L
         val PGN_DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy.MM.dd", java.util.Locale.ROOT)
     }
 }

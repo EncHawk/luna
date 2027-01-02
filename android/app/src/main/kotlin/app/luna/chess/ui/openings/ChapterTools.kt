@@ -12,15 +12,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,13 +33,17 @@ import app.luna.chess.core.VariationGroup
 import app.luna.chess.core.model.GameStatus
 import app.luna.chess.core.model.Nag
 import app.luna.chess.ui.analyze.AnalysisUi
+import app.luna.chess.ui.common.Button
 import app.luna.chess.ui.common.ChoiceChips
 import app.luna.chess.ui.common.EngineHeader
 import app.luna.chess.ui.common.EngineWalkState
 import app.luna.chess.ui.common.ErrorText
+import app.luna.chess.ui.common.FilterChip
 import app.luna.chess.ui.common.Muted
+import app.luna.chess.ui.common.OutlinedButton
 import app.luna.chess.ui.common.PvLines
 import app.luna.chess.ui.common.SectionTitle
+import app.luna.chess.ui.common.TextButton
 import app.luna.chess.ui.common.TreeMoves
 import app.luna.chess.ui.openings.OpeningsViewModel.Companion.count
 

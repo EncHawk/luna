@@ -60,7 +60,13 @@ class TrainViewModel(private val c: AppContainer) : ViewModel() {
 
     init {
         viewModelScope.launch { c.settings.settings.collect { s -> _state.update { it.copy(board = s.board) } } }
-        viewModelScope.launch { c.deck.stats.collect { st -> _state.update { it.copy(stats = st) } } }
+        viewModelScope.launch {
+            c.deck.stats.collect { st ->
+                val more = st.total > _state.value.stats.total
+                _state.update { it.copy(stats = st) }
+                if (more && !_state.value.loading) added()
+            }
+        }
         load()
     }
 
@@ -74,6 +80,13 @@ class TrainViewModel(private val c: AppContainer) : ViewModel() {
                 }
                 .onFailure { e -> _state.update { it.copy(loading = false, error = e.message) } }
         }
+    }
+
+    /** Cards were made while the deck was open in its tab. The one on the board stays; an empty deck shows the first. */
+    private suspend fun added() {
+        val due = runCatching { c.deck.dueCards() }.getOrNull() ?: return
+        _state.update { it.copy(due = due) }
+        if (_state.value.current == null) show(due.firstOrNull())
     }
 
     /** When the current card appeared; the grade sends the thinking time like the desktop deck. */

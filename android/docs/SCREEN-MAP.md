@@ -81,7 +81,7 @@ Every surface of the web app (`web/` at luna-12, hash routes in `App.tsx`) and w
 | Move result (classification and best move) | Summary row for the selected ply: classification glyph and colour, played move vs best move |
 | Engine lines at the ply | **Engine lines** section. Tapping a line shows its arrow |
 | Exploring off the game and "Back to game" | Playing a different move on the board opens a **side line**. Its moves are graded like the game's, and the review itself stays as it is. A "Back to game" banner returns to the game |
-| Make cards | Summary → "Make deck cards", or ⋮ → "Make cards" |
+| Make cards | Summary → the puzzle banner: its cloud says "Create puzzles from this game" and then how it went, its button is "Create puzzles" and then "Open puzzles" (the deck). Also ⋮ → "Create puzzles" |
 | Train / Socratic links | ⋮ → "Open blunder deck" (Train), "Train this game", "Guess from this mistake" (Learn with `reviewId` and `ply`), "Analyze from here" (Analyze with the whole game, and the side line if the board is in one, at that move) |
 | (new on Android) New game | Summary → "Start new game", for a game from the Play tab that has ended: opens Play at the choice of colour and opponent, with the last ones chosen |
 | FEN and PGN fields | **PGN tools sheet** (⋮ → "FEN & PGN") |
@@ -150,7 +150,8 @@ Every surface of the web app (`web/` at luna-12, hash routes in `App.tsx`) and w
 | Takeback | Game section and ⋮ → "Take back" (your move and the engine's reply) |
 | Hint | Game section and ⋮ → "Hint · 6": six for each game (`PlayHelp`). The first names what the best move is for and highlights where to look; a second on the same move leaves two squares to choose from. The phone's own Stockfish looks at depth 14 |
 | (new on Android) Move | Game section and ⋮ → "Move · 3": three for each game. Shows the best move as an arrow, with one short sentence from Luna in the cloud, or one written by code (`MoveIdeas`) when she is offline or takes longer than 2.5 s. Asking again about the same position is free |
-| "Review this game" | After the game (and in ⋮): stores the PGN with `ReviewRepository.importPgn`, starts a review with the settings' options, and opens **Review** |
+| (new on Android) Result screen | In front of the board after every game: won, lost or drawn, how it ended, and the number of moves. **Review**, **New game** (the choice of colour and opponent), "See the board" and "Ask Luna". A mate or a draw is seen on the board for 1.2 s first; the same position for the third time is a draw too. Back goes to the board. "Show the result" in the Game section comes back to it |
+| "Review this game" | Starts by itself when the game ends (`AppContainer.openReview`: the settings' options, or the quick review without internet) and goes on during the next game. On the phone's own Stockfish the opponent's moves and hints go first. The result screen shows its progress, then both accuracies; **Review** opens it, finished or not |
 | (new on Android) Kept games | From your first move on, the game is stored as PGN after every move, take back and resignation (Games → Local games). ⋮ → "Analyze this position" takes that PGN along |
 | Board | Your colour at the bottom for the whole game. It never flips after a move |
 

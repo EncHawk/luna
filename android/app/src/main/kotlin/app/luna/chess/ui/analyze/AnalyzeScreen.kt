@@ -2,7 +2,6 @@
 
 package app.luna.chess.ui.analyze
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,17 +11,13 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,17 +47,22 @@ import app.luna.chess.ui.board.BoardArrow
 import app.luna.chess.ui.board.ChessBoard
 import app.luna.chess.ui.board.EvalBar
 import app.luna.chess.ui.common.BoardScreenLayout
+import app.luna.chess.ui.common.Button
+import app.luna.chess.ui.common.ButtonRow
 import app.luna.chess.ui.common.ChoiceChips
 import app.luna.chess.ui.common.ControlBar
 import app.luna.chess.ui.common.EngineHeader
 import app.luna.chess.ui.common.ErrorText
+import app.luna.chess.ui.common.FilterChip
 import app.luna.chess.ui.common.MenuAction
 import app.luna.chess.ui.common.MoveStrip
 import app.luna.chess.ui.common.Muted
 import app.luna.chess.ui.common.NoticeBanner
+import app.luna.chess.ui.common.OutlinedButton
 import app.luna.chess.ui.common.PlayerStrip
 import app.luna.chess.ui.common.PvLines
 import app.luna.chess.ui.common.SectionTitle
+import app.luna.chess.ui.common.TextButton
 import app.luna.chess.ui.common.ToolSection
 import app.luna.chess.ui.common.ToolSections
 import app.luna.chess.ui.common.TreeMoves
@@ -261,9 +261,7 @@ private fun PositionSection(s: AnalyzeState, vm: AnalyzeViewModel) {
         fen, { fen = it }, label = { Text("FEN or analysis URL") }, placeholder = { Text("Paste a FEN, or type startpos") },
         isError = s.fenError != null, modifier = Modifier.fillMaxWidth(), minLines = 2,
     )
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Button(onClick = { vm.loadFen(fen) }) { Text("Load position") }
-    }
+    Button(onClick = { vm.loadFen(fen) }) { Text("Load position") }
     ChoiceChips(PRESETS, null as Pair<String, String>?, { it?.first ?: "" }, { p -> p?.let { fen = it.second; vm.loadFen(it.second) } })
     s.fenError?.let { ErrorText(it) }
     s.warnings.forEach { Muted("Repaired: $it") }
@@ -285,11 +283,11 @@ private fun AnnotateSection(s: AnalyzeState, vm: AnalyzeViewModel) {
     if (s.atRoot) { Muted("Select a move to annotate it."); return }
     val node = s.tree.node(s.current)
     var draft by remember(node.id) { mutableStateOf(node.comment ?: "") }
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    ButtonRow {
         Nag.entries.forEach { nag -> FilterChip(selected = nag in node.nags, onClick = { vm.toggleNag(nag) }, label = { Text(nag.glyph) }) }
     }
     OutlinedTextField(draft, { draft = it }, label = { Text("Comment on ${node.san}") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    ButtonRow {
         OutlinedButton(onClick = { vm.setComment(draft) }) { Text("Save comment") }
         if (!s.tree.isMainline(s.current)) OutlinedButton(onClick = vm::promoteVariation) { Text("Promote variation") }
         OutlinedButton(onClick = vm::deleteFromHere) { Text("Delete from here") }

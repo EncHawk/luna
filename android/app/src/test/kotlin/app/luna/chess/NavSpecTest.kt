@@ -110,6 +110,16 @@ class NavSpecTest {
         assertEquals("[White \"A & B\"]\n\n1. e4 {100%?} *", URLDecoder.decode(game.substringAfter("pgn=").substringBefore("&"), "UTF-8"))
     }
 
+    @Test fun routesMatchPartByPart() {
+        assertTrue(NavSpec.matches(Routes.REVIEW, "review/r-1"))
+        assertFalse("an empty argument", NavSpec.matches(Routes.REVIEW, "review/"))
+        assertFalse("a missing argument", NavSpec.matches(Routes.REVIEW, "review"))
+        assertFalse("one part too many", NavSpec.matches(Routes.REVIEW, "review/r-1/more"))
+        assertFalse(NavSpec.matches(Routes.GAMES, Routes.IMPORT))
+        assertTrue(NavSpec.matches(Routes.LEARN, "learn?ply=3"))
+        assertFalse("an argument the screen does not take", NavSpec.matches(Routes.LEARN, "learn?other=3"))
+    }
+
     @Test fun backPopsTheStack() {
         recorded.clear(); navigator.up()
         assertEquals("<back>", recorded.single().first)

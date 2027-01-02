@@ -23,21 +23,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -58,11 +53,17 @@ import app.luna.chess.core.ReviewStatus
 import app.luna.chess.core.model.Side
 import app.luna.chess.di.FakeAppContainer
 import app.luna.chess.nav.LunaNavigator
+import app.luna.chess.ui.common.Button
+import app.luna.chess.ui.common.ButtonRow
 import app.luna.chess.ui.common.ChoiceChips
 import app.luna.chess.ui.common.ErrorText
+import app.luna.chess.ui.common.ExtendedFloatingActionButton
 import app.luna.chess.ui.common.LunaIcons
 import app.luna.chess.ui.common.Muted
+import app.luna.chess.ui.common.OutlinedButton
 import app.luna.chess.ui.common.SectionTitle
+import app.luna.chess.ui.common.SegmentedButton
+import app.luna.chess.ui.common.TextButton
 import app.luna.chess.ui.theme.LunaTheme
 
 @Composable
@@ -75,7 +76,7 @@ fun GamesScreen(vm: GamesViewModel, nav: LunaNavigator) {
         Column {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                 GamesTab.entries.forEachIndexed { i, tab ->
-                    SegmentedButton(s.tab == tab, { vm.show(tab) }, SegmentedButtonDefaults.itemShape(i, GamesTab.entries.size), icon = {}) { Text(tab.label, maxLines = 1) }
+                    SegmentedButton(s.tab == tab, { vm.show(tab) }, SegmentedButtonDefaults.itemShape(i, GamesTab.entries.size), icon = {}) { Text(tab.label) }
                 }
             }
             LazyColumn(state = lists.getValue(s.tab), contentPadding = PaddingValues(12.dp, 8.dp, 12.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -96,7 +97,7 @@ fun GamesScreen(vm: GamesViewModel, nav: LunaNavigator) {
         AlertDialog(
             onDismissRequest = { confirmDelete = null },
             title = { Text("Delete game?") },
-            text = { Text("Delete ${g.white} · ${g.black} and its review from this phone? Deck cards made from it stay.") },
+            text = { Text("Delete ${g.white} · ${g.black} and its review from this phone? Puzzles made from it stay.") },
             confirmButton = { TextButton(onClick = { vm.delete(g.id); confirmDelete = null }) { Text("Delete") } },
             dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Cancel") } },
         )

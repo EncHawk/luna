@@ -140,6 +140,8 @@ class OfflineReviewTest {
         cloud.gate = { if (it == 3) { started.complete(Unit); go.await() } }
         val daily = reviews.startReview(game.id, ReviewOptions(12, 1)); started.await()
         reviews.games.first { it.single().reviewId == daily }
+        // The third search can begin before the moves of the first two are stored.
+        while (reviews.getReview(daily)!!.plies.isEmpty()) delay(5)
         assertEquals("not called reviewed yet", "review not finished", reviewLabel(reviews.games.value.single().reviewStatus))
 
         assertEquals("goes on from the moves it has", daily, app.openReview(game.id))

@@ -129,10 +129,11 @@ object NavSpec {
 
     /** True when [route] (a concrete route) matches [pattern] (a registered pattern with {args}). */
     fun matches(pattern: String, route: String): Boolean {
-        val base = pattern.substringBefore('?')
-        val routeBase = route.substringBefore('?')
-        val baseRegex = Regex(base.split(Regex("""\{[^}]+}""")).joinToString("[^/]+") { Regex.escape(it) })
-        if (!baseRegex.matches(routeBase)) return false
+        // Compared part by part, not with a regex: Android's regex engine refuses some that the JVM running the tests takes.
+        val wanted = pattern.substringBefore('?').split('/')
+        val parts = route.substringBefore('?').split('/')
+        if (wanted.size != parts.size) return false
+        if (!wanted.zip(parts).all { (want, part) -> if (want.startsWith('{') && want.endsWith('}')) part.isNotEmpty() else want == part }) return false
         val allowed = pattern.substringAfter('?', "").split('&').filter { it.isNotEmpty() }.map { it.substringBefore('=') }.toSet()
         val given = route.substringAfter('?', "").split('&').filter { it.isNotEmpty() }.map { it.substringBefore('=') }
         return given.all { it in allowed }

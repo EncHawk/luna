@@ -13,7 +13,7 @@ Your games, reviews, puzzles, openings, settings and the Lichess or Chess.com us
 | What | Goes to | Why |
 | --- | --- | --- |
 | The username you enter | Lichess or Chess.com, whichever you chose | To get that player's public games. Knightly reads only what is public. While you follow a player, it asks again about every hour. |
-| Chess positions, with the search depth and number of lines | Knightly's server | Stockfish calculates there when you review a game or use the Analyze tab online. |
+| Chess positions, with the search depth and number of lines | Knightly's server | Stockfish calculates there when a game is reviewed or you use the Analyze tab online. The review of a game you play in Knightly starts by itself when the game ends. |
 | Your questions to Luna, the conversation so far, the position, engine facts about it, and the rating you chose in Settings | Knightly's server | Luna, an AI model, writes the answers there when you are online. |
 | When you tap Move in a game: facts about the position and its best move | Knightly's server | Luna writes the short reason there when you are online. Hints are worked out on your phone. |
 | An answer you report, the question before it, the position, the reason and the app's version | Knightly's server | Only when you tap Report and Send. The developer reads reports to stop bad answers. |

@@ -16,7 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -24,10 +23,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,10 +43,13 @@ import app.luna.chess.core.DailyPhase
 import app.luna.chess.core.FollowedPlayer
 import app.luna.chess.core.GameSite
 import app.luna.chess.core.ThemeMemory
+import app.luna.chess.ui.common.Button
 import app.luna.chess.ui.common.ChoiceChips
 import app.luna.chess.ui.common.ErrorText
 import app.luna.chess.ui.common.Muted
+import app.luna.chess.ui.common.OutlinedButton
 import app.luna.chess.ui.common.SectionTitle
+import app.luna.chess.ui.common.TextButton
 import app.luna.chess.ui.luna.LunaSheet
 
 /** Site, name and Follow; used by the first card and by the players sheet. */

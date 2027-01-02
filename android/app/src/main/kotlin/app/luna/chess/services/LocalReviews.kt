@@ -73,10 +73,11 @@ class LocalReviews(
     /** Reviews a screen asked for since the start; one of them may still be open. */
     private val opened = HashSet<String>()
 
-    init { scope.launch { refresh() } }
-
     /** One change of [_games] at a time: a list read before a game was stored must not replace the one that has it. */
     private val listing = Mutex()
+
+    /** After [listing]: another thread can run this before the constructor is done. */
+    init { scope.launch { refresh() } }
 
     /** Games played here have a limit of their own, or hundreds of fetched ones would push them out. */
     private suspend fun refresh() = listing.withLock {

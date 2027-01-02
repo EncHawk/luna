@@ -14,9 +14,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +27,8 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.luna.chess.Store
 import app.luna.chess.services.AndroidDailyHost
 import app.luna.chess.ui.common.Muted
+import app.luna.chess.ui.common.OutlinedButton
+import app.luna.chess.ui.common.TextButton
 import java.io.File
 
 /** Android's permission to work in the background without delays, which the hourly look for new games needs. */

@@ -13,15 +13,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,6 +43,8 @@ import app.luna.chess.ui.board.ArrowKind
 import app.luna.chess.ui.board.BoardArrow
 import app.luna.chess.ui.board.ChessBoard
 import app.luna.chess.ui.common.BoardScreenLayout
+import app.luna.chess.ui.common.Button
+import app.luna.chess.ui.common.ButtonRow
 import app.luna.chess.ui.common.ControlBar
 import app.luna.chess.ui.common.EngineWalkState
 import app.luna.chess.ui.common.EngineWalkStrip
@@ -53,7 +52,9 @@ import app.luna.chess.ui.common.ErrorText
 import app.luna.chess.ui.common.LunaIcons
 import app.luna.chess.ui.common.MenuAction
 import app.luna.chess.ui.common.Muted
+import app.luna.chess.ui.common.OutlinedButton
 import app.luna.chess.ui.common.SectionTitle
+import app.luna.chess.ui.common.TextButton
 import app.luna.chess.ui.common.TrainSwitch
 import app.luna.chess.ui.luna.LunaChatSheet
 import app.luna.chess.ui.theme.LunaTheme
@@ -169,9 +170,9 @@ private fun PuzzlePage(s: DailyUi, vm: DailyViewModel, nav: LunaNavigator) {
 private fun QuestionButtons(s: DailyUi, vm: DailyViewModel) {
     val max = DailyViewModel.MAX_HINTS
     TextButton(onClick = vm::hint, enabled = s.open && !s.hinting && s.hints.size < max) {
-        Text(if (s.hinting) "Looking…" else if (s.hints.isEmpty()) "Hint" else if (s.hints.size < max) "Another hint" else "No more hints", maxLines = 1)
+        Text(if (s.hinting) "Looking…" else if (s.hints.isEmpty()) "Hint" else if (s.hints.size < max) "Another hint" else "No more hints")
     }
-    TextButton(onClick = vm::next, enabled = s.open) { Text("Later", maxLines = 1) }
+    TextButton(onClick = vm::next, enabled = s.open) { Text("Later") }
 }
 
 /** Always in view, also while stepping through Stockfish's line. */
@@ -180,7 +181,7 @@ private fun Verdict(s: DailyUi, g: CardGrade, onNext: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(if (g.correct) LunaIcons.Check else LunaIcons.Close, if (g.correct) "Right" else "Wrong", Modifier.size(22.dp), tint = if (g.correct) Right else Wrong)
         Text(s.guess?.let { DailyText.verdict(it, g) }.orEmpty(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        Button(onClick = onNext) { Text(if (s.set.next == null) "Finish" else "Next", maxLines = 1) }
+        Button(onClick = onNext) { Text(if (s.set.next == null) "Finish" else "Next") }
     }
 }
 
@@ -202,7 +203,7 @@ private fun Answer(s: DailyUi, vm: DailyViewModel, nav: LunaNavigator) {
     val card = s.current?.card ?: return
     Text("${DailyText.inTheGame(guess, g)} ${DailyText.comesBack(g.nextDueMillis, System.currentTimeMillis())}.", style = MaterialTheme.typography.bodyMedium)
     Muted((listOf(card.source) + card.tags.map { it.label }).joinToString(" · "))
-    Row {
+    ButtonRow {
         TextButton(onClick = vm::askLuna) { Text("Ask Luna why") }
         s.reviewId?.let { id -> TextButton(onClick = { nav.review(id) }) { Text("Open the game") } }
     }

@@ -26,7 +26,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -35,16 +34,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryScrollableTabRow
-import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,10 +65,14 @@ import app.luna.chess.core.PrepTrend
 import app.luna.chess.core.model.Side
 import app.luna.chess.core.model.Squares
 import app.luna.chess.nav.LunaNavigator
+import app.luna.chess.ui.common.Button
 import app.luna.chess.ui.common.ErrorText
 import app.luna.chess.ui.common.LunaIcons
 import app.luna.chess.ui.common.Muted
+import app.luna.chess.ui.common.OutlinedButton
 import app.luna.chess.ui.common.SectionTitle
+import app.luna.chess.ui.common.SegmentedButton
+import app.luna.chess.ui.common.TextButton
 import app.luna.chess.ui.openings.OpeningsViewModel.Companion.count
 
 @Composable

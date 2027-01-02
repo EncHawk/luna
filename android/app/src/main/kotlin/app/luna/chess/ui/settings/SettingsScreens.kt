@@ -26,16 +26,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -74,12 +71,16 @@ import app.luna.chess.llm.LunaModelStore
 import app.luna.chess.nav.LunaNavigator
 import app.luna.chess.ui.board.BoardSound
 import app.luna.chess.ui.board.BoardSounds
+import app.luna.chess.ui.common.Button
+import app.luna.chess.ui.common.ButtonRow
 import app.luna.chess.ui.common.ChoiceChips
 import app.luna.chess.ui.common.ErrorText
 import app.luna.chess.ui.common.LunaIcons
 import app.luna.chess.ui.common.Muted
+import app.luna.chess.ui.common.OutlinedButton
 import app.luna.chess.ui.common.ScrollPage
 import app.luna.chess.ui.common.SectionTitle
+import app.luna.chess.ui.common.TextButton
 import app.luna.chess.ui.theme.LunaTheme
 import app.luna.chess.ui.theme.boardColors
 import java.util.Locale
@@ -207,7 +208,7 @@ fun SettingsScreen(vm: SettingsViewModel, nav: LunaNavigator) {
         if (s.board.sounds) {
             val scope = rememberCoroutineScope()
             ChoiceChips(SoundSet.entries, s.board.soundSet, { it.label }, { set -> vm.updateBoard { it.copy(soundSet = set) }; scope.launch { BoardSounds.play(set, BoardSound.MOVE) } })
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            ButtonRow {
                 listOf(BoardSound.CAPTURE to "Capture", BoardSound.CHECK to "Check", BoardSound.MATE to "Mate").forEach { (sound, label) ->
                     TextButton(onClick = { scope.launch { BoardSounds.play(s.board.soundSet, sound) } }) { Text(label) }
                 }
@@ -318,7 +319,7 @@ fun LunaModelScreen(vm: LunaModelViewModel) {
             ModelState.MISSING, ModelState.PAUSED, ModelState.FAILED -> {
                 Button(onClick = { download(false) }) { Text(if (m.bytes > 0) "Continue the download" else "Download") }
                 Muted("Goes on in the background, also with the app closed, over Wi-Fi. A stopped download continues where it was.")
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ButtonRow {
                     TextButton(onClick = { vm.confirm(LunaModelUi.Confirm.METERED) }) { Text("Use mobile data") }
                     if (m.bytes > 0) TextButton(onClick = { vm.confirm(LunaModelUi.Confirm.DISCARD) }) { Text("Delete the partial file") }
                 }
@@ -331,7 +332,7 @@ fun LunaModelScreen(vm: LunaModelViewModel) {
             ModelState.READY -> {
                 Muted(if (m.shared) "Kept in Documents/Luna. It stays there when you update or delete the app." else "Updating the app keeps the model; deleting the app deletes it.")
                 luna.reason?.let { ErrorText(it) }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ButtonRow {
                     OutlinedButton(onClick = vm::verify) { Text("Check the file") }
                     if (luna.state == LunaState.READY) OutlinedButton(onClick = vm::sleep) { Text("Free memory") }
                     OutlinedButton(onClick = { vm.confirm(LunaModelUi.Confirm.DELETE) }) { Text("Delete") }
@@ -345,7 +346,7 @@ fun LunaModelScreen(vm: LunaModelViewModel) {
             HorizontalDivider()
             SectionTitle("Already have the file?")
             Muted("Pick it here, or copy it over USB to the folder below and tap Look again. Luna checks it and skips the download.")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ButtonRow {
                 OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }, enabled = !m.busy) { Text("Pick a file…") }
                 OutlinedButton(onClick = vm::refresh, enabled = !m.busy) { Text("Look again") }
             }
@@ -387,7 +388,7 @@ fun HelpScreen() {
         Text("• Playing a different move from an earlier position starts a side line; nothing is ever deleted unless you choose Delete from here.")
         Text("• The board never flips after a move. Use Flip whenever you want the other side at the bottom.")
         Text("• The small pieces next to a player are what that side has more of, and the number is how many points it is ahead: pawn 1, knight and bishop 3, rook 5, queen 9.")
-        Text("• Every game from Play is kept in Games, under Local games, also when you leave it unfinished.")
+        Text("• Every game from Play is kept in Games, under Local games, also when you leave it unfinished. Stockfish reviews a game as soon as it ends, and goes on while you play the next one.")
         SectionTitle("Openings")
         Text("• Pick an opening and play its moves on the board. Every move you add is saved, and Luna tells you if it is a book move, off your repertoire or a mistake.")
         Text("• At the end of your chapter, forward shows how Stockfish would go on; those moves are not saved unless you tap Add to chapter.")

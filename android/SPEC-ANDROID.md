@@ -429,7 +429,7 @@ Learn (Socratic) can also open from Analyze ("Guess the move") and from Review (
 | `SettingsScreen` | Every Settings key, plus engine threads and hash. Sections Narrator models (below), Engine (version, net hash, CPU features), Diagnostics, About and licences |
 | `ModelManager` | Lists installed models (name, size, quant, architecture, hash status: verified, unverified source, changed; active marker). "Import GGUF…" (SAF) copies with a progress bar and SHA-256 check. Licence acceptance for LFM files before activation. Delete. A RAM check line ("needs 298 MB, 1.9 GB available → OK"). A benchmark button runs the A8 bench |
 | `GamesScreen` / `ImportSheet` | Paste (FEN or PGN detected), file picker, games arriving through the share sheet, the stored games list (players, result, date, review status). Pick a game, then Review |
-| `PlayScreen` | New on Android (the desktop had no play mode). Choose a colour and a strength (Elo 1320–3190 through `UCI_Elo`, or levels mapped to `Skill Level` 0–20 below that), untimed. Engine replies use `go movetime` (300–1000 ms) with Threads 1 to keep the phone cool. Takeback. "Hint" uses Socratic hint level 1. After the game: "Review this game" stores it and starts a review |
+| `PlayScreen` | New on Android (the desktop had no play mode). Choose a colour and a strength (Elo 1320–3190 through `UCI_Elo`, or levels mapped to `Skill Level` 0–20 below that), untimed. Engine replies use `go movetime` (300–1000 ms) with Threads 1 to keep the phone cool. Takeback. "Hint" uses Socratic hint level 1. After the game: a result screen with Review and New game, while Stockfish already reviews the game |
 
 ### 4.3 State
 

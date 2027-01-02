@@ -36,17 +36,18 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.luna.chess.di.LocalAppContainer
 import app.luna.chess.di.lunaViewModel
-import app.luna.chess.ui.common.LunaIcons
 import app.luna.chess.ui.analyze.AnalyzeScreen
 import app.luna.chess.ui.analyze.AnalyzeViewModel
+import app.luna.chess.ui.common.LunaIcons
+import app.luna.chess.ui.common.OneLine
+import app.luna.chess.ui.daily.DailyScreen
+import app.luna.chess.ui.daily.DailyViewModel
 import app.luna.chess.ui.games.GamesScreen
 import app.luna.chess.ui.games.GamesViewModel
 import app.luna.chess.ui.games.ImportDialogContent
 import app.luna.chess.ui.games.ImportViewModel
 import app.luna.chess.ui.learn.LearnScreen
 import app.luna.chess.ui.learn.LearnViewModel
-import app.luna.chess.ui.daily.DailyScreen
-import app.luna.chess.ui.daily.DailyViewModel
 import app.luna.chess.ui.openings.OpeningsScreen
 import app.luna.chess.ui.openings.OpeningsViewModel
 import app.luna.chess.ui.play.PlayScreen
@@ -55,8 +56,8 @@ import app.luna.chess.ui.review.ReviewScreen
 import app.luna.chess.ui.review.ReviewViewModel
 import app.luna.chess.ui.settings.AboutScreen
 import app.luna.chess.ui.settings.HelpScreen
-import app.luna.chess.ui.settings.LunaModelViewModel
 import app.luna.chess.ui.settings.LunaModelScreen
+import app.luna.chess.ui.settings.LunaModelViewModel
 import app.luna.chess.ui.settings.SettingsScreen
 import app.luna.chess.ui.settings.SettingsViewModel
 import app.luna.chess.ui.status.StatusChip
@@ -151,7 +152,7 @@ fun LunaApp() {
                         selected = screen.tab == tab,
                         onClick = { navigator.tab(tab) },
                         icon = { Icon(tab.icon(), null) },
-                        label = { Text(tab.label, maxLines = 1, softWrap = false) },
+                        label = { OneLine { Text(tab.label) } },
                     )
                 }
             }

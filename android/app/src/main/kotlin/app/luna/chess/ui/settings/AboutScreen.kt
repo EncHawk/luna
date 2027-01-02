@@ -8,7 +8,6 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +23,7 @@ import app.luna.chess.Store
 import app.luna.chess.ui.common.Muted
 import app.luna.chess.ui.common.ScrollPage
 import app.luna.chess.ui.common.SectionTitle
+import app.luna.chess.ui.common.TextButton
 
 /** A work inside the app, where its source is, and its licence: a file in assets/licenses. */
 internal enum class Inside(val title: String, val about: String, val source: String, val file: String) {

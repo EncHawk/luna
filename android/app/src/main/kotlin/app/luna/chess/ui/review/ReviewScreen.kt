@@ -3,15 +3,12 @@
 package app.luna.chess.ui.review
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -36,16 +33,21 @@ import app.luna.chess.ui.board.ChessBoard
 import app.luna.chess.ui.board.EvalBar
 import app.luna.chess.ui.board.EvalGraph
 import app.luna.chess.ui.board.GraphPoint
+import app.luna.chess.ui.common.AssistChip
 import app.luna.chess.ui.common.BoardScreenLayout
+import app.luna.chess.ui.common.Button
+import app.luna.chess.ui.common.ButtonRow
 import app.luna.chess.ui.common.ControlBar
 import app.luna.chess.ui.common.EngineHeader
 import app.luna.chess.ui.common.ErrorText
 import app.luna.chess.ui.common.MenuAction
 import app.luna.chess.ui.common.MoveStrip
 import app.luna.chess.ui.common.Muted
+import app.luna.chess.ui.common.OutlinedButton
 import app.luna.chess.ui.common.PlayerStrip
 import app.luna.chess.ui.common.PvLines
 import app.luna.chess.ui.common.StripMove
+import app.luna.chess.ui.common.TextButton
 import app.luna.chess.ui.common.ToolSection
 import app.luna.chess.ui.common.ToolSections
 import app.luna.chess.ui.common.treeStrip
@@ -125,7 +127,7 @@ fun ReviewScreen(vm: ReviewViewModel, nav: LunaNavigator) {
                 onFirst = vm::toStart, onPrev = { vm.step(-1) }, onNext = { vm.step(1) }, onLast = vm::toEnd,
                 onFlip = vm::flip, onExplain = { vm.openSheet(ReviewSheet.LUNA) },
                 menu = buildList {
-                    add(MenuAction(if (s.makingCards) "Making cards…" else "Make deck cards", enabled = review?.status == app.luna.chess.core.ReviewStatus.DONE && !s.makingCards) { vm.makeCards() })
+                    add(MenuAction(if (s.puzzles == PuzzleMaking.Working) "Creating puzzles…" else "Create puzzles", enabled = review?.status == app.luna.chess.core.ReviewStatus.DONE && s.puzzles != PuzzleMaking.Working) { vm.makePuzzles() })
                     add(MenuAction("Open blunder deck") { nav.train() })
                     if (review?.status == app.luna.chess.core.ReviewStatus.DONE) add(MenuAction("Train this game") { nav.learn(reviewId = s.reviewId) })
                     if (selected != null && (selected.classification == Classification.MISTAKE || selected.classification == Classification.BLUNDER)) {
@@ -203,7 +205,7 @@ private fun Summary(s: ReviewState, vm: ReviewViewModel, nav: LunaNavigator) {
     val side = s.side
     if (side != null) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Muted(if (side.inSideLine) "Exploring a side line · not part of the reviewed game" else "Side lines open · play a move to branch")
+            Box(Modifier.weight(1f)) { Muted(if (side.inSideLine) "Exploring a side line · not part of the reviewed game" else "Side lines open · play a move to branch") }
             TextButton(onClick = vm::backToGame) { Text("Back to game") }
         }
     }
@@ -222,15 +224,12 @@ private fun Summary(s: ReviewState, vm: ReviewViewModel, nav: LunaNavigator) {
         color = verdict?.classification?.takeIf { it.isError }?.let(::classificationColor) ?: MaterialTheme.colorScheme.onSurface,
     )
     if (s.gradeError != null) OutlinedButton(onClick = vm::gradeAgain) { Text("Try again") }
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    ButtonRow {
         if (verdict != null) AssistChip(onClick = { vm.explain() }, label = { Text("Explain this move") })
         if (sel != null && sel.classification.isError) AssistChip(onClick = { nav.learn(reviewId = s.reviewId, ply = sel.ply) }, label = { Text("Guess from this mistake") })
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (s.game?.summary?.playedOut == true) Button(onClick = nav::newGame) { Text("Start new game") }
-        if (review?.status == app.luna.chess.core.ReviewStatus.DONE) OutlinedButton(onClick = vm::makeCards, enabled = !s.makingCards) { Text(if (s.makingCards) "Making cards…" else "Make deck cards") }
-    }
-    s.cardMessage?.let { Muted(it) }
+    if (s.game?.summary?.playedOut == true) Button(onClick = nav::newGame) { Text("Start new game") }
+    if (review?.status == app.luna.chess.core.ReviewStatus.DONE) PuzzleBanner(s.puzzles, onCreate = vm::makePuzzles, onOpen = nav::train)
 }
 
 /** Which review this is, and the way from the quick one to the full one. */

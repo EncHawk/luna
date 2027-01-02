@@ -1,6 +1,6 @@
 # Knightly: what the app does
 
-A reference for anyone writing about Knightly. It describes the Android app, version 0.9.4, as of 2 January 2027. Everything here is in the app today. If something isn't in this file, please ask before you write it.
+A reference for anyone writing about Knightly. It describes the Android app, version 0.9.5, as of 2 January 2027. Everything here is in the app today. If something isn't in this file, please ask before you write it.
 
 ## In one line
 
@@ -45,6 +45,7 @@ People who play online, look at a lost game, see "blunder" next to a move, and s
 - Stockfish goes through the game move by move: accuracy for both sides, a graph, and the critical moments with the better move.
 - Bring in games by username, Lichess game link, pasted PGN or PGN file, or by sharing one from another app.
 - From a mistake you can ask Luna about it, or try to find the better move yourself.
+- One tap turns the mistakes of a reviewed game into puzzles.
 
 ### Luna, the coach
 
@@ -61,7 +62,7 @@ People who play online, look at a lost game, see "blunder" next to a move, and s
 - In each game, six hints that say what to look for, and three times the best move with a short reason. Take-backs too. Games have no clock.
 - Play White, Black or a colour drawn at random.
 - Every game you play is kept under Games → Local games, also when you leave it unfinished.
-- Review the game afterwards. The review is done by Stockfish, whoever you played, and you can start a new game from it.
+- Every game ends with a result screen: won, lost or drawn, and how. Stockfish starts to review the game by itself, whoever you played, and goes on while you play the next one.
 
 ### Analyze
 

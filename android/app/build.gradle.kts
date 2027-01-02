@@ -31,8 +31,8 @@ android {
         applicationId = "app.luna.chess"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 22
-        versionName = "0.9.4"
+        versionCode = 23
+        versionName = "0.9.5"
         ndk { abiFilters += "arm64-v8a" }
         buildConfigField("String", "CLOUD_ENGINE_URL", "\"${cloud("engineUrl")}\"")
         buildConfigField("String", "CLOUD_LUNA_URL", "\"${cloud("lunaUrl")}\"")

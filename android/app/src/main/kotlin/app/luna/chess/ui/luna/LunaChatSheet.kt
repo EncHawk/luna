@@ -21,8 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -32,7 +30,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -63,9 +60,12 @@ import app.luna.chess.core.model.Side
 import app.luna.chess.di.LocalAppContainer
 import app.luna.chess.di.LunaReports
 import app.luna.chess.ui.board.ChessBoard
+import app.luna.chess.ui.common.AssistChip
+import app.luna.chess.ui.common.Button
 import app.luna.chess.ui.common.ErrorText
 import app.luna.chess.ui.common.LunaIcons
 import app.luna.chess.ui.common.Muted
+import app.luna.chess.ui.common.TextButton
 
 /** The conversation with Luna, over any board screen. [topic] is what this screen would ask first. */
 @Composable

@@ -15,14 +15,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,8 +36,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.luna.chess.core.model.Side
 import app.luna.chess.di.LocalAppContainer
+import app.luna.chess.ui.common.Button
+import app.luna.chess.ui.common.ButtonRow
 import app.luna.chess.ui.common.ErrorText
 import app.luna.chess.ui.common.Muted
+import app.luna.chess.ui.common.OutlinedButton
+import app.luna.chess.ui.common.TextButton
 
 /** Modal bottom sheet wrapper with Luna's padding and a title row. */
 @Composable
@@ -96,7 +97,7 @@ fun PgnToolsSheet(fen: String, pgn: String, onDismiss: () -> Unit, onLoadPgn: ((
         SelectionContainer { Text(fen, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall) }
         Text("PGN", style = MaterialTheme.typography.titleSmall)
         SelectionContainer { Text(pgn, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ButtonRow {
             OutlinedButton(onClick = { clipboard.setText(AnnotatedString(pgn)); message = "PGN copied." }) { Text("Copy PGN") }
             OutlinedButton(onClick = {
                 val send = Intent(Intent.ACTION_SEND).setType("application/x-chess-pgn").putExtra(Intent.EXTRA_TEXT, pgn)

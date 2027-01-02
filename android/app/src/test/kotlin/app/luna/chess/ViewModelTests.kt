@@ -39,6 +39,7 @@ import app.luna.chess.ui.luna.LunaChat
 import app.luna.chess.ui.luna.LunaTopics
 import app.luna.chess.ui.luna.Speaker
 import app.luna.chess.ui.play.PlayViewModel
+import app.luna.chess.ui.review.PuzzleMaking
 import app.luna.chess.ui.review.ReviewViewModel
 import app.luna.chess.ui.settings.LunaModelUi
 import app.luna.chess.ui.settings.LunaModelViewModel
@@ -290,8 +291,10 @@ class ReviewViewModelTest : VmTest() {
         assertTrue(vm.state.value.lines.isEmpty())
         vm.backToGame()
         assertNull(vm.state.value.side); assertEquals(2, vm.state.value.selectedPly)
-        vm.makeCards(); advanceUntilIdle()
-        assertNotNull(vm.state.value.cardMessage)
+        vm.toggleSection("graph"); vm.makePuzzles()
+        assertEquals(PuzzleMaking.Working, vm.state.value.puzzles); assertEquals("the banner is in the summary", "summary", vm.state.value.openSection)
+        advanceUntilIdle()
+        assertEquals("the sample deck has this game's mistake already", PuzzleMaking.Made(0, 1), vm.state.value.puzzles)
         // Forward at the end of a side line plays the best move for whoever is to move; the game itself stays as it was.
         val plies = vm.state.value.game!!.plies
         vm.playOnBoard("b1c3"); assertFalse(vm.state.value.canLast); assertTrue(vm.state.value.canNext)
@@ -416,6 +419,17 @@ class TrainViewModelTest : VmTest() {
         vm.walk.step(1); vm.next(); advanceUntilIdle()
         assertNull(vm.state.value.result); assertNull("a new card starts hidden again", walk.value.from)
         vm.toggleSection("patterns"); assertEquals("patterns", vm.state.value.openSection)
+    }
+
+    @Test fun puzzlesMadeMeanwhileJoinTheOpenDeck() = test {
+        val vm = TrainViewModel(container); advanceUntilIdle()
+        val before = vm.state.value
+        val game = container.reviews.savePlayed(null, "[White \"You\"]\n[Black \"Level 4\"]\n[Result \"0-1\"]\n\n1. f3 e5 2. g4 Qh4# 0-1", Side.WHITE)
+        val id = container.reviews.startReview(game.id); advanceUntilIdle()
+        val made = container.deck.makeCardsFromReview(id).created; advanceUntilIdle()
+        assertTrue(made > 0)
+        assertEquals(before.due.size + made, vm.state.value.due.size)
+        assertEquals("the card on the board stays", before.current, vm.state.value.current)
     }
 }
 

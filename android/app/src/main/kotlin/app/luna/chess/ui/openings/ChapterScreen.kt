@@ -20,7 +20,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +52,7 @@ import app.luna.chess.ui.common.MenuAction
 import app.luna.chess.ui.common.MoveStrip
 import app.luna.chess.ui.common.Muted
 import app.luna.chess.ui.common.NoticeBanner
+import app.luna.chess.ui.common.TextButton
 import app.luna.chess.ui.common.ToolSection
 import app.luna.chess.ui.common.ToolSections
 import app.luna.chess.ui.common.treeStrip

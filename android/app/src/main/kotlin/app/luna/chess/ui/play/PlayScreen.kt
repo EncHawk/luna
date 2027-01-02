@@ -2,6 +2,7 @@
 
 package app.luna.chess.ui.play
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -11,12 +12,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,14 +34,18 @@ import app.luna.chess.ui.board.ArrowKind
 import app.luna.chess.ui.board.BoardArrow
 import app.luna.chess.ui.board.ChessBoard
 import app.luna.chess.ui.common.BoardScreenLayout
+import app.luna.chess.ui.common.Button
+import app.luna.chess.ui.common.ButtonRow
 import app.luna.chess.ui.common.ChoiceChips
 import app.luna.chess.ui.common.ControlBar
 import app.luna.chess.ui.common.ErrorText
 import app.luna.chess.ui.common.MenuAction
 import app.luna.chess.ui.common.MoveStrip
 import app.luna.chess.ui.common.Muted
+import app.luna.chess.ui.common.OutlinedButton
 import app.luna.chess.ui.common.PlayerStrip
 import app.luna.chess.ui.common.Selector
+import app.luna.chess.ui.common.TextButton
 import app.luna.chess.ui.common.ToolSection
 import app.luna.chess.ui.common.ToolSections
 import app.luna.chess.ui.common.treeStrip
@@ -59,7 +61,7 @@ fun PlayScreen(vm: PlayViewModel, nav: LunaNavigator) {
     val engineSide = s.userSide.opposite
     fun name(side: Side) = if (s.setup && s.randomSide) side.label else if (side == s.userSide) "You · ${side.label}" else s.strength.opponent
 
-    BoardScreenLayout(
+    Crossfade(s.resultOpen, label = "result") { over -> if (over) ResultScreen(s, onReview = { vm.reviewGame(nav::review) }, onNewGame = vm::backToSetup, onBoard = vm::closeResult, onLuna = vm::openLuna) else BoardScreenLayout(
         top = { PlayerStrip(s.orientation.opposite, name(s.orientation.opposite), detail = if (s.thinking && engineSide == s.orientation.opposite) "thinking…" else "", toMove = s.view.turn == s.orientation.opposite, board = s.view.board) },
         board = { ChessBoard(s.view, s.orientation, interactive = s.canMove, onMove = vm::playMove, highlights = s.helpSquares,
             arrows = listOfNotNull(s.help.move?.move?.takeIf { s.canMove }?.let { BoardArrow(it.from, it.to, ArrowKind.BEST) }), prefs = s.board) },
@@ -80,7 +82,6 @@ fun PlayScreen(vm: PlayViewModel, nav: LunaNavigator) {
                     MenuAction("Show the best move (${s.movesLeft} left)", enabled = s.canShowMove) { vm.showMove() },
                     MenuAction("Take back", enabled = !s.setup && !s.thinking && s.atLatest) { vm.takeBack() },
                     MenuAction("Resign", enabled = !s.setup && s.result == null) { vm.resign() },
-                    MenuAction("Review this game", enabled = !s.setup && s.tree.mainline.isNotEmpty() && !s.reviewing) { vm.reviewGame(nav::review) },
                     MenuAction("Analyze this position") { nav.analyze(s.view.fen, vm.gameAt()) },
                     MenuAction("Game PGN…") { pgnOpen = true },
                 ),
@@ -89,7 +90,7 @@ fun PlayScreen(vm: PlayViewModel, nav: LunaNavigator) {
         tools = {
             if (s.setup) SetupSection(s, vm) else ToolSections(
                 sections = listOfNotNull(
-                    ToolSection("game", "Game") { GameSection(s, vm, nav) },
+                    ToolSection("game", "Game") { GameSection(s, vm) },
                     if (!vm.humanMoves) null else ToolSection("human", "Human move") {
                         Muted("Maia’s most likely moves for a ${s.humanRating} player in this position.")
                         if (s.humanLoading) Muted("Comparing human preferences…")
@@ -108,7 +109,7 @@ fun PlayScreen(vm: PlayViewModel, nav: LunaNavigator) {
                 openId = s.openSection, onToggle = vm::toggleSection,
             )
         },
-    )
+    ) }
 
     if (s.explainOpen) {
         LunaChatSheet(vm.chat, s.orientation, s.board, onModel = { vm.closeExplain(); nav.lunaModel() }, vm::closeExplain, topic = vm.topic())
@@ -134,7 +135,7 @@ private fun ColumnScope.SetupSection(s: PlayState, vm: PlayViewModel) {
 }
 
 @Composable
-private fun GameSection(s: PlayState, vm: PlayViewModel, nav: LunaNavigator) {
+private fun GameSection(s: PlayState, vm: PlayViewModel) {
     Text(
         when {
             s.result != null -> "Game over · ${s.result}${s.resultReason?.let { " · $it" } ?: ""}"
@@ -148,20 +149,17 @@ private fun GameSection(s: PlayState, vm: PlayViewModel, nav: LunaNavigator) {
     if (s.canMove) Help(s.help)
     s.error?.let { ErrorText(it) }
     if (s.result != null) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Button(onClick = { vm.reviewGame(nav::review) }, enabled = !s.reviewing && s.tree.mainline.isNotEmpty()) {
-                Text(if (s.reviewing) "Saving…" else "Review this game")
-            }
+        ButtonRow {
+            Button(onClick = vm::openResult) { Text("Show the result") }
             OutlinedButton(onClick = vm::openLuna) { Text("Ask Luna") }
-            TextButton(onClick = vm::backToSetup) { Text("New game") }
         }
     } else {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        ButtonRow {
             val slim = PaddingValues(horizontal = 12.dp)
-            OutlinedButton(onClick = vm::hint, enabled = s.canHint, contentPadding = slim) { Text(if (s.asking == Ask.HINT) "Looking…" else "Hint · ${s.hintsLeft}", maxLines = 1) }
-            OutlinedButton(onClick = vm::showMove, enabled = s.canShowMove, contentPadding = slim) { Text(if (s.asking == Ask.MOVE) "Looking…" else "Move · ${s.movesLeft}", maxLines = 1) }
-            OutlinedButton(onClick = vm::takeBack, enabled = !s.thinking && s.atLatest && s.current != MoveTree.ROOT, contentPadding = slim) { Text("Take back", maxLines = 1) }
-            OutlinedButton(onClick = vm::resign, contentPadding = slim) { Text("Resign", maxLines = 1) }
+            OutlinedButton(onClick = vm::hint, enabled = s.canHint, contentPadding = slim) { Text(if (s.asking == Ask.HINT) "Looking…" else "Hint · ${s.hintsLeft}") }
+            OutlinedButton(onClick = vm::showMove, enabled = s.canShowMove, contentPadding = slim) { Text(if (s.asking == Ask.MOVE) "Looking…" else "Move · ${s.movesLeft}") }
+            OutlinedButton(onClick = vm::takeBack, enabled = !s.thinking && s.atLatest && s.current != MoveTree.ROOT, contentPadding = slim) { Text("Take back") }
+            OutlinedButton(onClick = vm::resign, contentPadding = slim) { Text("Resign") }
         }
     }
 }

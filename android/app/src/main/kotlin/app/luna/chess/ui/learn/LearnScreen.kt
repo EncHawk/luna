@@ -3,16 +3,11 @@
 package app.luna.chess.ui.learn
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -33,19 +28,24 @@ import app.luna.chess.ui.board.BoardArrow
 import app.luna.chess.ui.board.ChessBoard
 import app.luna.chess.ui.board.EvalBar
 import app.luna.chess.ui.common.BoardScreenLayout
+import app.luna.chess.ui.common.Button
+import app.luna.chess.ui.common.ButtonRow
 import app.luna.chess.ui.common.ChoiceChips
 import app.luna.chess.ui.common.ControlBar
 import app.luna.chess.ui.common.EngineHeader
 import app.luna.chess.ui.common.EngineWalkStrip
 import app.luna.chess.ui.common.ErrorText
+import app.luna.chess.ui.common.FilterChip
 import app.luna.chess.ui.common.LevelChips
 import app.luna.chess.ui.common.MenuAction
 import app.luna.chess.ui.common.MoveStrip
 import app.luna.chess.ui.common.Muted
+import app.luna.chess.ui.common.OutlinedButton
 import app.luna.chess.ui.common.PlayerStrip
 import app.luna.chess.ui.common.PvLines
 import app.luna.chess.ui.common.SectionTitle
 import app.luna.chess.ui.common.StripMove
+import app.luna.chess.ui.common.TextButton
 import app.luna.chess.ui.common.ToolSection
 import app.luna.chess.ui.common.ToolSections
 import app.luna.chess.ui.common.TrainSwitch
@@ -169,7 +169,7 @@ private fun RoundSection(s: LearnState, vm: LearnViewModel) {
             }
             if (s.hints.isNotEmpty()) {
                 val page = (s.hintPage ?: (s.hints.size - 1)).coerceIn(0, s.hints.size - 1)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ButtonRow {
                     s.hints.forEachIndexed { i, h -> FilterChip(selected = i == page, onClick = { vm.readHint(i) }, label = { Text("Read hint ${h.level}") }) }
                 }
                 Text(s.hints[page].text, style = MaterialTheme.typography.bodyLarge)
@@ -189,7 +189,7 @@ private fun RoundSection(s: LearnState, vm: LearnViewModel) {
             Muted("${"%.1f".format(r.loss)} expected-score points lost · ${r.hintsUsed} hints · cap ${r.scoreCap}")
             Text("Best move: ${r.bestMove.san}", fontWeight = FontWeight.SemiBold)
             Muted("Best line: ${r.lines.firstOrNull()?.pvSan?.take(8)?.joinToString(" ") ?: "—"}")
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ButtonRow {
                 Button(onClick = vm::explain) { Text("Ask Luna why") }
                 TextButton(onClick = vm::newRound) { Text("New round") }
             }

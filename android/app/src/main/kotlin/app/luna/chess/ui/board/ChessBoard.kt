@@ -19,7 +19,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,6 +63,7 @@ import app.luna.chess.core.model.PieceType
 import app.luna.chess.core.model.PositionView
 import app.luna.chess.core.model.Side
 import app.luna.chess.core.model.Squares
+import app.luna.chess.ui.common.TextButton
 import app.luna.chess.ui.theme.ArrowColors
 import app.luna.chess.ui.theme.LunaTheme
 import app.luna.chess.ui.theme.boardColors

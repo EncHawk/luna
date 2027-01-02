@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -17,15 +16,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,11 +32,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.luna.chess.core.PrepStudy
 import app.luna.chess.core.model.Side
+import app.luna.chess.ui.common.Button
+import app.luna.chess.ui.common.ButtonRow
 import app.luna.chess.ui.common.ErrorText
+import app.luna.chess.ui.common.FilterChip
 import app.luna.chess.ui.common.Muted
+import app.luna.chess.ui.common.OutlinedButton
+import app.luna.chess.ui.common.TextButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -92,7 +93,7 @@ private fun StudyChips(studies: List<PrepStudy>, selected: String?, fresh: Strin
     if (studies.isEmpty()) return
     Text("Study", style = MaterialTheme.typography.labelLarge)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        studies.forEach { st -> FilterChip(selected == st.id, { onSelect(st.id) }, { Text(st.title) }) }
+        studies.forEach { st -> FilterChip(selected == st.id, { onSelect(st.id) }, { Text(st.title, maxLines = 1, overflow = TextOverflow.Ellipsis) }) }
         if (studies.none { it.title == fresh }) FilterChip(selected == null, { onSelect(null) }, { Text(fresh) })
     }
 }
@@ -154,7 +155,7 @@ fun NameSheet(title: String, value: String, action: String, busy: Boolean, error
     var text by rememberSaveable { mutableStateOf(value) }
     OutlinedTextField(text, { text = it.take(MAX_TITLE) }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
     error?.let { ErrorText(it) }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    ButtonRow {
         Button(onClick = { onDone(text) }, enabled = text.isNotBlank() && !busy) { Text(action) }
         TextButton(onClick = onDismiss) { Text("Cancel") }
     }
