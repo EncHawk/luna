@@ -11,6 +11,7 @@ import { cacheRepository } from "../../server/db/repos/cache";
 import { startServer } from "../../server";
 import { loadConfig } from "../../server/config";
 import { useStore } from "../../web/state/store";
+import { forgetAnalyses } from "../../web/state/analysisMemory";
 import { START_FEN } from "../../shared/constants";
 import { Position } from "../../server/chess/position";
 import { analysisResultSchema } from "../../shared/schemas";
@@ -142,6 +143,7 @@ test("making a move through the client store aborts its HTTP search and pool is 
   const mock = spyOn(globalThis, "fetch").mockImplementation(clientFetch);
   cleanup.push(() => mock.mockRestore());
   cleanup.push(() => useStore.getState().stopAnalysis());
+  forgetAnalyses(); // another test file may have analysed this position, and then nothing is searched
   await useStore.getState().reset(); useStore.getState().startAnalysis();
   await until(() => engine.busy === 1 && readFileSync(log, "utf8").includes("go depth"));
   const start = performance.now();
