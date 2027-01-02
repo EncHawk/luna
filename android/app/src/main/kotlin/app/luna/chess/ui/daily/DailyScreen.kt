@@ -42,6 +42,7 @@ import app.luna.chess.nav.LunaNavigator
 import app.luna.chess.ui.board.ArrowKind
 import app.luna.chess.ui.board.BoardArrow
 import app.luna.chess.ui.board.ChessBoard
+import app.luna.chess.ui.board.rememberShadows
 import app.luna.chess.ui.common.BoardScreenLayout
 import app.luna.chess.ui.common.Button
 import app.luna.chess.ui.common.ButtonRow
@@ -138,13 +139,14 @@ private fun PuzzlePage(s: DailyUi, vm: DailyViewModel, nav: LunaNavigator) {
         guess?.takeIf { it.uci != result?.bestMove?.uci }?.let { BoardArrow(it.from, it.to, if (result?.correct == false) ArrowKind.THREAT else ArrowKind.GUESS) },
         result?.bestMove?.let { BoardArrow(it.from, it.to, ArrowKind.BEST) },
     )
+    val shadows = rememberShadows(s.view?.fen, result?.takeIf { !it.correct && !walk.away }?.bestMove)
     BoardScreenLayout(
         notice = { TrainSwitch(DestId.DAILY, nav) },
         top = { Column { DayHeader(s, vm) } },
         board = {
             ChessBoard(
                 walk.view ?: s.view, s.orientation, interactive = s.open, onMove = vm::answer, arrows = arrows,
-                highlights = if (s.open) s.hints.lastOrNull()?.highlight.orEmpty().toSet() else emptySet(), prefs = s.board,
+                highlights = if (s.open) s.hints.lastOrNull()?.highlight.orEmpty().toSet() else emptySet(), shadows = shadows, prefs = s.board,
             )
         },
         controls = {

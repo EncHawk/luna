@@ -30,9 +30,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -83,6 +85,31 @@ enum class ArrowKind(val color: Color) {
 
 data class BoardArrow(val from: Int, val to: Int, val kind: ArrowKind)
 
+/** The pieces of a position by square, without checking that it is a legal one. */
+internal fun piecesOf(fen: String): Map<Int, Piece> = buildMap {
+    fen.substringBefore(' ').split('/').forEachIndexed { row, rank ->
+        var file = 0
+        for (ch in rank) if (ch.isDigit()) file += ch - '0' else { Piece.fromFenChar(ch)?.let { put(Squares.of(file, 7 - row), it) }; file++ }
+    }
+}
+
+/**
+ * The pieces [move] puts on their squares, to draw as shadows when something else was played: with castling the rook
+ * too, with a promotion the new piece. [fen] is the position the move belongs to.
+ */
+fun shadowsOf(fen: String, move: Move): Map<Int, Piece> {
+    val piece = piecesOf(fen)[move.from] ?: return emptyMap()
+    val arrives = move.uci.getOrNull(4)?.let(PieceType::fromLetter)?.let { piece.copy(type = it) } ?: piece
+    val files = move.to - move.from
+    val castles = piece.type == PieceType.KING && (files == 2 || files == -2)
+    return if (castles) mapOf(move.to to arrives, move.from + files / 2 to Piece(piece.side, PieceType.ROOK)) else mapOf(move.to to arrives)
+}
+
+/** [shadowsOf] for a screen: nothing while there is no [move] that should have been played. */
+@Composable
+fun rememberShadows(fen: String?, move: Move?): Map<Int, Piece> =
+    remember(fen, move) { if (fen == null || move == null) emptyMap() else shadowsOf(fen, move) }
+
 /** Screen position of a square: column/row from the top-left for the given orientation. */
 internal fun cellOf(sq: Int, orientation: Side): Pair<Int, Int> =
     if (orientation == Side.WHITE) Squares.file(sq) to 7 - Squares.rank(sq) else 7 - Squares.file(sq) to Squares.rank(sq)
@@ -111,6 +138,8 @@ private class BoardGrid(width: Float, private val margin: Float, private val ori
 private const val HELD_ZOOM = 1.8f
 private const val FLY_HOME_MILLIS = 120
 private const val DROP_WAIT_MILLIS = 250L
+private const val SHADOW_ALPHA = 0.7f
+private const val TAKEN_ALPHA = 0.25f
 
 /**
  * What touch has done to one position. A new position gets a new object, so a selection, a held piece or an
@@ -175,6 +204,8 @@ fun ChessBoard(
     lastMove: Move? = view?.lastMove,
     arrows: List<BoardArrow> = emptyList(),
     highlights: Set<Int> = emptySet(),
+    /** Pieces that should have gone here, from [shadowsOf]. What they would have taken fades behind them. */
+    shadows: Map<Int, Piece> = emptyMap(),
     prefs: BoardPrefs = BoardPrefs(),
     badgeSquare: Int? = null,
     /** A verdict such as "??" on the badge; without one it shows sparkles: ask Luna to explain. */
@@ -324,6 +355,8 @@ fun ChessBoard(
             }
             drawCoordinates(this, prefs.coordinates, orientation, m, sq, colors.coordLight, colors.coordDark, measurer)
 
+            // Where the player's own piece stands there is nothing to add: the arrow says which one should have come.
+            val ghosts = shadows.filter { (s, piece) -> view?.board?.get(s)?.side != piece.side }
             view?.board?.forEachIndexed { s, piece ->
                 if (piece == null || s == touch.held || s == touch.dropped?.to) return@forEachIndexed
                 val scale = prefs.pieceSize.scale
@@ -333,7 +366,7 @@ fun ChessBoard(
                     val from = topLeft(lastMove.from) + Offset(inset, inset)
                     origin = from + (origin - from) * slide.value
                 }
-                drawPiece(piece, origin, sq * scale)
+                if (s in ghosts) faded(TAKEN_ALPHA) { drawPiece(piece, origin, sq * scale) } else drawPiece(piece, origin, sq * scale)
             }
             val shown = view
             val from = touch.selected
@@ -343,7 +376,13 @@ fun ChessBoard(
                     else drawCircle(Color(0x66162C27), sq * 0.15f, centre(t))
                 }
             }
-            arrows.forEach { a -> drawArrow(centre(a.from), centre(a.to), sq, a.kind.color) }
+            // An arrow to a shadow ends beside it: under a see-through piece its head would only blur both.
+            arrows.forEach { a -> drawArrow(centre(a.from), centre(a.to), sq, a.kind.color, gap = if (a.to in ghosts) sq * 0.4f else 0f) }
+            // They fade in while the move that was played arrives.
+            if (ghosts.isNotEmpty()) faded(SHADOW_ALPHA * slide.value) {
+                val side = sq * prefs.pieceSize.scale
+                ghosts.forEach { (s, piece) -> drawPiece(piece, centre(s) - Offset(side / 2, side / 2), side) }
+            }
             badgeSquare?.let { b ->
                 val c = grid.badge(b)
                 drawCircle(badgeInk, sq * 0.23f, c)
@@ -398,8 +437,17 @@ private fun drawCoordinates(
     }
 }
 
-private fun DrawScope.drawArrow(from: Offset, to: Offset, sq: Float, color: Color) {
-    val angle = atan2(to.y - from.y, to.x - from.x)
+/** Draws [content] as one see-through picture, so that overlapping shapes do not show through each other. */
+private fun DrawScope.faded(alpha: Float, content: DrawScope.() -> Unit) {
+    drawContext.canvas.saveLayer(Rect(Offset.Zero, size), Paint().also { it.alpha = alpha })
+    content()
+    drawContext.canvas.restore()
+}
+
+/** An arrow whose tip stops [gap] before [target]. */
+private fun DrawScope.drawArrow(from: Offset, target: Offset, sq: Float, color: Color, gap: Float = 0f) {
+    val angle = atan2(target.y - from.y, target.x - from.x)
+    val to = target - Offset(cos(angle), sin(angle)) * gap
     val head = sq * 0.38f
     val shaftEnd = Offset(to.x - cos(angle) * head * 0.8f, to.y - sin(angle) * head * 0.8f)
     drawLine(color, from, shaftEnd, strokeWidth = sq * 0.16f, cap = StrokeCap.Round)

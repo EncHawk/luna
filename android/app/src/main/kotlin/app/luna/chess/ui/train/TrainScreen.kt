@@ -26,6 +26,7 @@ import app.luna.chess.ui.board.ArrowKind
 import app.luna.chess.ui.board.BoardArrow
 import app.luna.chess.ui.board.ChessBoard
 import app.luna.chess.ui.board.EvalBar
+import app.luna.chess.ui.board.rememberShadows
 import app.luna.chess.ui.common.BoardScreenLayout
 import app.luna.chess.ui.common.Button
 import app.luna.chess.ui.common.ButtonRow
@@ -67,6 +68,7 @@ fun TrainScreen(vm: TrainViewModel, nav: LunaNavigator) {
         guess != null -> listOf(BoardArrow(guess.from, guess.to, ArrowKind.GUESS))
         else -> emptyList()
     }
+    val shadows = rememberShadows(view?.fen, result?.takeIf { !it.correct && !walk.away }?.let { picked?.move ?: it.bestMove })
     val turn = shown?.turn
 
     BoardScreenLayout(
@@ -76,7 +78,7 @@ fun TrainScreen(vm: TrainViewModel, nav: LunaNavigator) {
         board = {
             ChessBoard(
                 shown, s.orientation, interactive = !s.loading && !s.grading && result == null, onMove = vm::choose, arrows = arrows,
-                highlights = if (result != null && !walk.away) setOf(result.bestMove.from) else emptySet(), prefs = s.board,
+                highlights = if (result != null && !walk.away) setOf(result.bestMove.from) else emptySet(), shadows = shadows, prefs = s.board,
                 badgeSquare = if (result != null && !walk.away) result.bestMove.from else null, onBadgeTap = vm::explain,
             )
         },

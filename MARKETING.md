@@ -35,6 +35,7 @@ People who play online, look at a lost game, see "blunder" next to a move, and s
 - Follow one or more public Lichess or Chess.com usernames. No password.
 - Up to 12 puzzles a day, each a position where you went wrong in a real game.
 - After you answer, it shows what you played in the game.
+- Miss one and the right move appears on the board: an arrow, and a shadow of the piece where it should have gone.
 - What you miss comes back soon. What you solve comes back later.
 - Up to three hints per puzzle, a daily streak, and a list of your weakest themes.
 - It looks for new games about every hour, also with the app closed. Android can delay that to save battery.
@@ -42,7 +43,7 @@ People who play online, look at a lost game, see "blunder" next to a move, and s
 
 ### Game review
 
-- Stockfish goes through the game move by move: accuracy for both sides, a graph, and the critical moments with the better move.
+- Stockfish goes through the game move by move: accuracy for both sides, a graph, and the critical moments with the better move shown on the board.
 - Bring in games by username, Lichess game link, pasted PGN or PGN file, or by sharing one from another app.
 - From a mistake you can ask Luna about it, or try to find the better move yourself.
 - One tap turns the mistakes of a reviewed game into puzzles.

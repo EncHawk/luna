@@ -27,6 +27,7 @@ import app.luna.chess.ui.board.ArrowKind
 import app.luna.chess.ui.board.BoardArrow
 import app.luna.chess.ui.board.ChessBoard
 import app.luna.chess.ui.board.EvalBar
+import app.luna.chess.ui.board.rememberShadows
 import app.luna.chess.ui.common.BoardScreenLayout
 import app.luna.chess.ui.common.Button
 import app.luna.chess.ui.common.ButtonRow
@@ -64,6 +65,7 @@ fun LearnScreen(vm: LearnViewModel, nav: LunaNavigator) {
     val picked = s.previewLine?.takeIf { it in lines }
     val bestLine = picked ?: result?.lines?.firstOrNull()
 
+    val shadows = rememberShadows(view?.fen, result?.takeIf { s.revealed && !it.accepted && !walk.away }?.let { bestLine?.move ?: it.bestMove })
     val arrows = buildList {
         if (walk.away) picked?.move?.let { add(BoardArrow(it.from, it.to, ArrowKind.BEST)) }
         else if (s.revealed) (bestLine?.move ?: result?.bestMove)?.let { add(BoardArrow(it.from, it.to, ArrowKind.BEST)) }
@@ -80,7 +82,7 @@ fun LearnScreen(vm: LearnViewModel, nav: LunaNavigator) {
             ChessBoard(
                 shown, s.orientation, interactive = s.interactive, onMove = vm::choose, arrows = arrows,
                 highlights = hintSquares + listOfNotNull(if (s.revealed && !walk.away) result?.bestMove?.from else null),
-                prefs = s.board,
+                shadows = shadows, prefs = s.board,
                 badgeSquare = if (s.revealed && !walk.away) result?.bestMove?.from else null, onBadgeTap = vm::explain,
             )
         },

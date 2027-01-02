@@ -97,6 +97,10 @@ data class ReviewState(
     val sideGraded: ReviewPly? get() = side?.takeIf { it.inSideLine }?.let { it.graded(it.current) }
     /** The verdict to show for the move on the board, in the game or beside it. */
     val verdict: ReviewPly? get() = selected ?: sideGraded
+    /** The position the move on the board was played in. */
+    val before: String? get() = side?.takeIf { it.inSideLine }?.let { it.tree.fenAt(it.tree.parentOf(it.current)!!) } ?: game?.plies?.getOrNull(selectedPly - 1)?.fenBefore
+    /** What should have been played when the move on the board went wrong; not while a line from here is being looked at. */
+    val better: Move? get() = verdict?.takeIf { it.isCritical && previewLine == null && it.bestMove.san != it.san }?.bestMove
     val gradeError: String? get() = side?.takeIf { it.inSideLine }?.let { (it.grades[it.current] as? SideGrade.Failed)?.message }
     val grading: Boolean get() = side != null && side.inSideLine && side.current !in side.grades
     val lines: List<Line> get() = when {

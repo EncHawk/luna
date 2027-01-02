@@ -8,24 +8,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import app.luna.chess.core.BoardTheme
-import app.luna.chess.core.model.Piece
 import app.luna.chess.core.model.Side
 import app.luna.chess.core.model.Squares
 import app.luna.chess.ui.board.cellOf
 import app.luna.chess.ui.board.drawPiece
+import app.luna.chess.ui.board.piecesOf
 import app.luna.chess.ui.theme.boardColors
-
-private fun pieces(fen: String): List<Pair<Int, Piece>> = buildList {
-    fen.substringBefore(' ').split('/').forEachIndexed { row, rank ->
-        var file = 0
-        for (ch in rank) if (ch.isDigit()) file += ch - '0' else { Piece.fromFenChar(ch)?.let { add(Squares.of(file, 7 - row) to it) }; file++ }
-    }
-}
 
 /** A picture of a position. It has no touch handling, so a card around it stays one big button. */
 @Composable
 fun MiniBoard(fen: String, orientation: Side, theme: BoardTheme, modifier: Modifier = Modifier, marks: Set<Int> = emptySet()) {
-    val shown = remember(fen) { pieces(fen) }
+    val shown = remember(fen) { piecesOf(fen) }
     val colors = boardColors(theme)
     Canvas(modifier.aspectRatio(1f)) {
         val sq = size.width / 8

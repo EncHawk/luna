@@ -43,6 +43,7 @@ import app.luna.chess.ui.board.ArrowKind
 import app.luna.chess.ui.board.BoardArrow
 import app.luna.chess.ui.board.ChessBoard
 import app.luna.chess.ui.board.EvalBar
+import app.luna.chess.ui.board.rememberShadows
 import app.luna.chess.ui.common.BoardScreenLayout
 import app.luna.chess.ui.common.ControlBar
 import app.luna.chess.ui.common.EngineWalkState
@@ -67,11 +68,15 @@ import app.luna.chess.ui.theme.classificationColor
 fun ChapterScreen(s: OpeningsState, ch: ChapterUi, vm: OpeningsViewModel, nav: LunaNavigator) {
     val live by vm.live.state.collectAsStateWithLifecycle()
     val walk by vm.walk.state.collectAsStateWithLifecycle()
-    val engine by LocalAppContainer.current.engine.status.collectAsStateWithLifecycle()
+    val app = LocalAppContainer.current
+    val engine by app.engine.status.collectAsStateWithLifecycle()
     val view = walk.view ?: ch.view
     val lines = if (walk.away) walk.lines else live.lines
     val searching = if (walk.away) walk.searching else live.searching
-    val best = lines.firstOrNull()?.move?.takeIf { live.enabled && s.board.bestMoveArrow }
+    // After a mistake the arrow is the move that should have been played, not the answer to the mistake.
+    val mistake = ch.mistake.takeUnless { walk.away }
+    val better = remember(mistake) { mistake?.let { m -> app.chess.view(m.fen).legalMoves.firstOrNull { it.san == m.bestSan } } }
+    val best = better ?: lines.firstOrNull()?.move?.takeIf { live.enabled && s.board.bestMoveArrow }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // On a short phone the page scrolls a little instead of squeezing the tools under the board to nothing.
@@ -85,7 +90,7 @@ fun ChapterScreen(s: OpeningsState, ch: ChapterUi, vm: OpeningsViewModel, nav: L
                 board = {
                     ChessBoard(
                         view, ch.orientation, interactive = !walk.away, onMove = vm::play, lastMove = view.lastMove,
-                        arrows = listOfNotNull(best?.let { BoardArrow(it.from, it.to, ArrowKind.BEST) }), prefs = s.board,
+                        arrows = listOfNotNull(best?.let { BoardArrow(it.from, it.to, ArrowKind.BEST) }), shadows = rememberShadows(mistake?.fen, better), prefs = s.board,
                         badgeSquare = if (ch.atRoot || walk.away) null else view.lastMove?.to, onBadgeTap = vm::explainFromBadge,
                     )
                 },

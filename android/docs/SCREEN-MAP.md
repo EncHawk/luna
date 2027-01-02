@@ -31,7 +31,7 @@ Every surface of the web app (`web/` at luna-12, hash routes in `App.tsx`) and w
 | Web | Android | Where |
 | --- | --- | --- |
 | `frame/BoardFrame` | `BoardScreenLayout`: player strips, a full-width board with the eval bar beside it, a one-line move strip, a control bar, then the tools area filling the rest. The page never scrolls | `ui/common/BoardScreen.kt` |
-| `board/Board`, `Piece`, `SquareLayer`, `Arrows` | `ChessBoard` (Canvas). The pieces are our own geometric vectors, drawn in `PieceArt.kt`. Last-move, check, selection and legal-target highlights. Arrows for best move, threat, PV, claims and human moves | `ui/board/ChessBoard.kt`, `PieceArt.kt` |
+| `board/Board`, `Piece`, `SquareLayer`, `Arrows` | `ChessBoard` (Canvas). The pieces are our own geometric vectors, drawn in `PieceArt.kt`. Last-move, check, selection and legal-target highlights. Arrows for best move, threat, PV, claims and human moves. After a mistake the piece that should have moved stands on its square as a shadow (`shadowsOf`), with the best-move arrow: in reviews and their side lines, Daily, the deck, Learn and opening chapters | `ui/board/ChessBoard.kt`, `PieceArt.kt` |
 | `useBoardInput` (drag or click to move) | Tap a piece, then tap a target. A horizontal swipe on the board steps exactly **one ply** per gesture | `ChessBoard.kt` |
 | `useBoardMotion`, `animation.ts` | Slide animation on moves; turned off by Settings → Animate moves | `ChessBoard.kt` |
 | `board/PromotionDialog` | `PromotionDialog` (Q/R/B/N picker) | `ChessBoard.kt` |
@@ -77,7 +77,7 @@ Every surface of the web app (`web/` at luna-12, hash routes in `App.tsx`) and w
 | Progress bar, "Cancel review", "Retry review" | **Summary** section: progress bar, Cancel. ⋮ → "Cancel review". Retry on error |
 | Accuracy and counts per class | **Summary** (result line, accuracy for White and Black, inaccuracy, mistake and blunder counts) and the **Accuracy** section |
 | `EvalGraph` (tap to jump) | **Accuracy** section → `EvalGraph` (Canvas). Tapping or dragging jumps to the nearest ply, and a cursor marks the current ply |
-| Critical moments | **Critical moments** section. Tapping one jumps to it |
+| Critical moments | **Critical moments** section. Tapping one jumps to it, and the board shows the right move as an arrow and a shadow piece |
 | Move result (classification and best move) | Summary row for the selected ply: classification glyph and colour, played move vs best move |
 | Engine lines at the ply | **Engine lines** section. Tapping a line shows its arrow |
 | Exploring off the game and "Back to game" | Playing a different move on the board opens a **side line**. Its moves are graded like the game's, and the review itself stays as it is. A "Back to game" banner returns to the game |
@@ -96,7 +96,7 @@ Every surface of the web app (`web/` at luna-12, hash routes in `App.tsx`) and w
 | Round FEN | FEN field in the chooser |
 | Hint buttons with the score cap | Three hint buttons, each showing its remaining cap. Hint squares are highlighted on the board |
 | Pending guess, then confirm | The first move made on the board becomes the pending guess, shown with a Confirm button. Once confirmed it is locked |
-| Reveal (rank, loss, classification, score) | Reveal card with the best move's arrow |
+| Reveal (rank, loss, classification, score) | Reveal card with the best move's arrow, and its shadow piece when the guess was not accepted |
 | `LessonTabs` (Result, Explanation), "Read the explanation" | Reveal card → "Read the explanation" opens the **Explanation sheet** (`SOCRATIC_REVEAL`) |
 
 ## 6. Train (`#/train`)

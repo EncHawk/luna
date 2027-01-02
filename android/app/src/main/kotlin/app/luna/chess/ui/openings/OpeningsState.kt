@@ -103,6 +103,8 @@ data class ChapterUi(
     val atRoot: Boolean get() = current == MoveTree.ROOT
     val orientation: Side get() = (chapter.side ?: Side.WHITE).let { if (flipped) it.opposite else it }
     val verdict: Verdict? get() = if (atRoot) null else verdicts[path]
+    /** The move on the board when Stockfish calls it an error and knows a better one. */
+    val mistake: PrepObservation? get() = (verdict as? Verdict.Judged)?.seen?.takeIf { it.classification?.isError == true && it.bestSan != null && it.bestSan != it.san }
     /** The moves that go on from here, main line first. */
     val next: List<MoveNode> get() = node.children.map(tree::node)
 

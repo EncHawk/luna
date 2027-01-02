@@ -33,6 +33,7 @@ import app.luna.chess.ui.board.ChessBoard
 import app.luna.chess.ui.board.EvalBar
 import app.luna.chess.ui.board.EvalGraph
 import app.luna.chess.ui.board.GraphPoint
+import app.luna.chess.ui.board.rememberShadows
 import app.luna.chess.ui.common.AssistChip
 import app.luna.chess.ui.common.BoardScreenLayout
 import app.luna.chess.ui.common.Button
@@ -80,7 +81,9 @@ fun ReviewScreen(vm: ReviewViewModel, nav: LunaNavigator) {
 
     val arrows = buildList {
         s.previewLine?.let { add(BoardArrow(it.move.from, it.move.to, ArrowKind.ALT)) }
+        s.better?.let { add(BoardArrow(it.from, it.to, ArrowKind.BEST)) }
     }
+    val shadows = rememberShadows(s.before, s.better)
 
     BoardScreenLayout(
         notice = s.error?.let { e -> @Composable { ErrorText("$e") } },
@@ -88,7 +91,7 @@ fun ReviewScreen(vm: ReviewViewModel, nav: LunaNavigator) {
         evalBar = { EvalBar(s.score, s.orientation, loading = s.score == null) },
         board = {
             ChessBoard(
-                s.view, s.orientation, interactive = game != null, onMove = vm::playOnBoard, arrows = arrows, prefs = s.board,
+                s.view, s.orientation, interactive = game != null, onMove = vm::playOnBoard, arrows = arrows, shadows = shadows, prefs = s.board,
                 badgeSquare = if (verdict != null && s.previewLine == null) s.view?.lastMove?.to else null,
                 badgeLabel = verdict?.classification?.glyph?.ifEmpty { null },
                 onBadgeTap = vm::explain,
