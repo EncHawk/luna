@@ -81,7 +81,7 @@ Every surface of the web app (`web/` at luna-12, hash routes in `App.tsx`) and w
 | Move result (classification and best move) | Summary row for the selected ply: classification glyph and colour, played move vs best move |
 | Engine lines at the ply | **Engine lines** section. Tapping a line shows its arrow |
 | Exploring off the game and "Back to game" | Playing a different move on the board opens a **side line**. Its moves are graded like the game's, and the review itself stays as it is. A "Back to game" banner returns to the game |
-| Make cards | Summary → the puzzle banner: its cloud says "Create puzzles from this game" and then how it went, its button is "Create puzzles" and then "Open puzzles" (the deck). Also ⋮ → "Create puzzles" |
+| Make cards | Summary → Knightly's cloud says "Create puzzles from this game", and what went wrong if it did. As soon as the game has puzzles Knightly is gone, also when the review is opened again, and one line has "Open puzzles" (the deck). Also ⋮ → "Create puzzles" |
 | Train / Socratic links | ⋮ → "Open blunder deck" (Train), "Train this game", "Guess from this mistake" (Learn with `reviewId` and `ply`), "Analyze from here" (Analyze with the whole game, and the side line if the board is in one, at that move) |
 | (new on Android) New game | Summary → "Start new game", for a game from the Play tab that has ended: opens Play at the choice of colour and opponent, with the last ones chosen |
 | FEN and PGN fields | **PGN tools sheet** (⋮ → "FEN & PGN") |

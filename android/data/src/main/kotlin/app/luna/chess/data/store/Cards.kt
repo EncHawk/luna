@@ -82,6 +82,7 @@ interface CardsStore {
      */
     fun <R : GradeOutcome> grade(id: String, input: GradeInput, now: Long, grader: (StoredCard, GradeInput, Long) -> R): R
     fun newRemaining(now: Long): Int
+    fun countFrom(gameId: String): Int
     fun stats(now: Long): StoredDeckStats
 }
 
@@ -96,6 +97,7 @@ object CardsSql {
         ") SELECT * FROM due WHERE last_quality IS NOT NULL OR new_rank<=? ORDER BY due_at, created_at, id LIMIT ?"
     const val NEW_GRADED_SINCE = "SELECT COUNT(*) AS count FROM (SELECT card_id FROM card_log GROUP BY card_id HAVING MIN(graded_at)>=?)"
     const val GET = "SELECT * FROM cards WHERE id=?"
+    const val COUNT_FROM = "SELECT COUNT(*) AS count FROM cards WHERE game_id=?"
     const val UPDATE_SCHEDULE = "UPDATE cards SET due_at=?,interval_days=?,ease=?,reps=?,lapses=?,last_quality=? WHERE id=?"
     const val INSERT_LOG = "INSERT INTO card_log VALUES (?,?,?,?,?,?,?,?)"
     const val STATS = "SELECT tags_json,phase FROM cards"
@@ -164,6 +166,8 @@ class SqliteCardsStore(
         val graded = db.queryRow(CardsSql.NEW_GRADED_SINCE, arrayOf(since)) { it.int("count") } ?: 0
         return CardsLogic.newRemaining(graded)
     }
+
+    override fun countFrom(gameId: String): Int = db.queryRow(CardsSql.COUNT_FROM, arrayOf(gameId)) { it.int("count") } ?: 0
 
     override fun due(limit: Int, now: Long): List<StoredCard> =
         db.queryRows(CardsSql.DUE, arrayOf(now, newRemaining(now), limit), CardsSql::card)

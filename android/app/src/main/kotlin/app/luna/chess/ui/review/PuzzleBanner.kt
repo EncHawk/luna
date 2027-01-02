@@ -3,8 +3,9 @@
 package app.luna.chess.ui.review
 
 import android.animation.ValueAnimator
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -29,7 +30,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -38,23 +38,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathOperation
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -63,38 +55,42 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.luna.chess.ui.common.Button
+import app.luna.chess.ui.common.TextButton
 import app.luna.chess.ui.theme.LunaTheme
+import app.luna.chess.ui.welcome.Ink
+import app.luna.chess.ui.welcome.Mood
+import app.luna.chess.ui.welcome.talkingKnight
+import kotlinx.coroutines.launch
+import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.sin
 
 /** Making puzzles (the deck's cards) from the mistakes of the game on screen. */
 sealed interface PuzzleMaking {
     data object Idle : PuzzleMaking
     data object Working : PuzzleMaking
     /** [had]: positions the deck had already, from this game or another. */
-    data class Made(val created: Int, val had: Int) : PuzzleMaking
+    data class Made(val created: Int, val had: Int) : PuzzleMaking { val any: Boolean get() = created + had > 0 }
     data class Failed(val why: String?) : PuzzleMaking
 }
 
-/** What the cloud says. */
+/** What Knightly says; once there are puzzles, or nothing to make them from, [madeText] says it without Knightly. */
 internal fun cloudText(p: PuzzleMaking): String = when (p) {
-    PuzzleMaking.Idle -> "Create puzzles from this game"
+    PuzzleMaking.Idle, is PuzzleMaking.Made -> "Create puzzles from this game"
     PuzzleMaking.Working -> "Looking for mistakes to practise…"
-    is PuzzleMaking.Made -> when {
-        p.created > 0 -> "Done! ${p.created} new puzzle${if (p.created == 1) "" else "s"} to solve" + if (p.had > 0) ", and ${p.had} you had already" else ""
-        p.had > 0 -> "You already have the puzzles from this game"
-        else -> "No mistakes to learn from here, so no puzzles"
-    }
     is PuzzleMaking.Failed -> "That did not work" + (p.why?.let { ": $it" } ?: ". Please try again")
 }
 
-private enum class Mood { HAPPY, BUSY, PROUD, SORRY }
+internal fun madeText(p: PuzzleMaking.Made): String = when {
+    p.created > 0 -> "${p.created} new puzzle${if (p.created == 1) "" else "s"} in your deck"
+    p.had > 0 -> "This game’s puzzles are in your deck"
+    else -> "No mistakes to learn from here, so no puzzles"
+}
 
-/** A puzzle piece whose cloud says what happens, next to the button that makes the puzzles and then opens them. */
+/** Knightly offers to make puzzles and says how it goes. As soon as they are made Knightly leaves, and one line opens them. */
 @Composable
 fun PuzzleBanner(puzzles: PuzzleMaking, onCreate: () -> Unit, onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    val moving = remember { ValueAnimator.areAnimatorsEnabled() }
-    val float = if (moving) rememberInfiniteTransition(label = "cloud").animateFloat(-1f, 1f, infiniteRepeatable(tween(1500), RepeatMode.Reverse), label = "cloud") else remember { mutableFloatStateOf(0f) }
-    val pop = remember { Animatable(1f) }
     val view = remember { BringIntoViewRequester() }
     var shown by remember { mutableStateOf(puzzles) }
     LaunchedEffect(puzzles) {
@@ -102,44 +98,62 @@ fun PuzzleBanner(puzzles: PuzzleMaking, onCreate: () -> Unit, onOpen: () -> Unit
         shown = puzzles
         // The button can be at the edge of the small tools area, and the answer must not appear below it.
         if (puzzles != PuzzleMaking.Idle) view.bringIntoView()
-        if (moving) { pop.snapTo(0.9f); pop.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow)) }
     }
+    AnimatedContent(puzzles, modifier.fillMaxWidth().bringIntoViewRequester(view), contentKey = { it is PuzzleMaking.Made }, label = "puzzles") { p ->
+        if (p is PuzzleMaking.Made) MadeLine(p, onOpen) else Offer(p, onCreate)
+    }
+}
 
-    val button: (@Composable (Modifier) -> Unit)? = when (puzzles) {
-        PuzzleMaking.Idle, PuzzleMaking.Working -> { m ->
-            Button(onCreate, m, enabled = puzzles == PuzzleMaking.Idle, colors = ButtonDefaults.filledTonalButtonColors(), contentPadding = TIGHT) {
-                Text(if (puzzles == PuzzleMaking.Idle) "Create puzzles" else "Creating…")
-            }
+@Composable
+private fun MadeLine(made: PuzzleMaking.Made, onOpen: () -> Unit) = Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Text(madeText(made), Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium)
+    if (made.any) TextButton(onOpen) { Text("Open puzzles") }
+}
+
+@Composable
+private fun Offer(puzzles: PuzzleMaking, onCreate: () -> Unit) {
+    val moving = remember { ValueAnimator.areAnimatorsEnabled() }
+    val time = if (moving) rememberInfiniteTransition(label = "knightly").animateFloat(0f, ROUND, infiniteRepeatable(tween(ROUND.toInt(), easing = LinearEasing)), label = "knightly") else remember { mutableFloatStateOf(0f) }
+    val pop = remember { Animatable(1f) }
+    val hop = remember { Animatable(1f) }
+    var said by remember { mutableStateOf(puzzles) }
+    LaunchedEffect(puzzles) {
+        if (said == puzzles) return@LaunchedEffect
+        said = puzzles
+        if (!moving) return@LaunchedEffect
+        launch { hop.snapTo(0f); hop.animateTo(1f, tween(460, easing = LinearEasing)) }
+        pop.snapTo(0.9f); pop.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow))
+    }
+    val busy = puzzles == PuzzleMaking.Working
+    val button: @Composable (Modifier) -> Unit = { m ->
+        Button(onCreate, m, enabled = !busy, colors = ButtonDefaults.filledTonalButtonColors(), contentPadding = TIGHT) {
+            Text(if (busy) "Creating…" else if (puzzles is PuzzleMaking.Failed) "Try again" else "Create puzzles")
         }
-        is PuzzleMaking.Made -> if (puzzles.created + puzzles.had == 0) null else { m -> Button(onOpen, m, contentPadding = TIGHT) { Text("Open puzzles") } }
-        is PuzzleMaking.Failed -> { m -> Button(onCreate, m, colors = ButtonDefaults.filledTonalButtonColors(), contentPadding = TIGHT) { Text("Try again") } }
     }
-    val mood = when (puzzles) {
-        PuzzleMaking.Idle -> Mood.HAPPY
-        PuzzleMaking.Working -> Mood.BUSY
-        is PuzzleMaking.Made -> Mood.PROUD
-        is PuzzleMaking.Failed -> Mood.SORRY
-    }
-    BoxWithConstraints(modifier.fillMaxWidth().bringIntoViewRequester(view)) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
         // With large text the button goes below, or the cloud would be a column of single words.
         val beside = maxWidth / LocalDensity.current.fontScale >= 320.dp
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PuzzlePiece(mood, float)
-                Cloud(cloudText(puzzles), Modifier.weight(1f).padding(start = 10.dp).graphicsLayer { translationY = float.value * 2.dp.toPx(); scaleX = pop.value; scaleY = pop.value })
-                if (beside) button?.invoke(Modifier)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Canvas(Modifier.size(58.dp).semantics { contentDescription = "Knightly, the knight" }) {
+                    val t = time.value
+                    val mouth = if (busy && moving) abs(sin(t / 75)) * (0.45f + 0.55f * abs(sin(t / 210))) else 0f
+                    val blink = (1 - abs(t % BLINK - 120f) / 90f).coerceIn(0f, 1f)
+                    talkingKnight(t, mouth, blink, hop.value, if (puzzles is PuzzleMaking.Failed) Mood.PUZZLED else Mood.CALM)
+                }
+                Cloud(cloudText(puzzles), Modifier.weight(1f).padding(start = 8.dp).graphicsLayer { translationY = sin(2 * PI.toFloat() * time.value / 3_000f) * 2.dp.toPx(); scaleX = pop.value; scaleY = pop.value })
+                if (beside) button(Modifier)
             }
-            if (!beside) button?.invoke(Modifier.fillMaxWidth())
+            if (!beside) button(Modifier.fillMaxWidth())
         }
     }
 }
 
-private val TIGHT = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+private const val BLINK = 3_400f
+/** Milliseconds after which the breath (2,600), the sway (3,900), the blink and the cloud (3,000) are all back at their start. */
+private const val ROUND = 663_000f
 
-// The drawing keeps its colours in both themes, like a sticker.
-private val Ink = Color(0xFF24212E)
-private val Piece = Color(0xFFFFC53D)
-private val Cheek = Color(0xFFFF8A65)
+private val TIGHT = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
 
 @Composable
 private fun Cloud(text: String, modifier: Modifier) {
@@ -170,44 +184,13 @@ private fun DrawScope.cloud(fill: Color) {
             val y = inner.top + inner.height * i / down
             add(Offset(inner.left, y) to edge); add(Offset(inner.right, y) to edge)
         }
-        add(Offset(-5.dp.toPx(), tall * 0.6f) to 3.dp.toPx())
-        add(Offset(-12.5.dp.toPx(), tall * 0.66f) to 1.5.dp.toPx())
+        add(Offset(-4.dp.toPx(), tall * 0.55f) to 3.dp.toPx())
+        add(Offset(-11.dp.toPx(), tall * 0.58f) to 1.5.dp.toPx())
     }
     val line = 1.5.dp.toPx()
     for ((c, radius) in puffs) { drawCircle(Ink, radius + line, c); drawCircle(Ink, radius + line, c + Offset(0f, line)) }
     for ((c, radius) in puffs) drawCircle(fill, radius, c)
     drawRect(fill, inner.topLeft, inner.size)
-}
-
-/** Drawn on a field of 48 by 48. [float] goes from -1 to 1 and back; the piece rocks with it while it is busy. */
-@Composable
-private fun PuzzlePiece(mood: Mood, float: State<Float>) {
-    val body = remember {
-        fun circle(x: Float, y: Float, r: Float) = Path().apply { addOval(Rect(Offset(x, y), r)) }
-        val square = Path().apply { addRoundRect(RoundRect(Rect(5f, 15f, 37f, 46f), CornerRadius(6f))) }
-        val knobs = Path.combine(PathOperation.Union, circle(21f, 11f, 6.5f), circle(40.5f, 30f, 6.5f))
-        Path.combine(PathOperation.Difference, Path.combine(PathOperation.Union, square, knobs), circle(4f, 31f, 4.5f))
-    }
-    Canvas(Modifier.size(44.dp).graphicsLayer { rotationZ = if (mood == Mood.BUSY) float.value * 9f else -4f }) {
-        scale(size.width / 48f, Offset.Zero) {
-            val pen = Stroke(2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawPath(body, Piece)
-            drawPath(body, Ink, style = pen)
-            drawCircle(Cheek, 2.4f, Offset(12.5f, 34.5f), alpha = 0.7f); drawCircle(Cheek, 2.4f, Offset(31.5f, 34.5f), alpha = 0.7f)
-            for (x in listOf(16.5f, 27.5f)) when (mood) {
-                Mood.PROUD -> drawArc(Ink, 200f, 140f, false, Offset(x - 3f, 26f), Size(6f, 6f), style = pen)
-                else -> {
-                    drawOval(Ink, Offset(x - 2.3f, 25f), Size(4.6f, 6.4f))
-                    drawCircle(Color.White, 1.1f, Offset(x + if (mood == Mood.BUSY) float.value * 1.1f else 0.8f, 26.8f))
-                }
-            }
-            when (mood) {
-                Mood.BUSY -> drawCircle(Ink, 1.9f, Offset(22f, 37f))
-                Mood.SORRY -> drawArc(Ink, 205f, 130f, false, Offset(18f, 36f), Size(8f, 6f), style = pen)
-                else -> drawArc(Ink, 20f, 140f, false, Offset(17.5f, 32f), Size(9f, 7.5f), style = pen)
-            }
-        }
-    }
 }
 
 @Preview(showBackground = true, widthDp = 387)

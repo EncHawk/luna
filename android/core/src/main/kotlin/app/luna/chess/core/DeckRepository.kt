@@ -18,6 +18,9 @@ interface DeckRepository {
 
     /** Cards from a finished review's mistakes and blunders, deduplicated by FEN (duplicates are [MakeCardsResult.skipped]). */
     suspend fun makeCardsFromReview(reviewId: String): MakeCardsResult
+
+    /** How many cards were made from this game, whichever review they came from. */
+    suspend fun madeFrom(gameId: String): Int
 }
 
 enum class CardState { NEW, LEARNING, REVIEW }

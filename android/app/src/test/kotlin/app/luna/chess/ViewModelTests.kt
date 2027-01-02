@@ -421,6 +421,16 @@ class TrainViewModelTest : VmTest() {
         vm.toggleSection("patterns"); assertEquals("patterns", vm.state.value.openSection)
     }
 
+    @Test fun theOfferStaysAwayOnceAGameHasItsPuzzles() = test {
+        val game = container.reviews.savePlayed(null, "[White \"You\"]\n[Black \"Level 4\"]\n[Result \"0-1\"]\n\n1. f3 e5 2. g4 Qh4# 0-1", Side.WHITE)
+        val id = container.reviews.startReview(game.id); advanceUntilIdle()
+        fun open() = ReviewViewModel(container, SavedStateHandle(mapOf("reviewId" to id))).also { advanceUntilIdle() }
+        val vm = open(); assertEquals(PuzzleMaking.Idle, vm.state.value.puzzles)
+        vm.makePuzzles(); advanceUntilIdle()
+        val made = vm.state.value.puzzles as PuzzleMaking.Made; assertTrue(made.created > 0)
+        assertEquals("also when the review is opened again", PuzzleMaking.Made(0, made.created), open().state.value.puzzles)
+    }
+
     @Test fun puzzlesMadeMeanwhileJoinTheOpenDeck() = test {
         val vm = TrainViewModel(container); advanceUntilIdle()
         val before = vm.state.value

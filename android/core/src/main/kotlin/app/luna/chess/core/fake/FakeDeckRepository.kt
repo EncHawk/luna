@@ -22,7 +22,7 @@ class FakeDeckRepository internal constructor(
     private val stepMillis: Long,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : DeckRepository {
-    private data class Entry(val card: Card, val best: Move, val accepted: List<Move>, val played: Move)
+    private data class Entry(val card: Card, val best: Move, val accepted: List<Move>, val played: Move, val gameId: String? = null)
 
     private val entries = LinkedHashMap<String, Entry>()
     private val _stats = MutableStateFlow(DeckStats())
@@ -39,7 +39,7 @@ class FakeDeckRepository internal constructor(
         refreshStats()
     }
 
-    private fun addCard(fen: String, tags: List<ThemeTag>, source: String, ply: Int?, playedUci: String?, dueAt: Long): Boolean {
+    private fun addCard(fen: String, tags: List<ThemeTag>, source: String, ply: Int?, playedUci: String?, dueAt: Long, gameId: String? = null): Boolean {
         val view = chess.view(fen)
         if (entries.values.any { it.card.fen == view.fen }) return false
         val ranked = brain.rank(view.fen)
@@ -50,7 +50,7 @@ class FakeDeckRepository internal constructor(
         val total = view.material.white + view.material.black
         val phase = when { total > 62 -> Phase.OPENING; total > 30 -> Phase.MIDDLEGAME; else -> Phase.ENDGAME }
         val id = "card-${entries.size + 1}"
-        entries[id] = Entry(Card(id, view.fen, tags, phase, source, ply, dueAt, CardState.NEW), best.move, accepted, played)
+        entries[id] = Entry(Card(id, view.fen, tags, phase, source, ply, dueAt, CardState.NEW), best.move, accepted, played, gameId)
         return true
     }
 
@@ -102,10 +102,12 @@ class FakeDeckRepository internal constructor(
         var created = 0; var skipped = 0
         review.plies.filter { it.classification.isError || it.missedMate }.forEach { p ->
             val gp = game.plies[p.ply - 1]
-            val ok = addCard(gp.fenBefore, p.tags.ifEmpty { listOf(ThemeTag.POSITIONAL) }, "${game.summary.white} – ${game.summary.black}", p.ply, gp.uci, clock())
+            val ok = addCard(gp.fenBefore, p.tags.ifEmpty { listOf(ThemeTag.POSITIONAL) }, "${game.summary.white} – ${game.summary.black}", p.ply, gp.uci, clock(), game.summary.id)
             if (ok) created++ else skipped++
         }
         refreshStats()
         return MakeCardsResult(created, skipped)
     }
+
+    override suspend fun madeFrom(gameId: String): Int = entries.values.count { it.gameId == gameId }
 }

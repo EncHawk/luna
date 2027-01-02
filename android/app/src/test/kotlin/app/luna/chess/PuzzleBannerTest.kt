@@ -45,7 +45,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
-/** Making puzzles from a reviewed game: the cloud always says what happened. */
+/** Making puzzles from a reviewed game: Knightly says how it goes, and leaves when they are made. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = Application::class, qualifiers = "w411dp-h891dp-420dpi")
@@ -73,7 +73,7 @@ class PuzzleBannerTest {
         val slow = SlowDeck(fake.deck)
         ui.setContent { CompositionLocalProvider(LocalAppContainer provides object : AppContainer by fake { override val deck = slow }) { LunaTheme(ThemeMode.LIGHT) { LunaApp() } } }
         tab("Games"); until("Tap a game"); ui.onAllNodesWithText("sample", substring = true, ignoreCase = true).onLast().performClick()
-        until("Create puzzles from this game"); shot("puzzles-offer")
+        until("Create puzzles from this game"); ui.onNodeWithContentDescription("Knightly, the knight").assertExists(); shot("puzzles-offer")
         ui.onNodeWithText("Create puzzles").performClick()
         until("Looking for mistakes"); ui.onNodeWithText("Creating…").assertIsDisplayed(); shot("puzzles-working")
         slow.gate.completeExceptionally(IllegalStateException("the disk is full"))
@@ -82,7 +82,8 @@ class PuzzleBannerTest {
         slow.gate = CompletableDeferred(MakeCardsResult(3, 1))
         ui.onNodeWithText("Accuracy & graph").performClick(); ui.onNodeWithContentDescription("More actions").performClick()
         ui.onNodeWithText("Create puzzles").performClick()
-        until("3 new puzzles to solve, and 1 you had already"); ui.onNodeWithText("to solve", substring = true).assertIsDisplayed(); shot("puzzles-made")
+        until("3 new puzzles in your deck"); ui.waitForIdle(); ui.onNodeWithText("3 new puzzles in your deck").assertIsDisplayed(); shot("puzzles-made")
+        ui.onNodeWithContentDescription("Knightly, the knight").assertDoesNotExist(); ui.onNodeWithText("Create puzzles").assertDoesNotExist()
         ui.onNodeWithText("Open puzzles").performClick(); until("Grade answer")
     }
 

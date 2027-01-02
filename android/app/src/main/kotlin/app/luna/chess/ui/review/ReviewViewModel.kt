@@ -154,7 +154,7 @@ class ReviewViewModel(private val c: AppContainer, private val handle: SavedStat
         handle["reviewId"] = id
         gradeJob?.cancel()
         // Grades belong to a review's depth, so another review gives its own.
-        _state.update { it.copy(reviewId = id, puzzles = it.puzzles.takeIf { p -> p == PuzzleMaking.Working } ?: PuzzleMaking.Idle, previewLine = null, newMoments = false, side = it.side?.copy(grades = emptyMap())) }
+        _state.update { it.copy(reviewId = id, puzzles = it.puzzles.takeIf { p -> p == PuzzleMaking.Working || p is PuzzleMaking.Made && p.any } ?: PuzzleMaking.Idle, previewLine = null, newMoments = false, side = it.side?.copy(grades = emptyMap())) }
         gradeSide()
         var looked = false
         var ran = false // a review that was finished already has no news
@@ -162,7 +162,9 @@ class ReviewViewModel(private val c: AppContainer, private val handle: SavedStat
         shownJob = collect(id) { r ->
             if (_state.value.game == null) {
                 val game = c.reviews.game(r.gameId)
-                _state.update { it.copy(game = game, orientation = game?.summary?.side ?: Side.WHITE) }
+                // Known before the review is on the screen, or the banner would show for a moment.
+                val had = try { c.deck.madeFrom(r.gameId) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { 0 }
+                _state.update { it.copy(game = game, orientation = game?.summary?.side ?: Side.WHITE, puzzles = if (had > 0 && it.puzzles == PuzzleMaking.Idle) PuzzleMaking.Made(0, had) else it.puzzles) }
                 select(0)
             }
             ran = ran || r.running
@@ -367,7 +369,7 @@ class ReviewViewModel(private val c: AppContainer, private val handle: SavedStat
     /** Opens the chat and asks about the selected move. */
     fun explain() { openSheet(ReviewSheet.LUNA); topic()?.let(chat::ask) }
 
-    /** Opens the summary too: that is where the banner says how it went, also when the menu was used. */
+    /** Opens the summary too: that is where it says how it went, also when the menu was used. */
     fun makePuzzles() {
         if (_state.value.puzzles == PuzzleMaking.Working) return
         _state.update { it.copy(puzzles = PuzzleMaking.Working, openSection = ReviewSections.SUMMARY) }

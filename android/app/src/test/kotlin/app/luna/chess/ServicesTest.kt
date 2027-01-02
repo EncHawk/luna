@@ -179,8 +179,9 @@ class ServicesTest {
         val p = Process("evidence")
         val game = p.reviews.importPgn("1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 *", null).single()
         val id = p.reviews.startReview(game.id, ReviewOptions(12, 3), ).also { p.reviews.review(it).last() }
+        assertEquals(0, p.deck.madeFrom(game.id))
         val made = p.deck.makeCardsFromReview(id)
-        assertTrue(made.created > 0)
+        assertTrue(made.created > 0); assertEquals(made.created, p.deck.madeFrom(game.id))
         assertEquals("a second time only skips", 0, p.deck.makeCardsFromReview(id).created)
         val due = p.deck.dueCards()
         assertEquals(made.created, due.size); assertEquals(made.created, p.deck.stats.value.due)

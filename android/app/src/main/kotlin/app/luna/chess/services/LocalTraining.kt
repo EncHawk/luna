@@ -100,6 +100,8 @@ class LocalDeck(
         MakeCardsResult(r.created, r.skipped)
     }
 
+    override suspend fun madeFrom(gameId: String): Int = withContext(io) { cards.countFrom(gameId) }
+
     internal suspend fun dueCard(id: String?): Card? = dueCards().let { due -> if (id == null) due.firstOrNull() else due.firstOrNull { it.id == id } }
 }
 
